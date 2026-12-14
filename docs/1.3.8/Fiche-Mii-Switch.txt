@@ -1,0 +1,63 @@
+Éloi  ·  Switch
+Commence avec un Mii par défaut. Choisis chaque modèle avant de le régler.
+
+1. Profil
+Nom  ·  Éloi
+Genre  ·  Masculin
+Couleur favorite  ·  Bleu
+Taille  ·  50 %
+Corpulence  ·  50 %
+
+2. Visage  ·  Page 1
+Modèle  ·  Ligne 1  ·  Colonne 2
+Peau  ·  Ligne 1  ·  Colonne 1
+Rides  ·  Ligne 1  ·  Colonne 1
+Maquillage  ·  Ligne 1  ·  Colonne 1
+
+3. Cheveux  ·  Page 1
+Modèle  ·  Ligne 4  ·  Colonne 3
+Toutes les couleurs  ·  Ligne 10  ·  Colonne 3
+Miroir  ·  Non
+
+4. Sourcils  ·  Page 1
+Modèle  ·  Ligne 2  ·  Colonne 4
+Toutes les couleurs  ·  Ligne 10  ·  Colonne 3
+Taille  ·  Réduire × 1
+Position  ·  Descendre × 1
+Écart  ·  Écarter × 1
+Coins externes  ·  Par défaut
+Épaisseur  ·  Aplatir × 3
+
+5. Yeux  ·  Page 1
+Modèle  ·  Ligne 1  ·  Colonne 1
+Toutes les couleurs  ·  Ligne 4  ·  Colonne 8
+Taille  ·  Réduire × 1
+Position  ·  Descendre × 1
+Écart  ·  Écarter × 1
+Coins externes  ·  Par défaut
+Épaisseur  ·  Par défaut
+
+6. Nez  ·  Page 1
+Modèle  ·  Ligne 1  ·  Colonne 1
+Taille  ·  Réduire × 3
+Position  ·  Par défaut
+
+7. Bouche  ·  Page 1
+Modèle  ·  Ligne 1  ·  Colonne 3
+Toutes les couleurs  ·  Ligne 10  ·  Colonne 2
+Taille  ·  Réduire × 1
+Position  ·  Monter × 1
+Épaisseur  ·  Par défaut
+
+8. Pilosité  ·  Page 1
+Moustache  ·  Aucune
+Barbe  ·  Aucune
+
+9. Lunettes  ·  Page 1
+Modèle  ·  Ligne 1  ·  Colonne 5
+Toutes les couleurs  ·  Ligne 4  ·  Colonne 3
+Taille  ·  Par défaut
+Position  ·  Descendre × 1
+
+10. Grain de beauté  ·  Page 1
+Grain de beauté  ·  Désactivé

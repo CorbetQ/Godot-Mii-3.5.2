@@ -17,10 +17,11 @@ const SHAPES={
 	"glasses":[1,2,2,4,7,7,6,7,8,7,7]
 }
 
-static func nearest(d,key,switch2):
+static func nearest(d,key,switch2,allowed=[]):
 	var palette=D.SKIN if key=="skin" else (D.COLORS if key=="color" else D.HAIR)
-	if not d.custom.has(key) and (switch2 or d[key] in SLOTS[key]): return d[key]
 	var slots=range(palette.size()) if switch2 else SLOTS[key]
+	if not allowed.is_empty(): slots=allowed
+	if not d.custom.has(key) and d[key] in slots: return d[key]
 	var target=D.color(d,key,palette)
 	var best=INF
 	var index=0
@@ -28,6 +29,9 @@ static func nearest(d,key,switch2):
 		var color=D.tone(i,palette,key)
 		var delta=Vector3(target.r-color.r,target.g-color.g,target.b-color.b)
 		var score=delta.dot(delta*Vector3(0.30,0.59,0.11))
+		# Avoid giving dark neutral hair a vivid hue in the small Wii palette.
+		if key in ["hair_color","brow_color","beard_color"] and target.s<0.17:
+			score+=0.12*color.s*color.s
 		if score<best:
 			index=i
 			best=score

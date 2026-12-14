@@ -169,7 +169,9 @@ func stage(parent,x,y,w,h):
 
 func go(dst):
 	if is_instance_valid(toast_node): toast_node.queue_free()
-	if dst=="Partage" and route!=dst: share_tab=1 if inbox_requested else 0
+	if dst=="Partage" and route!=dst:
+		share_tab=1 if inbox_requested else 0
+		console_tab=false
 	if route=="Partage" and dst!="Partage": clear_qr()
 	inbox_requested=false
 	route=dst
@@ -1092,7 +1094,9 @@ func navigate_back():
 			else: go("Accueil")
 		"Fiche": go("Bibliothèque")
 		"Partage":
-			if share_tab==4: select_share(3)
+			if share_tab==5 and link.step>=0: link.turn(self,link.step-1)
+			elif share_tab==5: select_share(0)
+			elif share_tab==4: select_share(5 if console_tab else 3)
 			elif share_tab in [2,3]: select_share(0)
 			else: go("Accueil")
 		"Partie": go("Arcade")
@@ -1124,7 +1128,6 @@ func _input(event):
 			model.rotation.y=angle
 
 var pending={}
-var import_switch2=false
 var qr_bytes=PackedByteArray()
 
 func current():
@@ -1142,9 +1145,18 @@ func cycle_share(delta):
 		if not db.people[i].trash: ids.append(i)
 	if ids.is_empty(): return
 	selected=ids[posmod(ids.find(selected)+delta,ids.size())]
+	if share_tab==5: console_gender=ConsoleMii.gender(current())
 	go("Partage")
 
+var link=preload("res://scripts/console_link.gd").new()
+var console_tab=false
+var import_system=""
 var share_tab=0
+
+func console_code():
+	console_switch2=false
+	select_share(4)
+
 var inbox_requested=false
 func open_inbox():
 	inbox_requested=true
@@ -1152,6 +1164,7 @@ func open_inbox():
 
 func select_share(id):
 	if id!=share_tab: clear_qr()
+	console_tab=id==5 or (id==4 and share_tab==5)
 	share_tab=id
 	go("Partage")
 
@@ -1164,8 +1177,11 @@ func action_row(icon,title,y,h,action):
 
 func sharing():
 	var d=current()
-	for i in 2:
-		tab(page,["Envoyer","Recevoir"][i],15+i*(W-24)/2,80,(W-24)/2-6,45,select_share.bind(i),i==int(share_tab==1))
+	var current_tab=2 if console_tab else int(share_tab==1)
+	for i in 3:
+		var action=link.open.bind(self) if i==2 else select_share.bind(i)
+		tab(page,["Envoyer","Recevoir","Consoles"][i],15+i*(W-24)/3,80,(W-24)/3-6,45,action,i==current_tab)
+	if share_tab==5: return link.show(self)
 	var room=H-220
 	if share_tab==1:
 		var y=140+room*0.43
@@ -1318,7 +1334,7 @@ func show_qr(d,console):
 	var hint="Le QR Plaza inclut le profil et la tenue."
 	if console: hint="Pour agrandir le code, choisis « QR simple »." if with_card else "Scanne ce code dans l’éditeur Mii de ta console."
 	label(page,hint,10,y,W-20,36,15,ink,false)
-	btn(page,"Retour",16,y+43,107,50,select_share.bind(3 if console else 0),card,ink)
+	btn(page,"Retour",16,y+43,107,50,select_share.bind(5 if console_tab else (3 if console else 0)),card,ink)
 	var save_qr=btn(page,"Enregistrer",132,y+43,W-280,50,save_code.bind("save"),card,ink,15)
 	var share=btn(page,"Partager",W-139,y+43,123,50,save_code.bind("share"),accent,WHITE,15)
 	save_qr.disabled=true
@@ -1431,7 +1447,12 @@ func received(kind,value):
 		toast(value)
 		return
 	var raw=Marshalls.base64_to_raw(value.trim_prefix("MP1:"))
-	if kind=="backup":
+	if kind=="avatar" and raw.size() in [74,76]: kind="wii"
+	if kind=="wii":
+		pending=link.Wii.decode(raw)
+	elif kind in ["ver3","switch2","uds"]:
+		pending=D.parse_char(raw) if raw.size()==88 and raw[40]<=1 else {}
+	elif kind=="backup":
 		pending=Store.restore(raw.get_string_from_utf8())
 	elif kind=="code":
 		pending=Store.decode(raw.decompress_dynamic(8192,FileAccess.COMPRESSION_DEFLATE).get_string_from_utf8())
@@ -1440,7 +1461,7 @@ func received(kind,value):
 	if pending.is_empty():
 		toast("Données invalides ou format non pris en charge")
 		return
-	import_switch2=kind=="switch2"
+	import_system={"wii":"Wii","uds":"Mii Maker · UDS","ver3":"Wii U / 3DS","switch2":"Nintendo Switch 2"}.get(kind,"")
 	go("Importation")
 
 func preview_import():
@@ -1449,7 +1470,7 @@ func preview_import():
 		label(page,"La sauvegarde remplacera la bibliothèque actuelle.",5,246,W-10,42,14,ink)
 		btn(page,"Remplacer ma bibliothèque",26,312,W-52,51,restore_db,"de6358",WHITE)
 	else:
-		if import_switch2: label(page,"Nintendo Switch 2",12,72,W-24,38,18,ink)
+		if import_system!="": label(page,import_system,12,72,W-24,38,18,ink)
 		view=stage(page,0,96,W,H*0.49)
 		view.put(pending,W/2,H*0.47,H*0.43,0)
 		var dup=db.people.any(func(d): return Store.encode(d)==Store.encode(pending))

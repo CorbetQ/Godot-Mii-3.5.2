@@ -136,4 +136,32 @@ class LegacyTest {
             assertTrue(runCatching { Legacy.extend(data.copyOf(112),invalid) }.isFailure)
         }
     }
+
+    @Test fun miiMakerSegments() {
+        val info=sample()
+        val message=Legacy.encode(info)
+        for (marker in listOf(0xa0,0xf0)) {
+            val frame=ByteArray(1486)
+            val b=java.nio.ByteBuffer.wrap(frame)
+            b.put(byteArrayOf(-86,-86,3,0,0,0,-121,109))
+            b.putShort(1478).putShort(1).putShort(1474).putShort(2)
+            b.order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            "PRNN".toByteArray().copyInto(frame,22)
+            b.putInt(38,512)
+            b.putInt(46,marker)
+            "CFPB".toByteArray().copyInto(frame,50)
+            frame[54]=1
+            frame[70]=1
+            message.copyInto(frame,74)
+            assertArrayEquals(info,MiiMakerData.decode(frame))
+            assertArrayEquals(info,MiiMakerData.decode(frame.copyOfRange(22,1486)))
+            assertArrayEquals(info,MiiMakerData.decode(frame.copyOfRange(46,558)))
+            for (pos in listOf(0,8,12,14,22,36,38,46,50,54,70,78,180)) {
+                val bad=frame.clone()
+                bad[pos]=(bad[pos].toInt() xor 1).toByte()
+                assertTrue(runCatching { MiiMakerData.decode(bad) }.isFailure)
+            }
+            assertFalse(MiiMakerData.recognizes(frame.copyOf(90)))
+        }
+    }
 }

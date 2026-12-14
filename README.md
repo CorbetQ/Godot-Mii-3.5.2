@@ -2,17 +2,32 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.7](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.7)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.8](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.8)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.7.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.8.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.7.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.8.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.8 · Fiches Wii et Switch et échanges QR Wii U / 3DS
+
+Dans **Partage → Consoles**, sélectionne ton Mii et compare les deux portraits.
+
+* **Wii ou Switch**. Ouvre la fiche de recréation manuelle. Les dix étapes présentent la grille de chaque modèle, les couleurs et les réglages à appliquer dans l’éditeur de la console. Tu peux enregistrer la fiche au format texte.
+* **Wii U / 3DS**. Affiche ou lis le QR d’un Mii directement depuis le téléphone.
+
+Aucun ordinateur ni logiciel supplémentaire sur la console n’est nécessaire. Le transfert radio propriétaire n’est pas disponible. [Guide des consoles, exemples et limites](docs/1.3.8/README.md)
+
+<p>
+  <img src="docs/1.3.8/guide0-2.png" width="220" alt="Fiche de coiffure sur Wii">
+  <img src="docs/1.3.8/3ds.png" width="220" alt="Échange QR Wii U et 3DS">
+  <img src="docs/1.3.8/guide2-4.png" width="220" alt="Réglages des yeux sur Switch">
+</p>
 
 ## 1.3.7 · QR Mii pour Nintendo Switch 2
 

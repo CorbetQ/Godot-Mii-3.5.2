@@ -195,7 +195,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
             data!=null && (data.size==Legacy.BASE_SIZE || data.size==Legacy.SWITCH_SIZE) -> {
                 val switch2=data.size==Legacy.SWITCH_SIZE
                 try {
-                    send(if (switch2) "switch2" else "avatar",encode(Legacy.decode(data)))
+                    send(if (switch2) "switch2" else "ver3",encode(Legacy.decode(data)))
                 } catch (_:IllegalArgumentException) {
                     send("error",if (switch2) "QR Switch 2 invalide ou incompatible" else "QR Mii invalide")
                 }
@@ -288,8 +288,15 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                         require(bytes.size()+n<=cap)
                         bytes.write(buf,0,n)
                     }
-                    if(operation=="image") readImage(bytes.toByteArray())
-                    else send(operation,encode(bytes.toByteArray()))
+                    val raw=bytes.toByteArray()
+                    when {
+                        operation=="image" -> readImage(raw)
+                        operation=="avatar" && MiiMakerData.recognizes(raw) -> {
+                            try { send("uds",encode(MiiMakerData.decode(raw))) }
+                            catch (_:IllegalArgumentException) { send("error","Données Mii Maker invalides") }
+                        }
+                        else -> send(operation,encode(raw))
+                    }
                 }
                 IntentIntegrator.REQUEST_CODE -> qr(data.getStringExtra("SCAN_RESULT") ?: "",data.getByteArrayExtra("SCAN_RESULT_BYTE_SEGMENTS_0"))
             }

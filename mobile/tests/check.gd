@@ -37,9 +37,54 @@ func check_console(errors):
 		if copy.glasses>8 or copy.eye>59 or copy.mouth>35 or copy.brow>23: errors.append("console shape")
 		if copy!=Console.convert(copy): errors.append("unstable conversion")
 
+const Wii=preload("res://scripts/wii_mii.gd")
+func check_wii(errors):
+	for i in 132:
+		var avatar=D.fresh()
+		avatar.name="Néo旅"
+		for j in D.KEYS.size():
+			avatar[D.KEYS[j]]=i%(D.MAX_VALUES[j]+1)
+		avatar.brow_y=maxi(avatar.brow_y,3)
+		avatar.height=i%128
+		avatar.weight=127-avatar.height
+		var copy=avatar.duplicate(true)
+		var d=Wii.convert(avatar)
+		var data=Wii.encode(d,i%2)
+		var result=Wii.decode(data)
+		if avatar!=copy or data.size()!=74 or result.is_empty() or Console.gender(result)!=i%2:
+			errors.append("Wii record "+str(i))
+			continue
+		for k in D.KEYS+["name","color","height","weight"]:
+			if result[k]!=d[k]: errors.append("Wii mismatch "+k+" "+str(i))
+		var crc=Wii.crc(data)
+		data.append(crc>>8)
+		data.append(crc&255)
+		if Wii.decode(data).is_empty(): errors.append("Wii checksum")
+		data[24]^=4
+		if Wii.decode(data) or Wii.decode(data.slice(0,73)): errors.append("Wii malformed")
+	var invalid=Wii.encode(Wii.convert(D.fresh()),0)
+	invalid[34]=255
+	if Wii.decode(invalid): errors.append("Wii invalid hair")
+	var test=Wii.encode(Wii.convert(D.fresh()),1)
+	if test.slice(0,8).hex_encode()!="400a004c00e9006f" or test[34]!=2 or test[35]!=64: errors.append("Wii byte order")
+
 func _initialize():
 	var errors=[]
 	check_console(errors)
+	check_wii(errors)
+	var guide=preload("res://scripts/console_link.gd").new()
+	for target in [0,2]:
+		guide.target=target
+		for n in 132:
+			var avatar=D.fresh()
+			for i in D.KEYS.size(): avatar[D.KEYS[i]]=n%(D.MAX_VALUES[i]+1)
+			var d=guide.converted(avatar)
+			for i in guide.STEPS.size():
+				var g=guide.grid(d,i)
+				if i>0 and g[0]<0: errors.append("missing grid %s %s"%[i,n])
+				for item in guide.rows(d,1,i):
+					if "Colonne 0" in item[1] or "Ligne 0" in item[1]: errors.append("missing location")
+	if guide.ALL_COLORS.size()!=100 or guide.NX_HAIR.find(111)!=131: errors.append("Switch grid")
 	var n=0
 	for dir in ["Dummy/charinfo","Mii/Charinfo"]:
 		var path=ProjectSettings.globalize_path("res://../mods/Timimimi.Mii/Assets/"+dir)

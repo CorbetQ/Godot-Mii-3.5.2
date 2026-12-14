@@ -1,0 +1,59 @@
+Éloi  ·  Wii
+Commence avec un Mii par défaut. Choisis chaque modèle avant de le régler.
+
+1. Profil
+Nom  ·  Éloi
+Genre  ·  Masculin
+Couleur favorite  ·  Bleu
+Taille  ·  50 %
+Corpulence  ·  50 %
+
+2. Visage  ·  Page 1
+Modèle  ·  Ligne 1  ·  Colonne 2
+Peau  ·  Ligne 1  ·  Colonne 1
+Traits  ·  Ligne 1  ·  Colonne 1
+
+3. Cheveux  ·  Page 2
+Modèle  ·  Ligne 4  ·  Colonne 3
+Couleur  ·  Ligne 1  ·  Colonne 1
+Miroir  ·  Non
+
+4. Sourcils  ·  Page 1
+Modèle  ·  Ligne 4  ·  Colonne 1
+Couleur  ·  Ligne 1  ·  Colonne 1
+Taille  ·  Réduire × 1
+Position  ·  Descendre × 1
+Écart  ·  Écarter × 1
+Coins externes  ·  Par défaut
+
+5. Yeux  ·  Page 1
+Modèle  ·  Ligne 1  ·  Colonne 1
+Couleur  ·  Ligne 1  ·  Colonne 2
+Taille  ·  Réduire × 1
+Position  ·  Descendre × 1
+Écart  ·  Écarter × 1
+Coins externes  ·  Par défaut
+
+6. Nez  ·  Page 1
+Modèle  ·  Ligne 1  ·  Colonne 1
+Taille  ·  Réduire × 3
+Position  ·  Par défaut
+
+7. Bouche  ·  Page 2
+Modèle  ·  Ligne 4  ·  Colonne 1
+Couleur  ·  Ligne 1  ·  Colonne 1
+Taille  ·  Réduire × 1
+Position  ·  Monter × 1
+
+8. Pilosité  ·  Page 1
+Moustache  ·  Aucune
+Barbe  ·  Aucune
+
+9. Lunettes  ·  Page 1
+Modèle  ·  Ligne 1  ·  Colonne 3
+Couleur  ·  Ligne 2  ·  Colonne 1
+Taille  ·  Par défaut
+Position  ·  Descendre × 1
+
+10. Grain de beauté  ·  Page 1
+Grain de beauté  ·  Désactivé
