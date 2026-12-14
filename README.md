@@ -20,14 +20,24 @@ L’APK contient des modèles originaux. Les captures suivantes montrent le rend
 
 ![Atelier en paysage](docs/screens/paysage.png)
 
+<p>
+<img src="docs/screens/ajuster.png" width="29%" alt="Les cinq réglages des yeux">
+<img src="docs/screens/nuancier.png" width="29%" alt="Le nuancier des yeux">
+<img src="docs/screens/accessoires.png" width="29%" alt="Essai d’une casquette en 3D">
+</p>
+
 ## Mode d’emploi
 
-* Dans **Atelier**, glisser sur le visage pour tourner, pincer pour zoomer ou utiliser les boutons + et −. Les flèches autour du nom de la catégorie changent de réglage. Les boutons jaunes parcourent les grilles. Le dernier carré ouvre le sélecteur de couleur. **Fixer** exclut une catégorie de la création aléatoire. Le profil contient le prénom, le surnom, la personnalité et l’anniversaire facultatif.
+* Dans **Atelier**, glisser sur le visage pour tourner, pincer pour zoomer ou utiliser les boutons + et −. Les flèches jaunes parcourent les modèles. **Ajuster** regroupe les curseurs disponibles pour le trait choisi. Les boutons + et − de chaque ligne modifient la valeur d’un cran. En paysage, les catégories passent à gauche. **Fixer** exclut une catégorie de la création aléatoire. Le profil contient le prénom, le surnom, la personnalité et l’anniversaire facultatif.
+* Ouvrir **Plus** pour voir toutes les teintes ou toucher la couleur en haut à droite du nuancier pour en créer une. Les yeux, les cheveux, les sourcils, les lèvres, les lunettes et la pilosité proposent chacun 100 teintes. Les indices sont conservés dans le fichier CharInfo. La palette est propre à Plaza et le rendu des couleurs peut différer sur un autre appareil.
+* Dans l’onglet du corps, choisir **Tenue** ou **Access.** pour essayer un haut, une casquette ou un bonnet. Le couvre-chef reprend la couleur du haut.
 * Dans **Bibliothèque**, toucher un modèle pour en faire une copie. La fiche de chaque avatar enregistré permet de modifier, dupliquer, nommer une collection, ajouter aux favoris, partager ou mettre à la corbeille. Sélectionner **Corbeille** pour restaurer.
 * Dans **Partage**, choisir un avatar par sa fiche. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Les QR 3DS et Wii U standards sont pris en charge en lecture seule. La caméra est facultative.
 * Dans **Studio photo**, changer de sujet avec son nom et changer d’avatar avec les flèches. Faire glisser le sujet actif sur la scène. Composer une photo avec un à huit personnages, des poses, cinq décors, un fond transparent, du texte, des cadres et des étoiles. Les PNG mesurent 1080 ou 2160 pixels de côté. Android 8 et 9 utilisent le sélecteur de fichiers, les versions plus récentes enregistrent dans Images/Mii Plaza.
 * Dans **Arcade**, retrouver le portrait, retourner les paires ou guider son personnage vers les bulles bleues. Les niveaux facile, normal et expert donnent respectivement 5, 10 et 15 étoiles par victoire. L’espace, le nœud et le thème or se débloquent à 5, 10 et 20 étoiles.
 * Dans **Réglages**, sauvegarder la bibliothèque avant une désinstallation. Le fichier JSON contient aussi les records, les préférences et le brouillon. Une restauration remplace les données locales après confirmation. Le pack de portraits reste indépendant de la sauvegarde.
+
+La disposition en paysage et l’accès aux réglages s’inspirent du [Piip Maker de PocketPass](https://github.com/Hinoaaaaaf212/pocketpass-release) et du [Studio Mii de la Wii U](https://www.nintendo.co.jp/support/manual/wiiu/hardware/miistudio/pdf/manual_haaj.pdf). Le code de cet atelier et les nouveaux accessoires ont été créés pour Plaza.
 
 ## Développement
 
@@ -51,6 +61,8 @@ godot --headless --import
 godot --headless -s tests/check.gd
 XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/smoke.gd
 ```
+
+Pour tester aussi le chargement du pack avec la commande ci-dessus, définir la variable `PLAZA_TEST_PACK` avec le chemin absolu de l’archive ZIP du fork. Le test vérifie les maillages et la texture des yeux.
 
 Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les essais sur de vraies consoles restent à faire.
 

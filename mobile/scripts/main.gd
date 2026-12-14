@@ -254,13 +254,25 @@ const CATS=["Visage","Cheveux","Sourcils","Yeux","Nez","Bouche","Détails","Corp
 const GROUPS=[["face","lines","makeup"],["hair","flip"],["brow","brow_size","brow_tall","brow_gap","brow_rot","brow_y"],["eye","eye_size","eye_tall","eye_gap","eye_rot","eye_y"],["nose","nose_size","nose_y"],["mouth","mouth_size","mouth_tall","mouth_y"],["glasses","glass_size","glass_y","beard","stache","stache_size","stache_y","mole","mole_size","mole_x","mole_y"],["height","weight","shirt","accessory","pose","mood"],["personality"]]
 const FEATURES={
 "face":["Forme",11,"Faceline"],"lines":["Traits",11,"Faceline"],"makeup":["Maquillage",11,"FaceMake"],
-"hair":["Coupe",131,"Hair1"],"flip":["Miroir",1],"eye":["Yeux",79,"Eye"],"brow":["Sourcils",27,"Eyebrow"],"nose":["Nez",17,"Noseline"],"mouth":["Bouche",51,"Mouth"],"glasses":["Lunettes",19,"Glass"],"beard":["Barbe",5],"stache":["Moustache",5,"Mustache"],"mole":["Grain",1],"height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",3,["Uni","Rayures","Col","Cœur"]],"accessory":["Accessoire",3,["Aucun","Bijoux","Casque","Nœud"]],"pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
+"hair":["Coupe",131,"Hair1"],"flip":["Miroir",1],"eye":["Yeux",79,"Eye"],"brow":["Sourcils",27,"Eyebrow"],"nose":["Nez",17,"Noseline"],"mouth":["Bouche",51,"Mouth"],"glasses":["Lunettes",19,"Glass"],"beard":["Barbe",5],"stache":["Moustache",5,"Mustache"],"mole":["Grain",1],"height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",3,["Uni","Rayures","Col","Cœur"]],"accessory":["Accessoires",5,["Aucun","Bijoux","Casque","Nœud","Casquette","Bonnet"]],"pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
 const LIMITS={"size":["Taille",8],"tall":["Étirement",6],"gap":["Écart",12],"rot":["Rotation",11],"y":["Hauteur",18],"x":["Position",16]}
 const PALETTES={"skin":D.SKIN,"hair_color":D.HAIR,"iris":D.EYES,"brow_color":D.HAIR,"lip":D.LIPS,"frame":D.HAIR,"beard_color":D.HAIR,"color":D.COLORS}
 var a={}
 var history=[]
 var future=[]
 var locked=[]
+const TABS=[
+	["face","lines","makeup"], ["hair","flip"], ["brow"], ["eye"], ["nose"], ["mouth"],
+	["glasses","beard","stache","mole"], ["height","shirt","accessory","pose","mood"], ["personality"]]
+const ADJUST={
+	"eye":["eye_size","eye_tall","eye_gap","eye_rot","eye_y"],
+	"brow":["brow_size","brow_tall","brow_gap","brow_rot","brow_y"],
+	"nose":["nose_size","nose_y"],"mouth":["mouth_size","mouth_tall","mouth_y"],
+	"glasses":["glass_size","glass_y"],"stache":["stache_size","stache_y"],
+	"mole":["mole_size","mole_x","mole_y"],"height":["height","weight"]}
+var detail_mode=""
+var prior_mode=""
+var color_page=0
 var cat=3
 var key="eye"
 var offset=0
@@ -315,6 +327,9 @@ func reset_avatar():
 	go("Atelier")
 
 func new_avatar():
+	detail_mode=""
+	key="eye"
+	cat=3
 	edit_id=-1
 	a=demo(4)
 	a.name="Mon Mii"
@@ -326,42 +341,51 @@ func new_avatar():
 	go("Atelier")
 
 func editor():
-	btn(page,"↔",67,16,42,42,turn_screen,card,ink,18)
+	var rotate_button=btn(page,"",67,16,42,42,turn_screen,card,ink,18)
+	panel(rotate_button,9,12,24,18,ink,4)
+	panel(rotate_button,12,15,18,12,card,2)
+	panel(rotate_button,19,24,4,2,ink,1)
 	if a.is_empty():
 		a=db.draft.duplicate(true) if db.draft else demo(4)
 		edit_id=int(db.get("draft_index",-1)) if db.draft else -1
 		if edit_id>=db.people.size(): edit_id=-1
 	offset=int(min(a[key],limit(key)[1])/12)*12
 	var wide=W>H
-	var left=W*0.37 if wide else 0
+	var left=W*0.425 if wide else 0
+	var rail=52 if wide else 0
 	var right=W-left
-	var top=120 if wide else H*0.495
+	var top=70 if wide else H*0.495
 	var avail=H-top-67
-	var vw=left if wide else W
-	var vh=H-187 if wide else top-130
-	view=stage(page,0,119,vw,vh)
-	var sh=paint(page,"shadow",vw/2-67,119+vh-30,134,28)
+	var vw=left-rail if wide else W
+	var vh=H-139 if wide else top-130
+	var start=70 if wide else 119
+	view=stage(page,rail,start,vw,vh)
+	var sh=paint(page,"shadow",rail+vw/2-67,start+vh-30,134,28)
 	page.move_child(sh,view.get_index())
 	update_face()
 	btn(page,"Aléatoire",W-109,16,96,43,shuffle_avatar,card,ink,14)
 	for i in 8:
-		var w=(W-16)/8
-		var b=btn(page,"",8+i*w,70,w-1,45,change_cat.bind(i),"f5dd42" if i==cat else "86be25",WHITE,16,9)
-		panel(b,1,1,w-3,19,"ffffff38",8)
-		paint(b,"cat"+str(i),w/2-20,2,40,40,INK if i==cat else WHITE)
-	btn(page,"−",10,128,42,42,zoom_by.bind(-0.2),card,ink,26)
-	btn(page,"+",10,177,42,42,zoom_by.bind(0.2),card,ink,26)
-	btn(page,"↶",vw-52,128,42,42,undo.bind(false),card,ink,23)
-	btn(page,"↷",vw-52,177,42,42,undo.bind(true),card,ink,23)
-	var y=119+vh-47
-	btn(page,"Profil",9,y,75,42,change_cat.bind(8),"fbda35" if cat==8 else card,ink,15)
-	btn(page,"Fixé" if cat in locked else "Fixer",vw-80,y,71,42,toggle_lock,"ffda48" if cat in locked else card,ink,14)
+		var w=46 if wide else (W-16)/8
+		var bh=vh/8 if wide else 45
+		var b=btn(page,"",8 if wide else 8+i*w,70+i*bh if wide else 70,w-1,bh-1,change_cat.bind(i),"f5dd42" if i==cat else "86be25",WHITE,16,9)
+		panel(b,1,1,w-3,bh*0.44,"ffffff38",8)
+		var icon=min(40,bh-3)
+		var glyph=paint(b,"cat"+str(i),w/2-icon/2,(bh-icon)/2,40,40,INK if i==cat else WHITE)
+		glyph.scale=Vector2.ONE*icon/40.0
+	btn(page,"−",rail+10,start+9,42,42,zoom_by.bind(-0.2),card,ink,26)
+	btn(page,"+",rail+10,start+58,42,42,zoom_by.bind(0.2),card,ink,26)
+	btn(page,"↶",rail+vw-52,start+9,42,42,undo.bind(false),card,ink,23)
+	btn(page,"↷",rail+vw-52,start+58,42,42,undo.bind(true),card,ink,23)
+	var y=start+vh-47
+	btn(page,"Profil",rail+9,y,75,42,change_cat.bind(8),"fbda35" if cat==8 else card,INK if cat==8 else ink,15)
+	btn(page,"Fixé" if cat in locked else "Fixer",rail+vw-80,y,71,42,toggle_lock,"ffda48" if cat in locked else card,INK if cat in locked else ink,14)
 	picker=place(page,Control.new(),left,top,right,avail)
 	draw_picker()
 	btn(page,"Recommencer",14,H-59,W*0.4,47,reset_avatar,card,ink,15)
 	btn(page,"Enregistrer   ›",W*0.4+26,H-59,W*0.6-40,47,commit_avatar,"78bd29",WHITE,18)
 
 func change_cat(i):
+	detail_mode=""
 	cat=i
 	key=GROUPS[i][0]
 	offset=int(min(a[key],limit(key)[1])/12)*12
@@ -380,16 +404,11 @@ func update_face():
 	if not is_instance_valid(view): return
 	view.clear()
 	var vh=view.size.y
-	var h=vh*(0.78 if cat in [7,8] else 1.33)*zoom
-	var bottom=vh/2+h*(0.48 if cat in [7,8] else 0.69)
+	var height_factor=0.82 if cat in [7,8] else 1.33
+	if a.accessory>=4: height_factor=0.77 if cat in [7,8] else 1.02
+	var h=vh*height_factor*zoom
+	var bottom=vh/2+h*(0.535 if cat in [7,8] else (0.735 if a.accessory>=4 else 0.69))
 	model=view.put(a,view.size.x/2,bottom,h,angle,false,true)
-	if Portrait.available() and a.accessory:
-		for i in [-1,1]:
-			var c=D.color(a,"color",D.COLORS)
-			match int(a.accessory):
-				1: model.ball(model.head,Vector3(i*0.515,-0.23,0.065),Vector3.ONE*0.054,Color("ffc21e"))
-				2: model.ball(model.head,Vector3(i*0.55,-0.07,0),Vector3(0.1,0.21,0.22),c)
-				3: model.ball(model.head,Vector3(0.368+i*0.075,0.49,0.394),Vector3(0.09,0.112,0.052),c)
 
 func limit(k):
 	if k in FEATURES:
@@ -414,7 +433,7 @@ func draw_picker():
 	var w=picker.size.x
 	var h=picker.size.y
 	panel(picker,8,0,w-16,h-1,"ffffff95" if not dark else "254469cd",18,3,1)
-	if cat==8:
+	if cat==8 and detail_mode!="colors":
 		field(picker,a.name,"Prénom",18,12,w/2-25,write_text.bind("name"))
 		field(picker,a.nick,"Surnom",w/2+3,12,w/2-21,write_text.bind("nick"))
 		field(picker,a.birthday,"Anniversaire (JJ/MM)",18,60,w*0.5-15,write_text.bind("birthday"),5)
@@ -422,27 +441,44 @@ func draw_picker():
 		label(picker,"Couleur préférée",15,112,w-30,32,17,ink)
 		palette(157,w,6)
 		return
-	var arr=GROUPS[cat]
-	var dir=arr.find(key)
+	if detail_mode=="colors":
+		colors_panel(w,h)
+		return
 	var spec=limit(key)
-	btn(picker,"‹",16,8,47,41,set_feature.bind(arr[posmod(dir-1,arr.size())]),card,ink,26)
-	label(picker,CATS[cat]+"   ·   "+spec[0] if CATS[cat]!=spec[0] else spec[0],64,7,w-128,42,16,ink)
-	btn(picker,"›",w-63,8,47,41,set_feature.bind(arr[(dir+1)%arr.size()]),card,ink,26)
+	var tabs=TABS[cat].duplicate()
+	if key in ADJUST and cat!=7 and cat!=6: tabs.append("adjust")
+	var step=(w-28)/tabs.size()
+	for i in tabs.size():
+		var tab=tabs[i]
+		var title={"adjust":"Ajuster","accessory":"Access.","height":"Corps","mood":"Humeur"}.get(tab,"")
+		if not title: title=limit(tab)[0]
+		var active_tab=(tab=="adjust" if detail_mode=="adjust" and cat!=6 else tab==key)
+		var action=toggle_adjust if tab=="adjust" else set_feature.bind(tab)
+		btn(picker,title,16+i*step,7,step-4,40,action,"ffde40" if active_tab else card,INK if active_tab else ink,14 if tabs.size()>3 else 16,13)
 	var opts=spec[2] if spec.size()==3 else null
 	var gh=h-117
 	var bottom=h-56
+	if detail_mode=="adjust" or key=="height":
+		adjustments(w,h)
+		palette(bottom,w,6)
+		return
 	if opts is String:
-		var tw=(w-107)/4
-		var th=(gh-9)/3
-		panel(picker,16,56,70,gh,"ffde40",12,3,1)
-		btn(picker,"▲",23,61,56,41,shift_page.bind(-12),"fff4aa",INK,15,12)
-		label(picker,"%d / %d"%[int(offset/12)+1,ceil((spec[1]+1)/12.0)],16,55+(gh-32)/2,70,32,13)
-		btn(picker,"▼",23,gh+10,56,41,shift_page.bind(12),"fff4aa",INK,15,12)
+		var paged=spec[1]>=12
+		var start=94 if paged else 18
+		var cols=4 if spec[1]>=7 else (3 if spec[1] in [2,4,5] else 2)
+		var rows=ceil(min(12,spec[1]+1)/float(cols))
+		var tw=(w-start-13)/cols
+		var th=(gh-4*rows+3)/rows
+		if paged:
+			panel(picker,16,56,70,gh,"ffde40",12,3,1)
+			btn(picker,"▲",23,61,56,41,shift_page.bind(-12),"fff4aa",INK,15,12)
+			label(picker,"%d / %d"%[int(offset/12)+1,ceil((spec[1]+1)/12.0)],16,55+(gh-32)/2,70,32,13)
+			btn(picker,"▼",23,gh+10,56,41,shift_page.bind(12),"fff4aa",INK,15,12)
 		for j in 12:
 			var id=j+offset
 			if id>spec[1]: break
-			var x=94+tw*(j%4)
-			var y=56+(th+4)*int(j/4)
+			var x=start+tw*(j%cols)
+			var y=56+(th+4)*int(j/cols)
 			var b=glass(picker,x,y,tw-5,th,choose.bind(key,id),12)
 			if id==a[key]: panel(b,1,1,tw-7,th-3,"bded76",10,0,2)
 			if opts in ["Hair1","Faceline"] and key in ["hair","face"]:
@@ -470,44 +506,131 @@ func draw_picker():
 					var d=a.duplicate(true)
 					d[key]=id
 					thumbnail(b,d,tw-5,th,true)
-	elif opts is Array:
-		for i in opts.size():
-			btn(picker,opts[i],20+(w-34)/2*(i%2),56+int(i/2)*48,(w-34)/2-6,43,choose.bind(key,i),"b2de5b" if i==a[key] else card,ink)
 	else:
-		var mid=52+(gh-50)/2
-		btn(picker,"−",23,mid,56,50,choose.bind(key,max(0,a[key]-1)),"ffdf50",INK,24)
-		btn(picker,"+",w-79,mid,56,50,choose.bind(key,min(spec[1],a[key]+1)),"ffdf50",INK,24)
+		if not opts:
+			opts=["Non","Oui"] if spec[1]==1 else ["Aucune","1","2","3","4","5"]
+		var cols=3 if opts.size()>4 else 2
+		var rows=ceil(opts.size()/float(cols))
+		var tw=(w-30)/cols
+		var th=(gh+4)/rows
+		for i in opts.size():
+			var selected_option=i==a[key]
+			var tile=btn(picker,"",18+tw*(i%cols),55+int(i/cols)*th,tw-6,th-6,choose.bind(key,i),"bded76" if selected_option else card,INK)
+			var d=a.duplicate(true)
+			d[key]=i
+			var txt=opts[i]
+			if key=="accessory" and i==3 and db.points<10: txt+=" ★"
+			var tight=th<84
+			thumbnail(tile,d,tw*(0.46 if tight else 1.0)-6,th-(6 if tight else 30),key not in ["pose","shirt"])
+			label(tile,txt,tw*0.43 if tight else 0,0 if tight else th-32,tw*(0.57 if tight else 1.0)-7,th-6 if tight else 23,12 if tight else 14,INK if selected_option else ink)
+	palette(bottom,w,6)
+
+func toggle_adjust():
+	detail_mode="" if detail_mode=="adjust" else "adjust"
+	draw_picker()
+
+func adjustments(w,h):
+	var fields=ADJUST[key]
+	var step=min(60.0,(h-113)/fields.size())
+	var y=52+(h-113-step*fields.size())/2
+	for k in fields:
+		var spec=limit(k)
+		var cy=y+step/2
+		label(picker,spec[0],19,cy-16,88,32,14,ink,true,0)
+		var number=label(picker,str(a[k]),106,cy-16,34,32,14,ink)
+		var sz=min(40,step-4)
+		btn(picker,"−",143,cy-sz/2,40,sz,choose.bind(k,max(0,a[k]-1)),card,ink,19,11)
+		btn(picker,"+",w-59,cy-sz/2,40,sz,choose.bind(k,min(spec[1],a[k]+1)),card,ink,19,11)
 		var slider=HSlider.new()
 		slider.max_value=spec[1]
-		slider.value=a[key]
+		slider.value=a[k]
+		for part in ["slider","grabber_area","grabber_area_highlight"]:
+			var track=style("9fb8c8" if part=="slider" else "73be30",5)
+			track.content_margin_top=5
+			track.content_margin_bottom=5
+			slider.add_theme_stylebox_override(part,track)
 		slider.drag_started.connect(remember)
-		slider.value_changed.connect(func(v): a[key]=int(v); update_face())
-		slider.drag_ended.connect(func(_v): draft())
-		place(picker,slider,91,mid,w-182,50)
-		label(picker,str(a[key]),90,mid-30,w-180,30,17,ink)
-	palette(bottom,w,12)
+		slider.value_changed.connect(move_slider.bind(k,number))
+		slider.drag_ended.connect(finish_slider)
+		place(picker,slider,193,cy-step/2,w-262,step)
+		y+=step
+
+func move_slider(v,k,number):
+	a[k]=int(v)
+	number.text=str(a[k])
+	update_face()
+
+func finish_slider(_changed):
+	draft()
+	draw_picker()
+
+func swatch(k,i,x,y,w,h):
+	var c=D.tone(i,PALETTES[k])
+	var b=btn(picker,"",x,y,w,h,choose.bind(k,i),c,WHITE,15,min(16,h/2))
+	if a[k]==i and not a.custom.has(k):
+		label(b,"✓",0,0,w,h,19,INK if c.get_luminance()>0.45 else WHITE)
 
 func palette(y,w,cols):
 	var k=palette_key()
-	var colors=PALETTES[k]
-	var step=(w-76)/cols
-	for i in colors.size():
-		var b=btn(picker,"",16+step*(i%cols),y+int(i/cols)*44,step-2,39,choose.bind(k,i),colors[i],WHITE,15,8)
-		if a[k]==i and not a.custom.has(k): label(b,"•",0,0,step-2,38,21,INK if Color(colors[i]).get_luminance()>0.52 else WHITE)
+	var adjust=cat==6 and key in ADJUST
+	var available=w-(196 if adjust else 119)
+	var step=available/cols
+	for i in min(PALETTES[k].size(),12 if cat==8 else cols):
+		swatch(k,i,17+step*(i%cols),y+int(i/cols)*46,step-4,40)
+	var x=17+available
+	var b=btn(picker,"Plus",x,y,84,40,open_colors,card,ink,14,13)
+	b.alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	b.text="Plus   "
+	panel(b,7,7,26,26,D.color(a,k,PALETTES[k]),13,1,1)
+	if adjust:
+		btn(picker,"Modèles" if detail_mode=="adjust" else "Ajuster",x+90,y,72,40,toggle_adjust,"ffde40",INK,13,13)
+
+func open_colors():
+	prior_mode=detail_mode
+	color_page=int(a[palette_key()]/20)
+	detail_mode="colors"
+	draw_picker()
+
+func shift_colors(step):
+	color_page=posmod(color_page+step,5)
+	draw_picker()
+
+func close_colors():
+	detail_mode=prior_mode
+	draw_picker()
+
+func colors_panel(w,h):
+	var k=palette_key()
+	var count=PALETTES[k].size() if k in ["skin","color"] else 100
+	btn(picker,"‹ Retour",17,8,90,40,close_colors,card,ink,15,12)
+	label(picker,"Nuancier",109,7,w-218,42,18,ink)
 	var color=ColorPickerButton.new()
-	color.color=D.color(a,k,colors)
+	color.color=D.color(a,k,PALETTES[k])
 	color.edit_alpha=false
 	color.picker_created.connect(func(): color.get_picker().color_modes_visible=false)
 	color.pressed.connect(remember)
 	color.color_changed.connect(func(c): a.custom[k]=c.to_html(false); update_face())
-	color.popup_closed.connect(draft)
-	place(picker,color,w-55,y,39,39)
+	color.popup_closed.connect(func(): draft(); draw_picker())
+	place(picker,color,w-98,8,80,40)
+	var cols=6 if count==12 else 5
+	var rows=4 if count==100 else 2
+	var tw=(w-28)/cols
+	var th=(h-108)/rows
+	for j in min(20,count):
+		swatch(k,j+20*color_page,17+tw*(j%cols),55+th*int(j/cols),tw-6,th-6)
+	if count==100:
+		btn(picker,"‹",18,h-52,75,41,shift_colors.bind(-1),"ffde40",INK,25)
+		btn(picker,"›",w-93,h-52,75,41,shift_colors.bind(1),"ffde40",INK,25)
+		label(picker,"%d – %d  /  100"%[1+20*color_page,20+20*color_page],100,h-52,w-200,41,16,ink)
+	else:
+		label(picker,"Touche la couleur en haut pour la personnaliser",15,h-52,w-30,41,14,ink)
 
 func shift_page(dir):
 	offset=posmod(offset+dir,int(ceil((limit(key)[1]+1)/12.0))*12)
 	draw_picker()
 
 func set_feature(k):
+	detail_mode=""
 	key=k
 	offset=int(min(a[k],limit(k)[1])/12)*12
 	draw_picker()
@@ -616,7 +739,10 @@ func bake():
 		if not is_instance_valid(request[0]) or not request[0].is_inside_tree(): continue
 		if not thumbs.has(request[2]):
 			tmp.clear()
-			tmp.put(request[1],60,205 if request[3] else 151,212 if request[3] else 144,0,false,request[4])
+			if request[1].accessory>=4 and request[3]:
+				tmp.put(request[1],60,179,156,0,false,request[4])
+			else:
+				tmp.put(request[1],60,205 if request[3] else 151,212 if request[3] else 144,0,false,request[4])
 			await RenderingServer.frame_post_draw
 			if thumbs.size()>120: thumbs.erase(thumbs.keys()[0])
 			thumbs[request[2]]=ImageTexture.create_from_image(tmp.texture.get_image())
@@ -761,7 +887,9 @@ func profile_action(i):
 
 func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
-		if route=="Accueil": get_tree().quit()
+		if route=="Atelier" and detail_mode=="colors": close_colors()
+		elif route=="Atelier" and detail_mode=="adjust": toggle_adjust()
+		elif route=="Accueil": get_tree().quit()
 		else: go("Bibliothèque" if route=="Fiche" else "Accueil")
 	if what==NOTIFICATION_APPLICATION_PAUSED and page: save()
 
@@ -859,7 +987,7 @@ func install_pack(path):
 		a={}
 		go("Accueil")
 		toast("Ressources de portrait activées")
-	else: toast("Dossier Assets/Mii introuvable")
+	else: toast("Pack de portraits incomplet ou incompatible")
 
 func received(kind,value):
 	if kind in ["error","info"]:

@@ -21,7 +21,7 @@ static func valid_avatar(value):
 				d.custom[color]=v[color]
 	for i in D.KEYS.size():
 		if d[D.KEYS[i]]>D.MAX_VALUES[i]: return {}
-	for pair in [["color",11],["pose",3],["mood",4],["shirt",3],["accessory",3],["personality",5],["height",127],["weight",127],["face",11],["hair",131],["eye",79],["brow",27],["mouth",51],["glasses",19],["skin",9]]:
+	for pair in [["color",11],["pose",3],["mood",4],["shirt",3],["accessory",5],["personality",5],["height",127],["weight",127],["face",11],["hair",131],["eye",79],["brow",27],["mouth",51],["glasses",19],["skin",9]]:
 		if d[pair[0]]>pair[1]: return {}
 	if d.name.strip_edges()=="" or d.name.length()>24: return {}
 	if d.raw!="" and Marshalls.base64_to_raw(d.raw).size()!=88: return {}

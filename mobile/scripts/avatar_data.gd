@@ -31,8 +31,17 @@ static func fresh(n=0):
 	d.mouth_size=3
 	return d
 
+# Keep the original presets and extend CharInfo indices with Plaza shades.
+static func tone(index,palette):
+	if index<palette.size(): return Color(palette[index])
+	if index<20:
+		return Color.from_hsv(0.06,0.06,0.11+0.87*(index-palette.size())/(19-palette.size()))
+	var i=index-20
+	return Color.from_hsv((i%10)/10.0, [0.26,0.46,0.64,0.81,0.9,0.83,0.72,0.61][int(i/10)], [1.0,1.0,0.97,0.93,0.8,0.64,0.46,0.29][int(i/10)])
+
 static func color(d,k,palette):
-	return Color(d.custom.get(k,palette[int(d[k])%palette.size()]))
+	if k in d.custom: return Color(d.custom[k])
+	return tone(int(d[k]),palette)
 
 static func parse_char(b):
 	if b.size()!=88 or b[39]>11 or b[41]>127 or b[42]>127: return {}

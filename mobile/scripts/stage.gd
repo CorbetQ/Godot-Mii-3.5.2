@@ -43,7 +43,8 @@ func put(d,x,y,pixels,angle=0.0,roam=false,portrait=false):
 	a.position=Vector3((x-size.x/2)/units,(size.y/2-y)/units,y/units)
 	a.rotation.y=angle
 	a.roam=roam
-	if portrait and Portrait.available():
+	var use_pack=portrait and Portrait.has_face(d)
+	if use_pack:
 		a.animated=false
 		for child in a.head.get_children(): child.free()
 		a.eyes.clear()
@@ -53,6 +54,7 @@ func put(d,x,y,pixels,angle=0.0,roam=false,portrait=false):
 		face.scale=Vector3.ONE*0.021
 		face.position.y=-0.59
 		face.build(d)
+	a.dress(d,use_pack)
 	actors.append(a)
 	return a
 

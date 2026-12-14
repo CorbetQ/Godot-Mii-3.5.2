@@ -63,20 +63,25 @@ func build(d):
 			ball(head,Vector3(0.54*i,0.154,0.167),Vector3(0.112,0.302,0.193),hair,i*0.22)
 			if style in [2,3,7,9]:
 				ball(head,Vector3(i*0.537,-0.09,-0.15),Vector3(0.19,0.535,0.295),hair,i*0.04)
-			if style in [2,8]:
+			if style in [2,8] and d.accessory<4:
 				ball(head,Vector3(i*0.626,0.43,-0.2),Vector3(0.254,0.265,0.24),hair)
-		if style in [1,3,6,9,10]:
-			ball(head,Vector3(0.165*side,0.487,0.419),Vector3(0.497,0.23,0.234),hair,0.35*side)
-			ball(head,Vector3(-0.359*side,0.409,0.382),Vector3(0.267,0.177,0.209),hair,0.58*side)
-			if style in [1,6]: ball(head,Vector3(0.21*side,0.63,0.155),Vector3(0.4,0.155,0.245),hair,0.38*side)
-		if style in [2,7,8,11]:
+		if d.accessory>=4:
+			# Only the lower fringe remains visible below a brim.
 			for i in range(-2,3):
-				ball(head,Vector3(i*0.189,0.441-abs(i)*0.016,0.465-i*i*0.035),Vector3(0.167,0.211,0.155),hair,i*0.18)
-		if style in [4,5]:
-			for i in range(13):
-				var t=PI*i/12
-				ball(head,Vector3(0.552*cos(t),0.19+0.433*sin(t),0.31),Vector3.ONE*(0.154 if style==4 else 0.223),hair)
-		if style in [5,7]: ball(head,Vector3(0,0.733,-0.247),Vector3(0.366,0.318,0.326),hair)
+				ball(head,Vector3(i*0.167,0.28+0.023*((i+style)%3),0.498-i*i*0.024),Vector3(0.135,0.109,0.105),hair,i*0.16+side*0.13)
+		else:
+			if style in [1,3,6,9,10]:
+				ball(head,Vector3(0.165*side,0.487,0.419),Vector3(0.497,0.23,0.234),hair,0.35*side)
+				ball(head,Vector3(-0.359*side,0.409,0.382),Vector3(0.267,0.177,0.209),hair,0.58*side)
+				if style in [1,6]: ball(head,Vector3(0.21*side,0.63,0.155),Vector3(0.4,0.155,0.245),hair,0.38*side)
+			if style in [2,7,8,11]:
+				for i in range(-2,3):
+					ball(head,Vector3(i*0.189,0.441-abs(i)*0.016,0.465-i*i*0.035),Vector3(0.167,0.211,0.155),hair,i*0.18)
+			if style in [4,5]:
+				for i in range(13):
+					var t=PI*i/12
+					ball(head,Vector3(0.552*cos(t),0.19+0.433*sin(t),0.31),Vector3.ONE*(0.154 if style==4 else 0.223),hair)
+			if style in [5,7]: ball(head,Vector3(0,0.733,-0.247),Vector3(0.366,0.318,0.326),hair)
 	for i in [-1,1]:
 		ball(head,Vector3(i*0.59,-0.098,0.024),Vector3(0.116,0.148,0.111),skin)
 		ball(head,Vector3(i*0.625,-0.104,0.099),Vector3(0.053,0.076,0.032),skin.darkened(0.13))
@@ -144,10 +149,24 @@ func build(d):
 			lens.mesh=torus
 			lens.rotation.x=PI/2
 			if i==1: ball(head,Vector3(0,lens.position.y,0.621),Vector3(0.097,0.018,0.018),frame)
-		if d.accessory==1: ball(head,Vector3(i*0.66,-0.18,0.138),Vector3.ONE*0.051,Color("ffcc3b"))
-		if d.accessory==2: ball(head,Vector3(i*0.7,0,0),Vector3(0.1,0.221,0.202),shirt)
-		if d.accessory==3: ball(head,Vector3(i*0.092+0.42,0.54,0.435),Vector3(0.107,0.129,0.046),shirt,-i*0.3)
 	return self
+
+func dress(d,portrait):
+	if not d.accessory: return
+	var tint=Data.color(d,"color",Data.COLORS)
+	var mount=Node3D.new()
+	head.add_child(mount)
+	if portrait: mount.scale=Vector3(0.82,0.93,0.95)
+	if d.accessory>=4:
+		mount.position.y=-0.047
+		mount.scale=Vector3(1.01,1.08,1.15) if portrait else Vector3(1.13,1.08,1.11)
+	for i in [-1,1]:
+		match int(d.accessory):
+			1: ball(mount,Vector3(i*0.66,-0.18,0.138),Vector3.ONE*0.051,Color("ffcc3b"))
+			2: ball(mount,Vector3(i*0.7,0,0),Vector3(0.1,0.221,0.202),tint)
+			3: ball(mount,Vector3(i*0.092+0.42,0.54,0.435),Vector3(0.107,0.129,0.046),tint,-i*0.3)
+	if d.accessory>=4:
+		preload("res://scripts/body.gd").hat(self,mount,tint,d.accessory==4)
 
 func _process(dt):
 	if not animated: return

@@ -22,9 +22,22 @@ static func open(path=""):
 	var z=ZIPReader.new()
 	if z.open(path)!=OK: return false
 	var index={}
+	# The repository also contains incompatible meshes with identical names
+	# under model/head. Android flattens the selected files into a second ZIP.
 	for f in z.get_files():
-		if f.get_file() in Catalog.HASHES: index[f.get_file()]=f
-	if not ("Faceline_0.glb" in index and "Mask_0.glb" in index and "Eye_2.png" in index): return false
+		var file=f.get_file()
+		if not file in Catalog.HASHES: continue
+		var folder_name="AFLResHigh_2_3_"+("shape" if file.ends_with("glb") else "texture")
+		if f!=file and f.get_base_dir().get_file()!=folder_name: continue
+		if file in index: return false
+		index[file]=f
+	if index.size()!=Catalog.HASHES.size(): return false
+	# Verify the core before switching packs. All other hashes are checked
+	# lazily in read() to avoid decompressing every file at Android startup.
+	for file in ["Faceline_0.glb","Mask_0.glb","Eye_2.png"]:
+		if not matches(file,z.read_file(index[file])): return false
+	meshes.clear()
+	textures.clear()
 	paths=index
 	archive=z
 	return true
@@ -37,11 +50,14 @@ static func read(file):
 	elif folder!="":
 		var path=folder+"AFLResHigh_2_3_"+("shape/" if file.ends_with("glb") else "texture/")+file
 		if FileAccess.file_exists(path): raw=FileAccess.get_file_as_bytes(path)
-	if raw.is_empty(): return raw
+	return raw if matches(file,raw) else PackedByteArray()
+
+static func matches(file,raw):
+	if raw.is_empty(): return false
 	var h=HashingContext.new()
 	h.start(HashingContext.HASH_SHA256)
 	h.update(raw)
-	return raw if h.finish().hex_encode()==Catalog.HASHES[file] else PackedByteArray()
+	return h.finish().hex_encode()==Catalog.HASHES[file]
 
 static func mesh_for(file):
 	if meshes.has(file): return meshes[file]
@@ -56,6 +72,10 @@ static func mesh_for(file):
 	if not items.is_empty(): meshes[file]=items[0].mesh
 	model.free()
 	return meshes.get(file)
+
+static func has_face(d):
+	if not available(): return false
+	return mesh_for("Faceline_%d"%d.face)!=null and mesh_for("Mask_%d"%d.face)!=null and texture_for("Eye_%d"%d.eye)!=null and texture_for("Mouth_%d"%d.mouth)!=null
 
 static func texture_for(file):
 	if file in textures: return textures[file]
@@ -108,6 +128,11 @@ func build(d):
 	for key in ["Hair1","Forehead1","Cap1"]:
 		var layer=part(key+"_%d"%d.hair,skin if key=="Forehead1" else (D.color(d,"color",D.COLORS) if key=="Cap1" else hair))
 		if layer and d.flip: layer.scale.x=-1
+		if layer and d.accessory>=4:
+			var mat=ShaderMaterial.new()
+			mat.shader=preload("res://scripts/tucked.gdshader")
+			mat.set_shader_parameter("tint",layer.material_override.albedo_color)
+			layer.material_override=mat
 	mask=SubViewport.new()
 	mask.size=Vector2i(512,512)
 	mask.transparent_bg=true
