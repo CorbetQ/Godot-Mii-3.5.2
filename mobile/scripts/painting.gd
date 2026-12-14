@@ -44,7 +44,22 @@ func cloud(x,y,r):
 	for q in [Vector2(-0.74,0),Vector2(-0.1,-0.25),Vector2(0.55,-0.05),Vector2(0.94,0.12)]:
 		oval(x+q.x*r,y+q.y*r,r*0.74,r*0.49,"ffffffd8")
 
+static var portrait_light
+
 func _draw():
+	if kind=="portrait_light":
+		if not portrait_light:
+			var g=Gradient.new()
+			g.colors=PackedColorArray([Color("bdd9ff4f"),Color("bdd9ff00")])
+			portrait_light=GradientTexture2D.new()
+			portrait_light.gradient=g
+			portrait_light.fill=GradientTexture2D.FILL_RADIAL
+			portrait_light.fill_from=Vector2(0.5,0.5)
+			portrait_light.fill_to=Vector2(0.5,1.0)
+			portrait_light.width=128
+			portrait_light.height=128
+		draw_texture_rect(portrait_light,Rect2(Vector2.ZERO,size),false)
+		return
 	if kind=="hanger":
 		draw_arc(Vector2(17,10),4,PI,TAU+1.4,18,shade,2.7,true)
 		line([Vector2(18,14),Vector2(18,17),Vector2(3,26),Vector2(3,28),Vector2(33,28),Vector2(33,26),Vector2(18,17)],shade,2.7)

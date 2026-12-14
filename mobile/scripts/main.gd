@@ -53,7 +53,7 @@ func resize_ui():
 	var safe=Rect2(Vector2.ZERO,s)
 	if OS.get_name()=="Android":
 		safe=safe.intersection(Rect2(DisplayServer.get_display_safe_area()))
-		if safe.size.x<1: safe=Rect2(Vector2.ZERO,s)
+		if safe.size.x<1 or safe.size.y<1: safe=Rect2(Vector2.ZERO,s)
 	scale_ui=min(safe.size.x/432.0,safe.size.y/766.0)
 	if safe.size.x>safe.size.y: scale_ui=min(safe.size.x/780.0,safe.size.y/432.0)
 	scale=Vector2.ONE*scale_ui
@@ -156,6 +156,12 @@ func go(dst):
 	card="242934" if dark else WHITE
 	canvas_color="16191f" if dark else "fcfcfd"
 	surface="303744" if dark else "f1f3f5"
+	# Extend the dock colour behind Android's gesture area. Keep all touch
+	# targets inside the safe rectangle, even on edge-to-edge displays.
+	var has_dock=W<=H and dst in ["Accueil","Bibliothèque","Partage","Réglages","Arcade"]
+	var bottom=card if has_dock else canvas_color
+	RenderingServer.set_default_clear_color(Color(bottom))
+	if native: native.navigationtheme(dark,has_dock)
 	accent=RED if db.settings.accent in ["079fe3","069fe1"] else db.settings.accent
 	if is_instance_valid(page):
 		remove_child(page)
@@ -830,16 +836,19 @@ func commit_avatar():
 	sort_alpha=false
 	filter_by(0)
 
-func thumbnail(parent,d,w,h,close=false,garment=-1):
+func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false):
 	var img=TextureRect.new()
 	img.mouse_filter=MOUSE_FILTER_IGNORE
 	img.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	place(parent,img,2,2,w-4,h-4)
-	var code=hash([d,close,garment])
+	if full_body and dark:
+		paint(img,"portrait_light",0,0,img.size.x,img.size.y).show_behind_parent=true
+	var large=full_body and w>200
+	var code=hash([d,close,garment,full_body,large])
 	if code in thumbs: img.texture=thumbs[code]
 	else:
-		load_queue.append([img,d.duplicate(true),code,close,garment])
+		load_queue.append([img,d.duplicate(true),code,close,garment,full_body,large])
 		if not baking: bake.call_deferred()
 
 func bake():
@@ -847,11 +856,13 @@ func bake():
 	baking=true
 	var tmp=stage(self,-500,-500,120,120)
 	tmp.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	var normal_size=tmp.vp.size
 	while load_queue.size():
 		var request=load_queue.pop_front()
 		if not is_instance_valid(request[0]) or not request[0].is_inside_tree(): continue
 		if not thumbs.has(request[2]):
 			tmp.clear()
+			tmp.vp.size=normal_size*2 if request[6] else normal_size
 			var garment=request[4]
 			if garment>=0:
 				var pixels=[253,472,518,253,213][garment]
@@ -860,6 +871,8 @@ func bake():
 				mannequin.find_child("Neck",true,false).visible=false
 				if garment==1 or garment==2:
 					for arm in mannequin.arms: arm.visible=false
+			elif request[5]:
+				tmp.fit_full_body(tmp.put(request[1],60,120,120),6.0)
 			elif request[1].accessory>=4 and request[3]:
 				tmp.put(request[1],60,179,156,0)
 			else:
@@ -934,15 +947,29 @@ func fill_shelf():
 	var per=9
 	var count=8 if demos else library_ids.size()
 	lib_page=clampi(lib_page,0,int((count-1)/per))
+	var available=shelf.size.y-top-(53 if count>per else 0)
 	var tw=(W-30)/3
-	var th=min(176.0,(shelf.size.y-53-top)/3)
+	var th=minf(181.0,available/3.0)
 	for j in min(per,count-lib_page*per):
 		var id=-1-j if demos else library_ids[lib_page*per+j]
 		var d=demo(j) if demos else db.people[id]
-		var b=glass(shelf,18+(j%3)*tw,top+int(j/3)*th,tw-7,th-9,show_id.bind(id))
-		thumbnail(b,d,tw-7,th-46)
-		label(b,d.name,2,th-48,tw-11,32,15,ink)
-		if d.get("fav",false): paint(b,"star",8,7,21,21,"ffb916")
+		var single=count==1 and query.is_empty()
+		var width=tw-7
+		var height=th-9
+		var x=(W-mini(3,count)*tw)/2+3.5+(j%3)*tw
+		var y=top+int(j/3)*th
+		if single:
+			width=minf(244.0,minf(W-46,available-78))
+			height=width+50
+			x=(W-width)/2
+			y=top+maxf(0,(available-height)*0.42)
+		var b=glass(shelf,x,y,width,height,show_id.bind(id),18 if single else 12)
+		var caption=44 if single else 32
+		thumbnail(b,d,width,height-caption-5,false,-1,true)
+		label(b,d.name,4,height-caption-6,width-8,caption,20 if single else 15,ink)
+		if d.get("fav",false):
+			var side=28 if single else 19
+			paint(b,"star",8,7,side,side,"ffb916")
 	if count>per:
 		btn(shelf,"‹",51,shelf.size.y-47,63,43,shift_lib.bind(-1),card,ink,24)
 		label(shelf,"%d / %d"%[lib_page+1,ceil(count/float(per))],125,shelf.size.y-47,W-250,43,15,ink)

@@ -10,6 +10,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
 import com.google.zxing.*
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.integration.android.IntentIntegrator
@@ -24,6 +25,25 @@ import java.util.concurrent.Executors
 class Plaza(godot: Godot): GodotPlugin(godot) {
     private val worker = Executors.newSingleThreadExecutor()
     private var update: Update? = null
+
+    @UsedByGodot
+    @Suppress("DEPRECATION")
+    fun navigationtheme(dark: Boolean, dock: Boolean) {
+        runOnUiThread {
+            val window = activity?.window ?: return@runOnUiThread
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
+            if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+            // Android 15+ draws the application directly behind the gesture bar.
+            if (Build.VERSION.SDK_INT < 35) {
+                val color = if (dock) {
+                    if (dark) "#242934" else "#ffffff"
+                } else {
+                    if (dark) "#16191f" else "#fcfcfd"
+                }
+                window.navigationBarColor = android.graphics.Color.parseColor(color)
+            }
+        }
+    }
 
     @UsedByGodot
     fun fetchupdate(version:String, digest:String, size:Int) {

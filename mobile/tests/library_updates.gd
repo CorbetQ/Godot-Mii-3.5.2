@@ -55,6 +55,11 @@ func run():
 	for i in 12:
 		var avatar=app.demo(i%8)
 		avatar.name="Mii "+str(i)
+		if i==3:
+			avatar.height=127
+			avatar.weight=0
+			avatar.accessory=5
+			avatar.pose=3
 		avatar.merge({"fav":i==3,"trash":i==9,"group":"Famille" if i==3 else "","stats":{}})
 		app.db.people.append(avatar)
 	app.save()
@@ -71,8 +76,14 @@ func run():
 	app.fill_shelf()
 	check(app.library_ids.size()==11,"spaces mean no query")
 	app.search="inexistant"
+	app.db.settings.dark=true
 	app.filter_by(1)
 	check(app.library_ids==[3],"favorites reset search")
+	await check_cards("favori-nuit")
+	var single=app.shelf.get_child(0)
+	check(absf(single.get_rect().get_center().x-app.W/2)<1.0,"single centered")
+	check(single.size.x>app.W/3,"enlarged favorite")
+	app.db.settings.dark=false
 	app.filter_by(2)
 	check(app.library_ids==[3],"collections")
 	app.filter_by(3)
@@ -85,16 +96,28 @@ func run():
 	app.sort_alpha=true
 	app.commit_avatar()
 	check(app.library_ids.front()==12 and app.lib_page==0,"new Mii visible")
-	while app.baking: await process_frame
-	await create_timer(0.35).timeout
-	while app.baking: await process_frame
-	await RenderingServer.frame_post_draw
-	var folder=OS.get_environment("PLAZA_CAPTURES")
-	if folder: root.get_texture().get_image().save_png(folder.path_join("bibliotheque-pleine.png"))
-	check(app.shelf.get_child(0).get_child(0).texture!=null,"rendered thumbnail")
+	await check_cards("bibliotheque-pleine")
 	print("Library and update failures: ",failures)
 	app.soundtrack.stop()
 	app.queue_free()
 	await process_frame
 	await create_timer(0.65).timeout
 	quit(0 if failures.is_empty() else 1)
+
+func check_cards(filename):
+	await process_frame
+	while app.baking: await process_frame
+	await create_timer(0.35).timeout
+	await RenderingServer.frame_post_draw
+	var folder=OS.get_environment("PLAZA_CAPTURES")
+	if folder: root.get_texture().get_image().save_png(folder.path_join(filename+".png"))
+	for image in app.shelf.find_children("*","TextureRect",true,false):
+		var tile=image.get_parent()
+		check(app.shelf.get_rect().size.y>=tile.get_rect().end.y,"card inside shelf")
+		check(image.get_rect().end.y<=tile.get_child(1).position.y,"name below image")
+		check(image.texture!=null,"rendered thumbnail")
+		if not image.texture: continue
+		var pixels=image.texture.get_image()
+		var used=pixels.get_used_rect()
+		var inset=Rect2i(Vector2i.ZERO,pixels.get_size()).grow(-2)
+		check(used.has_area() and inset.encloses(used),"whole figure in "+filename)

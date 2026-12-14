@@ -2,17 +2,25 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.2.1](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.2.1)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.2.2](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.2.2)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.2.1.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.2.2.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.2.1.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.2.2.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.2.2 · Cadrage de la bibliothèque
+
+La bibliothèque montre chaque Mii en entier, des chaussures jusqu’au sommet du bonnet. Une fiche seule apparaît en grand au centre de la liste quand la recherche est vide. En mode sombre, un éclairage doux aide à distinguer les tenues foncées.
+
+[Un favori en mode sombre](docs/1.2.2/favori-nuit.png) · [Bibliothèque sur petit écran](docs/1.2.2/bibliotheque-pleine.png)
+
+Depuis la 1.2.1, ouvrir **Réglages → Mises à jour → Vérifier maintenant**. Pour une édition avec une piste intégrée personnalisée, importer le morceau dans **Réglages** avant d’installer une version publique pour le conserver.
 
 ## 1.2.1 · bibliothèque et mises à jour
 

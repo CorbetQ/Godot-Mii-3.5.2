@@ -57,3 +57,19 @@ func clear():
 		vp.remove_child(a)
 		a.queue_free()
 	actors.clear()
+
+# The orthographic preview looks down the Z axis. Fit the full assembly,
+# including any hat, raised arms and soles, before reading back the texture.
+func fit_full_body(actor,padding):
+	var bounds=Rect2()
+	for part in actor.find_children("*","MeshInstance3D",true,false):
+		if not part.is_visible_in_tree() or not part.mesh: continue
+		var box=part.global_transform*part.get_aabb()
+		var rect=Rect2(box.position.x,box.position.y,box.size.x,box.size.y)
+		bounds=bounds.merge(rect) if bounds.has_area() else rect
+	if not bounds.has_area(): return
+	var fit=minf((size.x-2*padding)/bounds.size.x,(size.y-2*padding)/bounds.size.y)/units
+	var origin=Vector2(actor.position.x,actor.position.y)
+	var offset=(origin-bounds.get_center())*fit
+	actor.scale*=fit
+	actor.position=Vector3(offset.x,offset.y,actor.position.z)
