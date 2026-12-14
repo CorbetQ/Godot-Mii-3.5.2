@@ -36,25 +36,19 @@ func light(rot,power,c):
 	lamp.light_color=c
 	vp.add_child(lamp)
 
-func put(d,x,y,pixels,angle=0.0,roam=false,portrait=false):
+func put(d,x,y,pixels,angle=0.0,garment_only=false):
 	var a=Puppet.new().build(d)
 	vp.add_child(a)
 	a.scale=Vector3.ONE*pixels/(units*2.59)
 	a.position=Vector3((x-size.x/2)/units,(size.y/2-y)/units,y/units)
 	a.rotation.y=angle
-	a.roam=roam
-	var use_pack=portrait and Portrait.has_face(d)
-	if use_pack:
-		a.animated=false
-		for child in a.head.get_children(): child.free()
-		a.eyes.clear()
-		a.head.scale=Vector3.ONE*0.935
+	if not garment_only:
 		var face=Portrait.new()
 		a.head.add_child(face)
 		face.scale=Vector3.ONE*0.021
 		face.position.y=-0.59
 		face.build(d)
-	a.dress(d,use_pack)
+		a.dress(d)
 	actors.append(a)
 	return a
 

@@ -115,7 +115,7 @@ func refresh():
 		var ratio=0.88+avatar.height/530.0
 		h=vh*[2.42,2.54,3.8,2.57,1.58][section]/ratio
 		bottom=vh/2+h*[0.335,0.136,0.065,0.328,0.23][section]*ratio
-	actor=preview.put(avatar,preview.size.x/2,bottom,h,angle,false,true)
+	actor=preview.put(avatar,preview.size.x/2,bottom,h,angle)
 
 func pick(id):
 	remember()
@@ -172,7 +172,7 @@ func draw():
 		var b=ui.glass(pane,18+(i%3)*tw,59+int(i/3)*th,tw-7,th-6,pick.bind(i),14)
 		if selected: ui.panel(b,1,1,tw-9,th-9,"bcea74",13,0,2)
 		var title=names[i][0] if section==4 else names[i]
-		ui.thumbnail(b,d,tw-7,th-29,false,false,section)
+		ui.thumbnail(b,d,tw-7,th-29,false,section)
 		ui.label(b,title,0,th-32,tw-7,23,14,ui.INK if selected else ui.ink)
 	var keys=[["top","trim"],["pants","trim"],["feet","trim"],[],["top","pants","feet"]][section]
 	var width=(w-30)/keys.size()

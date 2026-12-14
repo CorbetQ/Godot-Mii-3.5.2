@@ -17,13 +17,19 @@ echo '8791eecfe7c96a4de2d188a0bccfe9b83b92589a5a6825847473416a990e8629  libs/god
 rm -rf src/main/assets
 mkdir -p src/main/assets
 unzip -qo build/mobile.zip -d src/main/assets
+# Keep the raw GLBs and PNGs. Godot's editor imports would replace them
+# with scene/texture files that the portrait reader cannot verify.
+source_dir=../mods/Timimimi.Mii/Assets/Mii
+mkdir -p src/main/assets/portraits
+cp "$source_dir"/AFLResHigh_2_3_shape/*.glb "$source_dir"/AFLResHigh_2_3_texture/*.png src/main/assets/portraits/
 "${GRADLE:-./gradlew}" testDebugUnitTest assembleRelease
 apk=build/outputs/apk/release/MiiPlaza-release-unsigned.apk
+"$engine" --headless --path ../mobile -s tests/package.gd -- "$PWD/$apk"
 if [[ -n "${PLAZA_KEYSTORE:-}" ]]; then
     : "${PLAZA_PASSWORD_FILE:?Supply the absolute path to the password file}"
     signer="$ANDROID_HOME/build-tools/36.1.0/apksigner"
-    signed=build/MiiPlaza-1.0.0.apk
+    signed=build/MiiPlaza-1.0.1.apk
     "$signer" sign --ks "$PLAZA_KEYSTORE" --ks-key-alias plaza --ks-pass "file:$PLAZA_PASSWORD_FILE" --out "$signed" "$apk"
     "$signer" verify --verbose --print-certs "$signed"
-    (cd build && sha256sum MiiPlaza-1.0.0.apk > SHA256SUMS)
+    (cd build && sha256sum MiiPlaza-1.0.1.apk > SHA256SUMS)
 fi

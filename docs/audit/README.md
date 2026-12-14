@@ -41,15 +41,15 @@ Le catalogue compte **589 GLB et 248 PNG** uniques par nom, validés et décodé
 
 **PocketPass.** L’APK vérifié porte l’empreinte `a52c2a538f01455a7d83272ffcc8848a7efbfaffd94df142f507170f86190e16`. Ses 30 SVG d’éditeur et son fond incluent huit catégories, neuf pictogrammes de réglage et cinq de vêtements. On y trouve deux scènes de corps, six fichiers de tenues, un mannequin et un squelette. Les ressources du visage sont regroupées dans `AFLResHigh_2_3.dat` (4 541 632 octets). Les fichiers C# de construction des têtes présents dans cette version ne contiennent qu’un octet. Impossible d’en déduire une correspondance exacte des indices, du placement ou des shaders. Aucun score de ressemblance avec PocketPass n’est revendiqué.
 
-**Corps et vêtements.** Le projet Godot utilise notamment MiiBody.glb et un squelette. Plaza construit un seul corps paramétrique à partir de sections de maillage, avec quatre hauts, six choix d’accessoires dont un choix vide et quatre poses. Il manque des coupes de corps, le réglage indépendant des bas et des chaussures et un ajustement des chapeaux à chaque coiffure. Vérifier en priorité les volumes latéraux sur les coiffures longues et le contact front-cheveux. Plum, Fer et Zluuuue présentent les écarts de couleur résiduels les plus élevés dans le corpus.
+**Corps et vêtements.** Le projet Godot utilise notamment MiiBody.glb et un squelette. Plaza conserve son corps paramétrique et ses quatre poses. Depuis la 1.0, le dressing propose six hauts, six bas et six paires de chaussures. L’ajustement des chapeaux sur les coiffures longues reste à vérifier au cas par cas.
 
-**Rendu intégré.** L’APK seul et les jeux utilisent les personnages procéduraux de Plaza. Ils proposent notamment 12 coiffures, 6 variantes d’yeux, 4 sourcils, 6 nez et 5 bouches. Le pack local ouvre le catalogue étendu pour les portraits statiques. Les vignettes du pack, les modèles procéduraux et le dessin des pictogrammes ne sont pas interchangeables. Les anciens profils gardent leurs indices, mais la correction de la palette change leur rendu. Les couleurs personnalisées explicites restent prioritaires.
+**Rendu intégré à partir de la 1.0.1.** Les 589 GLB et 248 PNG sont présents dans l’APK sous `assets/portraits/`. Chaque fichier est contrôlé à la compilation et lors de sa lecture. Le même lecteur sert pour les visages de la place, de l’atelier, du dressing, des photos et de l’arcade. Les profils existants gardent leurs indices, y compris les couleurs personnalisées. Les profils créés avec l’ancien rendu procédural peuvent donc changer d’apparence.
 
 **Autres ressources.** Les pictogrammes, les décors 2D et les sons de Plaza sont dessinés ou synthétisés par le projet. Les polices et licences sont conservées dans mobile/art et android/src/main/res/raw. Les pistes audio, voix et éléments de boutique de PocketPass n’ont pas été repris. La comparaison chiffrée est limitée aux portraits fixes. Elle ne couvre pas tous les assemblages possibles, le comportement en mouvement, les profils extrêmes ni un téléphone physique.
 
 ## Contrôles reproductibles
 
-Depuis le répertoire mobile avec Godot 4.7.2, les commandes ci-dessous vérifient le catalogue, les conversions et le chargement du pack. La génération des tables lit le script local de référence. Elle ne télécharge aucun fichier.
+Depuis le répertoire mobile avec Godot 4.7.2, les commandes ci-dessous vérifient le catalogue, les conversions et la lecture des modèles intégrés. La génération des tables lit le script local de référence. Elle ne télécharge aucun fichier.
 
 ```bash
 python3 tests/calibrate.py
@@ -57,7 +57,7 @@ python3 tests/inventory.py
 godot --headless --import
 godot --headless -s tests/assets.gd
 godot --headless -s tests/check.gd
-PLAZA_TEST_PACK=/chemin/fork.zip XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/smoke.gd
+XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/smoke.gd
 ```
 
 Pour refaire la comparaison des 39 portraits, utiliser un clone avec historique, un affichage OpenGL sous Linux, NumPy et Pillow. Depuis le répertoire de son choix, exécuter `GODOT3=/chemin/godot3 GODOT4=/chemin/godot4 python3 /chemin/du/fork/docs/audit/compare.py`. Le script utilise des copies temporaires des trois révisions et écrit `mesures.csv` dans le dossier courant. Utiliser Godot 3.5.2 et 4.7.2 pour se rapprocher de ces mesures.

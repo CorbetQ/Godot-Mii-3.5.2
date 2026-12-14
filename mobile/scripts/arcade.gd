@@ -1,7 +1,7 @@
 extends Node
 const D=preload("res://scripts/avatar_data.gd")
 const NAMES=["Qui est-ce ?","Mémoire express","Course des bulles"]
-const RULES=["Retrouve le visage montré parmi les portraits.","Retourne les cartes et rassemble les paires.","Glisse ton avatar, attrape les bulles bleues et évite les rouges."]
+const RULES=["Retrouve le visage montré parmi les portraits.","Retourne les cartes et rassemble les paires.","Glisse ton Mii, attrape les bulles bleues et évite les rouges."]
 var ui
 var root
 var w
@@ -57,13 +57,11 @@ func open(app,id,difficulty):
 	ui.btn(area,"Jouer",23,h-top-114,area_w-46,54,begin,"74b929","ffffff",20)
 	var count=[6,8,12][level]
 	for i in count:
-		var d=ui.active()[i].duplicate(true) if i<ui.active().size() else D.fresh(i)
-		if i>=ui.active().size():
-			d.hair=i%12
-			d.color=i%12
+		var d=ui.active()[i].duplicate(true) if i<ui.active().size() else ui.demo(i)
 		# Use distinct outfits for lookalikes, including duplicate imports.
 		d.color=i
 		d.custom.erase("color")
+		d.outfit.top=""
 		d.shirt=0
 		pool.append(d)
 
@@ -104,10 +102,10 @@ func guess_round():
 	top+=(field.size.y-top-th*ceil(pool.size()/float(columns)))/2
 	target=randi()%pool.size()
 	var b=ui.panel(field,(field.size.x-150)/2 if not wide else 0,0,150,151,ui.card,19,5)
-	ui.thumbnail(b,pool[target],150,145,false,false)
+	ui.thumbnail(b,pool[target],150,145)
 	for i in pool.size():
 		var card=ui.glass(field,(185 if wide else 0)+i%columns*tw,top+int(i/columns)*th,tw-7,th-7,guess.bind(i))
-		ui.thumbnail(card,pool[i],tw-7,th-7,false,false)
+		ui.thumbnail(card,pool[i],tw-7,th-7)
 
 func guess(id):
 	if not playing: return
@@ -132,7 +130,7 @@ func memory():
 		ui.paint(cover,"brand",(tw-17)/2-20,(th-20)/2-20,40,40,"ffffff")
 		var face=ui.place(b,Control.new(),0,0,tw-7,th-8)
 		face.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		ui.thumbnail(face,pool[deck[i]],tw-7,th-8,false,false)
+		ui.thumbnail(face,pool[deck[i]],tw-7,th-8)
 		face.hide()
 		cards.append({"face":face,"cover":cover,"id":deck[i]})
 

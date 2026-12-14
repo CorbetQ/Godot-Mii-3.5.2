@@ -26,8 +26,6 @@ var selected=-1
 var menu = {}
 var closet=preload("res://scripts/wardrobe.gd").new()
 func _ready():
-	Portrait.open()
-	if FileAccess.file_exists("user://assets.zip"): Portrait.open("user://assets.zip")
 	var saved=Store.load_db()
 	if saved: db=saved
 	menu={"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
@@ -156,7 +154,7 @@ func home():
 		page.move_child(sh,view.get_index())
 		var index=[3,4,1,2,0][i]
 		var d=people[index] if index<people.size() else demo(i)
-		view.put(d,x,y-66,h,q[3],true,true)
+		view.put(d,x,y-66,h,q[3])
 	var profile=glass(page,16,16,46,46,go.bind("Bibliothèque"),12)
 	paint(profile,"brand",3,3,40,40,accent)
 	label(page,"Mii Plaza",73,13,200,49,26,ink,true,0)
@@ -164,7 +162,7 @@ func home():
 	paint(score,"star",8,7,23,23,"f9b817")
 	label(score,db.points,31,0,40,37,16,ink)
 	var bubble=glass(page,W/2-104,84,208,46,go.bind("Atelier") if db.draft else new_avatar,19)
-	label(bubble,"Reprendre le brouillon" if db.draft else "Créer un nouvel avatar",5,0,198,45,16,ink)
+	label(bubble,"Reprendre le brouillon" if db.draft else "Créer un Mii",5,0,198,45,16,ink)
 	panel(page,W/2-80,71,77,22,"37404a",11)
 	label(page,"Atelier",W/2-80,71,77,22,13,WHITE)
 	paint(page,"pointer",W/2-10,127,20,13)
@@ -182,10 +180,7 @@ func home():
 		panel(tile,6,6,side-12,side*0.37,"ffffff32",15)
 		label(tile,ITEMS[i],1,side-30,side-2,24,14,ink)
 	var y2=H-78
-	if Portrait.available():
-		label(page,("Mes avatars   •   %d"%people.size()) if people else "Invités de démonstration",0,y0+2*side+18,W,33,14,ink,false)
-	else:
-		btn(page,"Activer les portraits du dépôt  ›",W/2-145,y0+2*side+17,290,39,go.bind("Réglages"),card,ink,14)
+	label(page,("Mes Mii   •   %d"%people.size()) if people else "Les Mii de la place",0,y0+2*side+18,W,33,14,ink,false)
 	panel(page,0,y2,W,88,"ffffffc9" if not dark else "182639",0,5)
 	var actions=[new_avatar,filter_by.bind(1),pick.bind("camera"),go.bind("Studio photo"),setting_home.bind("music"),setting_home.bind("dark")]
 	var names=["Nouveau","Favoris","QR","Photo","Musique","Jour" if dark else "Nuit"]
@@ -210,7 +205,7 @@ func glass(parent,x,y,w,h,callback,r=16):
 
 func demo(i):
 	var d=D.fresh([1,3,4,2,0,5,6,7][i%8])
-	if Portrait.available(): classic(d,i)
+	classic(d,i)
 	return d
 
 func active():
@@ -412,14 +407,11 @@ func update_face():
 	if a.accessory>=4: height_factor=0.77 if cat in [7,8] else 1.02
 	var h=vh*height_factor*zoom
 	var bottom=vh/2+h*(0.535 if cat in [7,8] else (0.735 if a.accessory>=4 else 0.69))
-	model=view.put(a,view.size.x/2,bottom,h,angle,false,true)
+	model=view.put(a,view.size.x/2,bottom,h,angle)
 
 func limit(k):
 	if k in FEATURES:
-		var choice=FEATURES[k].duplicate()
-		if not Portrait.available():
-			choice[1]={"hair":11,"eye":5,"brow":3,"nose":5,"mouth":4,"glasses":2,"makeup":1,"lines":1}.get(k,choice[1])
-		return choice
+		return FEATURES[k].duplicate()
 	if k=="mole_y": return ["Hauteur",30]
 	if k=="glass_y": return ["Hauteur",20]
 	if k=="glass_size": return ["Taille",7]
@@ -490,7 +482,7 @@ func draw_picker():
 				d[key]=id
 				thumbnail(b,d,tw-5,th,true)
 			else:
-				var tex=Portrait.texture_for(opts+"_%d"%id) if Portrait.available() else null
+				var tex=Portrait.texture_for(opts+"_%d"%id)
 				if tex:
 					var item=TextureRect.new()
 					item.texture=tex
@@ -729,16 +721,16 @@ func commit_avatar():
 	search=""
 	go("Bibliothèque")
 
-func thumbnail(parent,d,w,h,close=false,local=true,garment=-1):
+func thumbnail(parent,d,w,h,close=false,garment=-1):
 	var img=TextureRect.new()
 	img.mouse_filter=MOUSE_FILTER_IGNORE
 	img.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	place(parent,img,2,2,w-4,h-4)
-	var code=hash([d,close,local and Portrait.available(),garment])
+	var code=hash([d,close,garment])
 	if code in thumbs: img.texture=thumbs[code]
 	else:
-		load_queue.append([img,d.duplicate(true),code,close,local,garment])
+		load_queue.append([img,d.duplicate(true),code,close,garment])
 		if not baking: bake.call_deferred()
 
 func bake():
@@ -751,20 +743,18 @@ func bake():
 		if not is_instance_valid(request[0]) or not request[0].is_inside_tree(): continue
 		if not thumbs.has(request[2]):
 			tmp.clear()
-			var garment=request[5]
+			var garment=request[4]
 			if garment>=0:
 				var pixels=[253,472,518,253,213][garment]
 				var bottom=[138,124,96,138,113][garment]
-				var mannequin=tmp.put(request[1],60,bottom,pixels,-0.38 if garment==2 else 0)
-				mannequin.head.visible=false
+				var mannequin=tmp.put(request[1],60,bottom,pixels,-0.38 if garment==2 else 0,true)
 				mannequin.find_child("Neck",true,false).visible=false
-				mannequin.animated=false
 				if garment==1 or garment==2:
 					for arm in mannequin.arms: arm.visible=false
 			elif request[1].accessory>=4 and request[3]:
-				tmp.put(request[1],60,179,156,0,false,request[4])
+				tmp.put(request[1],60,179,156,0)
 			else:
-				tmp.put(request[1],60,205 if request[3] else 151,212 if request[3] else 144,0,false,request[4])
+				tmp.put(request[1],60,205 if request[3] else 151,212 if request[3] else 144,0)
 			await RenderingServer.frame_post_draw
 			if thumbs.size()>120: thumbs.erase(thumbs.keys()[0])
 			thumbs[request[2]]=ImageTexture.create_from_image(tmp.texture.get_image())
@@ -823,7 +813,7 @@ func fill_shelf():
 		label(shelf,"Choisis un modèle pour commencer",10,0,W-20,43,17,ink)
 		top=50
 	elif empty:
-		label(shelf,"Aucun avatar ici",0,100,W,46,19,ink)
+		label(shelf,"Aucun Mii ici",0,100,W,46,19,ink)
 		return
 	var per=9
 	var count=6 if demos else library_ids.size()
@@ -864,7 +854,7 @@ func show_id(id):
 func profile():
 	var d=db.people[selected]
 	view=stage(page,0,66,W,H*0.36)
-	view.put(d,W/2,H*0.351,H*0.33,0,false,true)
+	view.put(d,W/2,H*0.351,H*0.33,0)
 	var y=67+H*0.36
 	label(page,d.name,10,y,W-20,36,23,ink)
 	label(page,"%s    %s    %s"%[d.nick,D.PERSONALITIES[d.personality],d.birthday],10,y+35,W-20,26,15,ink)
@@ -974,13 +964,13 @@ func sharing():
 		y+=215
 	for i in 3:
 		btn(page,["QR PNG",".miiplaza",".charinfo"][i],13+(W-20)/3*i,y,(W-20)/3-6,45,export_one.bind(i),card,ink,15)
-	label(page,"Recevoir un avatar",10,y+58,W-20,38,19,ink)
+	label(page,"Recevoir un Mii",10,y+58,W-20,38,19,ink)
 	btn(page,"Scanner un QR",16,y+104,x-20,49,pick.bind("camera"),accent,WHITE)
 	btn(page,"QR en image",x+5,y+104,x-21,49,pick.bind("image"),card,ink)
 	btn(page,"Ouvrir un fichier",16,y+164,W-32,47,pick.bind("avatar"),card,ink)
 	label(page,"Codes Plaza, 3DS et Wii U standards",12,y+219,W-24,29,14,ink,false)
 	label(page,".charinfo conserve les traits compatibles uniquement",8,y+250,W-16,28,13,ink,false)
-	btn(page,"Ressources locales  ›",W/2-145,H-60,290,45,go.bind("Réglages"),card,ink,15)
+	btn(page,"Réglages et sauvegarde  ›",W/2-145,H-60,290,45,go.bind("Réglages"),card,ink,15)
 
 func pick(kind):
 	if native:
@@ -994,30 +984,15 @@ func pick(kind):
 	f.file_mode=FileDialog.FILE_MODE_OPEN_FILE
 	f.use_native_dialog=true
 	f.file_selected.connect(func(path):
-		if kind=="pack": install_pack(path)
-		else:
-			var stream=FileAccess.open(path,FileAccess.READ)
-			if stream and stream.get_length()<=5000000: received(kind,Marshalls.raw_to_base64(stream.get_buffer(stream.get_length())))
-			else: toast("Fichier illisible ou trop volumineux"))
+		var stream=FileAccess.open(path,FileAccess.READ)
+		if stream and stream.get_length()<=5000000: received(kind,Marshalls.raw_to_base64(stream.get_buffer(stream.get_length())))
+		else: toast("Fichier illisible ou trop volumineux"))
 	add_child(f)
 	f.popup_centered_ratio()
-
-func install_pack(path):
-	if Portrait.open(path):
-		if path!="user://assets.zip":
-			if DirAccess.copy_absolute(path,"user://assets.zip")!=OK: toast("Impossible de conserver le pack")
-		thumbs.clear()
-		a={}
-		go("Accueil")
-		toast("Ressources de portrait activées")
-	else: toast("Pack de portraits incomplet ou incompatible")
 
 func received(kind,value):
 	if kind in ["error","info"]:
 		toast(value)
-		return
-	if kind=="pack":
-		install_pack(value)
 		return
 	var raw=Marshalls.base64_to_raw(value.trim_prefix("MP1:"))
 	if kind=="backup":
@@ -1033,15 +1008,15 @@ func received(kind,value):
 
 func preview_import():
 	if pending.has("people"):
-		label(page,"%d avatars à restaurer"%pending.people.size(),5,180,W-10,52,21,ink)
+		label(page,"%d Mii à restaurer"%pending.people.size(),5,180,W-10,52,21,ink)
 		label(page,"La sauvegarde remplacera la bibliothèque actuelle.",5,246,W-10,42,14,ink)
 		btn(page,"Remplacer ma bibliothèque",26,312,W-52,51,restore_db,"de6358",WHITE)
 	else:
 		view=stage(page,0,96,W,H*0.49)
-		view.put(pending,W/2,H*0.47,H*0.43,0,false,true)
+		view.put(pending,W/2,H*0.47,H*0.43,0)
 		var dup=db.people.any(func(d): return Store.encode(d)==Store.encode(pending))
 		label(page,pending.name,10,H*0.63,W-20,45,24,ink)
-		label(page,"Déjà présent dans la bibliothèque" if dup else "Nouvel avatar",5,H*0.7,W-10,37,16,ink)
+		label(page,"Déjà présent dans la bibliothèque" if dup else "Nouveau Mii",5,H*0.7,W-10,37,16,ink)
 		btn(page,"Importer une copie" if dup else "Importer",32,H-143,W-64,51,accept_import,accent,WHITE)
 	btn(page,"Annuler",32,H-76,W-64,48,go.bind("Partage"),card,ink)
 
@@ -1096,10 +1071,9 @@ func settings():
 	for i in 7:
 		var color=["108dce","775bd4","079777","ce557e","cf6228","375680","a17c35"][i]
 		btn(page,"•" if color==accent else "",21+i*(W-34)/7,312,(W-34)/7-7,41,set_accent.bind(i,color),color,WHITE,20)
-	label(page,"Portraits   ·   "+("Pack local actif" if Portrait.available() else "Modèles intégrés"),10,363,W-20,40,18,ink)
-	btn(page,"Voir le fork",17,407,W/2-23,48,open_repo,card,ink,15)
-	btn(page,"Charger le ZIP",W/2+6,407,W/2-23,48,pick.bind("pack"),accent,WHITE,15)
-	label(page,"Sur GitHub, choisis Code → Download ZIP.",7,460,W-14,32,14,ink,false)
+	label(page,"Modèles Mii intégrés",10,363,W-20,40,18,ink)
+	btn(page,"Voir le projet sur GitHub",17,407,W-34,48,open_repo,card,ink,15)
+	label(page,"Godot-Mii-3.5.2 de Timiimiimii",7,460,W-14,32,14,ink,false)
 	label(page,"Bibliothèque et records",10,502,W-20,43,19,ink)
 	btn(page,"Sauvegarder",17,551,W/2-22,49,backup,card,ink)
 	btn(page,"Restaurer",W/2+5,551,W/2-22,49,pick.bind("backup"),card,ink)
@@ -1202,7 +1176,7 @@ func render_scene():
 	scene.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	scene.vp.get_child(1).rotation_degrees.y=[-31,46,8][lighting]
 	scene.vp.get_child(1).light_color=Color(["fff6e7","ffbb88","bbdcff"][lighting])
-	for p in cast: scene.put(p.d,p.x,p.y,p.h,p.angle,false,true)
+	for p in cast: scene.put(p.d,p.x,p.y,p.h,p.angle)
 	if effect: panel(canvas,0,0,420,420,["00000000","ffbf7433","4370eb30","ef639622"][effect],0)
 	if frame_id:
 		var frame=panel(canvas,0,0,420,420,"00000000",1,0,11)
@@ -1245,7 +1219,7 @@ func photo_action(id):
 	match id:
 		0: who=(who+1)%cast.size()
 		1:
-			if cast.size()==8: return toast("8 avatars maximum")
+			if cast.size()==8: return toast("8 Mii maximum")
 			var list=active()
 			next_person+=1
 			add_actor(list[next_person%list.size()] if list else demo(next_person))

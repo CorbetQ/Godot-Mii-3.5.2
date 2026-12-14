@@ -1,6 +1,5 @@
 extends SceneTree
-# Validate every source file, including the alternate mesh variants not shown
-# in the editor. Do not generate or distribute any asset pack.
+# Validate every source file, including the alternate mesh variants.
 const P=preload("res://scripts/portrait.gd")
 const D=preload("res://scripts/avatar_data.gd")
 
@@ -8,10 +7,6 @@ func _initialize():
 	var errors=[]
 	var meshes=0
 	var textures=0
-	if not P.open(OS.get_environment("PLAZA_TEST_PACK")):
-		printerr("No portrait directory or valid ZIP")
-		quit(1)
-		return
 	for file in P.Catalog.HASHES:
 		var id=file.get_basename()
 		if file.ends_with(".glb"):

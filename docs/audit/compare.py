@@ -60,7 +60,10 @@ def compare(directory):
         snapshot(rev, project)
         mobile = project / "mobile"
         (directory / version).mkdir()
-        (mobile / "render.gd").write_text((here / "portrait.gd.txt").read_text())
+        renderer = (here / "portrait.gd.txt").read_text()
+        if "static func open(" not in (mobile / "scripts/portrait.gd").read_text():
+            renderer = renderer.replace("\tP.open()\n", "")
+        (mobile / "render.gd").write_text(renderer)
         subprocess.run([g4, "--headless", "--import"], cwd=mobile, env=env, check=True, timeout=180)
         subprocess.run([g4, *args], cwd=mobile, env=dict(env, DEST=version), check=True, timeout=180)
     errors(directory, Path("mesures.csv"))

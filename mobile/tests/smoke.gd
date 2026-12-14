@@ -30,25 +30,24 @@ func grab(name):
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(captures.path_join(name+".png"))
 
+func check_portrait(actor,screen):
+	var face=actor.head.get_child(0) if actor.head.get_child_count() else null
+	check(face and face.get_script()==app.Portrait and face.find_children("*","MeshInstance3D",true,false).size()>=3 and face.mask.get_child_count()>=5,"missing portrait on "+screen)
+
 func run():
 	app=App.instantiate()
 	root.add_child(app)
 	await settle()
-	var pack=OS.get_environment("PLAZA_TEST_PACK")
-	if pack!="":
-		app.install_pack(pack)
-		await settle()
-		check(app.Portrait.archive!=null,"pack not opened")
-		check(app.Portrait.mesh_for("Faceline_0")!=null,"face mesh")
-		check(app.Portrait.mesh_for("Mask_0")!=null,"mask mesh")
-		check(app.Portrait.texture_for("Eye_2")!=null,"eye texture")
+	check(app.view.actors.size()==5,"home lineup")
+	for actor in app.view.actors:
+		check_portrait(actor,"home")
+	check(app.limit("hair")[1]==131 and app.limit("eye")[1]==79,"full catalog")
+	await grab("accueil")
 	app.db.people=[]
 	app.db.points=0
 	app.new_avatar()
 	await grab("edition")
-	if pack!="":
-		var head=app.model.head.get_child(0)
-		check(head.get_script()==app.Portrait and head.find_children("*","MeshInstance3D",true,false).size()>=3,"portrait geometry missing")
+	check_portrait(app.model,"editor")
 	app.toggle_adjust()
 	await grab("ajuster")
 	var sliders=app.picker.get_children().filter(func(n): return n is HSlider)
@@ -111,6 +110,7 @@ func run():
 	app.accept_import()
 	check(app.active().size()==3,"charinfo import")
 	app.go("Studio photo")
+	check_portrait(app.scene.actors[0],"photo")
 	app.photo_action(1)
 	app.photo_action(1)
 	app.photo_action(7)
@@ -137,6 +137,7 @@ func run():
 					for k in game.cards.size():
 						if game.cards[k].id==j: game.flip(k)
 			2:
+				check_portrait(game.player,"arcade")
 				game.advance(0.01)
 				check(game.drops.size()>0,"spawn")
 				game.drops[0][0].position=Vector2(game.px-21,game.player_y-21)

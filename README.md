@@ -1,16 +1,14 @@
 # Mii Plaza pour Android
 
-Crée des avatars en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
+Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.0.0](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.0.0)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**Mii Plaza 1.0.1** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 ## Installation
 
-1. Installer `MiiPlaza-1.0.0.apk`. Pour mettre à jour la bêta, conserver l’application déjà installée. Une sauvegarde de la bibliothèque est disponible dans les réglages. Sur Android, autoriser l’installation pour le navigateur ou le gestionnaire de fichiers utilisé.
-2. Pour utiliser les portraits du projet d’origine, ouvrir **Réglages → Voir le fork**, puis **Code → Download ZIP** sur GitHub. Sélectionner l’archive intacte dans **Réglages → Charger le ZIP**. Utiliser uniquement des ressources dont on a le droit de se servir.
-3. Revenir dans **Atelier**. Le pack reste sur l’appareil. Aucun compte ni serveur de partage n’est nécessaire.
+Installer `MiiPlaza-1.0.1.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
-L’APK contient des modèles originaux. Les captures suivantes montrent le rendu Godot avec le dossier local du fork. Les mini-jeux utilisent le rendu intégré. Le dossier de ressources historiques reste séparé de l’APK.
+Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
 
 <p>
 <img src="docs/screens/accueil.png" width="29%" alt="La place et ses raccourcis">
@@ -47,7 +45,7 @@ Dans **Motif**, dessiner sur la grille de 12 × 12 cases. Toucher une des quatre
 * Dans **Partage**, choisir un avatar par sa fiche. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Les QR 3DS et Wii U standards sont pris en charge en lecture seule. La caméra est facultative.
 * Dans **Studio photo**, changer de sujet avec son nom et changer d’avatar avec les flèches. Faire glisser le sujet actif sur la scène. Composer une photo avec un à huit personnages, des poses, cinq décors, un fond transparent, du texte, des cadres et des étoiles. Les PNG mesurent 1080 ou 2160 pixels de côté. Android 8 et 9 utilisent le sélecteur de fichiers, les versions plus récentes enregistrent dans Images/Mii Plaza.
 * Dans **Arcade**, retrouver le portrait, retourner les paires ou guider son personnage vers les bulles bleues. Les niveaux facile, normal et expert donnent respectivement 5, 10 et 15 étoiles par victoire. L’espace, le nœud et le thème or se débloquent à 5, 10 et 20 étoiles.
-* Dans **Réglages**, sauvegarder la bibliothèque avant une désinstallation. Le fichier JSON contient aussi les records, les préférences et le brouillon. Une restauration remplace les données locales après confirmation. Le pack de portraits reste indépendant de la sauvegarde.
+* Dans **Réglages**, sauvegarder la bibliothèque avant une désinstallation. Le fichier JSON contient aussi les records, les préférences et le brouillon. Une restauration remplace les données locales après confirmation.
 
 La disposition en paysage et l’accès aux réglages s’inspirent du [Piip Maker de PocketPass](https://github.com/Hinoaaaaaf212/pocketpass-release) et du [Studio Mii de la Wii U](https://www.nintendo.co.jp/support/manual/wiiu/hardware/miistudio/pdf/manual_haaj.pdf). Le code de cet atelier et les nouveaux accessoires ont été créés pour Plaza.
 
@@ -79,13 +77,13 @@ XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script te
 XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/wardrobe.gd
 ```
 
-Pour tester aussi le chargement du pack avec la commande ci-dessus, définir la variable `PLAZA_TEST_PACK` avec le chemin absolu de l’archive ZIP du fork. Le test vérifie les maillages et la texture des yeux.
+La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario.
 
 Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les essais sur de vraies consoles restent à faire.
 
 ## Crédits
 
-Base de données et repères du rendu issus du projet [Godot-Mii-3.5.2 de Timiimiimii](https://github.com/Timiimiimii/Godot-Mii-3.5.2). Merci à son auteur. Le dépôt d’origine ne précise pas de licence générale et signale des éléments de WEBFISHING. La redistribution de ses ressources n’est pas présumée. Le projet mobile n’embarque pas ces éléments.
+Les maillages et les textures de visage proviennent des deux dossiers AFLResHigh_2_3 du projet [Godot-Mii-3.5.2 de Timiimiimii](https://github.com/Timiimiimii/Godot-Mii-3.5.2). Merci à son auteur. Le dépôt d’origine ne précise pas de licence générale. Vérifier les droits applicables avant de redistribuer les ressources.
 
 * [Godot Engine](https://godotengine.org/license/) sous licence MIT, [avis tiers](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt).
 * Police Nunito de Google Fonts sous [SIL OFL 1.1](mobile/art/OFL.txt), instances statiques 670 et 850.
