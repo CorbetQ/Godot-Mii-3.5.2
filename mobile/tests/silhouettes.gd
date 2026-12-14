@@ -56,6 +56,8 @@ func run():
 		stage.queue_free()
 		await process_frame
 	await verify_motion(folder)
+	await verify_sizes(folder)
+	await verify_edges(folder)
 	print("Silhouette failures: ",failures)
 	ui.soundtrack.stop()
 	ui.queue_free()
@@ -96,5 +98,97 @@ func verify_motion(folder):
 	await RenderingServer.frame_post_draw
 	if folder:
 		stage.vp.get_texture().get_image().save_png(folder.path_join("gestes.png"))
+	stage.queue_free()
+	await process_frame
+
+func verify_sizes(folder):
+	var stage=ui.stage(ui.page,0,0,960,630)
+	var sizes=[[64,64],[127,64],[64,0],[127,0],[0,127]]
+	var height_at_rest=[]
+	for i in 10:
+		var j=i%5
+		var d=ui.demo(4 if i<5 else 0)
+		d.height=sizes[j][0]
+		d.weight=sizes[j][1]
+		if i>=5: Outfit.look(d,1)
+		var saved=d.duplicate(true)
+		var actor=stage.put(d,96+192*j,296+315*int(i/5),270,0 if i<5 else 0.39)
+		height_at_rest.append(actor.head.position.y)
+		var motion=actor.animate()
+		motion.paused=true
+		var rest=actor.head.position
+		var foot=actor.legs[0].get_child(0).get_child(-1)
+		var hand=actor.palms[1]
+		var arm=actor.arms[1]
+		var reach=arm.global_position.distance_to(hand.global_position)
+		for clip in [0,4,5,6,10]:
+			for f in [0.0,0.25,0.44,0.71,1.0]:
+				motion.sample(clip,f)
+				var palm=hand.global_transform.basis.get_scale().abs()
+				if maxf(palm.z,maxf(palm.x,palm.y))/minf(palm.z,minf(palm.x,palm.y))>1.01:
+					failures.append(["stretched hand",i,clip,f])
+				if not is_equal_approx(reach,arm.global_position.distance_to(hand.global_position)):
+					failures.append(["arm reach",i,clip,f])
+				if clip==4 and f==0.25:
+					var gap=hand.global_position.distance_to(actor.palms[0].global_position)
+					if not is_equal_approx(gap,palm.x): failures.append(["clap",i,gap,palm.x])
+		if not rest.is_equal_approx(actor.head.position) or saved!=d:
+			failures.append(["stature after motion",i])
+		if not is_equal_approx(foot.global_transform.basis.y.length()/actor.scale.y,1.22*1.2*0.9):
+			failures.append(["shoe height",i])
+		if j==3 and actor.build_width<0.92: failures.append("tall thin build")
+	if not height_at_rest[1]>height_at_rest[0] or not height_at_rest[0]>height_at_rest[4]:
+		failures.append("height order")
+	for n in 4: await process_frame
+	await RenderingServer.frame_post_draw
+	if folder:
+		var img=stage.vp.get_texture().get_image()
+		var bg=Image.create(img.get_width(),img.get_height(),false,Image.FORMAT_RGBA8)
+		bg.fill(Color("f1f3f5"))
+		img.convert(Image.FORMAT_RGBA8)
+		bg.blend_rect(img,Rect2i(Vector2i.ZERO,img.get_size()),Vector2i.ZERO)
+		bg.save_png(folder.path_join("proportions.png"))
+	stage.queue_free()
+	await process_frame
+
+# Pale facial hair on warm skin exposes any double application of alpha.
+func verify_edges(folder):
+	var d=ui.demo(4)
+	d.hair=1
+	d.glasses=0
+	d.stache=1
+	d.beard=5
+	d.brow=7
+	d.brow_y=10
+	d.shirt=5
+	d.outfit.shoe=1
+	d.outfit.trim="fff3e8"
+	d.custom={"iris":"455699","hair_color":"fff4de","beard_color":"fff5ea","brow_color":"ffffff"}
+	d.height=127
+	d.weight=0
+	d.pose=2
+	d.mood=4
+	var stage=ui.stage(ui.page,0,0,560,835)
+	stage.put(d,280,810,758,0)
+	for frame in 4: await process_frame
+	await RenderingServer.frame_post_draw
+	var pic=stage.vp.get_texture().get_image()
+	# The brow and cheek boundary contain only skin and pale hair.
+	# In both regions red should remain high even at partial coverage.
+	for region in [Rect2(0.345,0.218,0.115,0.033),Rect2(0.300,0.343,0.092,0.044)]:
+		var low=1.0
+		var high=0.0
+		for y in range(int(region.position.y*pic.get_height()),int(region.end.y*pic.get_height())):
+			for x in range(int(region.position.x*pic.get_width()),int(region.end.x*pic.get_width())):
+				var pixel=pic.get_pixel(x,y)
+				low=minf(low,pixel.r)
+				high=maxf(high,pixel.b)
+		if low<0.90 or high<0.75: failures.append(["light hair edge",region,low,high])
+	if folder:
+		var bg=Image.create(pic.get_width(),pic.get_height(),false,Image.FORMAT_RGBA8)
+		bg.fill(Color("e5ebf5"))
+		pic.convert(Image.FORMAT_RGBA8)
+		bg.blend_rect(pic,Rect2i(Vector2i.ZERO,pic.get_size()),Vector2i.ZERO)
+		bg.save_png(folder.path_join("contours.png"))
 	stage.queue_free()
 	await process_frame

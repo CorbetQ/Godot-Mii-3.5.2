@@ -15,5 +15,6 @@ void fragment() {
 		float sparkle = 1.0 - smoothstep(4.0,7.0,length(local));
 		rgb = mix(rgb, vec3(1.,0.975,0.93), p.a*sparkle*0.88);
 	}
-	COLOR = vec4(rgb, p.a);
+	// Brows and moustaches are single-colour coverage masks.
+	COLOR = vec4(mode == 3 ? tint.rgb : rgb, p.a);
 }

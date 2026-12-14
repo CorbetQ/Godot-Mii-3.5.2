@@ -14,6 +14,7 @@ void fragment() {
 	vec4 c = texture(stubble,p);
 	vec3 rgb = mix(skin.rgb,a.rgb,a.a);
 	rgb = mix(rgb,b.rgb,b.a);
-	ALBEDO = mix(rgb,c.rgb * beard.rgb,c.a);
+	// The beard mask stores the same coverage in RGB and alpha.
+	ALBEDO = mix(rgb,beard.rgb,c.a);
 	ROUGHNESS = 0.93;
 }

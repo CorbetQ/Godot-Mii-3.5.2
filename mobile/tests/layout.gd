@@ -40,7 +40,7 @@ func run():
 	ui.turn_screen()
 	for i in 5: await process_frame
 	ui.navigate_back()
-	for screen in ["Bibliothèque","Partage","Réglages","Studio photo","Arcade"]:
+	for screen in ["Bibliothèque","Partage","Réglages","Mises à jour","Studio photo","Arcade"]:
 		ui.go(screen)
 		await shot(screen)
 	ui.go("Partage")

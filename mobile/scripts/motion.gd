@@ -8,7 +8,6 @@ var face
 var neck
 var base_head
 var shoulders=[]
-var lengths=[]
 var clip=-1
 var phase=0.0
 var repeat=false
@@ -18,6 +17,7 @@ var next_blink=2.2
 var speed=1.0
 var elapsed=0.0
 var stride=0.43
+var contact_angle=0.0
 
 func attach(puppet):
 	actor=puppet
@@ -26,7 +26,11 @@ func attach(puppet):
 	neck=actor.head.position
 	for arm in actor.arms:
 		shoulders.append(arm.rotation)
-		lengths.append(arm.scale.y)
+	# Two round hands touch at the centre, regardless of shoulder width.
+	var arm=actor.arms[1]
+	var palm=actor.palms[1]
+	var radius=palm.scale.x*arm.scale.x*0.5
+	contact_angle=asin((arm.position.x-radius)/(-palm.position.y*arm.scale.y))
 	next_blink+=randf_range(0.0,1.8)
 	stride=min(0.47,actor.body.scale.x*0.52)
 
@@ -71,8 +75,8 @@ func sample(id,t):
 	var lift=0.0
 	var rise=0.0
 	var step=0.0
-	var left=Vector3(-0.034,0,-0.268)
-	var right=Vector3(-0.034,0,0.268)
+	var left=Vector3(-0.034,0,-0.206)
+	var right=Vector3(-0.034,0,0.206)
 	var blink=0.0
 	var wink=0.0
 	var brow=0.0
@@ -111,8 +115,8 @@ func sample(id,t):
 			brow=7
 			mouth=22
 			opening=0.72+0.68*laugh
-			left=Vector3(-0.87,0,0.14)
-			right=Vector3(-0.87,0,-0.14)
+			left=Vector3(-0.87,0,contact_angle)
+			right=Vector3(-0.87,0,-contact_angle)
 		3:
 			brow=16
 			blink=-0.14
@@ -125,7 +129,7 @@ func sample(id,t):
 			lift=0.095*max(0.0,1.0-pow((t-0.29)/0.18,2))
 		4:
 			var clap=abs(cos(beat*3))
-			left=Vector3(-1.26,0,0.285-0.83*clap)
+			left=Vector3(-1.26,0,contact_angle-0.70*clap)
 			right=Vector3(-1.26,0,-left.z)
 			rise=0.026*(1-clap)
 			pitch=0.054*clap
@@ -190,17 +194,17 @@ func sample(id,t):
 	# Pivot the torso around the hips and the head around the collar.
 	actor.body.position.y=e*lift
 	actor.chest.rotation=Vector3(-lean,twist,sway)*e
-	actor.chest.scale.y=1.0+rise*e
+	actor.chest.scale.y=actor.torso_length*(1.0+rise*e)
 	var anchor=actor.body.transform*(actor.chest.transform*Vector3(0,0.49,0))
-	var rest=Vector3(0,actor.body.scale.y*1.032,0)
+	var rest=Vector3(0,actor.body.scale.y*(actor.chest.position.y+0.49*actor.torso_length),0)
 	var nod=Vector3(-pitch,yaw,tilt)*e+actor.chest.rotation
 	actor.head.rotation=base_head+nod
 	actor.head.position=anchor+Basis.from_euler(nod)*(neck-rest)
 	for i in 2:
 		var goal=right if i else left
 		actor.arms[i].rotation=shoulders[i].lerp(goal,e)
-		actor.arms[i].scale.y=lerpf(lengths[i],1.05 if abs(goal.z)>1.5 else 0.903,0.0 if idle else e)
 		actor.legs[i].rotation.x=step*e*(1 if i else -1)
+	actor.sync_joints()
 	if face:
 		face.expression(snappedf(blink*e,0.04),snappedf(max(blink,wink)*e if wink>0 else blink*e,0.04),
 			roundf(brow*e),snappedf(angle*e,0.01),mouth if e>0.38 else -1,snappedf(lerpf(1,opening,e),0.04),closed)

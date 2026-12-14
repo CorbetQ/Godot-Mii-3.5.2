@@ -179,7 +179,7 @@ func refresh():
 	zoom_button.text="Entier" if close else "Zoom"
 	foot.visible=not close
 	var vh=preview.size.y
-	var ratio=0.88+avatar.height/530.0
+	var ratio=ui.Stage.Puppet.height_ratio(avatar.height)
 	var h=(vh-24)*(0.88 if avatar.accessory>=4 else 0.94)/(1.0+(ratio-1.0)*0.49)
 	var bottom=vh-21
 	if close:

@@ -14,6 +14,40 @@ Installer `MiiPlaza-1.2.0.apk` directement sur la version précédente, sans dé
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
 
+## Aperçu 1.2.1 · bibliothèque et mises à jour
+
+La branche de développement corrige un défaut de la 1.2.0 qui masquait les Mii enregistrés quand la recherche était vide. Dans la 1.2.0, saisir une partie du prénom permet de retrouver un profil. Conserver l’application installée et sauvegarder ses données dans **Réglages** avant la mise à niveau.
+
+Dans la 1.2.1, **Bibliothèque → Tous** réaffiche les profils actifs. Effacer la recherche ou changer d’onglet réinitialise le filtre. **Importer** ouvre directement l’onglet **Recevoir**. Les profils placés dans la corbeille restent accessibles pour restauration.
+
+![La même sauvegarde ouverte dans la 1.2.0 à gauche et la 1.2.1 à droite](docs/1.2.1/bibliotheque.png)
+
+### Mises à jour sur Android
+
+La première installation de la 1.2.1 se fait manuellement, par-dessus la version précédente. Ensuite, ouvrir **Réglages → Mises à jour → Vérifier maintenant**. La vérification automatique est désactivée par défaut. Une fois activée, elle interroge GitHub au lancement au maximum une fois par jour. Le réglage est propre à l’appareil.
+
+La consultation de GitHub nécessite Internet. Aucun profil ni fichier personnel n’est envoyé. Les fonctions de création et la bibliothèque restent utilisables hors connexion.
+
+1. Toucher **Télécharger** quand une version stable plus récente est disponible. L’application contrôle la taille, l’empreinte SHA-256 fournie par GitHub, le paquet Android, le numéro de version et la signature.
+2. Toucher **Installer**. Si Android demande l’autorisation d’installer des applications depuis Mii Plaza, l’accorder pour cette installation et revenir sur **Installer**.
+3. Confirmer la mise à jour dans Android. Il est possible de retirer ensuite cette autorisation dans les réglages du téléphone.
+
+Le bouton **Versions sur GitHub** ouvre les publications du dépôt. Les versions publiques contiennent la mélodie Plaza. Une mise à jour publique remplace une éventuelle piste intégrée à un APK personnalisé. Une musique importée depuis les réglages reste enregistrée dans les données locales de l’application.
+
+[Voir l’écran de mise à jour](docs/1.2.1/mises-a-jour.png)
+
+### Proportions et rendu des visages
+
+La taille agit séparément sur les jambes et le buste. Les mains et les chaussures gardent des dimensions plus stables et les épaules des profils grands et minces sont moins étroites. Les valeurs de taille et de corpulence dans les sauvegardes et les fichiers CharInfo restent inchangées.
+
+![Taille moyenne, grande, mince, grande et mince, petite et forte](docs/1.2.1/proportions.png)
+
+Les épaules et les hanches pivotent indépendamment de la mise à l’échelle du buste. Les bras gardent leur longueur quand ils se lèvent, les mains restent rondes et les manches courtes rejoignent les avant-bras. Les applaudissements s’adaptent à la largeur des épaules.
+
+La barbe, les sourcils et la moustache utilisent désormais une seule fois la transparence de leurs contours. Sur les teintes claires, cela supprime le liseré sombre. Voici le même profil grand et mince avant la correction à gauche et après à droite.
+
+![Comparaison du visage et des bras levés](docs/1.2.1/gestes.png)
+
 ## Studio Rouge · 1.2.0
 
 La place affiche le Mii sélectionné ou le brouillon en cours. **Modifier** ouvre sa fiche dans l’atelier. **Créer** commence un nouveau Mii. La barre du bas donne aussi accès aux favoris, au dressing, à la musique et aux réglages. Le thème nocturne se trouve dans **Réglages**.
@@ -116,7 +150,7 @@ XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script te
 XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/wardrobe.gd
 ```
 
-La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les douze animations. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
+La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les douze animations. Elles contrôlent les proportions en mouvement, les contours des sourcils et de la barbe, les filtres de la bibliothèque et la lecture des métadonnées de mise à jour. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
 
 Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les essais sur de vraies consoles restent à faire.
 

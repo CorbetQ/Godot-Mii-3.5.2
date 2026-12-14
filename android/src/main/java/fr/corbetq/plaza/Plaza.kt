@@ -23,6 +23,24 @@ import java.util.concurrent.Executors
 
 class Plaza(godot: Godot): GodotPlugin(godot) {
     private val worker = Executors.newSingleThreadExecutor()
+    private var update: Update? = null
+
+    @UsedByGodot
+    fun fetchupdate(version:String, digest:String, size:Int) {
+        val a = activity ?: return
+        val task = Update(a) { state, detail -> send("update_"+state,detail) }
+        update = task
+        worker.execute { task.fetch(version,digest,size) }
+    }
+
+    @UsedByGodot
+    fun cancelupdate() { update?.cancel() }
+
+    @UsedByGodot
+    fun installupdate() {
+        runOnUiThread { update?.install() }
+    }
+
     private var mode = ""
     private var output = ByteArray(0)
     override fun getPluginName() = "Plaza"

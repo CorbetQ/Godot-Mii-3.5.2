@@ -100,7 +100,7 @@ static func shoes(actor,d,feet,trim):
 		var shoe=Node3D.new()
 		actor.legs[(i+1)/2].get_child(0).add_child(shoe)
 		shoe.position.x=i*0.116
-		shoe.scale=Vector3(0.94,0.90,1.0)
+		shoe.scale=Vector3(0.94,0.90/actor.leg_length,1.0)
 		shoe.rotation.y=i*0.07
 		var sole=feet.darkened(0.12) if kind==0 else (Color("343343") if kind in [2,4,6,8,9] else trim)
 		form(shoe,SHOE,feet)
@@ -125,22 +125,25 @@ static func shoes(actor,d,feet,trim):
 		if kind==9:
 			for j in [-1,1]: actor.ball(shoe,Vector3(j*0.035,0.111,0.151),Vector3(0.041,0.025,0.021),trim,j*0.45)
 
-static func arms(actor,body,d,skin,shirt,trim):
+static func arms(actor,d,skin,shirt,trim):
 	for i in [-1,1]:
 		var arm=Node3D.new()
-		body.add_child(arm)
-		arm.position=Vector3(0.164*i,0.903-actor.chest.position.y,0)
+		actor.shoulders.add_child(arm)
+		arm.position=Vector3(0.164*i*actor.body.scale.x,0,0)
 		var raised=d.pose==2 or (d.pose==1 and i==1)
-		arm.rotation.z=i*(2.14 if raised else (1.45 if d.pose==3 else 0.268))
+		arm.rotation.z=i*(2.14 if raised else (1.45 if d.pose==3 else 0.206))
 		arm.rotation.x=-0.034 if not raised else 0.79
-		var reach=0.903 if not raised else 1.04+0.25*(64-d.weight)/64.0
-		arm.scale=Vector3(1.0,reach,1.0)
+		var width=0.88*sqrt(actor.build_width)
+		var reach=1.10*(1.0+0.65*(actor.torso_length-1.0))
+		arm.scale=Vector3(width,reach,width)
 		actor.arms.append(arm)
 		if d.shirt in [2,5,7,9]:
 			form(arm,[[-0.42,0.056,0.062,0.036],[-0.342,0.064,0.068,0.028],
 				[-0.275,0.069,0.072,0.022],[-0.208,0.067,0.071,0.023],[-0.178,0.06,0.063,0.023]],skin)
 			form(arm,SLEEVE,shirt).scale=Vector3(1.05,0.51,1.05)
-			band(arm,-0.214,0.035,0.096,0.101,trim,0,0.033)
+			# Turn the hem inwards so there is no gap around the forearm.
+			form(arm,[[-0.214,0.056,0.06,0.033],[-0.214,0.081,0.086,0.033],
+				[-0.208,0.084,0.09,0.032],[-0.184,0.084,0.09,0.030],[-0.18,0.076,0.078,0.029]],trim)
 		else:
 			form(arm,SLEEVE,trim if d.shirt==4 else shirt)
 			band(arm,-0.403,0.05,0.077,0.081,shirt if d.shirt==4 else (trim if d.shirt>=6 else shirt.darkened(0.04)),0,0.033)
@@ -150,30 +153,33 @@ static func arms(actor,body,d,skin,shirt,trim):
 				form(arm,[[-0.376,0.125,0.14,0.025],[-0.1,0.097,0.105,0]],shirt)
 				band(arm,-0.379,0.034,0.128,0.144,trim,0,0.025)
 		# Rounded palm set into the cuff, including when posing.
-		actor.ball(arm,Vector3(0,-0.449,0.038),Vector3(0.094,0.084,0.093),skin)
+		var radius=0.082*sqrt(width/0.88)
+		actor.palms.append(actor.ball(arm,Vector3(0,-0.448,0.032),Vector3.ONE*radius/arm.scale,skin))
 
 static func make(actor,rig,d,skin,shirt):
 	var trim=Color(d.outfit.trim)
 	var lower=Node3D.new()
 	rig.add_child(lower)
-	lower.scale=Vector3(0.94,1.20,0.96)
+	lower.scale=Vector3(0.94,1.20*actor.leg_length,0.96)
 	for i in 2:
 		var hip=Node3D.new()
-		lower.add_child(hip)
-		hip.position.y=0.403
+		actor.hips.add_child(hip)
+		hip.position.y=0.403*lower.scale.y*rig.scale.y
 		var leg=Node3D.new()
 		hip.add_child(leg)
+		leg.scale=lower.scale*rig.scale
 		leg.position.y=-hip.position.y
 		actor.legs.append(hip)
 	legs(actor,lower,d,skin,Color(d.outfit.pants),trim)
 	shoes(actor,d,Color(d.outfit.feet),trim)
 	rig.add_child(actor.chest)
-	actor.chest.position.y=0.542
-	arms(actor,actor.chest,d,skin,shirt,trim)
+	actor.chest.position.y=0.542*actor.leg_length
+	actor.chest.scale.y=actor.torso_length
+	arms(actor,d,skin,shirt,trim)
 	var body=Node3D.new()
 	actor.chest.add_child(body)
 	body.scale.y=0.895
-	body.position.y=0.144-actor.chest.position.y
+	body.position.y=-0.398
 	form(body,TOP,shirt)
 	form(body,[[0.952,0.17,0.145,0],[0.969,0.151,0.137,0],[0.992,0.112,0.107,0],[0.995,0.09,0.09,0]],trim if d.shirt>=4 else shirt.darkened(0.16))
 	form(body,[[0.985,0.082,0.083,0],[1.14,0.082,0.083,0]],skin).name="Neck"

@@ -22,6 +22,7 @@ var route=""
 var dark=false
 var db={"version":1,"looks":[],"people":[],"draft":{},"scores":{},"points":0,"settings":{"dark":false,"motion":true,"music":true,"sounds":true,"quality":1,"accent":"079fe3"}}
 var native
+var updates=preload("res://scripts/updates.gd").new()
 var accent=BLUE
 var card="ffffff"
 var ink=INK
@@ -36,10 +37,12 @@ func _ready():
 	if saved: db=saved
 	add_child(soundtrack)
 	soundtrack.set_enabled(db.settings.music)
-	menu={"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
+	menu={"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
 	if Engine.has_singleton("Plaza"):
 		native=Engine.get_singleton("Plaza")
 		native.connect("received",received)
+	add_child(updates)
+	updates.setup(self)
 	resize_ui()
 	get_viewport().size_changed.connect(resize_ui)
 	go("Accueil")
@@ -144,7 +147,8 @@ func stage(parent,x,y,w,h):
 
 func go(dst):
 	if is_instance_valid(toast_node): toast_node.queue_free()
-	if dst=="Partage" and route!=dst: share_tab=0
+	if dst=="Partage" and route!=dst: share_tab=1 if inbox_requested else 0
+	inbox_requested=false
 	route=dst
 	if OS.get_name()=="Android" and dst not in ["Atelier","Dressing","Studio photo","Arcade","Partie","Animations"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	dark=db.settings.dark
@@ -164,7 +168,7 @@ func go(dst):
 		panel(page,0,0,W,66,RED,0)
 		btn(page,"‹",14,11,45,44,navigate_back,WHITE,INK,30).accessibility_name="Retour"
 		label(page,Games.NAMES[game_id] if dst=="Partie" else dst,110,5,W-220,56,24,WHITE)
-		if dst in ["Bibliothèque","Partage","Réglages","Fiche","Importation"]:
+		if dst in ["Bibliothèque","Partage","Réglages","Fiche","Importation","Mises à jour"]:
 			var top_home=btn(page,"",W-60,11,45,44,go.bind("Accueil"),WHITE)
 			top_home.accessibility_name="Accueil"
 			symbol(top_home,"home",8,7,30)
@@ -823,10 +827,8 @@ func commit_avatar():
 	history.clear()
 	future.clear()
 	save()
-	filter_id=0
-	lib_page=0
-	search=""
-	go("Bibliothèque")
+	sort_alpha=false
+	filter_by(0)
 
 func thumbnail(parent,d,w,h,close=false,garment=-1):
 	var img=TextureRect.new()
@@ -878,16 +880,18 @@ var group_filter=""
 var library_ids=[]
 var sort_alpha=false
 func library():
-	field(page,search,"Rechercher un Mii",15,76,W-140,func(t): search=t; lib_page=0; fill_shelf())
-	btn(page,"A → Z" if not sort_alpha else "Récents",W-117,75,102,43,func(): sort_alpha=not sort_alpha; fill_shelf(),card,ink,14)
+	var query=field(page,search,"Rechercher un Mii",15,76,W-140,func(t): search=t; lib_page=0; fill_shelf())
+	query.clear_button_enabled=true
+	btn(page,"A → Z" if not sort_alpha else "Récents",W-117,75,102,43,func(): sort_alpha=not sort_alpha; lib_page=0; go("Bibliothèque"),card,ink,14)
 	for i in 4:
 		tab(page,filters[i],14+i*(W-25)/4,128,(W-25)/4-4,41,filter_by.bind(i),filter_id==i)
 	shelf=place(page,Control.new(),0,178,W,H-320)
 	fill_shelf()
 	btn(page,"+   Créer",15,H-136,W/2-20,48,new_avatar,accent,WHITE,17)
-	btn(page,"Importer",W/2+5,H-136,W/2-20,48,go.bind("Partage"),card,ink,17)
+	btn(page,"Importer",W/2+5,H-136,W/2-20,48,open_inbox,card,ink,17)
 
 func filter_by(i):
+	search=""
 	filter_id=i
 	lib_page=0
 	group_filter=""
@@ -898,6 +902,7 @@ func fill_shelf():
 		shelf.remove_child(child)
 		child.queue_free()
 	library_ids=[]
+	var query=search.strip_edges().to_lower()
 	var groups=[]
 	for i in db.people.size():
 		var d=db.people[i]
@@ -907,7 +912,8 @@ func fill_shelf():
 			if d.group=="": continue
 			if not d.group in groups: groups.append(d.group)
 			if group_filter!="" and d.group!=group_filter: continue
-		if search.to_lower() in (d.name+" "+d.nick+" "+d.group).to_lower(): library_ids.push_front(i)
+		if query.is_empty() or query in (d.name+" "+d.nick+" "+d.group).to_lower(): library_ids.append(i)
+	library_ids.reverse()
 	if sort_alpha: library_ids.sort_custom(func(i,j): return db.people[i].name.naturalnocasecmp_to(db.people[j].name)<0)
 	var empty=library_ids.is_empty()
 	var top=0
@@ -915,15 +921,15 @@ func fill_shelf():
 		groups.push_front("")
 		btn(shelf,group_filter if group_filter!="" else "Tous les groupes  ›",25,0,W-50,41,cycle_group.bind(groups),card,ink)
 		top=51
-	var demos=empty and db.people.is_empty() and search=="" and filter_id==0
+	var demos=empty and db.people.is_empty() and query.is_empty() and filter_id==0
 	if demos:
 		label(shelf,"Choisis un modèle pour commencer",10,0,W-20,43,17,ink)
 		top=50
 	elif empty:
 		var hints=["Crée un Mii ou importe un fichier.","Ouvre une fiche pour ajouter un favori.","Nomme une collection sur la fiche d’un Mii.","Les Mii supprimés pourront être restaurés ici."]
-		label(shelf,"Aucun résultat" if search else ["Bibliothèque vide","Aucun favori","Aucune collection","Corbeille vide"][filter_id],0,81,W,46,21,ink)
-		label(shelf,"Essaie un autre nom." if search else hints[filter_id],10,128,W-20,44,15,ink,false)
-		if search: btn(shelf,"Effacer la recherche",W/2-118,188,236,48,clear_search,card,ink)
+		label(shelf,"Aucun résultat" if query else ["Bibliothèque vide","Aucun favori","Aucune collection","Corbeille vide"][filter_id],0,81,W,46,21,ink)
+		label(shelf,"Essaie un autre nom." if query else hints[filter_id],10,128,W-20,44,15,ink,false)
+		if query: btn(shelf,"Effacer la recherche",W/2-118,188,236,48,clear_search,card,ink)
 		return
 	var per=9
 	var count=8 if demos else library_ids.size()
@@ -1015,6 +1021,7 @@ func profile_action(i):
 
 func navigate_back():
 	match route:
+		"Mises à jour": go("Réglages")
 		"Animations": go(performance.origin)
 		"Dressing": closet.back()
 		"Atelier":
@@ -1074,6 +1081,11 @@ func cycle_share(delta):
 	go("Partage")
 
 var share_tab=0
+var inbox_requested=false
+func open_inbox():
+	inbox_requested=true
+	go("Partage")
+
 func select_share(id):
 	share_tab=id
 	go("Partage")
@@ -1178,6 +1190,9 @@ func default_music():
 	toast("Musique par défaut rétablie")
 
 func received(kind,value):
+	if kind.begins_with("update_"):
+		updates.native_status(kind.trim_prefix("update_"),value)
+		return
 	if kind=="music":
 		var parts=value.split("\n",true,1)
 		if parts.size()==2 and parts[0].get_file()=="plaza-incoming.audio":
@@ -1230,7 +1245,7 @@ func restore_db():
 	future.clear()
 	thumbs.clear()
 	save()
-	go("Bibliothèque")
+	filter_by(0)
 
 func export_one(id):
 	var d=current()
@@ -1281,12 +1296,9 @@ func settings():
 	btn(page,"Sauvegarder",17,y+36,W/2-22,46,backup,card,ink)
 	btn(page,"Restaurer",W/2+5,y+36,W/2-22,46,pick.bind("backup"),card,ink)
 	btn(page,"Animations auto · "+("Oui" if db.settings.motion else "Non"),17,y+93,W*0.61-22,44,setting.bind("motion"),card,ink,15)
-	btn(page,"GitHub",W*0.61+5,y+93,W*0.39-22,44,open_repo,card,ink,15)
+	btn(page,"Mises à jour",W*0.61+5,y+93,W*0.39-22,44,go.bind("Mises à jour"),accent if updates.state in ["available","ready"] else card,WHITE if updates.state in ["available","ready"] else ink,15)
 	label(page,"Mii Plaza  "+ProjectSettings.get_setting("application/config/version")+"    ·    CorbetQ   ·   Timiimiimii   ·   Godot",5,H-143,W-10,30,14,ink)
 	label(page,"Projet indépendant, sans affiliation à Nintendo",5,H-115,W-10,26,13,ink,false)
-
-func open_repo():
-	OS.shell_open("https://github.com/CorbetQ/Godot-Mii-3.5.2")
 
 func backup():
 	deliver("Plaza-sauvegarde.json",JSON.stringify(db).to_utf8_buffer(),"application/json","save")

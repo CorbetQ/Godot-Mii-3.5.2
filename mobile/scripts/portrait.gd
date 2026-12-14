@@ -92,6 +92,7 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK):
 	sprite.position=Vector2(x,y)
 	sprite.scale=Vector2(sx,sy)
 	sprite.rotation=angle
+	if file.begins_with("Eyebrow_") or file.begins_with("Mustache_"): mode=3
 	if mode==0: sprite.modulate=color
 	else:
 		var mat=ShaderMaterial.new()
@@ -184,7 +185,10 @@ func build(d):
 	mask.render_target_update_mode=SubViewport.UPDATE_ONCE
 	add_child(mask)
 	var surface=part("Mask_%d"%d.face,Color.WHITE,mask.get_texture())
-	if surface: surface.material_override.render_priority=1
+	if surface:
+		# Transparent viewports already multiply colour by coverage.
+		surface.material_override.blend_mode=BaseMaterial3D.BLEND_MODE_PREMULT_ALPHA
+		surface.material_override.render_priority=1
 	draw_mask(d,beard)
 	if d.beard>0 and d.beard<4:
 		var chin=part("Beard_%d"%d.beard,beard)
