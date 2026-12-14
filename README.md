@@ -2,17 +2,29 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.8](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.8)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.9](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.9)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.8.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.9.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.8.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.9.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.9 · Ma Plaza
+
+Ouvre **Ma Plaza** pour retrouver les habitants de ta bibliothèque dans le quartier en 3D. La caméra recule avec les arrivées, jusqu’à 500 Mii. Touche un voisin pour le saluer ou utilise la loupe pour explorer les rues. Les quatre onglets regroupent la vie du quartier, les ateliers de création, les jeux et les échanges.
+
+[Guide des 15 nouveautés et des commandes](docs/1.3.9/README.md)
+
+<p>
+  <img src="docs/1.3.9/square.png" width="220" alt="La grande place et les commerces">
+  <img src="docs/1.3.9/lens.png" width="220" alt="Exploration avec la loupe">
+  <img src="docs/1.3.9/grand500.png" width="220" alt="Vue d’ensemble avec 500 habitants">
+</p>
 
 ## 1.3.8 · Fiches Wii et Switch et échanges QR Wii U / 3DS
 

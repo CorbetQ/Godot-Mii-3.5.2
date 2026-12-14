@@ -77,6 +77,73 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         runOnUiThread { update?.install() }
     }
 
+    @Volatile private var pass: PlazaPass? = null
+    @UsedByGodot
+    fun stoppass() {
+        val old = pass
+        pass = null
+        old?.close()
+    }
+
+    @UsedByGodot
+    fun plazapass(code: String, card: String) {
+        stoppass()
+        val task = PlazaPass()
+        pass = task
+        Thread {
+            try {
+                val result = if (code.isEmpty()) {
+                    val cm = checkNotNull(activity).getSystemService(android.net.ConnectivityManager::class.java)
+                    val network = checkNotNull(cm.activeNetwork)
+                    require(cm.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true)
+                    val address = checkNotNull(cm.getLinkProperties(network)).linkAddresses.map { it.address }
+                        .filterIsInstance<java.net.Inet4Address>().first { it.isSiteLocalAddress }
+                    task.host(address, card) { if (task === pass) send("extra_invite", it) }
+                } else task.join(code,card)
+                if (task === pass) send("extra_card", result)
+            } catch (_:Exception) {
+                if (task === pass) send("extra_offline")
+            } finally { task.close() }
+        }.start()
+    }
+
+    private var movie: Movie? = null
+
+    @UsedByGodot
+    fun cancelmovie(token: Int) {
+        worker.execute { movie?.takeIf { it.token == token }?.let {
+            it.close()
+            it.file.delete()
+            movie = null
+        } }
+    }
+
+    @UsedByGodot
+    fun movieframe(token: Int, index: Int, frame: String, last: Boolean) {
+        worker.execute {
+            try {
+                if (index == 0) {
+                    movie?.close()
+                    movie = Movie(File(checkNotNull(activity).cacheDir, "plaza-film.mp4"), token)
+                }
+                val session = checkNotNull(movie)
+                require(session.token == token)
+                session.append(index, Base64.decode(frame, Base64.DEFAULT), last)
+                if (last) {
+                    session.close()
+                    val bytes = session.file.readBytes()
+                    session.file.delete()
+                    movie = null
+                    deliver("Plaza-film.mp4", "video/mp4", encode(bytes), "save")
+                    send("extra_movie", token.toString())
+                } else send("extra_next", token.toString())
+            } catch (_: Exception) {
+                cancelmovie(token)
+                send("extra_failed", token.toString())
+            }
+        }
+    }
+
     private var mode = ""
     private var output = ByteArray(0)
     override fun getPluginName() = "Plaza"
@@ -111,7 +178,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                 a.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     this.type = when (type) {
-                        "image" -> "image/*"
+                        "image", "extra_fabric", "extra_screen" -> "image/*"
                         "music" -> "audio/*"
                         else -> "*/*"
                     }
@@ -191,6 +258,8 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     private fun qr(text:String, data:ByteArray?) {
         when {
+            text.startsWith("LOOK1:") -> send("extra_look",text)
+            text.startsWith("PASS1:") -> send("extra_pair",text)
             text.startsWith("MP1:") -> send("code",text)
             data!=null && (data.size==Legacy.BASE_SIZE || data.size==Legacy.SWITCH_SIZE) -> {
                 val switch2=data.size==Legacy.SWITCH_SIZE
@@ -279,7 +348,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                     send("info","Fichier enregistré")
                 }
                 804 -> checkNotNull(resolver.openInputStream(checkNotNull(data.data))).use { input ->
-                    val cap=if(operation=="image") 20_000_000 else 5_000_000
+                    val cap=if(operation in setOf("image","extra_fabric","extra_screen")) 20_000_000 else 5_000_000
                     val buf=ByteArray(32768)
                     val bytes=ByteArrayOutputStream()
                     while(true) {
@@ -291,6 +360,17 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                     val raw=bytes.toByteArray()
                     when {
                         operation=="image" -> readImage(raw)
+                        operation in setOf("extra_fabric","extra_screen") -> {
+                            val opts=BitmapFactory.Options().apply { inJustDecodeBounds=true }
+                            BitmapFactory.decodeByteArray(raw,0,raw.size,opts)
+                            opts.inSampleSize=imageSample(opts.outWidth,opts.outHeight,1024)
+                            opts.inJustDecodeBounds=false
+                            val b=checkNotNull(BitmapFactory.decodeByteArray(raw,0,raw.size,opts))
+                            val png=ByteArrayOutputStream()
+                            b.compress(Bitmap.CompressFormat.PNG,100,png)
+                            b.recycle()
+                            send(operation,encode(png.toByteArray()))
+                        }
                         operation=="avatar" && MiiMakerData.recognizes(raw) -> {
                             try { send("uds",encode(MiiMakerData.decode(raw))) }
                             catch (_:IllegalArgumentException) { send("error","Données Mii Maker invalides") }

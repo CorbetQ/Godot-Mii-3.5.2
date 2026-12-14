@@ -1,0 +1,102 @@
+shader_type spatial;
+render_mode cull_back, ambient_light_disabled;
+uniform float night = 0.0;
+uniform float cut_distance = 0.0;
+uniform float flow = 0.0;
+varying vec3 world_pos;
+varying vec3 world_normal;
+varying float material_id;
+void vertex(){
+	world_pos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+	world_normal=normalize(transpose(inverse(mat3(MODEL_MATRIX))) * NORMAL);
+	material_id=floor(COLOR.a*16.0+0.5);
+}
+float hash(vec2 p){
+	vec3 p3=fract(p.xyx*vec3(0.1031,0.1030,0.0973));
+	p3+=dot(p3,p3.yzx+33.33);
+	return fract((p3.x+p3.y)*p3.z);
+}
+float noise2(vec2 uv){
+	vec2 i=floor(uv);
+	vec2 f=fract(uv);
+	f=f*f*(3.0-2.0*f);
+	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+}
+void fragment(){
+	// Dither geometry between the lens and its subject. Leave the paving intact.
+	if (cut_distance>0.0 && world_pos.y>0.14 && -VERTEX.z<cut_distance) {
+		float coverage=smoothstep(cut_distance-0.8,cut_distance,-VERTEX.z);
+		if(coverage<=hash(floor(FRAGCOORD.xy))) discard;
+	}
+	vec3 n=world_normal;
+	vec3 p=world_pos;
+	vec2 coord=abs(n.y)>0.66?p.xz:(abs(n.x)>0.66?p.zy:p.xy);
+	float grain=noise2(coord*49.0);
+	float patch=noise2(coord*3.4);
+	vec3 dye=COLOR.rgb;
+	float gloss=0.05;
+	float emit=0.0;
+	if(material_id==1.0){
+		// Terracotta setts, with a different cut on every alternating row.
+		vec2 uv=vec2(p.x/0.88,p.z/0.73);
+		uv.x-=mod(floor(uv.y+0.5),2.0)*0.5;
+		vec2 tile=fract(uv+0.5)-0.5;
+		vec2 edge=abs(tile);
+		float bevel=smoothstep(0.455,0.504,max(edge.x,edge.y)+0.012*(grain-0.5));
+		dye*=0.9+0.1*patch+0.068*grain;
+		dye*=1.0+bevel*(tile.x+tile.y-0.3)*0.27;
+		float dist=length(p.xz-vec2(0.0,-3.95));
+		dye*=mix(0.65,1.0,smoothstep(1.7,2.38,dist));
+		gloss=0.12;
+	}else if(material_id==2.0){
+		// Varnished wood with arched grain.
+		float wave=noise2(vec2(coord.x*2.7,coord.y*37.0+patch*3.0));
+		dye*=0.76+wave*0.35+0.09*grain;
+		gloss=0.25;
+	}else if(material_id==3.0){
+		// Ceramic, brass and painted iron.
+		dye*=0.935+grain*0.08;
+		gloss=0.74;
+	}else if(material_id==4.0){
+		float streak=smoothstep(0.36,0.44,fract((p.x-p.y*0.51)*2.1));
+		dye=mix(dye,vec3(1.0,0.69,0.30),0.13+0.08*night);
+		dye+=0.1*streak;
+		emit=0.13;
+		gloss=0.56;
+	}else if(material_id==5.0){
+		dye*=vec3(1.0,0.91,0.69);
+		dye+=vec3(0.16,0.09,0.015)*smoothstep(0.1,0.8,fract(p.y));
+		emit=0.68;
+		gloss=0.27;
+	}else if(material_id==6.0){
+		float ripple=noise2(vec2(coord.x*6.0+flow,coord.y*13.0+flow*1.7));
+		dye=mix(dye,vec3(0.89,1.0,1.0),smoothstep(0.58,0.77,ripple)*0.68);
+		gloss=0.89;
+		emit=0.23;
+	}else{
+		dye*=0.94+grain*0.05+patch*0.07;
+	}
+	// Warm pools from the four lamps, shopfronts and the illuminated basin.
+	vec3 near_lamp=vec3(abs(p.x)-4.93,p.y-2.82,p.z-0.34);
+	vec3 far_lamp=vec3(abs(p.x)-4.7,p.y-2.82,p.z+4.6);
+	float lamps=2.3/(0.85+dot(near_lamp,near_lamp))+2.3/(0.85+dot(far_lamp,far_lamp));
+	float shop=smoothstep(5.2,9.1,-p.z)*(1.0-smoothstep(2.1,4.0,p.y));
+	float fountain=1.0-smoothstep(0.0,3.8,length(p-vec3(0,1.2,-3.95)));
+	ALBEDO=dye;
+	ROUGHNESS=1.0-gloss;
+	EMISSION=dye*emit+vec3(1.0,0.62,0.24)*(0.035+0.11*night)*(min(lamps,1.2)+shop)*dye+vec3(0.025,0.081,0.098)*fountain;
+}
+void light(){
+	float diffuse=dot(NORMAL,LIGHT);
+	float facing=max(0.0,dot(NORMAL,VIEW));
+	if(dot(LIGHT,VIEW)>0.0){
+		float cel=0.15*smoothstep(-0.2,0.04,diffuse)+0.23*smoothstep(0.44,0.59,diffuse);
+		vec3 shade=mix(vec3(0.67,0.62,0.64),vec3(0.32,0.31,0.48),night);
+		vec3 sun=vec3(1.06,0.85,0.56)*(cel+0.11)*(1.0-night*0.54);
+		DIFFUSE_LIGHT+=(shade+sun*ATTENUATION)*mix(0.78,1.0,smoothstep(0.035,0.23,facing))*(material_id==5.0?0.34:1.0);
+		float spec=pow(max(0.0,dot(NORMAL,normalize(LIGHT+VIEW))),mix(58.0,9.0,ROUGHNESS));
+		SPECULAR_LIGHT+=vec3(1.0,0.90,0.63)*spec*(1.0-ROUGHNESS)*ATTENUATION*0.7;
+	}else{
+		SPECULAR_LIGHT+=vec3(0.11,0.077,0.051)*smoothstep(0.05,0.54,diffuse)*(1.0-smoothstep(0.1,0.38,facing));
+	}
+}

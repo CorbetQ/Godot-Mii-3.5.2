@@ -152,6 +152,7 @@ func build():
 		undo_buttons.append(ui.btn(page,["↶","↷"][i],vw-60,82+i*55,47,47,undo.bind(i==1),ui.card,ui.ink,25,24))
 	zoom_button=ui.btn(page,"Zoom",12,82,73,47,toggle_zoom,ui.card,ui.ink,15,23)
 	ui.btn(page,"Tourner",12,137,73,47,turn,ui.card,ui.ink,14,23)
+	ui.btn(page,"Couture",12,192,73,45,ui.go.bind("Couture"),ui.card,ui.ink,14,22)
 	badge=ui.btn(page,"Surprise",w-107,11,92,44,shuffle,ui.card,ui.ink,14)
 	pane=ui.place(page,Control.new(),split,top,w-split,h-top-67)
 	ui.btn(page,"Annuler",14,h-59,w*0.32,48,cancel,ui.card,ui.ink,16)

@@ -11,7 +11,7 @@ const INK="222934"
 const RED="e41c36"
 var surface="f1f3f5"
 var canvas_color="fcfcfd"
-const ITEMS=["Atelier","Bibliothèque","Partage","Studio photo","Arcade","Réglages"]
+const ITEMS=["Atelier","Bibliothèque","Partage","Studio photo","Arcade","Ma Plaza"]
 const PART_ICONS=["face","hair","brows","eyes","nose","mouth","glasses","body"]
 var page
 var view
@@ -34,12 +34,29 @@ var performance=preload("res://scripts/performance.gd").new()
 var reaction=0
 var closet=preload("res://scripts/wardrobe.gd").new()
 var soundtrack=preload("res://scripts/soundtrack.gd").new()
+const Creator=preload("res://scripts/creator.gd")
+var modules={}
+var life=preload("res://scripts/life.gd").new()
+
+func add_module(module,routes):
+	for dst in routes:
+		modules[dst]=module
+		menu[dst]=module.draw.bind(self)
+
 func _ready():
 	var saved=Store.load_db()
 	if saved: db=saved
 	add_child(soundtrack)
 	soundtrack.set_enabled(db.settings.music)
 	menu={"Face2Mii":face_creator.draw.bind(self),"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
+	add_module(preload("res://scripts/couture.gd").new(),["Couture"])
+	add_module(Creator.new(),["Fusion","Poses"])
+	add_module(preload("res://scripts/cinema.gd").new(),["Cinéma"])
+	add_module(preload("res://scripts/party.gd").new(),["Mii Party","Qui est-ce ?"])
+	add_module(preload("res://scripts/memes.gd").new(),["Mèmes"])
+	add_module(preload("res://scripts/screen_reader.gd").new(),["Console2Mii"])
+	add_module(preload("res://scripts/pass.gd").new(),["PlazaPass"])
+	add_module(life,["Ma Plaza","Maison","Caractère","Journal","Collection"])
 	if Engine.has_singleton("Plaza"):
 		native=Engine.get_singleton("Plaza")
 		# Wait for the next Godot frame. A document picker can return before the GL surface resumes.
@@ -48,7 +65,7 @@ func _ready():
 	updates.setup(self)
 	resize_ui()
 	get_viewport().size_changed.connect(resize_ui)
-	go("Accueil")
+	go("Ma Plaza" if db.settings.get("live")==true else "Accueil")
 	if OS.get_environment("PLAZA_SHOT")!="": shots()
 
 # All positions are in surface pixels. Insets may already be included in
@@ -168,6 +185,7 @@ func stage(parent,x,y,w,h):
 	return v.setup(w,h,[1.0,1.65,2.2][int(db.settings.quality)])
 
 func go(dst):
+	if route in modules and dst!=route: modules[route].leave()
 	if is_instance_valid(toast_node): toast_node.queue_free()
 	if dst=="Partage" and route!=dst:
 		share_tab=1 if inbox_requested else 0
@@ -300,7 +318,7 @@ func home():
 	var gap=14.0
 	var tw=(W-52)/2
 	var th=(H-76-end-44-gap*2)/3
-	var actions=[edit_featured,filter_by.bind(0),go.bind("Partage"),go.bind("Studio photo"),go.bind("Arcade"),go.bind("Réglages")]
+	var actions=[edit_featured,filter_by.bind(0),go.bind("Partage"),go.bind("Studio photo"),go.bind("Arcade"),go.bind("Ma Plaza")]
 	for i in 6:
 		var tile=btn(page,"",19+(tw+gap)*(i%2),end+22+(th+gap)*int(i/2),tw,th,actions[i],card,ink,16,19)
 		for state in ["normal","hover","pressed"]:
@@ -310,7 +328,7 @@ func home():
 			if state=="pressed": skin.bg_color=Color("3c4353" if dark else "ffe2e7")
 		var side=minf(58,th*0.53)
 		var top=(th-side-27)*0.5
-		symbol(tile,["editor","library","share","photo","arcade","settings"][i],(tw-side)/2,top,side)
+		symbol(tile,["editor","library","share","photo","arcade","brand"][i],(tw-side)/2,top,side)
 		label(tile,ITEMS[i],2,top+side+2,tw-4,24,16,ink)
 	dock(true)
 
@@ -1083,6 +1101,7 @@ func profile_action(i):
 			filter_by(0)
 
 func navigate_back():
+	if route in modules: return modules[route].back()
 	match route:
 		"Face2Mii": face_creator.leave(self)
 		"Mises à jour": go("Réglages")
@@ -1424,6 +1443,17 @@ func default_music():
 	toast("Musique par défaut rétablie")
 
 func received(kind,value):
+	if kind=="extra_look":
+		var raw_look=Marshalls.base64_to_raw(value.trim_prefix("LOOK1:")).decompress_dynamic(2048,FileAccess.COMPRESSION_DEFLATE)
+		var look=D.Outfit.saved(JSON.parse_string(raw_look.get_string_from_utf8()))
+		if not look: return toast("Tenue invalide")
+		modules.Couture.look=look
+		modules.Couture.incoming=true
+		go("Couture")
+		return
+	if kind.begins_with("extra_"):
+		if route in modules: modules[route].receive(kind,value)
+		return
 	if kind=="insets":
 		var layout=value.split_floats(",")
 		if layout.size()==4:
@@ -1646,6 +1676,8 @@ func render_scene():
 		scene.vp.add_child(diorama)
 		diorama.build(scene,scene_id,lighting)
 	for i in cast.size():
+		if cast[i].get("clip",-1)<0 and cast[i].has("custom_pose"):
+			Creator.apply_pose(scene.actors[i],cast[i].custom_pose)
 		if cast[i].get("clip",-1)>=0:
 			var movement=scene.actors[i].animate()
 			movement.paused=true
@@ -1765,6 +1797,7 @@ func draw_controls():
 func photo_action(id):
 	if taking: return
 	var p=cast[who]
+	if id in [4,5]: p.erase("custom_pose")
 	if id in [4,5] and p.get("clip",-1)>=0:
 		p.clip=-1
 		render_scene()
@@ -1923,6 +1956,7 @@ func tone(f,music=false):
 	player.play()
 
 func _process(dt):
+	if route in modules: modules[route].tick(dt)
 	if route=="Animations": performance.tick()
 	if soundtrack.enabled!=db.settings.music: soundtrack.set_enabled(db.settings.music)
 	if db.settings.music and not soundtrack.stream:

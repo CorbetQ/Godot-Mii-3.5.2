@@ -59,6 +59,7 @@ static func restore(s):
 	if not j.settings.get("accent") is String or not Color.html_is_valid(j.settings.accent) or typeof(j.settings.get("quality")) not in [TYPE_INT,TYPE_FLOAT] or int(j.settings.quality) not in [0,1,2]: return {}
 	j.settings.quality=int(j.settings.quality)
 	j.points=int(j.points)
+	j.levels=load("res://scripts/memes.gd").validate(j.get("levels",[]))
 	j.draft_index=clampi(int(j.draft_index),-1,j.people.size()-1) if typeof(j.get("draft_index")) in [TYPE_INT,TYPE_FLOAT] else -1
 	j.draft=valid_avatar(j.get("draft"))
 	var looks=j.get("looks",[])

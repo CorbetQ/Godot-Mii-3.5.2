@@ -7,12 +7,103 @@ var error=""
 var waiting=false
 var initial={}
 var palette=""
+var candidates=[]
+var samples=[]
+var frozen=[]
+var compare
+var option=0
+var combining=false
+const GROUPS=[["skin","face","lines"],["hair","hair_color","brow_color"],["eye","eye_rot","eye_size","eye_tall","eye_gap","iris","brow","brow_y","brow_rot"],["glasses","frame","glass_size"],["stache","beard","beard_color"],["mouth","mouth_size","mouth_tall","nose","nose_size"]]
+
+func clear_session():
+	samples.clear()
+	frozen.clear()
+	candidates.clear()
+	compare=null
+	combining=false
+	option=0
+
+func combine(ui):
+	if samples.size()>=5: return ui.toast("Maximum de cinq photos par portrait")
+	combining=true
+	pick(ui)
+
+func variants(ui,input):
+	var merged=input.duplicate(true)
+	merged.erase("compare")
+	if not combining: samples.clear()
+	samples.append(merged.duplicate(true))
+	for k in merged:
+		if typeof(merged[k]) not in [TYPE_FLOAT,TYPE_INT]: continue
+		var vals=[]
+		for photo in samples:
+			if photo.has(k): vals.append(photo[k])
+		vals.sort()
+		merged[k]=vals[vals.size()/2]
+		if vals.size()==2 and k not in ["frameSize","frameShape","beard","stache"]:
+			merged[k]=(float(vals[0])+vals[1])/2.0
+	for k in ["skin","hair","browColor","iris","beardColor"]:
+		var sum_color=Color(0,0,0,0)
+		var total=0
+		for photo in samples:
+			if photo.has(k):
+				sum_color+=Color(photo[k])
+				total+=1
+		if total: merged[k]=(sum_color/float(total)).to_html(false)
+	for k in ["glasses","hairStyle","beard","stache","frameShape"]:
+		var votes={}
+		for photo in samples:
+			if photo.has(k): votes[photo[k]]=votes.get(photo[k],0)+1
+		for choice in votes:
+			if votes[choice]>votes.get(merged.get(k),0): merged[k]=choice
+	var base=make_avatar(ui,merged)
+	var soft=base.duplicate(true)
+	soft.eye_tall=mini(6,base.eye_tall+1)
+	soft.mouth=19 if base.mouth!=19 else 22
+	soft.brow_y=maxi(0,base.brow_y-1)
+	var alt=base.duplicate(true)
+	alt.hair={67:51,33:76,45:67,85:96,5:21,68:55,62:45,30:30}.get(base.hair,62)
+	alt.eye=2 if base.eye!=2 else 32
+	alt.face=0 if base.face!=0 else 1
+	candidates=[base,soft,alt]
+	option=0
+	select_variant(0)
+	initial=result.duplicate(true)
+	compare=null
+	if input.has("compare"):
+		var image=Image.new()
+		if image.load_jpg_from_buffer(Marshalls.base64_to_raw(input.compare))==OK:
+			compare=ImageTexture.create_from_image(image)
+
+func select_variant(index):
+	var next=candidates[index].duplicate(true)
+	if result:
+		for group in frozen:
+			for k in GROUPS[group]:
+				next[k]=result[k]
+				next.custom.erase(k)
+				if k in result.custom: next.custom[k]=result.custom[k]
+	result=next
+	option=index
+
+func choose(ui,i):
+	if i==3: palette="" if palette=="lock" else "lock"
+	else:
+		select_variant(i)
+		palette=""
+	ui.go("Face2Mii")
+
+func lock(ui,i):
+	if i in frozen: frozen.erase(i)
+	else: frozen.append(i)
+	ui.go("Face2Mii")
 const CUTS=[51,67,45,68,33,76,55,62,5,21,85,96,0,30]
 const TONES=["ffe1c9","ffcdab","f4b994","e2a789","c88760","ac694b","885039","673a2b","45291e","301e1a"]
 const TINTS=["f5f2ee","c7c6c3","828286","f5d894","cf9957","ab5428","79482c","492b1c","271a17","141313"]
 
 
 func start(ui):
+	clear_session()
 	initial={}
 	palette=""
 	busy=false
@@ -23,6 +114,7 @@ func start(ui):
 	ui.go("Face2Mii")
 
 func leave(ui):
+	clear_session()
 	initial={}
 	palette=""
 	result={}
@@ -32,6 +124,7 @@ func leave(ui):
 func pick(ui,camera=false):
 	if busy or waiting: return
 	if not ui.native:
+		combining=false
 		ui.toast("La sélection de photos nécessite Android.")
 		return
 	waiting=true
@@ -45,10 +138,12 @@ func received(ui,kind,value):
 	match kind:
 		"face_error": error=value
 		"face_ready":
-			result=make_avatar(ui,JSON.parse_string(value))
-			initial=result.duplicate(true)
+			var details=JSON.parse_string(value)
+			if make_avatar(ui,details): variants(ui,details)
+			else: error="Essaie une autre photo de face."
 			palette=""
 			if result.is_empty(): error="Essaie une autre photo de face."
+	if not busy: combining=false
 	ui.go("Face2Mii")
 
 static func nearest(rgb,palette):
@@ -119,6 +214,7 @@ static func make_avatar(ui,v):
 	return ui.Store.valid_avatar(d)
 
 func edit(ui):
+	clear_session()
 	if not result: return
 	ui.new_avatar(result.name,result)
 	initial={}
@@ -151,6 +247,11 @@ func apply_tone(ui,hex):
 	ui.go("Face2Mii")
 
 func quick_controls(ui,x,y,width):
+	if palette=="lock":
+		for i in 6:
+			var width3=(width-12)/3
+			ui.btn(ui.page,["Teint","Cheveux","Regard","Lunettes","Barbe","Bas du visage"][i]+(" ✓" if i in frozen else ""),x+(width3+6)*(i%3),y+53*int(i/3),width3,46,lock.bind(ui,i),ui.accent if i in frozen else ui.card,ui.WHITE if i in frozen else ui.ink,14)
+		return
 	if palette!="":
 		var colors=TONES if palette=="skin" else TINTS
 		var cell=(width-5*6)/6
@@ -186,11 +287,18 @@ func draw(ui):
 	var y=base+98
 	var box=ui.panel(page,x,y,width,bottom-y-(39 if controls else 0),ui.surface,25)
 	box.clip_contents=true
-	var preview=ui.stage(box,0,0,width,box.size.y)
+	var pane=width
+	if controls and compare:
+		pane=width/2
+		var photo=ui.place(box,TextureRect.new(),0,0,pane,box.size.y)
+		photo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		photo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		photo.texture=compare
+	var preview=ui.stage(box,width-pane,0,pane,box.size.y)
 	var avatar=result if ready else ui.demo(4)
 	if not ready: avatar.mood=4
-	var sz=minf(preview.size.y*1.40,width*1.36)
-	preview.put(avatar,width/2,sz*1.03+(preview.size.y-sz*0.71)*0.5,sz)
+	var sz=minf(preview.size.y*1.40,pane*1.36)
+	preview.put(avatar,pane/2,sz*1.03+(preview.size.y-sz*0.71)*0.5,sz)
 	if not ready:
 		for i in [-1,1]:
 			for j in [-1,1]:
@@ -215,5 +323,12 @@ func draw(ui):
 		ui.btn(page,"Galerie",x+row+12,bottom+137,row,50,pick.bind(ui),ui.card,ui.ink).disabled=busy
 	else:
 		ui.btn(page,"Créer sans photo",x,bottom+192,width,45,ui.new_avatar,ui.canvas_color,ui.ink,16).disabled=busy
+	if controls and candidates:
+		var step=(width+6)/4
+		for i in 4:
+			var active=(palette=="lock") if i==3 else i==option
+			ui.btn(page,["Fidèle","Doux","Variante","Verrous"][i],x+step*i,bottom+196,step-6,43,choose.bind(ui,i),ui.accent if active else ui.card,ui.WHITE if active else ui.ink,14)
+		ui.btn(page,"+ Combiner une photo  ·  %d/5"%samples.size(),x,bottom+249,width,44,combine.bind(ui),ui.card,ui.ink,15)
+		return
 	var privacy=ui.label(page,"La photo reste sur ton téléphone. Face2Mii n’en conserve aucune copie.",28,bottom+(202 if ready else 238),w-56,60,14,ui.ink,false)
 	privacy.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

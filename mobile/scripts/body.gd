@@ -137,7 +137,7 @@ static func arms(actor,d,skin,shirt,trim):
 		var reach=1.10*(1.0+0.65*(actor.torso_length-1.0))
 		arm.scale=Vector3(width,reach,width)
 		actor.arms.append(arm)
-		if d.shirt in [2,5,7,9]:
+		if d.outfit.sleeve==1 or (d.outfit.sleeve==0 and d.shirt in [2,5,7,9]):
 			form(arm,[[-0.42,0.056,0.062,0.036],[-0.342,0.064,0.068,0.028],
 				[-0.275,0.069,0.072,0.022],[-0.208,0.067,0.071,0.023],[-0.178,0.06,0.063,0.023]],skin)
 			form(arm,SLEEVE,shirt).scale=Vector3(1.05,0.51,1.05)
@@ -183,6 +183,7 @@ static func make(actor,rig,d,skin,shirt):
 	form(body,TOP,shirt)
 	form(body,[[0.952,0.17,0.145,0],[0.969,0.151,0.137,0],[0.992,0.112,0.107,0],[0.995,0.09,0.09,0]],trim if d.shirt>=4 else shirt.darkened(0.16))
 	form(body,[[0.985,0.082,0.083,0],[1.14,0.082,0.083,0]],skin).name="Neck"
+	if d.outfit.collar: band(body,0.995,0.042 if d.outfit.collar==1 else 0.146,0.144,0.129,trim)
 	var decorated=d.outfit.art!=""
 	match int(d.shirt):
 		0: band(body,0.45,0.018,0.248,0.178,shirt.darkened(0.035))

@@ -40,7 +40,7 @@ static func pattern(index):
 	return art+"0".repeat(24)
 
 const DYES=["top","trim","pants","feet","ink1","ink2","ink3","ink4"]
-const DEFAULT={"cut":0,"shoe":0,"top":"","trim":"ffffff","pants":"414959","feet":"2a3446",
+const DEFAULT={"collar":0,"sleeve":0,"cut":0,"shoe":0,"top":"","trim":"ffffff","pants":"414959","feet":"2a3446",
 	"ink1":"ffffff","ink2":"ffcd39","ink3":"f04b59","ink4":"243458","art":""}
 
 static func parse(value):
@@ -49,7 +49,10 @@ static func parse(value):
 	for k in value:
 		if k not in DEFAULT: return {}
 		var v=value[k]
-		if k in ["cut","shoe"]:
+		if k in ["collar","sleeve"]:
+			if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or v<0 or v>2 or int(v)!=v: return {}
+			out[k]=int(v)
+		elif k in ["cut","shoe"]:
 			if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or v<0 or v>=(BOTTOMS.size() if k=="cut" else SHOES.size()) or int(v)!=v: return {}
 			out[k]=int(v)
 		elif not v is String: return {}

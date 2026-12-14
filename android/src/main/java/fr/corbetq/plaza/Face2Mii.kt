@@ -151,7 +151,10 @@ internal class Face2Mii(private val context: Context) {
                 geometry.eyeWidth !in 0.085f..0.38f) reject()
             val hairImage=crop(src,face.x,face.y,side*1.5f,512,face.roll,gain.coerceAtMost(2.4f))
             val hair=try { hairMask(hairImage,geometry) } finally { hairImage.recycle() }
-            return describe(frame,geometry,hair,if(frame===raw) 1f else gain)
+            val measurements=org.json.JSONObject(describe(frame,geometry,hair,if(frame===raw) 1f else gain))
+            val thumb=java.io.ByteArrayOutputStream()
+            raw.compress(Bitmap.CompressFormat.JPEG,82,thumb)
+            return measurements.put("compare",android.util.Base64.encodeToString(thumb.toByteArray(),android.util.Base64.NO_WRAP)).toString()
         } finally {
             if(frame!==raw) frame.recycle()
             raw.recycle()
