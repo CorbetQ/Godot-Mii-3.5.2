@@ -40,7 +40,7 @@ func stroke(parent,a,b,r,c):
 func build(d):
 	var skin=Data.color(d,"skin",Data.SKIN)
 	var hair=Data.color(d,"hair_color",Data.HAIR)
-	var shirt=Data.color(d,"color",Data.COLORS)
+	var shirt=Data.Outfit.top(d)
 	var ink=Color("302032")
 	var h=0.88+d.height/530.0
 	var w=0.76+d.weight/260.0
@@ -153,7 +153,7 @@ func build(d):
 
 func dress(d,portrait):
 	if not d.accessory: return
-	var tint=Data.color(d,"color",Data.COLORS)
+	var tint=Data.Outfit.top(d)
 	var mount=Node3D.new()
 	head.add_child(mount)
 	if portrait: mount.scale=Vector3(0.82,0.93,0.95)

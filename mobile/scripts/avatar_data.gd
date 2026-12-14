@@ -5,6 +5,7 @@ extends RefCounted
 const KEYS = ["face","skin","lines","makeup","hair","hair_color","flip","eye","iris","eye_size","eye_tall","eye_rot","eye_gap","eye_y","brow","brow_color","brow_size","brow_tall","brow_rot","brow_gap","brow_y","nose","nose_size","nose_y","mouth","lip","mouth_size","mouth_tall","mouth_y","beard_color","beard","stache","stache_size","stache_y","glasses","frame","glass_size","glass_y","mole","mole_size","mole_x","mole_y","snout"]
 const MAX_VALUES=[11,9,11,11,131,99,1,79,99,8,6,7,12,18,27,99,8,6,11,12,18,17,8,18,51,99,8,6,18,99,5,5,8,18,19,99,7,20,1,8,16,30,255]
 const DEFAULTS = [0,0,0,0,1,1,0,0,0,4,3,4,2,12,0,1,4,3,6,2,10,0,4,9,0,0,4,3,13,1,0,0,4,10,0,0,4,10,0,4,2,20,0]
+const Outfit=preload("res://scripts/outfit.gd")
 const C=preload("res://scripts/calibration.gd")
 const HAIR=C.COMMON
 const SKIN=C.SKIN
@@ -17,6 +18,7 @@ const PERSONALITIES = ["Rêveur","Énergique","Curieux","Sociable","Calme","Farc
 
 static func fresh(n=0):
 	var d = {"name":["Léo","Zoé","Sacha","Maya","Noé","Lina","Tom","Aya"][n%8],"nick":"","birthday":"","mood":0,"pose":0,"shirt":0,"accessory":0,"personality":n%6,"color":[5,7,3,1,8,0,4,2][n%8],"height":64,"weight":64,"custom":{},"raw":""}
+	d.outfit=Outfit.DEFAULT.duplicate()
 	for i in KEYS.size(): d[KEYS[i]]=DEFAULTS[i]
 	d.iris=8
 	d.lip=1

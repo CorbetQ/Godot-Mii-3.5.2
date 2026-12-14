@@ -24,12 +24,13 @@ var card="ffffff"
 var ink=INK
 var selected=-1
 var menu = {}
+var closet=preload("res://scripts/wardrobe.gd").new()
 func _ready():
 	Portrait.open()
 	if FileAccess.file_exists("user://assets.zip"): Portrait.open("user://assets.zip")
 	var saved=Store.load_db()
 	if saved: db=saved
-	menu={"Atelier":editor,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
+	menu={"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
 	if Engine.has_singleton("Plaza"):
 		native=Engine.get_singleton("Plaza")
 		native.connect("received",received)
@@ -120,7 +121,7 @@ func stage(parent,x,y,w,h):
 
 func go(dst):
 	route=dst
-	if OS.get_name()=="Android" and dst not in ["Atelier","Studio photo","Arcade","Partie"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
+	if OS.get_name()=="Android" and dst not in ["Atelier","Dressing","Studio photo","Arcade","Partie"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	dark=db.settings.dark
 	ink="f1faff" if dark else INK
 	card="334766" if dark else WHITE
@@ -132,8 +133,8 @@ func go(dst):
 	page=place(self,Control.new(),0,0,W,H)
 	if dst=="Accueil": home()
 	else:
-		paint(page,"studio" if dst=="Atelier" else "plaza",0,0,W,H)
-		btn(page,"",15,15,46,46,go.bind("Arcade" if dst=="Partie" else "Accueil"),card)
+		paint(page,"studio" if dst in ["Atelier","Dressing"] else "plaza",0,0,W,H)
+		btn(page,"",15,15,46,46,closet.back if dst=="Dressing" else go.bind("Arcade" if dst=="Partie" else "Accueil"),card)
 		paint(page,"back",19,19,38,38,accent)
 		label(page,Games.NAMES[game_id] if dst=="Partie" else dst,68,10,W-136,56,25,ink)
 		if menu.has(dst): menu[dst].call()
@@ -256,7 +257,7 @@ const CATS=["Visage","Cheveux","Sourcils","Yeux","Nez","Bouche","Détails","Corp
 const GROUPS=[["face","lines","makeup"],["hair","flip"],["brow","brow_size","brow_tall","brow_gap","brow_rot","brow_y"],["eye","eye_size","eye_tall","eye_gap","eye_rot","eye_y"],["nose","nose_size","nose_y"],["mouth","mouth_size","mouth_tall","mouth_y"],["glasses","glass_size","glass_y","beard","stache","stache_size","stache_y","mole","mole_size","mole_x","mole_y"],["height","weight","shirt","accessory","pose","mood"],["personality"]]
 const FEATURES={
 "face":["Forme",11,"Faceline"],"lines":["Traits",11,"Faceline"],"makeup":["Maquillage",11,"FaceMake"],
-"hair":["Coupe",131,"Hair1"],"flip":["Miroir",1],"eye":["Yeux",79,"Eye"],"brow":["Sourcils",27,"Eyebrow"],"nose":["Nez",17,"Noseline"],"mouth":["Bouche",51,"Mouth"],"glasses":["Lunettes",19,"Glass"],"beard":["Barbe",5],"stache":["Moustache",5,"Mustache"],"mole":["Grain",1],"height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",3,["Uni","Rayures","Col","Cœur"]],"accessory":["Accessoires",5,["Aucun","Bijoux","Casque","Nœud","Casquette","Bonnet"]],"pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
+"hair":["Coupe",131,"Hair1"],"flip":["Miroir",1],"eye":["Yeux",79,"Eye"],"brow":["Sourcils",27,"Eyebrow"],"nose":["Nez",17,"Noseline"],"mouth":["Bouche",51,"Mouth"],"glasses":["Lunettes",19,"Glass"],"beard":["Barbe",5],"stache":["Moustache",5,"Mustache"],"mole":["Grain",1],"height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",5,D.Outfit.TOPS],"accessory":["Accessoires",5,["Aucun","Bijoux","Casque","Nœud","Casquette","Bonnet"]],"pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
 const LIMITS={"size":["Taille",8],"tall":["Étirement",6],"gap":["Écart",12],"rot":["Rotation",11],"y":["Hauteur",18],"x":["Position",16]}
 const PALETTES={"skin":D.SKIN,"hair_color":D.HAIR,"iris":D.EYES,"brow_color":D.HAIR,"lip":D.LIPS,"frame":D.HAIR,"beard_color":D.HAIR,"color":D.COLORS}
 var a={}
@@ -383,8 +384,9 @@ func editor():
 	btn(page,"Fixé" if cat in locked else "Fixer",rail+vw-80,y,71,42,toggle_lock,"ffda48" if cat in locked else card,INK if cat in locked else ink,14)
 	picker=place(page,Control.new(),left,top,right,avail)
 	draw_picker()
-	btn(page,"Recommencer",14,H-59,W*0.4,47,reset_avatar,card,ink,15)
-	btn(page,"Enregistrer   ›",W*0.4+26,H-59,W*0.6-40,47,commit_avatar,"78bd29",WHITE,18)
+	btn(page,"Recommencer",12,H-59,W*0.28,47,reset_avatar,card,ink,13)
+	btn(page,"Dressing",20+W*0.28,H-59,W*0.26,47,closet.start.bind(self),"0ba7dc",WHITE,16)
+	btn(page,"Enregistrer  ›",28+W*0.54,H-59,W*0.46-40,47,commit_avatar,"78bd29",WHITE,17)
 
 func change_cat(i):
 	detail_mode=""
@@ -637,6 +639,9 @@ func shift_page(dir):
 	draw_picker()
 
 func set_feature(k):
+	if k=="shirt":
+		closet.start(self)
+		return
 	detail_mode=""
 	key=k
 	offset=int(min(a[k],limit(k)[1])/12)*12
@@ -724,16 +729,16 @@ func commit_avatar():
 	search=""
 	go("Bibliothèque")
 
-func thumbnail(parent,d,w,h,close=false,local=true):
+func thumbnail(parent,d,w,h,close=false,local=true,garment=-1):
 	var img=TextureRect.new()
 	img.mouse_filter=MOUSE_FILTER_IGNORE
 	img.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	place(parent,img,2,2,w-4,h-4)
-	var code=hash([d,close,local and Portrait.available()])
+	var code=hash([d,close,local and Portrait.available(),garment])
 	if code in thumbs: img.texture=thumbs[code]
 	else:
-		load_queue.append([img,d.duplicate(true),code,close,local])
+		load_queue.append([img,d.duplicate(true),code,close,local,garment])
 		if not baking: bake.call_deferred()
 
 func bake():
@@ -746,7 +751,17 @@ func bake():
 		if not is_instance_valid(request[0]) or not request[0].is_inside_tree(): continue
 		if not thumbs.has(request[2]):
 			tmp.clear()
-			if request[1].accessory>=4 and request[3]:
+			var garment=request[5]
+			if garment>=0:
+				var pixels=[253,472,518,253,213][garment]
+				var bottom=[138,124,96,138,113][garment]
+				var mannequin=tmp.put(request[1],60,bottom,pixels,-0.38 if garment==2 else 0)
+				mannequin.head.visible=false
+				mannequin.find_child("Neck",true,false).visible=false
+				mannequin.animated=false
+				if garment==1 or garment==2:
+					for arm in mannequin.arms: arm.visible=false
+			elif request[1].accessory>=4 and request[3]:
 				tmp.put(request[1],60,179,156,0,false,request[4])
 			else:
 				tmp.put(request[1],60,205 if request[3] else 151,212 if request[3] else 144,0,false,request[4])
@@ -894,7 +909,8 @@ func profile_action(i):
 
 func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
-		if route=="Atelier" and detail_mode=="colors": close_colors()
+		if route=="Dressing": closet.back()
+		elif route=="Atelier" and detail_mode=="colors": close_colors()
 		elif route=="Atelier" and detail_mode=="adjust": toggle_adjust()
 		elif route=="Accueil": get_tree().quit()
 		else: go("Bibliothèque" if route=="Fiche" else "Accueil")
@@ -1087,7 +1103,7 @@ func settings():
 	label(page,"Bibliothèque et records",10,502,W-20,43,19,ink)
 	btn(page,"Sauvegarder",17,551,W/2-22,49,backup,card,ink)
 	btn(page,"Restaurer",W/2+5,551,W/2-22,49,pick.bind("backup"),card,ink)
-	label(page,"Mii Plaza    ·    0.1.0 bêta 1",5,H-110,W-10,32,15,ink)
+	label(page,"Mii Plaza    ·    "+ProjectSettings.get_setting("application/config/version"),5,H-110,W-10,32,15,ink)
 	label(page,"CorbetQ   ·   Timiimiimii   ·   Godot",5,H-76,W-10,29,14,ink,false)
 	label(page,"Projet indépendant, sans affiliation à Nintendo",5,H-47,W-10,26,13,ink,false)
 

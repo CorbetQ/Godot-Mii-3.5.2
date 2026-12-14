@@ -2,11 +2,11 @@
 
 Crée des avatars en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**Première bêta 0.1.0-beta.1** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.0.0](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.0.0)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 ## Installation
 
-1. Installer l’APK signé depuis la release lorsqu’elle sera publiée. Sur Android, autoriser l’installation pour le navigateur ou le gestionnaire de fichiers utilisé.
+1. Installer `MiiPlaza-1.0.0.apk`. Pour mettre à jour la bêta, conserver l’application déjà installée. Une sauvegarde de la bibliothèque est disponible dans les réglages. Sur Android, autoriser l’installation pour le navigateur ou le gestionnaire de fichiers utilisé.
 2. Pour utiliser les portraits du projet d’origine, ouvrir **Réglages → Voir le fork**, puis **Code → Download ZIP** sur GitHub. Sélectionner l’archive intacte dans **Réglages → Charger le ZIP**. Utiliser uniquement des ressources dont on a le droit de se servir.
 3. Revenir dans **Atelier**. Le pack reste sur l’appareil. Aucun compte ni serveur de partage n’est nécessaire.
 
@@ -26,11 +26,23 @@ L’APK contient des modèles originaux. Les captures suivantes montrent le rend
 <img src="docs/screens/accessoires.png" width="29%" alt="Essai d’une casquette en 3D">
 </p>
 
+## Dressing
+
+Dans **Atelier → Dressing**, choisir l’une des six tenues de l’onglet **Looks** ou associer six hauts, six bas et six paires de chaussures. Faire tourner le personnage du doigt et toucher **Zoom** pour vérifier les détails. Les pastilles en bas permettent de changer les couleurs de chaque pièce et des finitions. Pour lier de nouveau le haut à la couleur du profil, choisir **Haut → Suivre la couleur préférée**.
+
+Dans **Motif**, dessiner sur la grille de 12 × 12 cases. Toucher une des quatre encres, puis **Encre** pour changer sa couleur. Activer **Miroir** pour un dessin symétrique. Les flèches permettent d’annuler ou de rétablir un trait. **Appliquer la tenue** revient à l’atelier avec le nouveau look. Toucher **Enregistrer** pour le garder dans la bibliothèque.
+
+<p>
+<img src="docs/screens/looks.png" width="29%" alt="Six tenues prêtes à porter">
+<img src="docs/screens/motif.png" width="29%" alt="Dessin en miroir sur le haut">
+<img src="docs/screens/tenue.png" width="29%" alt="Aperçu de la tenue personnalisée">
+</p>
+
 ## Mode d’emploi
 
 * Dans **Atelier**, glisser sur le visage pour tourner, pincer pour zoomer ou utiliser les boutons + et −. Les flèches jaunes parcourent les modèles. **Ajuster** regroupe les curseurs disponibles pour le trait choisi. Les boutons + et − de chaque ligne modifient la valeur d’un cran. En paysage, les catégories passent à gauche. **Fixer** exclut une catégorie de la création aléatoire. Le profil contient le prénom, le surnom, la personnalité et l’anniversaire facultatif.
 * Ouvrir **Plus** pour voir toutes les teintes ou toucher la couleur en haut à droite du nuancier pour en créer une. Les yeux, les cheveux, les sourcils, les lèvres, les lunettes et la pilosité proposent chacun 100 teintes. Les indices sont conservés dans le fichier CharInfo. Les palettes suivent les indices du script Godot d’origine.
-* Dans l’onglet du corps, choisir **Tenue** ou **Access.** pour essayer un haut, une casquette ou un bonnet. Le couvre-chef reprend la couleur du haut.
+* Dans l’onglet du corps, choisir **Tenue** pour ouvrir le dressing ou **Access.** pour essayer une casquette ou un bonnet. Le couvre-chef reprend la couleur du haut.
 * Dans **Bibliothèque**, toucher un modèle pour en faire une copie. La fiche de chaque avatar enregistré permet de modifier, dupliquer, nommer une collection, ajouter aux favoris, partager ou mettre à la corbeille. Sélectionner **Corbeille** pour restaurer.
 * Dans **Partage**, choisir un avatar par sa fiche. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Les QR 3DS et Wii U standards sont pris en charge en lecture seule. La caméra est facultative.
 * Dans **Studio photo**, changer de sujet avec son nom et changer d’avatar avec les flèches. Faire glisser le sujet actif sur la scène. Composer une photo avec un à huit personnages, des poses, cinq décors, un fond transparent, du texte, des cadres et des étoiles. Les PNG mesurent 1080 ou 2160 pixels de côté. Android 8 et 9 utilisent le sélecteur de fichiers, les versions plus récentes enregistrent dans Images/Mii Plaza.
@@ -64,6 +76,7 @@ cd mobile
 godot --headless --import
 godot --headless -s tests/check.gd
 XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/smoke.gd
+XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/wardrobe.gd
 ```
 
 Pour tester aussi le chargement du pack avec la commande ci-dessus, définir la variable `PLAZA_TEST_PACK` avec le chemin absolu de l’archive ZIP du fork. Le test vérifie les maillages et la texture des yeux.

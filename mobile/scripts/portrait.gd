@@ -157,7 +157,7 @@ func build(d):
 		complexion.set_shader_parameter("stubble",texture_for("Beard_%d"%max(0,d.beard-3)))
 		face.material_override=complexion
 	for key in ["Hair1","Forehead1","Cap1"]:
-		var layer=part(key+"_%d"%d.hair,skin if key=="Forehead1" else (D.color(d,"color",D.COLORS) if key=="Cap1" else hair))
+		var layer=part(key+"_%d"%d.hair,skin if key=="Forehead1" else (D.Outfit.top(d) if key=="Cap1" else hair))
 		if not layer: continue
 		layer.position.y=offset
 		if d.flip: layer.scale.x=-1

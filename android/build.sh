@@ -22,8 +22,8 @@ apk=build/outputs/apk/release/MiiPlaza-release-unsigned.apk
 if [[ -n "${PLAZA_KEYSTORE:-}" ]]; then
     : "${PLAZA_PASSWORD_FILE:?Supply the absolute path to the password file}"
     signer="$ANDROID_HOME/build-tools/36.1.0/apksigner"
-    signed=build/MiiPlaza-0.1.0-beta.1.apk
+    signed=build/MiiPlaza-1.0.0.apk
     "$signer" sign --ks "$PLAZA_KEYSTORE" --ks-key-alias plaza --ks-pass "file:$PLAZA_PASSWORD_FILE" --out "$signed" "$apk"
     "$signer" verify --verbose --print-certs "$signed"
-    (cd build && sha256sum MiiPlaza-0.1.0-beta.1.apk > SHA256SUMS)
+    (cd build && sha256sum MiiPlaza-1.0.0.apk > SHA256SUMS)
 fi

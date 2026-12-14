@@ -6,10 +6,14 @@ static func valid_avatar(value):
 	if not value is Dictionary: return {}
 	var d=D.fresh()
 	for k in d:
+		if k=="outfit":
+			d.outfit=D.Outfit.parse(value.get(k,{}))
+			if d.outfit.is_empty(): return {}
+			continue
 		if not k in value: return {}
 		var v=value[k]
 		if d[k] is int:
-			if not (v is float or v is int) or v<0 or v>255: return {}
+			if not (v is float or v is int) or v<0 or v>255 or int(v)!=v: return {}
 			d[k]=int(v)
 		elif d[k] is String:
 			if not v is String or v.length()>128: return {}
@@ -21,7 +25,7 @@ static func valid_avatar(value):
 				d.custom[color]=v[color]
 	for i in D.KEYS.size():
 		if d[D.KEYS[i]]>D.MAX_VALUES[i]: return {}
-	for pair in [["color",11],["pose",3],["mood",4],["shirt",3],["accessory",5],["personality",5],["height",127],["weight",127],["face",11],["hair",131],["eye",79],["brow",27],["mouth",51],["glasses",19],["skin",9]]:
+	for pair in [["color",11],["pose",3],["mood",4],["shirt",5],["accessory",5],["personality",5],["height",127],["weight",127],["face",11],["hair",131],["eye",79],["brow",27],["mouth",51],["glasses",19],["skin",9]]:
 		if d[pair[0]]>pair[1]: return {}
 	if d.name.strip_edges()=="" or d.name.length()>24: return {}
 	if d.raw!="" and Marshalls.base64_to_raw(d.raw).size()!=88: return {}
