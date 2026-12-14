@@ -6,12 +6,10 @@ on:
         type: boolean
         description: Conserver temporairement l’APK non signé comme artefact GitHub
         default: false
-      attach_1_0:
+      publish_1_0_1:
         type: boolean
-        description: Joindre à la release 1.0.0 l’APK signé hors ligne après vérification
+        description: Publier la version stable 1.0.1 avec l’APK signé hors ligne après vérification
         default: false
-  push:
-    branches: [ci/android-1.0]
 permissions:
   contents: read
 
@@ -49,9 +47,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  attach:
+  publish:
     needs: android
-    if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && ((github.ref == 'refs/heads/main' && inputs.attach_1_0) || github.ref == 'refs/heads/ci/android-1.0')
+    if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && github.ref == 'refs/heads/main' && inputs.publish_1_0_1
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -59,15 +57,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 674a43f83316fddc8ce3ecfe5465cdffdb27a9dc
+          sparse-checkout: docs/releases
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2745dfd46deab0bcb3a567359183e35bdc611a70
+          path: signed
           persist-credentials: false
       - name: Vérifier l’APK signé hors ligne
+        working-directory: signed/v1.0.1
         shell: bash
         run: |
-          echo "bebc6ffd2435fcded7854933c43e49d0f4ef76c9882ad671fd72b7f9aec1729c  MiiPlaza-1.0.0.apk" | diff - SHA256SUMS
+          echo "894d611693d0eadb19a4cc60d6fc1b946c56f95425bb35f50ab8209836f9ef6e  MiiPlaza-1.0.1.apk" | diff - SHA256SUMS
           sha256sum -c SHA256SUMS
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs MiiPlaza-1.0.0.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: e515a81e7bd55ac36a7f266fecd4e17c69e743bd337858214167c1d0d62c2e85'
-      - name: Joindre les fichiers sans écraser de pièce existante
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs MiiPlaza-1.0.1.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: e515a81e7bd55ac36a7f266fecd4e17c69e743bd337858214167c1d0d62c2e85'
+      - name: Publier la release et les deux pièces jointes
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v1.0.0 MiiPlaza-1.0.0.apk SHA256SUMS --repo "$GITHUB_REPOSITORY"
+        run: |
+          gh release create v1.0.1 signed/v1.0.1/MiiPlaza-1.0.1.apk signed/v1.0.1/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Mii Plaza 1.0.1 · Portraits Mii intégrés" --notes-file docs/releases/1.0.1.md
