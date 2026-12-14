@@ -14,11 +14,18 @@ import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Kotlin adaptation of Arian Kordi's WrappedMiiData and WrapAesKeys
- * (zlib, see QR-LICENSE.md). Standard 3DS and Wii U QR data only.
+ * Kotlin adaptation of Arian Kordi's WrappedMiiData, WrapAesKeys,
+ * OunceMiiExtraData and ExtraAesKeys (zlib, see QR-LICENSE.md).
+ * Switch 2 extends the 3DS / Wii U payload with a second authenticated record.
  */
 object Legacy {
     private val formatKey = "59fc817e6446ea6190347b20e9bdce52".chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+
+    private val switchKey = "a93cb12e94861ac1d074bb6019fd0e92".chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    // Skin, hair, iris, eyebrows, lips, facial hair, frame and glasses style.
+    private val switchFields = intArrayOf(46,50,53,60,70,74,80,79)
+    const val BASE_SIZE = 112
+    const val SWITCH_SIZE = 144
 
     // Ver3 bit fields in wire order, starting at byte 48. A zero index skips
     // reserved bits. The two directions share this layout and the palette IDs.
@@ -51,21 +58,22 @@ object Legacy {
         return crc
     }
 
-    // CCM with 12-byte nonce, no AAD, 16-byte tag, eight omitted padding bytes.
-    // The MAC always covers the plaintext, including the eight zeros.
-    private fun transform(input: ByteArray, nonce: ByteArray, tag: ByteArray?): ByteArray {
-        require(input.size == 88 && nonce.size == 8)
+    // CCM with a 12-byte nonce, no AAD and a 16-byte tag. Only the base
+    // record authenticates eight additional zeros omitted on the wire.
+    private fun transform(input: ByteArray, nonce: ByteArray, tag: ByteArray?, extension: Boolean = false): ByteArray {
+        require(input.size == (if (extension) 15 else 88) && nonce.size == 8)
+        val authenticatedSize = if (extension) 15 else 96
         val aes = Cipher.getInstance("AES/ECB/NoPadding")
-        aes.init(Cipher.ENCRYPT_MODE, SecretKeySpec(formatKey, "AES"))
+        aes.init(Cipher.ENCRYPT_MODE, SecretKeySpec(if (extension) switchKey else formatKey, "AES"))
         fun block(flag: Int, counter: Int) = ByteArray(16).apply {
             this[0] = flag.toByte()
             nonce.copyInto(this, 1)
             this[15] = counter.toByte()
         }
-        val output = ByteArray(88)
+        val output = ByteArray(input.size)
         val plain = if (tag == null) input else output
-        var mac = aes.doFinal(block(0x3a, 96))
-        for (i in 0 until 6) {
+        var mac = aes.doFinal(block(0x3a, authenticatedSize))
+        for (i in 0 until (authenticatedSize+15)/16) {
             val stream = aes.doFinal(block(2, i+1))
             for (j in 0..15) {
                 val k = 16*i+j
@@ -77,13 +85,29 @@ object Legacy {
         }
         val s = aes.doFinal(block(2, 0))
         for (j in s.indices) mac[j] = (mac[j].toInt() xor s[j].toInt()).toByte()
-        if (tag == null) return nonce + output + mac
+        if (tag == null) return output + mac
         require(MessageDigest.isEqual(mac, tag))
         return output
     }
 
+    private fun checkField(index: Int, value: Byte) {
+        val max = when (index) { 46 -> 9; 79 -> 19; else -> 99 }
+        require(value.toInt() in 0..max) { "Invalid Switch 2 field $index" }
+    }
+
+    internal fun extend(base: ByteArray, expanded: ByteArray): ByteArray {
+        require(base.size == BASE_SIZE && expanded.size == 88)
+        val extra = ByteArray(15)
+        extra[0] = 1
+        switchFields.forEachIndexed { i,index ->
+            checkField(index, expanded[index])
+            extra[i+1] = expanded[index]
+        }
+        return base + 0x11.toByte() + transform(extra, base.copyOf(8), null, true)
+    }
+
     fun decode(qr: ByteArray): ByteArray {
-        require(qr.size == 112)
+        require(qr.size == BASE_SIZE || qr.size == SWITCH_SIZE)
         val nonce = qr.copyOfRange(0,8)
         val data = transform(qr.copyOfRange(8,96), nonce, qr.copyOfRange(96,112))
         val s = data.copyOfRange(0,12) + nonce + data.copyOfRange(12,88)
@@ -104,6 +128,15 @@ object Legacy {
         }
         for (index in 41..42) {
             if ((out[index].toInt() and 255) == 128) out[index] = 127
+        }
+        if (qr.size == SWITCH_SIZE) {
+            require(qr[BASE_SIZE].toInt() == 0x11)
+            val extra = transform(qr.copyOfRange(113,128), nonce, qr.copyOfRange(128,144), true)
+            require(extra[0].toInt() == 1 && (9..14).all { extra[it].toInt() == 0 })
+            switchFields.forEachIndexed { i,index ->
+                checkField(index, extra[i+1])
+                out[index] = extra[i+1]
+            }
         }
         return out
     }
@@ -147,19 +180,31 @@ object Legacy {
 
     internal fun wrap(s: ByteArray): ByteArray {
         require(s.size == 96 && crc(s) == 0 && s[0].toInt() == 3)
-        return transform(s.copyOfRange(0,12) + s.copyOfRange(20,96), s.copyOfRange(12,20), null)
+        val nonce = s.copyOfRange(12,20)
+        return nonce + transform(s.copyOfRange(0,12) + s.copyOfRange(20,96), nonce, null)
     }
 
-    fun matrices(info: ByteArray): Pair<BitMatrix,BitMatrix> {
-        val payload = encode(info)
+    fun matrices(info: ByteArray, expanded: ByteArray? = null): Pair<BitMatrix,BitMatrix> {
+        val base = encode(info)
+        val payload = if (expanded == null) base else extend(base, expanded)
         return render(payload) to render(payload, true)
     }
 
-    // Draw the three letters before the read-back check. The white panel
-    // stays within 19 x 15 modules of a version 10-H code (12 px/module).
-    private fun mark(bits: BitMatrix) {
-        for (y in 300 until 480) for (x in 276 until 504) bits.unset(x,y)
-        fun stroke(x0: Int,y0: Int,x1: Int,y1: Int,r: Int) {
+    // Draw before read-back. The Switch 2 layout reserves a smaller area
+    // (13 by 11 modules) so that version 8-M still has correction capacity.
+    private fun mark(bits: BitMatrix, switch2: Boolean) {
+        val center = bits.width/2
+        val w = if (switch2) 91 else 114
+        val h = if (switch2) 77 else 90
+        for (y in center-h until center+h) for (x in center-w until center+w) bits.unset(x,y)
+        fun scale(v:Int) = if (switch2) v*4/5 else v
+        fun coord(v:Int) = center + scale(v-390)
+        fun stroke(ax: Int,ay: Int,bx: Int,by: Int,radius: Int) {
+            val x0=coord(ax)
+            val y0=coord(ay)
+            val x1=coord(bx)
+            val y1=coord(by)
+            val r=scale(radius)
             val dx=x1-x0
             val dy=y1-y0
             for (y in minOf(y0,y1)-r..maxOf(y0,y1)+r) {
@@ -182,22 +227,23 @@ object Legacy {
     }
 
     internal fun render(payload: ByteArray, marked: Boolean = false): BitMatrix {
-        require(payload.size == 112)
+        val switch2 = payload.size == SWITCH_SIZE
+        require(switch2 || payload.size == BASE_SIZE)
         // ZXing defaults to Latin-1 in byte mode. No ECI, text prefix or Base64
-        // inside the QR. Version 7-M has 45 modules plus a four-module quiet zone.
+        // inside the QR. All sizes include a four-module quiet zone.
         val binary = String(payload, Charsets.ISO_8859_1)
         val hints = mutableMapOf<EncodeHintType, Any>(
-            EncodeHintType.ERROR_CORRECTION to if (marked) ErrorCorrectionLevel.H else ErrorCorrectionLevel.M,
-            EncodeHintType.QR_VERSION to if (marked) 10 else 7
+            EncodeHintType.ERROR_CORRECTION to if (marked && !switch2) ErrorCorrectionLevel.H else ErrorCorrectionLevel.M,
+            EncodeHintType.QR_VERSION to when { switch2 -> 8; marked -> 10; else -> 7 }
         )
-        val size = if (marked) 780 else 848
+        val size = when { switch2 -> 798; marked -> 780; else -> 848 }
         val writer = QRCodeWriter()
         // Some patterns resemble extra finder marks. Try the automatic mask
         // first, then the eight standard masks without changing the Mii ID.
         for (mask in -1..7) {
             if (mask >= 0) hints[EncodeHintType.QR_MASK_PATTERN] = mask
             val bits = writer.encode(binary, BarcodeFormat.QR_CODE, size, size, hints)
-            if (marked) mark(bits)
+            if (marked) mark(bits, switch2)
             try {
                 val scanned = Decoder().decode(Detector(bits).detect().bits)
                 if (scanned.byteSegments?.singleOrNull()?.contentEquals(payload) == true) return bits

@@ -2,17 +2,31 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.6](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.6)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.7](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.7)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.6.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.7.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.6.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.7.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.7 · QR Mii pour Nintendo Switch 2
+
+Dans **Partage → Recevoir**, utilise **Scanner un QR** ou **QR en image**. Le format est reconnu automatiquement. Vérifie le nom et le portrait avant de confirmer l’importation.
+
+Dans **Partage → Envoyer**, choisis un Mii puis **QR Nintendo Switch 2**. Vérifie l’aperçu, choisis le genre sur la console et touche **Générer le QR**. Tu peux enregistrer ou partager la [carte horizontale](docs/1.3.7/carte.png) ou le **QR simple** agrandi. Les deux images contiennent les mêmes données.
+
+La conversion conserve les 10 teintes de peau, la palette étendue de 100 couleurs et les 20 choix de lunettes, absence de lunettes comprise. Les couleurs libres et les traits hors palette sont adaptés. Le nom est limité à dix caractères. La tenue, la pose et l’anniversaire restent dans Plaza. L’original est conservé. Le traitement se fait hors ligne. La compatibilité sur console physique reste à confirmer.
+
+<p>
+  <img src="docs/1.3.7/convertir.png" width="220" alt="Comparaison avant conversion pour Switch 2">
+  <img src="docs/1.3.7/qr.png" width="220" alt="Carte horizontale à partager ou enregistrer">
+  <img src="docs/1.3.7/importer.png" width="220" alt="Portrait reconnu et confirmation de l’importation">
+</p>
 
 ## 1.3.6 · QR Mii pour Wii U et 3DS
 
@@ -196,7 +210,7 @@ La version publique du code joue la mélodie Plaza quand aucun morceau n’est f
 * Ouvrir **Plus** pour voir toutes les teintes ou toucher la couleur en haut à droite du nuancier pour en créer une. Les yeux, les cheveux, les sourcils, les lèvres, les lunettes et la pilosité proposent chacun 100 teintes. Les indices sont conservés dans le fichier CharInfo. Les palettes suivent les indices du script Godot d’origine.
 * Dans l’onglet du corps, choisir **Tenue** pour ouvrir le dressing ou **Access.** pour essayer une casquette ou un bonnet. Le couvre-chef reprend la couleur du haut.
 * Dans **Bibliothèque**, toucher un modèle pour en faire une copie. La fiche de chaque avatar enregistré permet de modifier, dupliquer, nommer une collection, ajouter aux favoris, partager ou mettre à la corbeille. Sélectionner **Corbeille** pour restaurer.
-* Dans **Partage → Envoyer**, choisir un avatar par sa fiche ou passer de l’un à l’autre avec les flèches. **Recevoir** donne accès au scanner, aux images QR et aux fichiers. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Pour une console, utiliser **Convertir vers Wii U / 3DS**. Les QR Mii standards sont pris en charge en lecture et en écriture. La caméra est facultative.
+* Dans **Partage → Envoyer**, choisir un avatar par sa fiche ou passer de l’un à l’autre avec les flèches. **Recevoir** donne accès au scanner, aux images QR et aux fichiers. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Pour une console, utiliser **QR Nintendo Switch 2** ou **Convertir vers Wii U / 3DS**. Les QR Mii standards sont pris en charge en lecture et en écriture. La caméra est facultative.
 * Dans **Studio photo**, changer de sujet avec son nom et changer d’avatar avec les flèches. Faire glisser le sujet actif sur la scène. Composer une photo avec un à huit personnages, des poses, cinq décors, un fond transparent, du texte, des cadres et des étoiles. Les PNG mesurent 1080 ou 2160 pixels de côté. Android 8 et 9 utilisent le sélecteur de fichiers, les versions plus récentes enregistrent dans Images/Mii Plaza.
 * Dans **Arcade**, reconnaître les mèmes, rejouer les notes, viser le centre, retrouver le portrait, retourner les paires ou guider son personnage vers les bulles bleues. Les niveaux facile, normal et expert donnent respectivement 5, 10 et 15 étoiles par victoire. L’espace, le nœud et le thème or se débloquent à 5, 10 et 20 étoiles.
 * Dans **Réglages**, sauvegarder la bibliothèque avant une désinstallation. Le fichier JSON contient aussi les tenues mémorisées, les records, les préférences et le brouillon. Une restauration remplace les données locales après confirmation.
@@ -235,7 +249,7 @@ XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script te
 
 La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les douze animations. Elles contrôlent les proportions en mouvement, les contours des sourcils et de la barbe, les filtres de la bibliothèque et la lecture des métadonnées de mise à jour. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
 
-Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les tests Kotlin reproduisent leurs données binaires, relisent les deux variantes de QR générées et contrôlent les erreurs de lecture. Les tests Godot vérifient les conversions et la navigation dans Partage.
+Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les tests Kotlin reproduisent leurs données binaires, relisent les deux variantes de QR générées et contrôlent les erreurs de lecture. Un vecteur de test de 144 octets produit avec `OunceMiiExtraData` vérifie également l’extension Switch 2, ses couleurs et le rejet des données altérées. Les tests Godot vérifient les conversions et la navigation dans Partage.
 
 ## Crédits
 

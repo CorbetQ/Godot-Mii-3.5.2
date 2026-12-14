@@ -99,4 +99,41 @@ class LegacyTest {
             assertTrue(runCatching { Legacy.encode(info) }.isFailure)
         }
     }
+
+    @Test fun switchReference() {
+        // Milo fixture extended with Arian Kordi's JS OunceMiiExtraData.
+        val qr=java.util.Base64.getDecoder().decode(
+            "AwQFBgcICQqVhrL52TfIX4pbLM1yh+15qdLQw6MxkXYVkK6k5iToA9BYt/8Dycs+2xacgkUKDP0/5vUK32VgKLRQRLmdG/k5Ke+pcS90Qk3OayEcrhTHHGKmKwndFpZmPjtggwoR3XXnvvF6xfuNQBEXHMELyfFKWelzCLlURkn2i9jPRtuGugeiZ52t4qZm")
+        val expected=Legacy.decode(qr.copyOf(112))
+        expected[46]=7; expected[50]=99; expected[53]=12; expected[60]=97
+        expected[70]=23; expected[74]=98; expected[80]=8; expected[79]=11
+        assertArrayEquals(expected,Legacy.decode(qr))
+        assertArrayEquals(qr,Legacy.extend(qr.copyOf(112),expected))
+        for (i in listOf(0,20,110,112,113,121,127,128,143)) {
+            val damaged=qr.clone()
+            damaged[i]=(damaged[i].toInt() xor 1).toByte()
+            assertTrue(runCatching { Legacy.decode(damaged) }.isFailure)
+        }
+        for (size in listOf(113,128,143,145)) {
+            assertTrue(runCatching { Legacy.decode(qr.copyOf(size)) }.isFailure)
+        }
+    }
+
+    @Test fun switchScansBothFormats() {
+        val base=sample()
+        val expanded=base.clone()
+        expanded[46]=9; expanded[50]=99; expanded[53]=72; expanded[60]=0
+        expanded[70]=31; expanded[74]=95; expanded[80]=49; expanded[79]=19
+        val (plain,marked)=Legacy.matrices(base,expanded)
+        val data=scan(plain)
+        assertEquals(144,data.size)
+        assertArrayEquals(data,scan(marked))
+        assertArrayEquals(expanded,Legacy.decode(data))
+        assertArrayEquals(base,Legacy.decode(data.copyOf(112)))
+        for ((key,value) in listOf(46 to 10,50 to 100,79 to 20,80 to 255)) {
+            val invalid=expanded.clone()
+            invalid[key]=value.toByte()
+            assertTrue(runCatching { Legacy.extend(data.copyOf(112),invalid) }.isFailure)
+        }
+    }
 }

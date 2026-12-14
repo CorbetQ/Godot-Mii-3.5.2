@@ -1124,6 +1124,7 @@ func _input(event):
 			model.rotation.y=angle
 
 var pending={}
+var import_switch2=false
 var qr_bytes=PackedByteArray()
 
 func current():
@@ -1170,7 +1171,7 @@ func sharing():
 		var y=140+room*0.43
 		symbol(page,"receive",W/2-42,140+room*0.16-42,84)
 		label(page,"Recevoir un Mii",8,y-69,W-16,40,22,ink)
-		label(page,"QR Plaza, 3DS et Wii U standards",8,y-33,W-16,30,15,ink,false)
+		label(page,"QR Mii Plaza, Switch 2, Wii U et 3DS",8,y-33,W-16,30,15,ink,false)
 		for i in 3:
 			action_row(["scan","gallery","file"][i],["Scanner un QR","QR en image","Ouvrir un fichier"][i],y+12+i*room*0.17,room*0.17-11,pick.bind(["camera","image","avatar"][i]))
 		return
@@ -1180,7 +1181,7 @@ func sharing():
 	if share_tab in [2,4]:
 		show_qr(d,share_tab==4)
 		return
-	var h=room*0.43
+	var h=room*0.38
 	var preview=glass(page,16,140,W-32,h,filter_by.bind(0))
 	preview.accessibility_name="Choisir dans la bibliothèque"
 	var portrait=stage(preview,0,2,W-32,h-50)
@@ -1190,15 +1191,24 @@ func sharing():
 	if active().size()>1:
 		for i in 2:
 			btn(page,["‹","›"][i],27 if i==0 else W-73,140+h/2-26,46,48,cycle_share.bind(-1 if i==0 else 1),card,ink,25)
-	var actions=[select_share.bind(2),open_console,export_one.bind(1),export_one.bind(2)]
-	var step=(H-242-h)/4
-	for i in 4:
-		action_row(["qr","arcade","file","brand"][i],["QR Mii Plaza","Convertir vers Wii U / 3DS","Fichier Mii Plaza","Fichier CharInfo"][i],153+h+i*step,step-9,actions[i])
+	var rows=[
+		["qr","QR Mii Plaza",select_share.bind(2)],
+		["handheld","QR Nintendo Switch 2",open_console.bind(true)],
+		["arcade","Convertir vers Wii U / 3DS",open_console.bind(false)],
+		["file","Fichier Mii Plaza",export_one.bind(1)],
+		["brand","Fichier CharInfo",export_one.bind(2)]
+	]
+	var step=(H-242-h)/rows.size()
+	for i in rows.size():
+		var entry=rows[i]
+		action_row(entry[0],entry[1],153+h+i*step,step-9,entry[2])
 
 const ConsoleMii=preload("res://scripts/console_mii.gd")
 var console_gender=0
+var console_switch2=false
 
-func open_console():
+func open_console(switch2=false):
+	console_switch2=switch2
 	console_gender=ConsoleMii.gender(current())
 	select_share(3)
 
@@ -1207,8 +1217,8 @@ func set_console_gender(id):
 	go("Partage")
 
 func console_preview(d):
-	var converted=ConsoleMii.convert(d)
-	label(page,"Convertir pour Wii U / 3DS",16,136,W-32,38,22,ink)
+	var converted=ConsoleMii.convert(d,console_switch2)
+	label(page,"QR Nintendo Switch 2" if console_switch2 else "Convertir pour Wii U / 3DS",16,136,W-32,38,22,ink)
 	var h=minf(340,(H-487))
 	var width=(W-44)/2
 	for i in 2:
@@ -1223,7 +1233,7 @@ func console_preview(d):
 	label(page,"Genre sur la console",16,y,W-32,27,15,ink)
 	for i in 2:
 		tab(page,["Masculin","Féminin"][i],16+i*(W-24)/2,y+34,(W-40)/2,45,set_console_gender.bind(i),console_gender==i)
-	label(page,"Les formes et couleurs sont adaptées à la console.",10,y+89,W-20,25,14,ink,false)
+	label(page,"Palette étendue et montures Switch 2 conservées." if console_switch2 else "Les formes et couleurs sont adaptées à la console.",10,y+89,W-20,25,14,ink,false)
 	label(page,"Tenue et anniversaire exclus. L’original est conservé.",10,y+112,W-20,25,14,ink,false)
 	btn(page,"Retour",16,y+151,108,52,select_share.bind(0),card,ink)
 	btn(page,"Générer le QR",135,y+151,W-151,52,select_share.bind(4),accent,WHITE)
@@ -1258,18 +1268,28 @@ func make_card(avatar):
 	# Render the portrait independently of screen size and theme. The QR
 	# itself stays at 1:1, including its four-module white border.
 	var vp=SubViewport.new()
-	vp.size=Vector2i(840,1740)
+	vp.size=Vector2i(1680,900) if console_switch2 else Vector2i(840,1740)
 	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	page.add_child(vp)
-	panel(vp,0,0,840,1740,WHITE,0)
 	var portrait=Stage.new()
-	vp.add_child(portrait)
-	portrait.setup(840,812,1.0)
-	var actor=portrait.put(avatar,420,1474,1440)
-	portrait.fit_portrait(actor)
-	panel(vp,27,812,786,786,"404040",0)
-	draw_qr(vp,image,30,815,780,780)
-	label(vp,avatar.name,23,1600,794,117,68,"161616")
+	if console_switch2:
+		# A landscape card keeps the QR isolated from the portrait, as on the console.
+		panel(vp,0,0,1680,900,WHITE,0)
+		panel(vp,0,0,780,900,"087047",0)
+		panel(vp,50,48,680,804,WHITE,28)
+		vp.add_child(portrait)
+		portrait.position=Vector2(70,62)
+		portrait.setup(640,632,1.0)
+		label(vp,avatar.name,65,694,650,126,60,"161616")
+		draw_qr(vp,image,831,51,798,798)
+	else:
+		panel(vp,0,0,840,1740,WHITE,0)
+		vp.add_child(portrait)
+		portrait.setup(840,812,1.0)
+		panel(vp,27,812,786,786,"404040",0)
+		draw_qr(vp,image,30,815,780,780)
+		label(vp,avatar.name,23,1600,794,117,68,"161616")
+	portrait.fit_portrait(portrait.put(avatar,portrait.size.x/2,1474,1440))
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	if not is_instance_valid(vp) or not vp.is_inside_tree(): return PackedByteArray()
@@ -1278,11 +1298,16 @@ func make_card(avatar):
 	return bytes
 
 func show_qr(d,console):
-	var avatar=ConsoleMii.convert(d) if console else d
+	var avatar=ConsoleMii.convert(d,console_switch2) if console else d
 	var with_card=console and use_card
 	var top=193 if console else 184
 	var height=floorf(minf(596,H-407) if with_card else minf(W-56,H-446))
 	var width=roundf(height*840.0/1740.0) if with_card else height
+	if with_card and console_switch2:
+		width=floorf(minf(W-40,(H-412)*1680.0/900))
+		height=roundf(width*900/1680)
+		top+=floorf((H-382-height)/2)
+		label(page,"Nintendo Switch 2",14,top-55,W-28,42,21,ink)
 	var x=(W-width)/2
 	if console:
 		for i in 2:
@@ -1302,7 +1327,14 @@ func show_qr(d,console):
 	qr_bytes=PackedByteArray()
 	if native and qr_simple.is_empty():
 		if console:
-			var parts=native.consoleqr(ConsoleMii.payload(avatar,console_gender)).split(":")
+			var payload=ConsoleMii.payload(avatar,console_gender)
+			var pngs
+			if console_switch2:
+				var base=ConsoleMii.payload(ConsoleMii.convert(avatar),console_gender)
+				pngs=native.switchqr(base,payload)
+			else:
+				pngs=native.consoleqr(payload)
+			var parts=pngs.split(":")
 			if parts.size()==2:
 				qr_simple=Marshalls.base64_to_raw(parts[0])
 				qr_marked=Marshalls.base64_to_raw(parts[1])
@@ -1328,7 +1360,9 @@ func show_qr(d,console):
 func save_code(op):
 	if qr_bytes.is_empty(): return
 	var filename="Mii-Plaza.png"
-	if share_tab==4: filename="Carte-Mii.png" if use_card else "Mii-WiiU-3DS.png"
+	if share_tab==4:
+		if console_switch2: filename="Carte-Mii-Switch-2.png" if use_card else "Mii-Switch-2.png"
+		else: filename="Carte-Mii.png" if use_card else "Mii-WiiU-3DS.png"
 	deliver(filename,qr_bytes,"image/png",op)
 
 func pick(kind):
@@ -1406,6 +1440,7 @@ func received(kind,value):
 	if pending.is_empty():
 		toast("Données invalides ou format non pris en charge")
 		return
+	import_switch2=kind=="switch2"
 	go("Importation")
 
 func preview_import():
@@ -1414,6 +1449,7 @@ func preview_import():
 		label(page,"La sauvegarde remplacera la bibliothèque actuelle.",5,246,W-10,42,14,ink)
 		btn(page,"Remplacer ma bibliothèque",26,312,W-52,51,restore_db,"de6358",WHITE)
 	else:
+		if import_switch2: label(page,"Nintendo Switch 2",12,72,W-24,38,18,ink)
 		view=stage(page,0,96,W,H*0.49)
 		view.put(pending,W/2,H*0.47,H*0.43,0)
 		var dup=db.people.any(func(d): return Store.encode(d)==Store.encode(pending))

@@ -28,6 +28,9 @@ func check_console(errors):
 		avatar.eye=i%80
 		avatar.mouth=i%52
 		avatar.brow=i%28
+		var expanded=Console.convert(avatar,true)
+		for key in ["iris","hair_color","brow_color","beard_color","lip","frame","skin","glasses"]:
+			if expanded[key]!=avatar[key]: errors.append("Switch 2 "+key)
 		var copy=Console.convert(avatar)
 		for key in Console.SLOTS:
 			if copy[key] not in Console.SLOTS[key]: errors.append("palette "+key)

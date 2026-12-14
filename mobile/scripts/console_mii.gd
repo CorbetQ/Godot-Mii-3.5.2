@@ -17,13 +17,14 @@ const SHAPES={
 	"glasses":[1,2,2,4,7,7,6,7,8,7,7]
 }
 
-static func nearest(d,key):
-	if not d.custom.has(key) and d[key] in SLOTS[key]: return d[key]
+static func nearest(d,key,switch2):
 	var palette=D.SKIN if key=="skin" else (D.COLORS if key=="color" else D.HAIR)
+	if not d.custom.has(key) and (switch2 or d[key] in SLOTS[key]): return d[key]
+	var slots=range(palette.size()) if switch2 else SLOTS[key]
 	var target=D.color(d,key,palette)
 	var best=INF
 	var index=0
-	for i in SLOTS[key]:
+	for i in slots:
 		var color=D.tone(i,palette,key)
 		var delta=Vector3(target.r-color.r,target.g-color.g,target.b-color.b)
 		var score=delta.dot(delta*Vector3(0.30,0.59,0.11))
@@ -43,11 +44,12 @@ static func console_name(text):
 	result=result.strip_edges()
 	return result if not result.is_empty() else "Mii"
 
-static func convert(source):
+static func convert(source,switch2=false):
 	var d=source.duplicate(true)
 	d.name=console_name(source.name)
-	for key in SLOTS: d[key]=nearest(source,key)
+	for key in SLOTS: d[key]=nearest(source,key,switch2)
 	for key in SHAPES:
+		if switch2 and key=="glasses": continue
 		var first=D.MAX_VALUES[D.KEYS.find(key)]+1-SHAPES[key].size()
 		if d[key]<first: continue
 		var old=d[key]

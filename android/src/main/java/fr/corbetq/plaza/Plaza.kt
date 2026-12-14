@@ -175,6 +175,14 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         ""
     }
 
+    @UsedByGodot
+    fun switchqr(base:String, expanded:String):String = try {
+        val (plain,marked)=Legacy.matrices(Base64.decode(base,Base64.DEFAULT),Base64.decode(expanded,Base64.DEFAULT))
+        qrPng(plain)+":"+qrPng(marked)
+    } catch (_:Exception) {
+        ""
+    }
+
     private fun qrPng(bits:com.google.zxing.common.BitMatrix):String {
         val px=IntArray(bits.width*bits.height) { if(bits[it%bits.width,it/bits.width]) 0xff172332.toInt() else -1 }
         val image=Bitmap.createBitmap(px,bits.width,bits.height,Bitmap.Config.ARGB_8888)
@@ -184,7 +192,14 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     private fun qr(text:String, data:ByteArray?) {
         when {
             text.startsWith("MP1:") -> send("code",text)
-            data!=null && data.size==112 -> send("avatar",encode(Legacy.decode(data)))
+            data!=null && (data.size==Legacy.BASE_SIZE || data.size==Legacy.SWITCH_SIZE) -> {
+                val switch2=data.size==Legacy.SWITCH_SIZE
+                try {
+                    send(if (switch2) "switch2" else "avatar",encode(Legacy.decode(data)))
+                } catch (_:IllegalArgumentException) {
+                    send("error",if (switch2) "QR Switch 2 invalide ou incompatible" else "QR Mii invalide")
+                }
+            }
             else -> send("error","QR non reconnu")
         }
     }
@@ -200,8 +215,16 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         val pixels=IntArray(w*h)
         b.getPixels(pixels,0,w,0,0,w,h)
         b.recycle()
-        val src=BinaryBitmap(HybridBinarizer(RGBLuminanceSource(w,h,pixels)))
-        val result=QRCodeReader().decode(src,mapOf(DecodeHintType.TRY_HARDER to true))
+        val src=RGBLuminanceSource(w,h,pixels)
+        fun scan(area:LuminanceSource) = QRCodeReader().decode(
+            BinaryBitmap(HybridBinarizer(area)),mapOf(DecodeHintType.TRY_HARDER to true))
+        val result=try {
+            scan(src)
+        } catch (e:ReaderException) {
+            // On a landscape Switch 2 card the portrait can confuse finder detection.
+            if (w<=h) throw e
+            scan(src.crop(w*2/5,0,w-w*2/5,h))
+        }
         val chunks=result.resultMetadata?.get(ResultMetadataType.BYTE_SEGMENTS) as? List<*>
         qr(result.text,chunks?.firstOrNull() as? ByteArray)
     }

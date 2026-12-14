@@ -8,9 +8,13 @@ var captures
 # Exercise its Godot boundary and outgoing intent arguments with a tiny PNG.
 class ShareBridge:
 	var info
+	var basic
 	var sent=[]
 	var calls=0
 	func navigationtheme(_dark,_dock): pass
+	func switchqr(base,expanded):
+		basic=Marshalls.base64_to_raw(base)
+		return consoleqr(expanded)
 	func consoleqr(payload):
 		calls+=1
 		info=Marshalls.base64_to_raw(payload)
@@ -158,7 +162,27 @@ func run():
 	verify(app.share_tab==3 and app.qr_bytes.is_empty(),"return to conversion")
 	app.navigate_back()
 	verify(app.share_tab==0,"back to sharing")
+	bridge.sent.clear()
+	await tap("QR Nintendo Switch 2")
+	verify(app.share_tab==3 and app.console_switch2,"Switch 2 preview")
+	await tap("Féminin")
+	await tap("Générer le QR")
+	for i in 4: await process_frame
+	verify(app.share_tab==4 and bridge.basic!=null and bridge.basic[40]==1 and bridge.info[40]==1,"Switch 2 gender")
+	verify(card_image.load_png_from_buffer(app.qr_bytes)==OK and card_image.get_size()==Vector2i(1680,900),"landscape card")
+	await tap("Partager")
+	verify(bridge.sent==[["Carte-Mii-Switch-2.png","image/png",app.qr_bytes,"share"]],"share Switch 2 card")
+	bridge.sent.clear()
+	await tap("QR simple")
+	await tap("Enregistrer")
+	verify(bridge.sent==[["Mii-Switch-2.png","image/png",app.qr_bytes,"save"]] and bridge.calls==2,"save Switch 2 QR")
+	app.navigate_back()
+	app.navigate_back()
 	app.native=null
+	app.received("switch2",Marshalls.raw_to_base64(bridge.info))
+	verify(app.route=="Importation" and app.import_switch2 and app.pending.name==original.name,"Switch 2 import preview")
+	await tap("Annuler")
+	verify(app.current()==original,"Switch 2 cancel")
 	await tap("Recevoir")
 	verify(app.share_tab==1,"receive tab")
 	await tap("Envoyer")

@@ -29,7 +29,7 @@ func shot(screen):
 	if small: failures.append([screen,"small buttons",small])
 	print(screen," targets ",small,"/",total)
 func check_symbols():
-	for id in ["arcade", "body", "brand", "brows", "closet", "editor", "eyes", "face", "file", "gallery", "glasses", "hair", "home", "library", "moon", "mouth", "music", "muted", "nose", "photo", "plus", "qr", "quality", "receive", "rotate", "scan", "settings", "share", "sound", "star"]:
+	for id in ["arcade", "body", "brand", "brows", "closet", "editor", "eyes", "face", "file", "gallery", "glasses", "hair", "handheld", "home", "library", "moon", "mouth", "music", "muted", "nose", "photo", "plus", "qr", "quality", "receive", "rotate", "scan", "settings", "share", "sound", "star"]:
 		var mask=load("res://art/rouge/"+id+".svg")
 		if not mask or mask.get_width()!=256 or not mask.get_image().has_mipmaps():
 			failures.append(["icon import",id])
@@ -53,6 +53,10 @@ func run():
 	for tab in [1,2,3,4]:
 		ui.select_share(tab)
 		await shot("partage"+str(tab))
+	ui.open_console(true)
+	await shot("switch2-preview")
+	ui.select_share(4)
+	await shot("switch2-code")
 	ui.go("Studio photo")
 	for tab in [0,2]:
 		ui.select_photo_tab(tab)
