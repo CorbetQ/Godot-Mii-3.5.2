@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Build the Godot data bundle and Android host. Signing is strictly opt-in.
+set -euo pipefail
+cd "$(dirname "$0")"
+: "${ANDROID_HOME:?Set ANDROID_HOME to your SDK folder}"
+engine="${GODOT:-godot}"
+"$engine" --version | grep -q '^4\.7\.2\.' || { echo 'Godot 4.7.2 required'; exit 1; }
+mkdir -p libs build
+if [ ! -f libs/godot.aar ]; then
+    curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.7.2-stable/godot-lib.4.7.2.stable.template_release.aar -o libs/godot.aar
+fi
+echo '8791eecfe7c96a4de2d188a0bccfe9b83b92589a5a6825847473416a990e8629  libs/godot.aar' | sha256sum -c -
+"$engine" --headless --path ../mobile --import
+"$engine" --headless --path ../mobile -s tests/check.gd
+"$engine" --headless --path ../mobile --export-pack Android "$PWD/build/mobile.zip"
+rm -rf src/main/assets
+mkdir -p src/main/assets
+unzip -qo build/mobile.zip -d src/main/assets
+"${GRADLE:-./gradlew}" testDebugUnitTest assembleRelease
+apk=build/outputs/apk/release/MiiPlaza-release-unsigned.apk
+if [[ -n "${PLAZA_KEYSTORE:-}" ]]; then
+    : "${PLAZA_PASSWORD_FILE:?Supply the absolute path to the password file}"
+    signer="$ANDROID_HOME/build-tools/36.1.0/apksigner"
+    signed=build/MiiPlaza-0.1.0-beta.1.apk
+    "$signer" sign --ks "$PLAZA_KEYSTORE" --ks-key-alias plaza --ks-pass "file:$PLAZA_PASSWORD_FILE" --out "$signed" "$apk"
+    "$signer" verify --verbose --print-certs "$signed"
+    (cd build && sha256sum MiiPlaza-0.1.0-beta.1.apk > SHA256SUMS)
+fi

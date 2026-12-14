@@ -45,6 +45,8 @@ func cloud(x,y,r):
 		oval(x+q.x*r,y+q.y*r,r*0.74,r*0.49,"ffffffd8")
 
 func _draw():
+	if kind in ["plus","qr","camera","note","moon"]: return shortcut()
+	if kind.begins_with("scene"): return scenery(int(kind.substr(5)))
 	if kind=="pointer":
 		draw_colored_polygon(PackedVector2Array([Vector2.ZERO,Vector2(20,0),Vector2(8,12)]),Color.WHITE)
 		return
@@ -220,3 +222,75 @@ func category(id):
 			for i in [-1,1]:
 				line([Vector2(20+i*5,18),Vector2(20+i*8,25)],c,3)
 				line([Vector2(20+i*3,26),Vector2(20+i*3,34)],c,3)
+
+func scenery(id):
+	var w=size.x
+	var h=size.y
+	if id==5: return
+	gradient(["2abeea","67dfff","f49999","b098f7","17134f"][id],["fff8dc","f0ffd0","fdd482","ffe7ff","6362e4"][id])
+	if id in [0,1,2]:
+		oval(w*0.8,74,38,38,"fff9b3")
+		cloud(47,64,38)
+		cloud(w*0.66,106,29)
+	match id:
+		0:
+			box(0,h*0.46,w,h*0.55,0,"22c8db")
+			for i in 12:
+				var x=fmod(i*129,w)
+				var y=h*0.48+(i%6)*12
+				box(x,y,30,3,2,"ffffff87")
+			oval(w*0.5,h,w*1.1,h*0.35,"fffef3")
+			oval(w*0.5,h+9,w*1.12,h*0.35,"ffe2a6")
+			for i in [1,2,3]:
+				line([Vector2(30,306),Vector2(33,221),Vector2(62,157)],"ac7449",17)
+				oval(62+cos(i*2)*42,144+sin(i*2)*20,61,23,"259c68")
+		1:
+			oval(w/2,h,w*1.42,h*0.61,"88db6a")
+			for i in [24,108,308,397]:
+				box(i-8,161,16,130,6,"966744")
+				oval(i,151,53,64,"51b45d")
+				oval(i-8,132,44,45,"8dd750")
+			oval(w/2,h,w*1.2,h*0.34,"c7ed84")
+			for i in 22: oval(fmod(i*117,w),303+sin(i)*43,4,3,"ffffdd")
+		2:
+			for i in 10:
+				var y=95+sin(i*6.66)*75+65
+				box(i*46,y,47,310,4,"756392" if i%2 else "63577e")
+				for j in 15: box(i*46+6+(j%3)*13,y+11+int(j/3)*20,7,10,1,"fff1ac")
+			box(0,304,w,110,1,"fff2da")
+		3:
+			for i in 25:
+				var r=9+(i%6)*4
+				oval(fmod(123*i,w),fmod(63*i,h),r,r,"ffffff3a")
+			oval(w/2,h*1.1,w,h*0.42,"ffe3fb")
+		4:
+			for i in 35: sparkle(fmod(117*i,w),fmod(59*i,h),4+i%3)
+			oval(324,88,41,41,"ef8d92")
+			draw_arc(Vector2(324,88),53,0.2,2.9,48,Color("fbe5ae"),4,true)
+			oval(w/2,h+30,w*0.8,h*0.36,"b9bdff")
+
+func shortcut():
+	var c=shade
+	match kind:
+		"plus":
+			box(1,1,28,28,8,c)
+			line([Vector2(7,15),Vector2(23,15)],"ffffff",4)
+			line([Vector2(15,7),Vector2(15,23)],"ffffff",4)
+		"qr":
+			for p in [Vector2(1,1),Vector2(17,1),Vector2(1,17)]:
+				box(p.x,p.y,12,12,2,c)
+				box(p.x+3,p.y+3,6,6,1,"ffffff")
+				box(p.x+4,p.y+4,4,4,1,c)
+			for p in [Vector2(17,17),Vector2(25,17),Vector2(21,21),Vector2(17,25),Vector2(25,25)]: box(p.x,p.y,4,4,0,c)
+		"camera":
+			box(0,6,30,21,5,c)
+			box(8,3,14,6,2,c)
+			oval(15,16,8,8,"ffffff")
+			oval(15,16,5.6,5.6,c)
+		"note":
+			line([Vector2(10,23),Vector2(10,6),Vector2(26,3),Vector2(26,20)],c,3.8)
+			oval(6,24,6,5,c)
+			oval(22,21,6,5,c)
+		"moon":
+			oval(15,15,14,14,c)
+			oval(21,10,12,12,"f8fbff" if not dark else "182639")

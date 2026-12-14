@@ -1,0 +1,8 @@
+# Private Android signing material, local builds
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.idsig
+*.apk
+.gradle/

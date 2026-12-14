@@ -1,16 +1,65 @@
-# GodotMii3.5.2
- Mii Heads recreated in Godot 3.5.2 for use in games.
- If you use this, please give credit.
- Example Images below.
-![Screenshot 2024-12-16 030756](https://github.com/user-attachments/assets/546e2168-b868-4453-903f-c2a9e431b27b)
+# Mii Plaza pour Android
 
- ![Screenshot 2024-12-16 235322](https://github.com/user-attachments/assets/797d19cd-8d52-4129-b64b-62911430588c)
+Crée des avatars en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-# DISCLAIMER
-There are very minor amounts of WEBFISHING code inside, as these scenes were originally from a mod in WEBFISHING. I am working to remove all WEBFISHING related assets. Additionally, please use mii_head_plus.tscn. It is the most accurate I have gotten so far.
+**Première bêta 0.1.0-beta.1** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
-PLEASE GIVE CREDIT IF THIS PROJECT IS USED AND/OR EDITED!! The code that brings together the Mii head is ORIGINAL and NOT by Nintendo.
-# Loading Miis
-In the Godot 3.5.2 version, only .CHARINFO loading is supported. Mii Names also are not supported as of now. To load a Mii, use the function MiiFileLoad() on the Mii Head with the file path to the Mii.
-# Making the face move
-To make custom face animations, toggle MiiFaceAnimation, which will activate MiiFaceAnimate(). the Mii will then follow the bone offsets of the MiiAnimBone skeleton.
+## Installation
+
+1. Installer l’APK signé depuis la release lorsqu’elle sera publiée. Sur Android, autoriser l’installation pour le navigateur ou le gestionnaire de fichiers utilisé.
+2. Pour utiliser les portraits du projet d’origine, ouvrir **Réglages → Voir le fork**, puis **Code → Download ZIP** sur GitHub. Sélectionner l’archive intacte dans **Réglages → Charger le ZIP**. Utiliser uniquement des ressources dont on a le droit de se servir.
+3. Revenir dans **Atelier**. Le pack reste sur l’appareil. Aucun compte ni serveur de partage n’est nécessaire.
+
+L’APK contient des modèles originaux. Les captures suivantes montrent le rendu Godot avec le dossier local du fork. Les mini-jeux utilisent le rendu intégré. Le dossier de ressources historiques reste séparé de l’APK.
+
+<p>
+<img src="docs/screens/accueil.png" width="29%" alt="La place et ses raccourcis">
+<img src="docs/screens/atelier.png" width="29%" alt="L’atelier et sa palette">
+<img src="docs/screens/bibliotheque.png" width="29%" alt="Les modèles de départ">
+</p>
+
+![Atelier en paysage](docs/screens/paysage.png)
+
+## Mode d’emploi
+
+* Dans **Atelier**, glisser sur le visage pour tourner, pincer pour zoomer ou utiliser les boutons + et −. Les flèches autour du nom de la catégorie changent de réglage. Les boutons jaunes parcourent les grilles. Le dernier carré ouvre le sélecteur de couleur. **Fixer** exclut une catégorie de la création aléatoire. Le profil contient le prénom, le surnom, la personnalité et l’anniversaire facultatif.
+* Dans **Bibliothèque**, toucher un modèle pour en faire une copie. La fiche de chaque avatar enregistré permet de modifier, dupliquer, nommer une collection, ajouter aux favoris, partager ou mettre à la corbeille. Sélectionner **Corbeille** pour restaurer.
+* Dans **Partage**, choisir un avatar par sa fiche. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Les QR 3DS et Wii U standards sont pris en charge en lecture seule. La caméra est facultative.
+* Dans **Studio photo**, changer de sujet avec son nom et changer d’avatar avec les flèches. Faire glisser le sujet actif sur la scène. Composer une photo avec un à huit personnages, des poses, cinq décors, un fond transparent, du texte, des cadres et des étoiles. Les PNG mesurent 1080 ou 2160 pixels de côté. Android 8 et 9 utilisent le sélecteur de fichiers, les versions plus récentes enregistrent dans Images/Mii Plaza.
+* Dans **Arcade**, retrouver le portrait, retourner les paires ou guider son personnage vers les bulles bleues. Les niveaux facile, normal et expert donnent respectivement 5, 10 et 15 étoiles par victoire. L’espace, le nœud et le thème or se débloquent à 5, 10 et 20 étoiles.
+* Dans **Réglages**, sauvegarder la bibliothèque avant une désinstallation. Le fichier JSON contient aussi les records, les préférences et le brouillon. Une restauration remplace les données locales après confirmation. Le pack de portraits reste indépendant de la sauvegarde.
+
+## Développement
+
+Le projet historique Godot 3.5.2 est conservé à la racine. Lire [son README](docs/GodotMii-original.md). Ouvrir **mobile/project.godot** dans Godot 4.7.2 pour le projet mobile. Le lecteur de portraits reconnaît le dossier local du fork en mode éditeur et vérifie les empreintes des fichiers. Les fonctions natives de QR, du sélecteur de documents et de partage nécessitent Android.
+
+Le point d’entrée est `mobile/main.tscn`. Le script principal pilote les écrans. Les scripts AvatarData et Store traitent les données, Stage, Portrait, Puppet et Body le rendu et Arcade les jeux. Le module Kotlin est dans `android/`. Il communique avec Godot via le singleton Plaza et le signal `received`.
+
+Pour construire sous Linux, prévoir JDK 17, Android SDK 36, Build Tools 35.0.0 et 36.1.0, Godot 4.7.2, curl et unzip. Définir `JAVA_HOME` et `ANDROID_HOME`, puis lancer depuis la racine du fork.
+
+```bash
+./android/build.sh
+```
+
+Le script vérifie l’AAR de Godot, importe le projet, teste les fichiers historiques, crée les données du jeu, exécute les tests Kotlin et construit la version release avec Gradle 8.11.1. La version sans signature se trouve dans `android/build/outputs/apk/release/`. Pour une version installable avec la clé dédiée, fournir les chemins absolus `PLAZA_KEYSTORE` et `PLAZA_PASSWORD_FILE` avant la commande. L’alias est `plaza`. Garder ces fichiers hors du dépôt. Le script produit alors l’APK signé et SHA256SUMS dans `android/build/`.
+
+Tests visuels avec un affichage OpenGL disponible et un espace de données temporaire.
+
+```bash
+cd mobile
+godot --headless --import
+godot --headless -s tests/check.gd
+XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/smoke.gd
+```
+
+Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les essais sur de vraies consoles restent à faire.
+
+## Crédits
+
+Base de données et repères du rendu issus du projet [Godot-Mii-3.5.2 de Timiimiimii](https://github.com/Timiimiimii/Godot-Mii-3.5.2). Merci à son auteur. Le dépôt d’origine ne précise pas de licence générale et signale des éléments de WEBFISHING. La redistribution de ses ressources n’est pas présumée. Le projet mobile n’embarque pas ces éléments.
+
+* [Godot Engine](https://godotengine.org/license/) sous licence MIT, [avis tiers](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt).
+* Police Nunito de Google Fonts sous [SIL OFL 1.1](mobile/art/OFL.txt), instances statiques 670 et 850.
+* [ZXing](https://github.com/zxing/zxing), [JourneyApps](https://github.com/journeyapps/zxing-android-embedded), AndroidX et Kotlin sous Apache 2.0.
+* Conversion en lecture seule adaptée en Kotlin du [module QR d’Arian Kordi](https://github.com/ariankordi/nwf-mii-cemu-toy/tree/530b3633bebd25354dd152bfa99fa25cbd88e15b/assets/js/qr), [licence zlib](android/QR-LICENSE.md).
+* Références de conception consultées dans les manuels [Wii U](https://www.nintendo.co.jp/support/wiiu/pdf/wiiu_emanual.pdf) et [Mii Studio](https://www.nintendo.co.jp/support/manual/wiiu/hardware/miistudio/pdf/manual_haaj.pdf). Les signes distinctifs de leurs titulaires restent leur propriété.

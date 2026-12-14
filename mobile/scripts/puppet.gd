@@ -106,7 +106,7 @@ func build(d):
 		var bx=clampf(0.219+(d.brow_gap-2)*0.02,0.11,0.37)
 		var by=clampf(0.094+(10-d.brow_y)*0.018,0,0.28)
 		ball(head,Vector3(i*bx,by,0.58-bx*bx*0.87-by*by*0.82),Vector3(0.075+d.brow_size*0.009,0.012+0.004*d.brow_tall+0.004*(int(d.brow)%4),0.029),Data.color(d,"brow_color",Data.HAIR),i*((d.brow_rot-6)*0.1-0.09+0.42*int(d.mood==3))).rotate_y(i*bx)
-		ball(head,Vector3(i*0.344,-0.203,0.462),Vector3(0.089,0.044,0.02),skin.lerp(Color("ff5269"),0.015 if d.makeup==0 else 0.65)).rotation.y=i*0.56
+		if d.makeup: ball(head,Vector3(i*0.344,-0.203,0.462),Vector3(0.089,0.044,0.02),skin.lerp(Color("ff5269"),0.015 if d.makeup==0 else 0.65)).rotation.y=i*0.56
 		if d.lines:
 			for j in 3: ball(head,Vector3(i*(0.283+j*0.04),-0.186-(j%2)*0.035,0.509-0.022*j),Vector3.ONE*0.012,skin.darkened(0.32))
 	ball(head,Vector3(0,-0.201+(9-d.nose_y)*0.012,0.572),Vector3(0.049+0.003*(int(d.nose)%6),0.042+0.012*(int(d.nose)%3),0.053)*(0.6+d.nose_size*0.1),skin.darkened(0.11))

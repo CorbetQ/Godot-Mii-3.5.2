@@ -17,9 +17,11 @@ static func valid_avatar(value):
 		elif k=="custom":
 			if not v is Dictionary: return {}
 			for color in v:
-				if not v[color] is String or not Color.html_is_valid(v[color]): return {}
+				if color not in ["hair_color","brow_color","skin","iris","lip","frame","beard_color","color"] or not v[color] is String or not Color.html_is_valid(v[color]): return {}
 				d.custom[color]=v[color]
-	for pair in [["pose",3],["mood",4],["shirt",3],["accessory",3],["personality",5],["height",127],["weight",127],["face",11],["hair",131],["eye",79],["brow",27],["mouth",51],["glasses",19],["skin",9]]:
+	for i in D.KEYS.size():
+		if d[D.KEYS[i]]>D.MAX_VALUES[i]: return {}
+	for pair in [["color",11],["pose",3],["mood",4],["shirt",3],["accessory",3],["personality",5],["height",127],["weight",127],["face",11],["hair",131],["eye",79],["brow",27],["mouth",51],["glasses",19],["skin",9]]:
 		if d[pair[0]]>pair[1]: return {}
 	if d.name.strip_edges()=="" or d.name.length()>24: return {}
 	if d.raw!="" and Marshalls.base64_to_raw(d.raw).size()!=88: return {}
@@ -27,6 +29,7 @@ static func valid_avatar(value):
 
 static func encode(d):
 	var a=valid_avatar(d)
+	if not a: return ""
 	a.raw=""
 	return JSON.stringify({"version":1,"avatar":a})
 
@@ -44,7 +47,10 @@ static func restore(s):
 		if typeof(j.scores[key]) not in [TYPE_INT,TYPE_FLOAT]: return {}
 	for k in ["dark","music","sounds"]:
 		if not j.settings.get(k) is bool: return {}
-	if not j.settings.get("accent") is String or not Color.html_is_valid(j.settings.accent) or j.settings.get("quality") not in [0,1,2]: return {}
+	if not j.settings.get("accent") is String or not Color.html_is_valid(j.settings.accent) or typeof(j.settings.get("quality")) not in [TYPE_INT,TYPE_FLOAT] or int(j.settings.quality) not in [0,1,2]: return {}
+	j.settings.quality=int(j.settings.quality)
+	j.points=int(j.points)
+	j.draft_index=clampi(int(j.draft_index),-1,j.people.size()-1) if typeof(j.get("draft_index")) in [TYPE_INT,TYPE_FLOAT] else -1
 	j.draft=valid_avatar(j.get("draft"))
 	for i in j.people.size():
 		var a=j.people[i]

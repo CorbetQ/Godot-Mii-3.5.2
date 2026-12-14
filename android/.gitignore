@@ -3,3 +3,4 @@ build/
 libs/
 local.properties
 src/main/assets/
+.kotlin/
