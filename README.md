@@ -14,19 +14,37 @@ Installer `MiiPlaza-1.1.1.apk` directement sur la version précédente, sans dé
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
 
-<p>
-<img src="docs/screens/accueil.png" width="29%" alt="La place et ses raccourcis">
-<img src="docs/screens/atelier.png" width="29%" alt="L’atelier et sa palette">
-<img src="docs/screens/bibliotheque.png" width="29%" alt="Les modèles de départ">
-</p>
+## Studio Rouge · aperçu 1.2.0
 
-![Atelier en paysage](docs/screens/paysage.png)
+Les captures et les instructions qui suivent correspondent à la branche de développement. La version stable 1.1.1 reste disponible en haut de page.
+
+La place affiche le Mii sélectionné ou le brouillon en cours. **Modifier** ouvre sa fiche dans l’atelier. **Créer** commence un nouveau Mii. La barre du bas donne aussi accès aux favoris, au dressing, à la musique et aux réglages. Le thème nocturne se trouve dans **Réglages**.
 
 <p>
-<img src="docs/screens/ajuster.png" width="29%" alt="Les cinq réglages des yeux">
-<img src="docs/screens/nuancier.png" width="29%" alt="Le nuancier des yeux">
-<img src="docs/screens/accessoires.png" width="29%" alt="Essai d’une casquette en 3D">
+<img src="docs/rouge/accueil.png" width="31%" alt="La place Studio Rouge">
+<img src="docs/rouge/edition.png" width="31%" alt="Six modèles d’yeux et le sélecteur de couleur">
+<img src="docs/rouge/modeles-mii.png" width="31%" alt="Les huit modèles de départ">
 </p>
+
+### Animer son Mii
+
+Sur la place, toucher le Mii pour déclencher un geste ou ouvrir **Animations** pour choisir parmi douze séquences. Depuis l’atelier, passer par **Corps → Animer**. Utiliser **Pause** puis déplacer le curseur pour choisir un instant. Le bouton **× 0,5** ralentit la lecture et **Tourner** change l’angle par pas de 45°.
+
+**Figer pour la photo** applique l’instant affiché au sujet actif du studio. Pour animer un autre personnage, le sélectionner dans **Personnages → Suivant**, puis toucher **Animer**. **Rétablir** revient à la pose et à l’expression du profil. Le PNG garde l’instant choisi. Les gestes restent propres à la scène, sans modifier la bibliothèque, le fichier Plaza ou les données CharInfo. Ouvrir la galerie depuis la place puis figer un geste remplace le sujet actif du studio par le Mii de la place.
+
+<p>
+<img src="docs/rouge/animations.png" width="31%" alt="Lecture du geste Coucou">
+<img src="docs/rouge/clin-oeil.png" width="31%" alt="Clin d’œil en pause">
+<img src="docs/rouge/victoire.png" width="31%" alt="Saut de victoire figé sur la plage">
+</p>
+
+[Les douze gestes](docs/rouge/gestes.png) · [Photo de groupe avec trois gestes différents](docs/rouge/photo1.png)
+
+Pour garder les Mii immobiles, désactiver **Réglages → Animations auto**. La galerie s’ouvre alors en pause. Les vignettes et la vue de précision du visage restent fixes.
+
+Le corps 3D de Plaza a des épaules plus étroites, une taille plus haute et des mains arrondies. Les proportions ont été comparées à celles des modèles de [PocketPass](https://github.com/Hinoaaaaaf212/pocketpass-release). Les maillages du corps restent générés par Plaza. Les mouvements sont calculés dans Godot à partir des articulations du personnage. Les yeux, les sourcils et la bouche utilisent les textures du dépôt d’origine.
+
+![De face, de profil et en tenue](docs/rouge/silhouettes.png)
 
 ## Dressing
 
@@ -37,18 +55,20 @@ Dans **Motif**, partir d’un des six modèles ou dessiner sur la grille de 12 �
 **Looks → Mémoriser** conserve la tenue avec ses couleurs et son motif dans **Mes tenues**. Les 12 emplacements sont communs à tous les Mii de la bibliothèque. **Appliquer la tenue** revient à l’atelier. Toucher **Enregistrer** pour conserver le Mii habillé.
 
 <p>
-<img src="docs/ergonomie/nouveautes.png" width="30%" alt="Deuxième page du catalogue">
-<img src="docs/ergonomie/modeles.png" width="30%" alt="Les modèles de motifs">
-<img src="docs/ergonomie/mes-tenues.png" width="30%" alt="Tenue mémorisée pour un autre Mii">
+<img src="docs/rouge/nouveautes.png" width="31%" alt="Deuxième page du dressing">
+<img src="docs/rouge/etoile.png" width="31%" alt="Éditeur de motif">
+<img src="docs/rouge/mes-tenues.png" width="31%" alt="Tenues conservées">
 </p>
+
+[Voir les 18 tenues sur le nouveau corps](docs/rouge/tenues.png)
 
 ## Studio photo
 
 Choisir **Décors** pour passer de la plage au parc, aux toits de la ville, au studio ou à l’espace, débloqué à cinq étoiles. Le damier représente le fond transparent. Dans **Personnages**, toucher le prénom pour sélectionner un sujet, puis utiliser les flèches pour lui attribuer un autre Mii. Glisser le sujet actif dans l’image. **Effets** regroupe la lumière, les filtres, les cadres, les étoiles, le retardateur et la résolution. Un filtre coloré est suspendu sur le fond transparent.
 
 <p>
-<img src="docs/ergonomie/studio1.png" width="35%" alt="Sélecteur et aperçu de la plage">
-<img src="docs/ergonomie/decors.png" width="32%" alt="La ville au crépuscule">
+<img src="docs/rouge/plage.png" width="35%" alt="Sélecteur et aperçu de la plage">
+<img src="docs/rouge/decors.png" width="32%" alt="La ville au crépuscule">
 </p>
 
 ## Musique
@@ -59,11 +79,11 @@ La version publique du code joue la mélodie Plaza quand aucun morceau n’est f
 
 ## Mode d’emploi
 
-* Dans **Atelier**, glisser sur le visage pour tourner, pincer pour zoomer ou utiliser les boutons + et −. Les flèches jaunes parcourent les modèles. **Ajuster** regroupe les curseurs disponibles pour le trait choisi. Les boutons + et − de chaque ligne modifient la valeur d’un cran. En paysage, les catégories passent à gauche. **Fixer** exclut une catégorie de la création aléatoire. Le profil contient le prénom, le surnom, la personnalité et l’anniversaire facultatif.
+* Dans **Atelier**, glisser sur le visage pour tourner, pincer pour zoomer ou utiliser les boutons + et −. Les flèches près du numéro de page parcourent les modèles par groupes de six. **Ajuster** regroupe les curseurs disponibles pour le trait choisi. Les boutons + et − de chaque ligne modifient la valeur d’un cran. En paysage, les catégories passent à gauche. **Fixer** exclut une catégorie de la création aléatoire. Le profil contient le prénom, le surnom, la personnalité et l’anniversaire facultatif.
 * Ouvrir **Plus** pour voir toutes les teintes ou toucher la couleur en haut à droite du nuancier pour en créer une. Les yeux, les cheveux, les sourcils, les lèvres, les lunettes et la pilosité proposent chacun 100 teintes. Les indices sont conservés dans le fichier CharInfo. Les palettes suivent les indices du script Godot d’origine.
 * Dans l’onglet du corps, choisir **Tenue** pour ouvrir le dressing ou **Access.** pour essayer une casquette ou un bonnet. Le couvre-chef reprend la couleur du haut.
 * Dans **Bibliothèque**, toucher un modèle pour en faire une copie. La fiche de chaque avatar enregistré permet de modifier, dupliquer, nommer une collection, ajouter aux favoris, partager ou mettre à la corbeille. Sélectionner **Corbeille** pour restaurer.
-* Dans **Partage**, choisir un avatar par sa fiche ou passer de l’un à l’autre avec les flèches. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Les QR 3DS et Wii U standards sont pris en charge en lecture seule. La caméra est facultative.
+* Dans **Partage → Envoyer**, choisir un avatar par sa fiche ou passer de l’un à l’autre avec les flèches. **Recevoir** donne accès au scanner, aux images QR et aux fichiers. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Les QR 3DS et Wii U standards sont pris en charge en lecture seule. La caméra est facultative.
 * Dans **Studio photo**, changer de sujet avec son nom et changer d’avatar avec les flèches. Faire glisser le sujet actif sur la scène. Composer une photo avec un à huit personnages, des poses, cinq décors, un fond transparent, du texte, des cadres et des étoiles. Les PNG mesurent 1080 ou 2160 pixels de côté. Android 8 et 9 utilisent le sélecteur de fichiers, les versions plus récentes enregistrent dans Images/Mii Plaza.
 * Dans **Arcade**, retrouver le portrait, retourner les paires ou guider son personnage vers les bulles bleues. Les niveaux facile, normal et expert donnent respectivement 5, 10 et 15 étoiles par victoire. L’espace, le nœud et le thème or se débloquent à 5, 10 et 20 étoiles.
 * Dans **Réglages**, sauvegarder la bibliothèque avant une désinstallation. Le fichier JSON contient aussi les tenues mémorisées, les records, les préférences et le brouillon. Une restauration remplace les données locales après confirmation.
@@ -98,7 +118,7 @@ XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script te
 XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/wardrobe.gd
 ```
 
-La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page et les six exports du studio. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
+La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les douze animations. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
 
 Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les essais sur de vraies consoles restent à faire.
 

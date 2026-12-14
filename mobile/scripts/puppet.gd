@@ -4,6 +4,17 @@ static var sphere
 static var materials={}
 var head=Node3D.new()
 var arms=[]
+var legs=[]
+var chest=Node3D.new()
+var body=Node3D.new()
+var motion
+
+func animate():
+	if not motion:
+		motion=preload("res://scripts/motion.gd").new()
+		add_child(motion)
+		motion.attach(self)
+	return motion
 
 func ball(parent,p,s,c,roll=0.0):
 	if not sphere:
@@ -26,9 +37,8 @@ func build(d):
 	var shirt=Data.Outfit.top(d)
 	var h=0.88+d.height/530.0
 	var w=0.76+d.weight/260.0
-	var body=Node3D.new()
 	add_child(body)
-	body.scale=Vector3(w*0.91,h*1.22,0.87)
+	body.scale=Vector3(w*0.86,h*1.22,0.89)
 	preload("res://scripts/body.gd").make(self,body,d,skin,shirt)
 	add_child(head)
 	head.position.y=1.79+(h-1)*1.22

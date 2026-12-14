@@ -7,6 +7,10 @@ const BUNDLE="res://portraits/"
 static var meshes={}
 static var textures={}
 var mask
+var lids=[]
+var brows=[]
+var lips
+var last_expression=[]
 const Palette=preload("res://scripts/palette.gd")
 
 static func read(file):
@@ -100,6 +104,30 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK):
 		mat.set_shader_parameter("mode",mode)
 		sprite.material=mat
 	mask.add_child(sprite)
+	if mode==1: lids.append([sprite,tex,sprite.scale.y,mat_glint(sprite)])
+	elif mode==2: lips=[sprite,tex,sprite.scale]
+	elif file.begins_with("Eyebrow_"): brows.append([sprite,sprite.position.y,sprite.rotation])
+
+func mat_glint(sprite):
+	return sprite.material.get_shader_parameter("glint")
+
+# Update the mask only on changed frames. Neutral restores the exact custom art.
+func expression(left,right,lift,slant,mouth,opening,closed=79):
+	var state=[left,right,lift,slant,mouth,opening,closed]
+	if last_expression==state or lids.size()!=2 or brows.size()!=2 or not lips: return
+	last_expression=state
+	for i in 2:
+		var lid=lids[i]
+		var amount=right if i else left
+		var shut=amount>=0.76
+		lid[0].texture=texture_for("Eye_%d"%closed) if shut else lid[1]
+		lid[0].scale.y=lid[2]*(0.78 if shut else 1.0-amount)
+		lid[0].material.set_shader_parameter("glint",Vector2(-1,-1) if shut else lid[3])
+		brows[i][0].position.y=brows[i][1]-lift
+		brows[i][0].rotation=brows[i][2]+slant*(-1 if i else 1)
+	lips[0].texture=lips[1] if mouth<0 else texture_for("Mouth_%d"%mouth)
+	lips[0].scale=lips[2]*Vector2(1.0,opening)
+	mask.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 const C=preload("res://scripts/calibration.gd")
 const HEAD_OFFSET=[0,0,3,0,0,0,3,3,1.5,-2,1.5,3]
@@ -188,7 +216,7 @@ func draw_mask(d,beard):
 	var brow_angle=deg_to_rad(11.25*(d.brow_rot-C.BROW_ZERO[int(d.brow)]))
 	for i in [-1,1]:
 		var id=d.eye
-		if d.mood==1 or (d.mood==4 and i>0): id=43
+		if d.mood==1 or (d.mood==4 and i>0): id=60
 		var eye=Vector2(256+i*(d.eye_gap*7.1169-1),147.61+8.60875*d.eye_y)
 		eye+=Vector2(i*76*ex,0).rotated(-i*eye_angle)
 		decal("Eye_%d"%id,eye.x,eye.y,ex,ey,D.color(d,"iris",D.EYES),i>0,-i*eye_angle,1)
@@ -199,7 +227,7 @@ func draw_mask(d,beard):
 			var s=(1+d.stache_size*0.4)*4.5/16.0
 			decal("Mustache_%d"%d.stache,256+i*64*s,254.11+8.60875*d.stache_y,s,s,beard,i>0)
 	var mw=(1+d.mouth_size*0.4)*6.1875/24.0
-	decal("Mouth_%d"%([d.mouth,1,11,23,d.mouth][int(d.mood)]),256,234.07+8.60875*d.mouth_y,mw,mw*(0.64+d.mouth_tall*0.12),D.color(d,"lip",D.LIPS),false,0,2,D.upper_lip(d))
+	decal("Mouth_%d"%([d.mouth,22,2,23,d.mouth][int(d.mood)]),256,234.07+8.60875*d.mouth_y,mw,mw*(0.64+d.mouth_tall*0.12),D.color(d,"lip",D.LIPS),false,0,2,D.upper_lip(d))
 	if d.mole:
 		var ms=(2+d.mole_size*0.4)/16.0
 		decal("Mole_1",142.13+14.234*d.mole_x,143.68+8.60875*d.mole_y,ms,ms,Color.BLACK)

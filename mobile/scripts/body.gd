@@ -27,23 +27,25 @@ static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0):
 	item.material_override=preload("res://scripts/palette.gd").paint(color)
 	return item
 
+# The shirt, trousers and sleeves have independent fitting spaces.
+# Keep the original print and trim coordinates in the shirt's local space.
 const TOP=[
-	[0.443,0.001,0.001,0],[0.445,0.213,0.148,0],[0.457,0.242,0.169,0],
-	[0.487,0.248,0.174,0],[0.55,0.241,0.17,0],[0.654,0.222,0.158,0],
-	[0.73,0.22,0.16,0],[0.81,0.233,0.17,0],[0.864,0.245,0.177,0],
-	[0.894,0.244,0.175,0],[0.919,0.227,0.164,0],[0.945,0.189,0.149,0],
-	[0.967,0.145,0.127,0],[0.985,0.104,0.104,0],[0.985,0.001,0.001,0]]
+	[0.443,0.001,0.001,0],[0.445,0.226,0.164,0],[0.451,0.244,0.175,0],
+	[0.465,0.247,0.177,0],[0.53,0.241,0.174,0],[0.65,0.227,0.167,0],
+	[0.76,0.214,0.159,0],[0.85,0.205,0.152,0],[0.89,0.199,0.149,0],
+	[0.926,0.184,0.144,0],[0.953,0.159,0.132,0],[0.978,0.122,0.109,0],
+	[0.99,0.086,0.088,0],[0.99,0.001,0.001,0]]
 const SLEEVE=[
-	[-0.4,0.065,0.069,0.034],[-0.365,0.079,0.081,0.029],[-0.295,0.085,0.086,0.01],
-	[-0.223,0.081,0.083,-0.002],[-0.169,0.085,0.092,0],[-0.087,0.095,0.102,0],
-	[-0.014,0.099,0.111,0],[0.018,0.092,0.104,0],[0.045,0.078,0.088,0],
-	[0.066,0.051,0.062,0],[0.075,0.001,0.001,0]]
+	[-0.4,0.061,0.065,0.032],[-0.393,0.074,0.078,0.032],[-0.35,0.074,0.078,0.026],
+	[-0.225,0.071,0.078,0.008],[-0.128,0.074,0.081,0.001],[-0.03,0.079,0.086,0],
+	[0.004,0.078,0.084,0],[0.031,0.069,0.075,0],[0.055,0.046,0.05,0],
+	[0.066,0.001,0.001,0]]
 const SHOE=[
-	[0.024,0.111,0.166,0.04],[0.04,0.123,0.184,0.04],[0.062,0.121,0.182,0.04],
-	[0.08,0.118,0.176,0.04],[0.098,0.114,0.157,0.029],[0.122,0.098,0.117,0.007],
-	[0.148,0.091,0.107,0],[0.15,0.001,0.001,0]]
-const SOLE=[[0,0.001,0.001,0.04],[0.003,0.113,0.17,0.04],[0.012,0.125,0.186,0.04],
-	[0.032,0.126,0.186,0.04],[0.04,0.123,0.183,0.04],[0.042,0.001,0.001,0.04]]
+	[0.014,0.108,0.158,0.04],[0.028,0.12,0.18,0.04],[0.054,0.12,0.181,0.04],
+	[0.073,0.116,0.175,0.038],[0.089,0.11,0.154,0.025],[0.11,0.102,0.127,0.006],
+	[0.129,0.096,0.109,0],[0.13,0.001,0.001,0]]
+const SOLE=[[0,0.001,0.001,0.04],[0.002,0.112,0.169,0.04],[0.009,0.121,0.183,0.04],
+	[0.021,0.121,0.183,0.04],[0.03,0.117,0.176,0.04],[0.032,0.001,0.001,0.04]]
 const Outfit=preload("res://scripts/outfit.gd")
 static func band(parent,y,height,rx,rz,tint,x=0.0,z=0.0):
 	form(parent,[[y,rx*0.94,rz*0.94,0],[y+0.004,rx,rz,0],[y+height-0.004,rx,rz,0],[y+height,rx*0.94,rz*0.94,0]],tint,x,0,z)
@@ -52,35 +54,36 @@ static func legs(actor,body,d,skin,pants,trim):
 	var cut=int(d.outfit.cut)
 	var skirt=cut in [2,5,8]
 	for i in [-1,1]:
-		var x=i*0.117
+		var leg=actor.legs[(i+1)/2].get_child(0)
+		var x=i*0.111
 		if skirt or cut in [1,4,9]:
-			form(body,[[0.095,0.068,0.079,0],[0.172,0.075,0.086,0],[0.217,0.081,0.091,-0.004],
+			form(leg,[[0.095,0.068,0.079,0],[0.172,0.075,0.086,0],[0.217,0.081,0.091,-0.004],
 				[0.272,0.077,0.089,0.006],[0.322,0.088,0.096,0],[0.392,0.094,0.11,0]],skin,x)
 			if not skirt:
 				var hem=0.354 if cut==9 else (0.32 if cut==1 else 0.235)
-				form(body,[[hem,0.08,0.095,0],[hem,0.116,0.127,0],[0.42,0.119,0.14,0],[0.51,0.1,0.11,0]],pants,x)
-				band(body,hem-0.003,0.026,0.119,0.133,trim,x)
+				form(leg,[[hem,0.08,0.095,0],[hem,0.116,0.127,0],[0.42,0.119,0.14,0],[0.51,0.1,0.11,0]],pants,x)
+				band(leg,hem-0.003,0.026,0.119,0.133,trim,x)
 				if cut==9:
-					actor.ball(body,Vector3(x+i*0.066,0.409,0.111),Vector3(0.022,0.056,0.018),trim,-0.25*i)
-					band(body,0.19,0.029,0.086,0.098,pants,x)
+					actor.ball(leg,Vector3(x+i*0.066,0.409,0.111),Vector3(0.022,0.056,0.018),trim,-0.25*i)
+					band(leg,0.19,0.029,0.086,0.098,pants,x)
 			if d.outfit.shoe!=9:
-				band(body,0.10,0.092,0.085,0.099,Color("faf6ef"),x)
+				band(leg,0.10,0.092,0.085,0.099,Color("faf6ef"),x)
 		else:
 			var hem=0.113 if cut==7 else 0.096
-			var ankle=0.082 if cut==10 else (0.12 if cut==7 else 0.1)
-			form(body,[[hem,ankle,ankle*1.14,0],[0.15,ankle,ankle*1.14,0],
-				[0.225,0.092,0.106,-0.005],[0.286,0.091,0.105,0.003],
-				[0.35,0.106,0.118,0],[0.426,0.118,0.143,0],[0.49,0.106,0.13,0]],pants,x)
+			var ankle=0.082 if cut==10 else (0.118 if cut==7 else 0.107)
+			form(leg,[[hem,ankle,ankle*1.14,0],[0.15,ankle,ankle*1.14,0],
+				[0.225,0.105,0.114,-0.002],[0.286,0.105,0.116,0.001],
+				[0.35,0.11,0.13,0],[0.426,0.123,0.15,0],[0.49,0.12,0.153,0]],pants,x)
 			match cut:
 				3:
-					actor.ball(body,Vector3(x+i*0.055,0.285,0.098),Vector3(0.019,0.163,0.028),trim,i*-0.045)
-					band(body,0.123,0.044,0.105,0.119,trim,x)
+					actor.ball(leg,Vector3(x+i*0.055,0.285,0.098),Vector3(0.019,0.163,0.028),trim,i*-0.045)
+					band(leg,0.123,0.044,0.11,0.126,trim,x)
 				6:
-					actor.ball(body,Vector3(x+i*0.045,0.321,0.091),Vector3(0.074,0.068,0.04),pants.lightened(0.17))
-					actor.ball(body,Vector3(x+i*0.045,0.354,0.112),Vector3(0.077,0.025,0.026),trim)
+					actor.ball(leg,Vector3(x+i*0.045,0.321,0.091),Vector3(0.074,0.068,0.04),pants.lightened(0.17))
+					actor.ball(leg,Vector3(x+i*0.045,0.354,0.112),Vector3(0.077,0.025,0.026),trim)
 				10:
-					for y in [0.174,0.226]: band(body,y,0.024,0.098,0.111,trim,x)
-				11: band(body,0.132,0.07,0.107,0.12,pants.lerp(trim,0.5),x)
+					for y in [0.174,0.226]: band(leg,y,0.024,0.098,0.111,trim,x)
+				11: band(leg,0.132,0.07,0.111,0.126,pants.lerp(trim,0.5),x)
 	if skirt:
 		var pleats=0.046 if cut==5 else 0.0
 		var hem=0.103 if cut==8 else 0.242
@@ -89,16 +92,17 @@ static func legs(actor,body,d,skin,pants,trim):
 			[0.427,0.24,0.167,0],[0.479,0.214,0.151,0]],pants,0,0,0,pleats)
 		form(body,[[hem+0.009,width+0.003,0.204,0],[hem+0.035,width-0.001,0.201,0]],trim,0,0,0,pleats)
 	else:
-		form(body,[[0.405,0.119,0.092,0],[0.428,0.21,0.128,0],[0.464,0.232,0.154,0]],pants)
+		form(body,[[0.362,0.034,0.045,0],[0.383,0.16,0.116,0],[0.411,0.216,0.15,0],[0.45,0.24,0.168,0],[0.49,0.235,0.16,0]],pants)
 
-static func shoes(actor,body,d,feet,trim):
+static func shoes(actor,d,feet,trim):
 	var kind=int(d.outfit.shoe)
 	for i in [-1,1]:
 		var shoe=Node3D.new()
-		body.add_child(shoe)
-		shoe.position.x=i*0.128
-		shoe.rotation.y=i*0.16
-		var sole=feet.lightened(0.17) if kind==0 else (Color("343343") if kind in [2,4,6,8,9] else trim)
+		actor.legs[(i+1)/2].get_child(0).add_child(shoe)
+		shoe.position.x=i*0.116
+		shoe.scale=Vector3(0.94,0.90,1.0)
+		shoe.rotation.y=i*0.07
+		var sole=feet.darkened(0.12) if kind==0 else (Color("343343") if kind in [2,4,6,8,9] else trim)
 		form(shoe,SHOE,feet)
 		form(shoe,SOLE,sole).scale.y=1.48 if kind in [7,11] else (0.73 if kind==9 else 1.0)
 		if kind in [2,4,8,10]:
@@ -125,10 +129,12 @@ static func arms(actor,body,d,skin,shirt,trim):
 	for i in [-1,1]:
 		var arm=Node3D.new()
 		body.add_child(arm)
-		arm.position=Vector3(0.21*i,0.865,0)
+		arm.position=Vector3(0.164*i,0.903-actor.chest.position.y,0)
 		var raised=d.pose==2 or (d.pose==1 and i==1)
-		arm.rotation.z=i*(2.15 if raised else (1.34 if d.pose==3 else 0.236))
-		arm.rotation.x=-0.16 if not raised else 0.25
+		arm.rotation.z=i*(2.14 if raised else (1.45 if d.pose==3 else 0.268))
+		arm.rotation.x=-0.034 if not raised else 0.79
+		var reach=0.903 if not raised else 1.04+0.25*(64-d.weight)/64.0
+		arm.scale=Vector3(1.0,reach,1.0)
 		actor.arms.append(arm)
 		if d.shirt in [2,5,7,9]:
 			form(arm,[[-0.42,0.056,0.062,0.036],[-0.342,0.064,0.068,0.028],
@@ -137,34 +143,47 @@ static func arms(actor,body,d,skin,shirt,trim):
 			band(arm,-0.214,0.035,0.096,0.101,trim,0,0.033)
 		else:
 			form(arm,SLEEVE,trim if d.shirt==4 else shirt)
-			band(arm,-0.403,0.05,0.082,0.087,shirt if d.shirt==4 else (trim if d.shirt>=6 else shirt.darkened(0.14)),0,0.033)
+			band(arm,-0.403,0.05,0.077,0.081,shirt if d.shirt==4 else (trim if d.shirt>=6 else shirt.darkened(0.04)),0,0.033)
 			if d.shirt==10:
 				for j in 3: band(arm,-0.35+j*0.108,0.098,0.098,0.107,shirt,0,0.015)
 			if d.shirt==11:
 				form(arm,[[-0.376,0.125,0.14,0.025],[-0.1,0.097,0.105,0]],shirt)
 				band(arm,-0.379,0.034,0.128,0.144,trim,0,0.025)
-		var hand=Node3D.new()
-		arm.add_child(hand)
-		hand.position=Vector3(0,-0.399,0.035)
-		hand.rotation.z=-i*0.12
-		form(hand,[[-0.153,0.006,0.008,0.01],[-0.146,0.037,0.045,0.012],[-0.127,0.061,0.072,0.013],
-			[-0.086,0.075,0.088,0.01],[-0.041,0.073,0.083,0.004],[-0.008,0.06,0.063,0],[0.034,0.056,0.061,0]],skin)
-		actor.ball(hand,Vector3(-0.049*i,-0.062,0.06),Vector3(0.039,0.052,0.038),skin,-i*0.38)
+		# Rounded palm set into the cuff, including when posing.
+		actor.ball(arm,Vector3(0,-0.449,0.038),Vector3(0.094,0.084,0.093),skin)
 
-static func make(actor,body,d,skin,shirt):
+static func make(actor,rig,d,skin,shirt):
 	var trim=Color(d.outfit.trim)
-	legs(actor,body,d,skin,Color(d.outfit.pants),trim)
-	shoes(actor,body,d,Color(d.outfit.feet),trim)
-	arms(actor,body,d,skin,shirt,trim)
+	var lower=Node3D.new()
+	rig.add_child(lower)
+	lower.scale=Vector3(0.94,1.20,0.96)
+	for i in 2:
+		var hip=Node3D.new()
+		lower.add_child(hip)
+		hip.position.y=0.403
+		var leg=Node3D.new()
+		hip.add_child(leg)
+		leg.position.y=-hip.position.y
+		actor.legs.append(hip)
+	legs(actor,lower,d,skin,Color(d.outfit.pants),trim)
+	shoes(actor,d,Color(d.outfit.feet),trim)
+	rig.add_child(actor.chest)
+	actor.chest.position.y=0.542
+	arms(actor,actor.chest,d,skin,shirt,trim)
+	var body=Node3D.new()
+	actor.chest.add_child(body)
+	body.scale.y=0.895
+	body.position.y=0.144-actor.chest.position.y
 	form(body,TOP,shirt)
 	form(body,[[0.952,0.17,0.145,0],[0.969,0.151,0.137,0],[0.992,0.112,0.107,0],[0.995,0.09,0.09,0]],trim if d.shirt>=4 else shirt.darkened(0.16))
-	form(body,[[0.985,0.098,0.096,0],[1.14,0.099,0.099,0]],skin).name="Neck"
+	form(body,[[0.985,0.082,0.083,0],[1.14,0.082,0.083,0]],skin).name="Neck"
 	var decorated=d.outfit.art!=""
 	match int(d.shirt):
-		0: band(body,0.454,0.037,0.251,0.176,shirt.darkened(0.11))
+		0: band(body,0.45,0.018,0.248,0.178,shirt.darkened(0.035))
 		1,9:
 			for y in ([0.55,0.66,0.77] if d.shirt==1 else [0.544,0.752]):
-				band(body,y,0.042 if d.shirt==1 else 0.102,0.244,0.178,trim)
+				var end=y+(0.042 if d.shirt==1 else 0.102)
+				form(body,[[y,0.315-0.123*y,0.226-0.079*y,0],[end,0.315-0.123*end,0.226-0.079*end,0]],trim)
 		3:
 			var factor=0.45 if decorated else 1.0
 			for i in [-1,1]: actor.ball(body,Vector3(0.035*i*factor,0.907 if decorated else 0.74,0.175),Vector3(0.047,0.075,0.016)*factor,trim,-i*0.65)

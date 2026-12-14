@@ -53,7 +53,7 @@ func open(app,id,difficulty):
 	ui.label(area,"Record   ·   "+str(previous),0,h-top-225,area_w,35,16,ui.ink)
 	for i in 3:
 		ui.btn(area,["Facile","Normal","Expert"][i],10+i*(area_w-15)/3,h-top-175,(area_w-15)/3-6,43,ui.difficulty.bind(i),ui.accent if i==level else ui.card,"ffffff" if i==level else ui.ink,14)
-	ui.btn(area,"Jouer",23,h-top-114,area_w-46,54,begin,"74b929","ffffff",20)
+	ui.btn(area,"Jouer",23,h-top-114,area_w-46,54,begin,ui.accent,"ffffff",20)
 	var count=[6,8,12][level]
 	for i in count:
 		var d=ui.active()[i].duplicate(true) if i<ui.active().size() else ui.demo(i)
@@ -157,6 +157,7 @@ func race():
 	px=field.size.x/2
 	player_y=field.size.y-53
 	player=v.put(actor,px,field.size.y-4,106)
+	if ui.db.settings.motion: player.animate()
 
 func _input(e):
 	if playing and game==2 and (e is InputEventMouseButton or e is InputEventMouseMotion):
@@ -181,6 +182,7 @@ func advance(dt):
 		var y=b.position.y+21
 		var collision=abs(x-px)<44 and abs(y-player_y)<55
 		if collision:
+			if player.motion: player.motion.play(3 if drop[1] else 6)
 			points=max(0,points+(-1 if drop[1] else 1))
 			ui.tone(195 if drop[1] else 887)
 		if collision or y>field.size.y:

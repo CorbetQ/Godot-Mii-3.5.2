@@ -38,7 +38,7 @@ func run():
 	app=App.instantiate()
 	root.add_child(app)
 	await settle()
-	check(app.view.actors.size()==5,"home lineup")
+	check(app.view.actors.size()==1,"Studio Rouge featured Mii")
 	for actor in app.view.actors:
 		check_portrait(actor,"home")
 	check(app.limit("hair")[1]==131 and app.limit("eye")[1]==79,"full catalog")

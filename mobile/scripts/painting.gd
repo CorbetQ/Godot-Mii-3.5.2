@@ -202,26 +202,27 @@ func backdrop():
 
 func category(id):
 	var c=shade
+	var recess=Color("e41c36") if c==Color.WHITE else Color("303744" if dark else "f1f3f5")
 	match id:
 		0:
 			oval(20,19,12,15,c)
-			oval(20,17,9,11,"a3ce47")
+			oval(20,17,9,11,recess)
 			for i in [16,24]: oval(i,17,1.8,2.4,c)
 			draw_arc(Vector2(20,20),5,0.35,2.8,12,c,1.6,true)
 		1:
 			oval(20,19,13,14,c)
-			oval(20,23,10,9,"a3ce47")
+			oval(20,23,10,9,recess)
 			line([Vector2(7,18),Vector2(22,9),Vector2(32,18)],c,3)
 		2:
 			for i in [-1,1]: line([Vector2(20+i*4,21),Vector2(20+i*14,16)],c,5)
 		3:
 			for i in [-1,1]:
 				oval(20+i*8,20,7.3,5.5,c)
-				oval(20+i*8,20,2.6,4.6,"84b82c")
+				oval(20+i*8,20,2.6,4.6,recess)
 		4: line([Vector2(21,8),Vector2(15,26),Vector2(24,29)],c,4)
 		5:
 			oval(20,20,12,7,c)
-			line([Vector2(7,19),Vector2(33,19)],"8ac137",1.8)
+			line([Vector2(7,19),Vector2(33,19)],recess,1.8)
 		6:
 			for i in [-1,1]: draw_arc(Vector2(20+i*8.5,18),6.5,0,TAU,32,c,2.6,true)
 			line([Vector2(17,17),Vector2(23,17)],c,2)

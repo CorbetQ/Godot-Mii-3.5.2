@@ -21,6 +21,9 @@ func run():
 		ui.add_actor(ui.demo(4))
 		if id==1:
 			for i in 2: ui.add_actor(ui.demo(i))
+			for i in 3:
+				ui.cast[i].clip=[6,0,1][i]
+				ui.cast[i].phase=0.43
 		if id==3:
 			for i in [0,1,2,3,5,6,7]: ui.add_actor(ui.demo(i))
 		ui.arrange()

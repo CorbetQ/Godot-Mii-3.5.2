@@ -32,13 +32,30 @@ func run():
 	ui=load("res://main.tscn").instantiate()
 	root.add_child(ui)
 	await shot("accueil")
+	ui.performance.open(ui,ui.demo(4))
+	ui.performance.scrub(0.44)
+	await shot("animations")
+	ui.turn_screen()
+	await shot("animations-large")
+	ui.turn_screen()
+	for i in 5: await process_frame
+	ui.navigate_back()
 	for screen in ["Bibliothèque","Partage","Réglages","Studio photo","Arcade"]:
 		ui.go(screen)
 		await shot(screen)
-	ui.go("Studio photo")
+	ui.go("Partage")
 	for tab in [1,2]:
+		ui.select_share(tab)
+		await shot("partage"+str(tab))
+	ui.go("Studio photo")
+	for tab in [0,2]:
 		ui.select_photo_tab(tab)
 		await shot("studio"+str(tab))
+	ui.select_photo_tab(1)
+	ui.turn_screen()
+	await shot("decors-large")
+	ui.turn_screen()
+	for i in 5: await process_frame
 	ui.new_avatar()
 	await shot("atelier")
 	ui.toggle_adjust()
@@ -56,6 +73,8 @@ func run():
 	await shot("looks-large")
 	w.finish(true)
 	await shot("atelier-large")
+	ui.change_cat(6)
+	await shot("barbe-large")
 	ui.turn_screen()
 	for i in 5: await process_frame
 	ui.commit_avatar()

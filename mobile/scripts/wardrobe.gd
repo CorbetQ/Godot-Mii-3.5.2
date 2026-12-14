@@ -142,7 +142,8 @@ func build():
 	var top=70 if wide else h*0.465
 	var vw=split if wide else w
 	var vh=h-137 if wide else top-74
-	foot=ui.paint(page,"pedestal",vw/2-92,68+vh-38,184,40)
+	ui.panel(page,14,75,vw-28,vh-12,ui.surface,17)
+	foot=ui.paint(page,"shadow",vw/2-70,68+vh-34,140,24)
 	preview=ui.stage(page,0,68,vw,vh)
 	var drag=ui.place(page,Control.new(),0,68,vw,vh)
 	drag.gui_input.connect(rotate)
@@ -151,10 +152,10 @@ func build():
 		undo_buttons.append(ui.btn(page,["↶","↷"][i],vw-60,82+i*55,47,47,undo.bind(i==1),ui.card,ui.ink,25,24))
 	zoom_button=ui.btn(page,"Zoom",12,82,73,47,toggle_zoom,ui.card,ui.ink,15,23)
 	ui.btn(page,"Tourner",12,137,73,47,turn,ui.card,ui.ink,14,23)
-	badge=ui.btn(page,"Surprise",w-107,16,92,44,shuffle,ui.card,ui.ink,14)
+	badge=ui.btn(page,"Surprise",w-107,11,92,44,shuffle,ui.card,ui.ink,14)
 	pane=ui.place(page,Control.new(),split,top,w-split,h-top-67)
 	ui.btn(page,"Annuler",14,h-59,w*0.32,48,cancel,ui.card,ui.ink,16)
-	ui.btn(page,"Appliquer la tenue",w*0.32+25,h-59,w*0.68-39,48,apply_changes,"9edd51","183c20",17)
+	ui.btn(page,"Appliquer la tenue",w*0.32+25,h-59,w*0.68-39,48,apply_changes,ui.accent,ui.WHITE,17)
 	refresh()
 	draw()
 
@@ -185,6 +186,7 @@ func refresh():
 		h=vh*[2.42,2.54,3.8,2.57,1.58][section]/ratio
 		bottom=vh/2+h*[0.335,0.136,0.065,0.328,0.23][section]*ratio
 	actor=preview.put(avatar,preview.size.x/2,bottom,h,angle)
+	if not close and ui.db.settings.motion: actor.animate()
 
 func configure(d,id):
 	match section:
@@ -268,7 +270,7 @@ func draw():
 	var h=pane.size.y
 	sync_buttons()
 	badge.disabled=prompt!=""
-	ui.panel(pane,8,0,w-16,h-1,"20395eef" if ui.dark else "f4fcfff2",22,4,1)
+	ui.panel(pane,12,0,w-24,1,ui.surface,0)
 	if prompt!="":
 		var leave=prompt=="discard"
 		ui.label(pane,"Abandonner les modifications ?" if leave else "Retirer la tenue %d ?"%(removal+1),14,h/2-105,w-28,46,19,ui.ink)
@@ -282,19 +284,29 @@ func draw():
 	if patterns:
 		stamps(w,h)
 		return
+	var rail=section!=3 and h>=328
+	var offset_y=7 if not rail else 47
+	if rail:
+		ui.label(pane,avatar.name,16,0,w-182,42,21,ui.ink,true,0)
+		ui.label(pane,"Mes tenues" if saved_mode else TABS[section],w-161,0,144,42,15,ui.ink,false,2)
 	var step=(w-28)/5.0
 	var inset=[0,-4,-12,12,6,0]
 	for i in 5:
-		var selected=i==section
-		var b=ui.btn(pane,TABS[i],16+i*step+inset[i],8,step-4+inset[i+1]-inset[i],44,enter_tab.bind(i),"ffe058" if selected else ui.card,ui.INK if selected else ui.ink,14,14)
-		if selected: ui.panel(b,b.size.x/2-10,37,20,3,"865202",2)
+		if rail:
+			var stride=(h-108)/5
+			ui.tab(pane,TABS[i],10,offset_y+i*stride,109,stride-4,enter_tab.bind(i),i==section,true)
+		else:
+			ui.tab(pane,TABS[i],16+i*step+inset[i],8,step-4+inset[i+1]-inset[i],44,enter_tab.bind(i),i==section)
 	if section==3:
 		painter(w,h)
 		return
 	var names=ui.db.looks if saved_mode else [Wear.TOPS,Wear.BOTTOMS,Wear.SHOES,[],Wear.LOOKS][section]
 	var count=ceili(names.size()/6.0)
-	var tw=(w-29)/3.0
-	var th=(h-119)/2.0
+	var cols=2 if rail else 3
+	var first=128 if rail else 18
+	var y0=offset_y if rail else 59
+	var tw=(w-first-11)/cols
+	var th=(h-y0-60)/(3 if rail else 2)
 	var selected_look=Wear.snapshot(avatar)
 	for i in 6:
 		var id=pages[section]*6+i
@@ -305,17 +317,21 @@ func draw():
 		d.height=64
 		configure(d,id)
 		var selected=Wear.snapshot(d)==selected_look
-		var b=ui.glass(pane,18+(i%3)*tw,59+int(i/3)*th,tw-7,th-6,pick.bind(id),15)
-		if selected: ui.panel(b,2,2,tw-11,th-12,"d9f7ad",13,0,1)
+		var b=ui.glass(pane,first+(i%cols)*tw,y0+int(i/cols)*th,tw-7,th-6,pick.bind(id),15)
+		if selected: ui.highlight(b)
 		var title=("Tenue %d"%(id+1) if saved_mode else names[id][0]) if section==4 else names[id]
-		ui.thumbnail(b,d,tw-7,th-29,false,section)
-		ui.label(b,title,0,th-32,tw-7,23,14,ui.INK if selected else ui.ink)
+		if th<90:
+			ui.thumbnail(b,d,tw*0.43,th-6,false,section)
+			ui.label(b,title,tw*0.44,0,tw*0.56-9,th-6,13,ui.ink)
+		else:
+			ui.thumbnail(b,d,tw-7,th-29,false,section)
+			ui.label(b,title,0,th-32,tw-7,23,14,ui.ink)
 		if selected or deleting:
 			ui.panel(b,6,6,24,24,"c6334e" if deleting else "327b39",12,1)
 			ui.label(b,"×" if deleting else "✓",6,4,24,26,17,ui.WHITE)
 	if saved_mode and not deleting and not names.is_empty() and names.size()<Wear.MAX_SAVED and pages[4]*6+6>names.size():
 		var index=names.size()%6
-		var b=ui.btn(pane,"",18+index%3*tw,59+int(index/3)*th,tw-7,th-6,save_look,"31516e" if ui.dark else "d6f1f8",ui.ink,14,14)
+		var b=ui.btn(pane,"",first+index%cols*tw,y0+int(index/cols)*th,tw-7,th-6,save_look,"31516e" if ui.dark else "d6f1f8",ui.ink,14,14)
 		ui.label(b,"+",0,th*0.5-37,tw-7,38,28,ui.ink)
 		ui.label(b,"Mémoriser",0,th*0.5,tw-7,28,14,ui.ink)
 	if names.is_empty():
@@ -334,7 +350,7 @@ func draw():
 		if saved_mode and not names.is_empty():
 			ui.btn(pane,"Terminé" if deleting else "Retirer…",start+width,y,width-6,45,manage,ui.card,ui.ink,14,14)
 		else:
-			ui.btn(pane,"Mémoriser",start+width,y,width-6,45,save_look,"0878ac",ui.WHITE,14,14)
+			ui.btn(pane,"Mémoriser",start+width,y,width-6,45,save_look,ui.accent,ui.WHITE,14,14)
 	else:
 		for i in 2:
 			var k=["top","pants","feet"][section] if not i else "trim"
@@ -465,7 +481,7 @@ func painter(w,h):
 		var id=str(i+1)
 		var c=color_for("ink"+id)
 		ui.btn(pane,"✓" if brush==id else "",left+50*(i%2),top+step*int(i/2),46,step-4,tool.bind(id),c,ui.WHITE if c.srgb_to_linear().get_luminance()<0.18 else ui.INK,17,12)
-	ui.btn(pane,"Gomme",left+100,top,55,step-4,tool.bind("0"),"ffdf40" if brush=="0" else ui.card,ui.INK if brush=="0" else ui.ink,12,12)
+	ui.btn(pane,"Gomme",left+100,top,55,step-4,tool.bind("0"),ui.accent if brush=="0" else ui.card,ui.WHITE if brush=="0" else ui.ink,12,12)
 	ui.btn(pane,"Effacer",left+100,top+step,55,step-4,clear_art,ui.card,ui.ink,12,12)
 	if brush!="0":
 		ui.btn(pane,"Couleur de l’encre "+brush,left,top+step*2,155,step-4,open_dye.bind("ink"+brush),ui.card,ui.ink,14,12)
@@ -473,5 +489,5 @@ func painter(w,h):
 		ui.label(pane,"Gomme active",left,top+step*2,155,step-4,14,ui.ink)
 	for i in 2:
 		var on=filling if i==0 else mirror
-		ui.btn(pane,["Remplir","Miroir"][i]+(" ✓" if on else ""),left+79*i,top+step*3,76,step-4,[toggle_fill,toggle_mirror][i],"ffdf40" if on else ui.card,ui.INK if on else ui.ink,13,12)
-	ui.btn(pane,"Modèles de motif",left,top+step*4,155,step-4,templates,"0878ac",ui.WHITE,14,12)
+		ui.btn(pane,["Remplir","Miroir"][i]+(" ✓" if on else ""),left+79*i,top+step*3,76,step-4,[toggle_fill,toggle_mirror][i],ui.accent if on else ui.card,ui.WHITE if on else ui.ink,13,12)
+	ui.btn(pane,"Modèles de motif",left,top+step*4,155,step-4,templates,ui.accent,ui.WHITE,14,12)

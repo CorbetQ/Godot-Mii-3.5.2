@@ -49,7 +49,8 @@ static func restore(s):
 	if j.people.size()>2000 or j.points<0 or j.points>1000000000: return {}
 	for key in j.scores:
 		if typeof(j.scores[key]) not in [TYPE_INT,TYPE_FLOAT]: return {}
-	for k in ["dark","music","sounds"]:
+	if not j.settings.has("motion"): j.settings.motion=true
+	for k in ["dark","music","sounds","motion"]:
 		if not j.settings.get(k) is bool: return {}
 	if not j.settings.get("accent") is String or not Color.html_is_valid(j.settings.accent) or typeof(j.settings.get("quality")) not in [TYPE_INT,TYPE_FLOAT] or int(j.settings.quality) not in [0,1,2]: return {}
 	j.settings.quality=int(j.settings.quality)
