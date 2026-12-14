@@ -4,7 +4,7 @@ extends Node3D
 const TILT=0.235
 const UP=Vector3.UP
 const DEPTH=Vector3.BACK
-const SKY=[["33bdea","fff4d8"],["61c5eb","fff8eb"],["7264ae","ffb990"],["b8a2ed","fde2f3"],["141139","655cc2"]]
+const VISTAS=preload("res://art/vistas.png")
 var rng=RandomNumberGenerator.new()
 var batches={}
 var primitives={}
@@ -34,20 +34,22 @@ func build(view,id,illumination):
 	var rim=view.vp.get_child(2)
 	rim.rotation_degrees=Vector3(-28,140,0)
 	rim.light_energy=0.28
-	var gradient=Gradient.new()
-	gradient.colors=PackedColorArray([Color(SKY[id][0]),Color(SKY[id][1])])
-	var texture=GradientTexture2D.new()
-	texture.gradient=gradient
-	texture.fill_to=Vector2(0,1)
+	# Camera-facing background plate behind the real floor, props and cast.
+	# Inset the UVs so the adjacent painting never leaks into the export.
+	var region=Rect2(627*(id%2),418*int(id/2),627,418).grow(-3)
+	var dims=VISTAS.get_size()
 	var sky=MeshInstance3D.new()
 	sky.mesh=QuadMesh.new()
-	sky.mesh.size=Vector2(6,2.7)
-	sky.position=Vector3(0,1.58,0)-cam.transform.basis.z*13+cam.transform.basis.y*0.8
+	sky.mesh.size=Vector2(5.1,3.4)
+	sky.position=Vector3(0,1.58,0)-cam.transform.basis.z*13+cam.transform.basis.y*0.43
 	sky.rotation=cam.rotation
 	sky.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat=StandardMaterial3D.new()
 	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_texture=texture
+	mat.albedo_texture=VISTAS
+	mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	mat.uv1_scale=Vector3(region.size.x/dims.x,region.size.y/dims.y,1)
+	mat.uv1_offset=Vector3(region.position.x/dims.x,region.position.y/dims.y,0)
 	mat.albedo_color=Color(["ffffff","ffdec9","bccbff"][lights])
 	sky.material_override=mat
 	add_child(sky)
@@ -163,13 +165,6 @@ func flush():
 		add_child(node)
 	batches.clear()
 
-func horizon():
-	ball(Vector3(1.2,1.16,-8.7),Vector3.ONE*0.308,"ffe99c")
-	for i in 6:
-		var p=Vector3([-1.72,-0.83,0.65,1.87,-0.42,1.54][i],[1.29,0.89,0.57,0.86,1.47,0.45][i],-7.9)
-		var k=0.5 if i%2 else 1.0
-		for j in 5: ball(p+Vector3((j-2)*0.17,0.07*sin(j*1.6),0.04*j)*k,Vector3(0.25,0.122+0.04*(j%3),0.18)*k,"ebf5f8")
-
 func flower(p,s,c):
 	for j in 5:
 		var a=j*TAU/5.0
@@ -227,25 +222,17 @@ func palm(base):
 	for i in 3: ball(prev+Vector3((i-1)*0.13,-0.138,0.108),Vector3.ONE*0.112,"975734")
 
 func beach():
-	horizon()
-	box(Vector3(0,-0.12,-2.4),Vector3(11,0.24,11),"e5be7f")
+	box(Vector3(0,-0.12,0.17),Vector3(11,0.24,6.6),"e5be7f")
 	var ocean=MeshInstance3D.new()
 	ocean.mesh=PlaneMesh.new()
-	ocean.mesh.size=Vector2(9,8)
-	ocean.position=Vector3(0,0.023,-3.9)
+	ocean.mesh.size=Vector2(9,4.35)
+	ocean.position=Vector3(0,0.023,-2.12)
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://scripts/shoreline.gdshader")
 	mat.set_shader_parameter("sunlight",Color(["ffffff","ffdfbc","abbfff"][lights]))
 	ocean.material_override=mat
 	ocean.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ocean)
-	for i in 4:
-		ball(Vector3(1.73+i*0.22,0.02,-7.68),Vector3(0.48,0.21+0.15*sin(i),0.26),"53b4a1")
-	var boat=Vector3(0.86,0.10,-6.11)
-	ball(boat,Vector3(0.26,0.061,0.082),"f47051")
-	rod(boat,boat+UP*0.52,0.011,"7c5e51")
-	fan([[boat+UP*0.106,boat+UP*0.52,boat+Vector3(-0.19,0.106,0)]],"fff9e2")
-	fan([[boat+UP*0.106,boat+UP*0.44,boat+Vector3(0.163,0.106,0)]],"ff9c26")
 	palm(Vector3(-2.01,0,-1.84))
 	var pole=Vector3(1.83,0,-1.1)
 	rod(pole,pole+UP*1.675,0.026,"cd8642")
@@ -281,13 +268,9 @@ func blossom(p,s):
 			ball(q+Vector3(randf2(-0.3,0.3),randf2(-0.21,0.22),0.38)*s,Vector3.ONE*0.078*s,"ffe6ec")
 
 func garden():
-	horizon()
-	box(Vector3(0,-0.1,-2.47),Vector3(12,0.2,11),"91d668")
-	for j in 8:
-		ball(Vector3(-3.2+j*0.89,0,-7.2),Vector3(1.12,randf2(0.49,1.27),1.22),"70bb9c" if j%2 else "98dba9")
+	box(Vector3(0,-0.1,-0.59),Vector3(12,0.2,7.4),"91d668")
 	for i in [-1,1]:
-		blossom(Vector3(i*1.91,0,-2.56),1.17 if i<0 else 0.97)
-		blossom(Vector3(i*1.31,0,-5.27),0.81)
+		blossom(Vector3(i*2.15,0,-2.56),0.94 if i<0 else 0.82)
 		for j in 11:
 			var p=Vector3(i*randf2(1.43,2.1),0,-5.0+j*0.33)
 			ball(p,Vector3(0.45,0.39,0.38),["5bb557","78d061","319663"][j%3])
@@ -308,20 +291,6 @@ func garden():
 		ball(p,Vector3(0.035,0.006,0.025),"ffc1d1" if i%2 else "fff4f5")
 
 func city():
-	for i in 3:
-		var z=-8.0+i*1.57
-		for j in 9:
-			var x=(j-4)*0.65+0.19*i
-			var h=randf2(0.74,2.03)-0.25*i
-			var color=["a182a7","786598","4b477a"][i]
-			box(Vector3(x,h/2,z),Vector3(0.61,h,0.53),color)
-			box(Vector3(x,h,z),Vector3(0.44,0.14,0.41),color)
-			if j%3==0: rod(Vector3(x,h,z),Vector3(x,h+0.37,z),0.019,color)
-			for k in int(h/0.18):
-				for l in 3:
-					if rng.randf()<0.45:
-						box(Vector3(x+0.157*(l-1),0.12+k*0.18,z+0.272),Vector3(0.094,0.108,0.017),"ffcd8b" if l else "ffedbb")
-	ball(Vector3(1.02,1.38,-8.51),Vector3.ONE*0.215,"ffeabb")
 	box(Vector3(0,-0.119,-0.4),Vector3(10,0.218,6.1),"5c557f")
 	for i in range(-4,5):
 		for j in range(-4,5): box(Vector3(i*0.62,0,j*0.62),Vector3(0.606,0.009,0.606),"9f89aa" if (i+j)%2 else "b09cbb")
@@ -351,8 +320,8 @@ func booth():
 	disc(Vector3(0,-0.071,0),3.12,0.14,"c28fbb")
 	ring(Vector3(0,0.002,0),2.73,0.019,"fff8db")
 	ring(Vector3(0,0.002,0),2.82,0.01,"fff8db")
-	for i in 4:
-		var col=["8257bd","ae7ce0","ee8ebd","ffca9e"][i]
+	for i in 2:
+		var col=["df6ea9","ffcd84"][i]
 		var r=2.037-i*0.154
 		var p=Vector3(0,0.865,-3.59+0.08*i)
 		ring(p,r,0.092,col,Vector3(PI/2,0,0))
@@ -375,21 +344,6 @@ func booth():
 		ball(p,Vector3.ONE*r,"fff8cd")
 
 func orbit():
-	for j in 166:
-		var p=Vector3(randf2(-2.3,2.3),randf2(-0.49,1.98),-8.216)
-		var r=randf2(0.005,0.018)
-		ball(p,Vector3.ONE*r,"ffe7ab" if j%5==1 else "bbc4ff")
-		if j%14==1:
-			ball(p,Vector3(0.009,0.073,0.009),"fffdfb")
-			ball(p,Vector3(0.046,0.009,0.009),"fffdfb")
-	var world=Vector3(1.335,1.33,-6.12)
-	ball(world,Vector3.ONE*0.496,"ff704d")
-	var rot=Vector3(0.16,0,0.4)
-	ring(world,0.71,0.057,"ffba5d",rot)
-	ring(world,0.85,0.022,"ffdead",rot)
-	ball(Vector3(-1.51,0.625,-6.9),Vector3.ONE*0.265,"72c4ff")
-	ball(Vector3(-1.15,0.831,-6.87),Vector3.ONE*0.076,"ffefbd")
-	ball(Vector3(0,-3.928,-4.55),Vector3(6,4.14,3.98),"8d9bcc")
 	disc(Vector3(0,-0.123,0),3.844,0.241,"5c5a96")
 	for j in 4:
 		ring(Vector3(0,-0.008,0),1.61+j*0.57,0.022,"6fdaff" if j%2 else "cdd6ff")

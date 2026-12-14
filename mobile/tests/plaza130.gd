@@ -56,6 +56,15 @@ func run():
 	ui.go("Arcade")
 	await shot("arcade6")
 	check(Scene.TITLES.size()==40,"forty scenes")
+	var names={}
+	for id in 40:
+		var avatar=Scene.Cast.create(id)
+		var clone=ui.Store.decode(ui.Store.encode(avatar))
+		check(clone.get("meme_id",0)==id+1 and not names.has(avatar.name),"invalid collectible "+str(id))
+		names[avatar.name]=true
+	var invalid=Scene.Cast.create(1)
+	invalid.meme_id=41
+	check(ui.Store.valid_avatar(invalid).is_empty(),"invalid collection number")
 	var g=game(3,2)
 	await shot("quiz-start")
 	g.begin()
@@ -73,13 +82,42 @@ func run():
 		if g.target in [0,2,3,5,9,13,23,34]: await shot("meme"+str(g.target))
 		g.choose_meme((correct+1)%4 if i==0 else correct)
 		g.choose_meme(correct)
-		check(g.points==i,"one tap counted")
+		check(g.points==i and ui.db.people.size()==i+1,"one tap counted")
+		if i>0:
+			check(ui.db.people.back().meme_id==g.target+1,"scene and prize match")
 		if i==1: await shot("reponse")
 		if i==0:
 			check(g.answers[correct].get_child(0).text.begins_with("✓"),"revealed")
 		g.next_meme()
 		await process_frame
 	check(not g.playing and ui.db.points==15,"quiz reward")
+	var restored=ui.Store.load_db()
+	check(Scene.Cast.collected(restored.people)==39,"39 persisted and no prize on wrong answer")
+	var last=g.quiz[0]
+	check(Scene.Cast.award(ui,last).begins_with("Mii gagné"),"last prize")
+	var prize=ui.db.people.back()
+	prize.name="Renommé"
+	prize.group="Perso"
+	prize.fav=true
+	prize.hair=3
+	ui.save()
+	ui.db=ui.Store.load_db()
+	check(Scene.Cast.award(ui,last)=="Déjà obtenu","renaming and reloading")
+	ui.db.people.back().trash=true
+	check(Scene.Cast.award(ui,last)=="Mii restauré","restore instead of duplicate")
+	prize=ui.Store.load_db().people.back()
+	check(prize.hair==3 and prize.name=="Renommé" and prize.fav and not prize.trash,"keep edits")
+	check(ui.db.people.size()==41 and Scene.Cast.collected(ui.db.people)==40,"unique rewards")
+	ui.group_filter="Mèmes"
+	ui.filter_id=2
+	ui.go("Bibliothèque")
+	check(ui.library_ids.size()==39,"collection library")
+	await process_frame
+	while ui.baking: await process_frame
+	for tile in ui.shelf.get_children():
+		if tile is Button and tile.get_child_count() and tile.get_child(0) is TextureRect:
+			check(tile.get_child(0).texture!=null,"reward thumbnail")
+	await shot("collectibles")
 	g=game(4,0)
 	g.begin()
 	await shot("echo")

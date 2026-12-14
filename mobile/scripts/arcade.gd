@@ -2,7 +2,7 @@ extends Node
 const Meme=preload("res://scripts/meme_scene.gd")
 const NAMES=["Qui est-ce ?","Mémoire express","Course des bulles","Guess the Meme","Écho musical","Pile au centre"]
 const RULES=["Retrouve le visage montré parmi les portraits.","Retourne les cartes et rassemble les paires.","Glisse ton Mii, attrape les bulles bleues et évite les rouges.",
-	"Reconnais le mème parmi quatre titres. Trouve trois réponses sur cinq pour gagner.",
+	"Chaque bonne réponse ajoute le Mii à ta bibliothèque. Vise 60 % pour les étoiles.",
 	"Écoute les notes et touche les couleurs dans le même ordre. La suite gagne une note à chaque tour.",
 	"Touche le bouton quand le curseur traverse la zone verte. Une erreur coûte deux secondes."]
 var ui
@@ -68,7 +68,9 @@ func open(app,id,difficulty):
 		var d=actor.duplicate(true)
 		d.pose=2
 		v.put(d,area_w/2,h*0.24,h*0.225)
-	ui.label(area,"Record   ·   "+str(previous),0,h-top-225,area_w,35,16,ui.ink)
+	var record="Record   ·   "+str(previous)
+	if game==3: record+="     •     %d / 40 Mii"%Meme.Cast.collected(ui.db.people)
+	ui.label(area,record,0,h-top-225,area_w,35,16,ui.ink)
 	for i in 3:
 		ui.btn(area,["5 scènes","10 scènes","40 scènes"][i] if game==3 else ["Facile","Normal","Expert"][i],10+i*(area_w-15)/3,h-top-175,(area_w-15)/3-6,43,ui.difficulty.bind(i),ui.accent if i==level else ui.card,"ffffff" if i==level else ui.ink,14)
 	ui.btn(area,"Jouer",23,h-top-114,area_w-46,54,begin,ui.accent,"ffffff",20)
@@ -271,7 +273,7 @@ func meme_round():
 	if not wide: picture.size.y-=46
 	Meme.place_scene(ui,field,target,picture)
 	if not wide:
-		ui.label(field,"Quel est ce mème ?",0,frame.size.y-50,size.x,44,20,ui.ink)
+		prompt=ui.label(field,"Quel est ce mème ?",0,frame.size.y-50,size.x,44,20,ui.ink)
 	for i in 4:
 		var bw=(width-10)/2
 		var b=ui.glass(field,left+i%2*(bw+10),y+int(i/2)*(bh+8),bw,bh-2,choose_meme.bind(i),14)
@@ -297,8 +299,11 @@ func choose_meme(slot):
 			b.get_child(0).text=("✓  " if win else "×  ")+Meme.TITLES[choices[i]]
 	var left=answers[0].position.x
 	var last=question+1==goal
-	var msg="Bravo !" if correct else "Raté !"
-	ui.btn(field,msg+("   Résultats  ›" if last else "   Suivant  ›"),left,answers[2].get_rect().end.y+13,field.size.x-left,51,next_meme,ui.accent,ui.WHITE,17)
+	var msg=Meme.Cast.award(ui,target) if correct else "Raté !"
+	if correct and w<=h:
+		prompt.text=msg
+		msg="Collection  %d/40"%Meme.Cast.collected(ui.db.people)
+	ui.btn(field,msg+("   Résultats  ›" if last else "   Suivant  ›"),left,answers[2].get_rect().end.y+13,field.size.x-left,51,next_meme,"087653" if correct else ui.accent,ui.WHITE,16)
 
 func next_meme():
 	if not playing or not locked: return

@@ -645,6 +645,7 @@ func draw_picker():
 			var d=a.duplicate(true)
 			d[key]=i
 			var txt=opts[i]
+			if i==0 and a.has("meme_id") and key in ["pose","mood"]: txt="Mème"
 			if key=="accessory" and i==3 and db.points<10: txt+=" ★"
 			var tight=th<84
 			thumbnail(tile,d,tw*(0.46 if tight else 1.0)-6,th-(6 if tight else 30),key not in ["pose","shirt"])
@@ -1542,7 +1543,9 @@ func draw_controls():
 	var d=cast[who].d
 	var controls=[
 		"%d/%d  ·  %s"%[who+1,cast.size(),d.name.left(11)],"+ Ajouter","Retirer",
-		SET_NAMES[scene_id],D.POSES[d.pose],D.MOODS[d.mood],
+		SET_NAMES[scene_id],
+		"Mème" if d.has("meme_id") and d.pose==0 else D.POSES[d.pose],
+		"Mème" if d.has("meme_id") and d.mood==0 else D.MOODS[d.mood],
 		["Jour","Soleil","Soir"][lighting],["Sans filtre","Chaud","Froid","Rosé"][effect],["Sans cadre","Blanc","Or","Indigo"][frame_id],
 		"− Taille","+ Taille","Tourner","Étoiles "+("✓" if sticker else "–"),"3 s "+("✓" if timer_on else "–"),str(shot_size)+" px"]
 	var heading=SET_NAMES[scene_id] if photo_tab==1 else d.name

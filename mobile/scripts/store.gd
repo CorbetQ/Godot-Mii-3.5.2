@@ -28,6 +28,10 @@ static func valid_avatar(value):
 	for pair in [["color",11],["pose",3],["mood",4],["shirt",D.Outfit.TOPS.size()-1],["accessory",5],["personality",5],["height",127],["weight",127],["face",11],["hair",131],["eye",79],["brow",27],["mouth",51],["glasses",19],["skin",9]]:
 		if d[pair[0]]>pair[1]: return {}
 	if d.name.strip_edges()=="" or d.name.length()>24: return {}
+	if value.has("meme_id"):
+		var id=value.meme_id
+		if typeof(id) not in [TYPE_INT,TYPE_FLOAT] or id<1 or id>40 or int(id)!=id: return {}
+		d.meme_id=int(id)
 	if d.raw!="" and Marshalls.base64_to_raw(d.raw).size()!=88: return {}
 	return d
 

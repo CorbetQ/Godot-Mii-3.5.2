@@ -2,17 +2,31 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.1](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.1)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.2](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.2)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.1.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.2.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.1.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.2.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.2 · Collection Mèmes et nouveaux décors
+
+Dans **Arcade → Guess the Meme**, chaque réponse juste débloque le Mii de la scène. Tu le retrouves immédiatement dans **Bibliothèque → Groupes → Mèmes**. Tu peux le personnaliser dans l’Atelier ou le photographier. Les étoiles restent liées au résultat de la partie. Le compteur de collection suit les 40 personnages, même si tu les renommes ou les ranges dans un autre groupe.
+
+Une nouvelle bonne réponse ne crée aucun doublon. Si tu as mis le Mii dans la corbeille, tu le récupères avec tes modifications. Les scores des versions précédentes ne permettent pas de déterminer quelles scènes tu avais reconnues. Les récompenses commencent donc à la première partie jouée avec cette mise à jour.
+
+[Question](docs/1.3.2/meme2.png) · [Mii gagné](docs/1.3.2/reponse.png) · [Collection](docs/1.3.2/collectibles.png) · [Paysage](docs/1.3.2/wide-answer.png)
+
+Le jeu utilise 40 illustrations d’arrière-plan générées pour les mèmes et cinq panoramas pour le Studio photo. Les images sont intégrées à l’APK. Godot affiche les personnages et les accessoires devant les décors, y compris sans connexion.
+
+[Nico débloqué](docs/1.3.2/nico.png) · [Après retouche](docs/1.3.2/groupe.png) · [Trio dans le Studio](docs/1.3.2/trio.png) · [Photo exportée](docs/1.3.2/trio-photo.png)
+
+[Parc](docs/1.3.2/photo1.png) · [Ville](docs/1.3.2/photo2.png) · [Espace](docs/1.3.2/photo4.png)
 
 ## 1.3.1 · Import Android
 

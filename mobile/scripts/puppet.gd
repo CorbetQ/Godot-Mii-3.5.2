@@ -69,6 +69,8 @@ func build(d):
 	sync_joints()
 	head.position.y=1.79+body.scale.y*(chest.position.y+0.49*torso_length-1.032)
 	head.scale=Vector3.ONE*0.935
+	if d.has("meme_id") and d.pose==0:
+		preload("res://scripts/meme_cast.gd").pose(self,d.meme_id-1)
 	return self
 
 func dress(d):

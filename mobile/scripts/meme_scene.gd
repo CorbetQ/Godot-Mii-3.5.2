@@ -12,18 +12,11 @@ const TITLES=[
 	"T’es pas net, Baptiste","Allô quoi","Les calculs sont pas bons, Kevin","La marmotte qui crie",
 	"Ice Bucket Challenge","Sad Keanu","Bongo Cat","Rickroll"
 ]
-const PALETTES=[
-	["f2e6d3","ab7351"],["71d9f9","267ccf"],["faaf60","e65043"],["ffe39b","eb8e6e"],
-	["ffd95c","ffad17"],["ff9e4f","9e3928"],["f4ccc7","829668"],["122344","5a2cb2"],
-	["fff2c6","f5b25c"],["173e7a","071633"],["abdcf5","779f4c"],["f29c65","be5466"],
-	["a7bbca","516175"],["e6f4f4","98bbb9"],["90cfed","778f65"],["59607a","151426"],
-	["9ee6ff","d9bb8c"],["8ad1e8","e4ae78"],["b3ccb8","698580"],["3d624c","17302c"],
-	["efb69a","9c4a49"],["ffe7c6","d38f73"],["b1c8f2","755e9a"],["92cdff","d5ecff"],
-	["61378b","221633"],["182554","030614"],["7cc6e2","426bb1"],["f9c790","cd7264"],
-	["ddd1bc","ab8b83"],["7e6582","4f3946"],["dbecf8","9dacbc"],["c1a08f","5b474e"],
-	["7a586b","212135"],["fff6cd","f2a394"],["73dce3","22739f"],["a4daff","699969"],
-	["56c6ff","87efdf"],["a8b8b8","64747e"],["ffdae2","ffc0d3"],["e6e8fe","8580cf"]
-]
+const Cast=preload("res://scripts/meme_cast.gd")
+const SETS=[preload("res://art/meme_a.png"),preload("res://art/meme_b.png")]
+# Bounds measured on the two environment sheets. Inset each tile by two texels.
+const X=[0,350,701,1051,1402]
+const Y=[[0,229,445,657,889,1122],[0,224,447,672,897,1122]]
 const FONT=preload("res://art/Bold.ttf")
 var id:int
 var foreground=false
@@ -39,7 +32,7 @@ static func place_scene(ui,parent,idx,rect):
 	ui.place(holder,bg,0,0,400,252)
 	bg.mouse_filter=MOUSE_FILTER_IGNORE
 	var stage=ui.stage(holder,0,0,400,252)
-	bg.actors(ui,stage)
+	bg.actors(stage)
 	var top=new()
 	top.id=idx
 	top.foreground=true
@@ -47,59 +40,83 @@ static func place_scene(ui,parent,idx,rect):
 	ui.place(holder,top,0,0,400,252)
 	return holder
 
-func actors(ui,v):
-	# demo, centre, ground, height, pose, expression, yaw, top, width
-	var cast=[
-		[[4,200,234,201,0,3,0,"161d2e",2.32]],
-		[[6,162,326,312,2,4,0,"184586"]],
-		[[1,93,260,203,3,3,0.3,"513784"],[4,294,266,233,1,2,-0.35,"f95a21"]],
-		[[4,204,245,210,0,2,-0.72,"39a6dd"],[0,321,242,196,3,3,-0.4,"46b4c6"],[5,68,335,295,0,0,0.4,"eb243f"]],
-		[[1,92,181,173,3,3,-0.6,"e42541"],[1,92,312,177,1,1,0.48,"e42541"]],
-		[[4,169,299,231,0,0,0,"e9b33a"]],
-		[[0,84,290,245,3,2,0.52,"161419"],[5,162,260,195,0,2,0.43,"f3b77b"]],
-		[[2,200,293,223,2,2,0,"5f4cbd"]],
-		[[6,333,262,123,1,2,-0.5,"ffa443"]],[[4,99,296,256,0,3,0.26,"17274a"]],
-		[[4,97,240,219,0,0,0.34,"313a4b"]],
-		[[2,299,318,283,0,2,-0.4,"2877ca"]],
-		[[5,207,432,412,0,3,-0.34,"ed95cb"]],
-		[[4,129,322,290,0,0,0.28,"e5eeff"]],
-		[[0,96,358,309,0,0,0.35,"383a4e"]],
-		[[1,152,265,231,3,3,0.17,"fcfaff"]],
-		[[4,200,336,313,0,3,0,"46a99c"]],
-		[[1,55,240,140,2,0,0,"181d28"],[1,150,236,136,2,0,0,"181d28"],[1,248,237,136,2,0,0,"181d28"],[1,346,240,140,2,0,0,"181d28"]],
-		[[6,213,219,174,0,3,0.27,"e8e4de"]],
-		[[0,208,395,365,0,3,-0.2,"37203a"]],
-		[[4,94,237,194,3,2,0.7,"ee3843"],[4,305,237,194,3,2,-0.7,"ee3843"]],
-		[[2,41,261,116,2,2,0.65,"7565d6"]],[[1,340,211,148,3,1,-0.55,"f7744d"]],[[4,108,297,251,1,0,0.61,"182044"]],
-		[[0,238,216,135,2,1,-0.4,"1cd6ea"],[1,325,216,129,2,1,0.5,"fe6599"],[4,77,260,188,0,0,0,"30354c"]],
-		[[4,170,306,191,1,2,-0.55,"f5f7fc"],[1,312,273,218,0,3,-0.6,"e5ebf5"]],
-		[[4,102,270,218,3,1,0.54,"202d43"]],
-		[[1,200,313,247,0,0,PI,"ffffff"]],
-		[[0,60,258,160,1,2,0.3,"728df3"],[6,341,259,155,1,2,-0.44,"ffc52f"]],
-		[[6,192,278,215,0,2,0,"8a4d39"]],
-		[[4,65,257,159,1,0,0.42,"42465c"]],
-		[[1,187,372,342,0,0,0.22,"232c39"]],
-		[[4,90,263,186,0,0,0.42,"4c677f"]],
-		[[5,190,360,340,0,2,0.08,"ec4584"]],
-		[[6,295,300,258,3,2,-0.25,"ec562e"]],
-		[[0,52,244,131,2,2,0.3,"e75c2e"]],[[3,199,258,191,2,2,0,"2b4a8f"]],
-		[[4,170,245,186,0,3,-0.1,"292c3c"]],
-		[[4,352,254,157,2,1,-0.45,"6552ab"]],[[6,203,275,236,3,0,-0.18,"222b3b"]]
-	][id]
-	for a in cast:
-		var d=ui.demo(a[0])
-		d.pose=a[4]
-		d.mood=a[5]
-		d.custom.color=a[7]
-		d.glasses=0
-		if id in [15,17]: d.glasses=2; d.custom.frame="080d15"
-		if id==13: d.custom.hair_color="fff9eb"; d.beard=5; d.custom.beard_color="f8eadb"
-		if id in [8,21,22,35,38]: d.accessory=2
-		if id in [29,37]: d.beard=4; d.hair=51
-		if id==39: d.custom.hair_color="aa542f"
-		var person=v.put(d,a[1],a[2],a[3],a[6])
-		if a.size()>8: person.scale.x*=a[8]
-		if id==37: person.head.rotation.x=-0.26
+# One cast layout per painting. Each entry is [centre, baseline, height, yaw].
+const LAYOUT=[
+	[[200,231,195,0]],
+	[[162,332,305,0]],
+	[[87,252,205,0.3],[305,251,219,-0.35]],
+	[[204,245,210,-0.42],[321,242,196,-0.4],[68,335,295,0.4]],
+	[[92,181,173,-0.6],[92,312,177,0.48]],
+	[[169,270,217,0]],
+	[[84,290,245,0.52],[162,260,195,0.43]],
+	[[200,293,223,0]],
+	[[337,256,158,-0.5]],
+	[[99,296,256,0.26]],
+	[[97,240,219,0.34]],
+	[[299,318,283,-0.4]],
+	[[207,432,412,-0.34]],
+	[[129,322,290,0.28]],
+	[[96,358,309,0.35]],
+	[[152,267,230,-0.1]],
+	[[200,336,313,0]],
+	[[55,240,140,0],[150,236,136,0],[248,237,136,0],[346,240,140,0]],
+	[[213,219,174,0.27]],
+	[[208,395,365,-0.2]],
+	[[94,237,194,0.42],[305,237,194,-0.42]],
+	[[58,247,153,0.65]],
+	[[343,234,168,-0.55]],
+	[[108,297,251,0.61]],
+	[[238,216,135,-0.4],[325,216,129,0.5],[77,260,188,0]],
+	[[170,306,191,-0.55],[312,273,218,-0.6]],
+	[[102,259,209,0.25]],
+	[[200,313,247,2.65]],
+	[[60,258,160,0.3],[341,259,155,-0.44]],
+	[[192,278,215,0]],
+	[[65,257,159,0.42]],
+	[[185,370,350,-0.1]],
+	[[90,263,186,0.42]],
+	[[190,360,340,0.08]],
+	[[295,300,258,-0.25]],
+	[[55,244,167,0.3]],
+	[[199,258,191,0]],
+	[[170,245,186,-0.1]],
+	[[342,250,169,-0.45]],
+	[[203,275,236,-0.18]],
+]
+
+func actors(v):
+	var cast=LAYOUT[id]
+	for i in cast.size():
+		var a=cast[i]
+		var d=Cast.create(id)
+		if i>0 and id not in [4,17,20]: d=Cast.supporting(id,i)
+		if id==4 and i==0:
+			d.eye=60
+			d.mouth=23
+			d.mood=0
+			d.pose=3
+		var person=v.put(d,a[0],a[1],a[2],a[3])
+		if id==0: person.scale.x*=2.32
+		if id==20 and i==1:
+			person.arms[0].rotation_degrees.z=-96
+			person.arms[1].rotation_degrees.z=15
+		if id==3: person.head.rotation.y=-0.42 if i==0 else -0.12
+		if id==15: bend(person,d,Vector3(0.82,1.56,0.17))
+		if id==31: bend(person,d,Vector3(0.55,1.63,0.43))
+		if id==26: bend(person,d,Vector3(1.0,1.22,0.33))
+
+# These three tableaux need a bent elbow for the salt, patch and temple gestures.
+# Anchor the forearm to the actual 3D sleeve so it stays attached at each scale.
+func bend(person,d,wrist):
+	var arm=person.arms[1]
+	arm.rotation_degrees=Vector3(0,0,111 if id!=26 else 93)
+	var palm=person.palms[1]
+	var elbow=person.shoulders.transform*arm.transform*palm.position
+	var direction=wrist-elbow
+	var skin=Cast.D.color(d,"skin",Cast.D.SKIN)
+	var bone=person.ball(person,(elbow+wrist)*0.5,Vector3(0.078,direction.length()*0.5+0.04,0.078),skin)
+	bone.quaternion=Quaternion(Vector3.UP,direction.normalized())
+	person.ball(person,wrist,Vector3(0.096,0.093,0.096),skin)
 
 func box(x,y,w,h,c,r=0):
 	if r==0: draw_rect(Rect2(x,y,w,h),Color(c))
@@ -121,77 +138,27 @@ func poly(pts,c):
 	draw_colored_polygon(arr,Color(c))
 
 func text(s,x,y,fs,col="ffffff"):
+	if col=="ffffff" or id in [1,3,8,23,27,28,33,39]:
+		var edge="1c132dbe" if Color(col).get_luminance()>0.44 else "fffffff0"
+		draw_string_outline(FONT,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,5,Color(edge))
 	draw_string(FONT,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color(col))
 
 func _draw():
-	if not foreground:
-		var cols=PALETTES[id]
-		for y in range(0,252,3): draw_rect(Rect2(0,y,400,3),Color(cols[0]).lerp(Color(cols[1]),y/252.0))
-		back()
-	else: front()
-
-func back():
+	if foreground:
+		front()
+		return
+	var sheet=int(id/20)
+	var row=int((id%20)/4)
+	var col=id%4
+	var src=Rect2(Vector2(X[col],Y[sheet][row]),Vector2(X[col+1]-X[col],Y[sheet][row+1]-Y[sheet][row]))
+	draw_texture_rect_region(SETS[sheet],Rect2(0,0,400,252),src.grow(-2))
+	box(0,0,400,252,"19173d26")
 	match id:
-		0:
-			for i in 5:
-				var p=i*31
-				for x in [p,381-p]:
-					box(x,0,20,216-i*18,"916247")
-					box(x+4,0,5,216-i*18,"f6d8a6")
-				box(158+i*8,9+i*8,84-i*16,6,"fffdf1",3)
-			poly([0,252,174,124,226,124,400,252],"bc2f37")
-			line(24,252,176,129,"ffd568",4)
-			line(376,252,224,129,"ffd568",4)
-		1,2,16,31,34,36:
-			for a in 14:
-				var p=Vector2(200,143)+Vector2(390,0).rotated(a*TAU/14)
-				var q=Vector2(200,143)+Vector2(390,0).rotated(a*TAU/14+0.15)
-				poly([200,143,p.x,p.y,q.x,q.y],"ffffff25")
-		3,27:
-			for i in 12:
-				var x=i*36
-				box(x,30+i*47%50,34,114,"ffecce")
-				box(x+6,72+i*47%30,21,45,"547d9a")
-			box(0,142,400,110,"968f8c")
-			poly([25,252,175,141,225,141,375,252],"434759")
-			for i in 4: box(192,148+i*29,12,16,"fff0a8")
-			for x in [8,61,340,390]:
-				box(x,61,11,101,"84553a")
-				dot(x,64,35,"478e6c")
-		4: box(0,126,400,126,"ffe449")
-		5,14:
-			if id==14:
-				box(198,74,182,117,"b66146")
-				poly([180,80,288,19,397,80],"434057")
-				for x in [226,316]: box(x,92,35,51,"ffe494")
-			for i in 12:
-				var x=12+35*i
-				if id==14 and i<6: continue
-				var y=157 if id==14 else 210
-				dot(x,y,36,"ff5b27")
-				poly([x-33,y,x+13,11+i*23%72,x+32,y],"ff5b27")
-				poly([x-21,y,x+12,y-89,x+17,y],"ffdd51")
-			if id==14: box(0,182,400,70,"79a255")
-		6: box(203,0,197,252,"fff5df")
-		7,25:
-			for i in 95: dot((i*37)%400,(i*71)%251,1+i%2,"ffffffbd")
-			if id==25:
-				dot(28,53,102,"789aff")
-				dot(28,53,93,"2980d0")
-				poly([9,-2,86,17,94,58,43,60,37,110,4,91],"63c79c")
-				for p in [[170,165,57],[312,114,65]]: dot(p[0],p[1],p[2],"ffffff")
-		9:
-			for i in 9:
-				box(i*46,0,1,252,"ffffff35")
-				box(0,i*32,400,1,"ffffff35")
-				box(17+i*45,218-i*15,21,58+i*15,"3582cd")
-		10,18,35,37:
-			dot(326,35,29,"fff6b8")
-			for i in 7: dot(i*68,146+i*15%36,74,"53956c")
-			box(0,177,400,81,"a3c976")
-			if id in [18,37]:
-				for i in 3: box(52,119+i*24,292,20,"8a573e",4)
-				for x in [72,310]: box(x,174,12,50,"4a4650")
+		4: box(0,126,400,126,"ffd03666")
+		6: box(203,0,197,252,"ffeeef44")
+		18,37:
+			for i in 3: box(52,119+i*24,292,20,"8a573e",4)
+			for x in [72,310]: box(x,174,12,50,"4a4650")
 		11:
 			box(18,16,185,158,"455766",14)
 			box(28,26,165,138,"bac8d1",10)
@@ -199,46 +166,23 @@ func back():
 				dot(70+78*i,107,35,"383444")
 				dot(70+78*i,98,31,"f53343")
 				dot(59+78*i,89,9,"ff9586")
-		12:
-			box(16,12,368,150,"526477",42)
-			box(31,26,338,107,"c3eafa",26)
-			line(50,0,153,252,"263443",27)
-		13: box(24,0,96,226,"ffffff86")
-		17:
-			for i in 8: dot(i*60,180,51,"5b9669")
-		19:
-			for i in 15: line(i*29,0,i*29,252,"ffffff16",1)
-		23:
-			for x in [27,110,255,325]: dot(x,90+x%60,47,"ffffff8c")
-		24:
-			for i in 11:
-				dot(15+i*39,19+i%2*13,8,["fa5486","20d7fb","fee538"][i%3])
-			box(0,213,400,39,"4e305e")
-			line(151,0,151,213,"8756a2",6)
-			text("♪",263,72,37)
-			text("♫",351,103,30)
+		25:
+			for p in [[170,165,57],[312,114,65]]: dot(p[0],p[1],p[2],"ffffff95")
 		26:
 			box(208,33,179,174,"363e54",9)
 			box(216,42,162,154,"299be1",6)
 			dot(247,92,30,"202d43")
 			for i in 7: line(250,91,157+i*6,186+i*8,"94f7ff",5)
-		29:
-			for i in 8:
-				for j in 4: box(j*110-i%2*55,i*34,107,31,"ffffff16",6)
 		30:
 			box(131,12,247,216,"364761",12)
 			box(139,20,231,200,"ffffff",5)
 			line(254,21,254,219,"354356",3)
 			line(139,118,368,118,"354356",3)
 		32:
-			box(0,173,400,79,"584b59")
+			box(203,200,176,10,"31183266",5)
 			for i in 4: dot(281+i*12,154,42-i*4,"ff5f21")
 			poly([246,167,294,57,347,173],"ff8d22")
 			poly([273,173,314,117,322,173],"ffdf7b")
-		39:
-			for i in 7:
-				for j in 5: box(10+i*59,6+j*57,48,44,"ffffff83",4)
-
 func mug(x,y,c):
 	dot(x+37,y+12,14,c)
 	dot(x+37,y+12,8,"70492f")
@@ -279,7 +223,8 @@ func front():
 			line(251,31,320,93,"c51834",17); line(320,31,251,93,"c51834",17)
 			line(240,185,272,215,"19884a",17); line(263,215,334,152,"19884a",17)
 		5,10,13,15:
-			box(0,194,400,58,"965238")
+			box(0,194,400,58,"975333")
+			for j in 4: box(0,206+j*14,400,2,"733c2c")
 			box(0,194,400,7,"ecac7a")
 			if id==5: mug(218,173,"fff0be")
 			if id==10:
@@ -292,8 +237,7 @@ func front():
 				box(211,111,169,105,"adb9c4",10); dot(294,163,14,"f9fafc")
 			if id==15:
 				box(215,204,143,23,"f9f0e5",11); box(225,193,118,25,"bc583f",12)
-				for i in 28: dot(245+(i*17)%47,75+i*4,2,"ffffff")
-				line(212,147,223,55,"f6ad71",21); line(219,54,258,75,"ffc284",18)
+				for i in 26: dot(222+(i*19)%37,138+i*2.15,1.8,"ffffff")
 		6:
 			animal(304,142,65,"fffdf9")
 			box(203,189,197,63,"847357")
@@ -306,7 +250,18 @@ func front():
 				line(200+79*cos(a),114-79*sin(a),200+133*cos(a),114-133*sin(a),"ffbf60",5)
 			for i in 7: dot(134+i*22,33+i%3*6,19,"ffcae5")
 		8:
-			animal(205,145,86,"e8a343")
+			for sign in [-1,1]:
+				poly([205+sign*74,103,205+sign*70,33,205+sign*24,82],"cf772b")
+				poly([205+sign*67,94,205+sign*65,51,205+sign*32,84],"ffdbac")
+			dot(205,138,84,"eea844")
+			dot(205,171,56,"ffebc4")
+			for sign in [-1,1]:
+				dot(205+sign*39,120,14,"fff5df")
+				dot(199+sign*39,120,11,"362227")
+				dot(196+sign*39,116,3,"ffffff")
+				dot(205+sign*18,158,25,"fff5d5")
+				line(205,161,205+sign*16,174,"733f2b",4)
+			dot(205,152,13,"392931")
 			text("wow",16,75,31,"b123b3"); text("such",310,58,26,"116dfb"); text("very",29,212,24,"197c49")
 		9:
 			for a in [[153,173,217,101],[212,101,267,130],[262,131,351,53]]: line(a[0],a[1],a[2],a[3],"ffab20",14)
@@ -329,7 +284,7 @@ func front():
 		19:
 			text("√(x + y)",12,80,34); text("πr²",306,71,34); text("x = ?",273,202,38)
 			for a in [[32,200,119,200],[119,200,32,119],[32,119,32,200]]: line(a[0],a[1],a[2],a[3],"ffffff",2)
-		20: line(142,158,182,152,"ffcb91",13); line(258,158,218,152,"ffcb91",13); text("?!",179,77,39)
+		20: text("?!",179,77,39)
 		21: animal(200,138,103,"fff5eb",true)
 		22,38:
 			animal(200,109,77,"fff8e6")
@@ -348,7 +303,7 @@ func front():
 			line(293,80,293,124,"513832",7); text("?",194,63,41,"343053")
 		24: mug(93,173,"e94651"); text("…",33,60,31)
 		25: text("?",92,156,40); text("!",239,68,36)
-		26: poly([198,83,271,48,301,112,224,149],"1c1e26"); line(142,162,248,95,"f4ae75",22)
+		26: poly([180,115,234,80,265,131,208,169],"1c1e26")
 		27: text("GROVE ST.",22,45,19,"243d28")
 		28:
 			poly([167,20,233,20,221,110,272,230,128,230,176,110],"5065df")
@@ -364,11 +319,6 @@ func front():
 				var y=55+int(i/2)*94
 				text(str(i+1),x,y,22,"252735")
 				text(["+","=","?!","?!"][i],x+34,y+33,34,"e52c47")
-		31:
-			line(253,253,325,223,"232c39",49)
-			line(320,235,332,135,"a35732",29)
-			line(333,133,267,107,"b8673a",18)
-			dot(267,107,11,"b8673a")
 		32: box(224,175,137,19,"823f2b",5); box(240,195,104,9,"45271e",4); text("3:00",29,42,26)
 		33: box(255,87,44,107,"272235",13); box(260,97,34,78,"5adef0",7); dot(271,188,23,"fbc29c"); text("?!",27,118,43,"e44075")
 		34:
