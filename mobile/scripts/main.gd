@@ -12,7 +12,7 @@ const RED="e41c36"
 var surface="f1f3f5"
 var canvas_color="fcfcfd"
 const ITEMS=["Atelier","Bibliothèque","Partage","Studio photo","Arcade","Réglages"]
-const TINT=["ff9851","1db5f5","21c5a6","ff6b92","9873ef","729cb9"]
+const PART_ICONS=["face","hair","brows","eyes","nose","mouth","glasses","body"]
 var page
 var view
 var W=432.0
@@ -200,15 +200,17 @@ func go(dst):
 		if dst in ["Bibliothèque","Partage","Réglages","Fiche","Importation","Mises à jour"]:
 			var top_home=btn(page,"",W-60,11,45,44,go.bind("Accueil"),WHITE)
 			top_home.accessibility_name="Accueil"
-			symbol(top_home,"home",8,7,30)
+			symbol(top_home,"home",9,8,27,RED)
 		if menu.has(dst): menu[dst].call()
 		if dst in ["Bibliothèque","Partage","Réglages","Arcade"] and W<=H: dock(false)
 	page.modulate.a=0.28
 	page.create_tween().tween_property(page,"modulate:a",1.0,0.12)
 
-func symbol(parent,id,x,y,side):
+func symbol(parent,id,x,y,side,tint=""):
 	var icon=TextureRect.new()
 	icon.texture=load("res://art/rouge/"+id+".svg")
+	icon.self_modulate=Color(tint if tint!="" else (WHITE if dark else RED))
+	icon.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter=MOUSE_FILTER_IGNORE
@@ -254,23 +256,26 @@ func dock(is_home):
 	var span=(W-12)/5
 	for i in 5:
 		var b=btn(page,"",6+i*span,y+4,span,68,actions[i],"00000000")
-		var pic=symbol(b,icons[i],span/2-17,5,34)
+		var active_tab=names[i]==route
+		var tint=("ff8797" if dark else RED) if active_tab else ink
 		if is_home and i==3:
 			b.accessibility_name="Couper la musique" if db.settings.music else "Activer la musique"
-			if not db.settings.music: pic.modulate.a=0.48
-		if names[i]==route: panel(b,span/2-18,-4,36,3,RED,1)
-		label(b,names[i],0,39,span,23,13,ink)
+			if not db.settings.music: icons[i]="muted"
+		symbol(b,icons[i],span/2-14,6,28,tint)
+		if active_tab: panel(b,span/2-18,-4,36,3,tint,1)
+		label(b,names[i],0,37,span,23,13,tint)
 
 func home():
 	var end=min(H*0.453,470.0)
+	panel(page,0,0,W,H-76,"16191f" if dark else "f3f5f8",0)
 	var d=db.draft if db.draft else current()
 	panel(page,0,-28,W,end+28,RED,28)
 	var logo=btn(page,"",16,15,45,45,filter_by.bind(0),"00000000")
 	logo.accessibility_name="Bibliothèque"
-	symbol(logo,"brand",0,0,45)
+	symbol(logo,"brand",0,0,45,WHITE)
 	label(page,"Mii Plaza",71,11,210,49,26,WHITE,true,0)
 	var score=btn(page,"",W-99,16,82,43,go.bind("Arcade"),WHITE)
-	symbol(score,"star",9,7,29)
+	symbol(score,"star",10,8,27,RED)
 	label(score,db.points,41,0,35,43,16,INK)
 	var cy=(end+57)/2
 	label(page,"BROUILLON" if db.draft else "MON MII",25,cy-90,W*0.42,30,17,WHITE,true,0)
@@ -294,11 +299,16 @@ func home():
 	var th=(H-76-end-44-gap*2)/3
 	var actions=[edit_featured,filter_by.bind(0),go.bind("Partage"),go.bind("Studio photo"),go.bind("Arcade"),go.bind("Réglages")]
 	for i in 6:
-		var tile=btn(page,"",19+(tw+gap)*(i%2),end+22+(th+gap)*int(i/2),tw,th,actions[i],surface)
-		if i==0: highlight(tile)
-		var side=min(53,th*0.49)
-		symbol(tile,["editor","library","share","photo","arcade","settings"][i],(tw-side)/2,(th-side-28)/2,side)
-		label(tile,ITEMS[i],2,(th+side-27)/2,tw-4,30,16,ink)
+		var tile=btn(page,"",19+(tw+gap)*(i%2),end+22+(th+gap)*int(i/2),tw,th,actions[i],card,ink,16,19)
+		for state in ["normal","hover","pressed"]:
+			var skin=tile.get_theme_stylebox(state)
+			skin.shadow_size=0
+			skin.set_border_width_all(0)
+			if state=="pressed": skin.bg_color=Color("3c4353" if dark else "ffe2e7")
+		var side=minf(58,th*0.53)
+		var top=(th-side-27)*0.5
+		symbol(tile,["editor","library","share","photo","arcade","settings"][i],(tw-side)/2,top,side)
+		label(tile,ITEMS[i],2,top+side+2,tw-4,24,16,ink)
 	dock(true)
 
 func react(host):
@@ -476,9 +486,7 @@ func new_avatar(initial_name="Mon Mii",generated={}):
 func editor():
 	var rotate_button=btn(page,"",67,12,42,42,turn_screen,card,ink,18)
 	rotate_button.accessibility_name="Pivoter"
-	panel(rotate_button,9,12,24,18,ink,4)
-	panel(rotate_button,12,15,18,12,card,2)
-	panel(rotate_button,19,24,4,2,ink,1)
+	symbol(rotate_button,"rotate",7,7,28,ink)
 	if a.is_empty():
 		a=db.draft.duplicate(true) if db.draft else demo(4)
 		edit_id=int(db.get("draft_index",-1)) if db.draft else -1
@@ -504,9 +512,8 @@ func editor():
 		var bh=min(63.0,(vh-8)/4) if wide else 46
 		var b=btn(page,"",5+(i%2)*w if wide else 8+i*w,70+int(i/2)*bh if wide else 70,w-2,bh-3,change_cat.bind(i),RED if i==cat else surface,WHITE,16,10)
 		b.accessibility_name=CATS[i]
-		var icon=min(40,bh-3)
-		var glyph=paint(b,"cat"+str(i),w/2-icon/2,(bh-icon)/2,40,40,WHITE if i==cat else ink)
-		glyph.scale=Vector2.ONE*icon/40.0
+		var icon=minf(30,bh-9)
+		symbol(b,PART_ICONS[i],(w-2-icon)/2,(bh-3-icon)/2,icon,WHITE if i==cat else ink)
 	btn(page,"−",rail+10,start+9,42,42,zoom_by.bind(-0.2),card,ink,26)
 	btn(page,"+",rail+10,start+58,42,42,zoom_by.bind(0.2),card,ink,26)
 	undo_btn=btn(page,"↶",rail+vw-52,start+9,42,42,undo.bind(false),card,ink,23)
@@ -995,7 +1002,7 @@ func fill_shelf():
 		label(b,d.name,4,height-caption-6,width-8,caption,20 if single else 15,ink)
 		if d.get("fav",false):
 			var side=28 if single else 19
-			paint(b,"star",8,7,side,side,"ffb916")
+			symbol(b,"star",8,7,side)
 	if count>per:
 		btn(shelf,"‹",51,shelf.size.y-47,63,43,shift_lib.bind(-1),card,ink,24)
 		label(shelf,"%d / %d"%[lib_page+1,ceil(count/float(per))],125,shelf.size.y-47,W-250,43,15,ink)
@@ -1146,7 +1153,7 @@ func select_share(id):
 
 func action_row(icon,title,y,h,action):
 	var b=glass(page,16,y,W-32,h,action,13)
-	symbol(b,icon,14,h/2-18,36)
+	symbol(b,icon,16,h/2-16,32)
 	label(b,title,66,0,W-150,h,17,ink,true,0)
 	label(b,"›",W-78,0,35,h,23,ink)
 	return b
@@ -1158,11 +1165,11 @@ func sharing():
 	var room=H-220
 	if share_tab==1:
 		var y=140+room*0.43
-		symbol(page,"share",W/2-53,140+room*0.16-53,106)
+		symbol(page,"receive",W/2-42,140+room*0.16-42,84)
 		label(page,"Recevoir un Mii",8,y-69,W-16,40,22,ink)
 		label(page,"QR Plaza, 3DS et Wii U standards",8,y-33,W-16,30,15,ink,false)
 		for i in 3:
-			action_row(["photo","library","plus"][i],["Scanner un QR","QR en image","Ouvrir un fichier"][i],y+12+i*room*0.17,room*0.17-11,pick.bind(["camera","image","avatar"][i]))
+			action_row(["scan","gallery","file"][i],["Scanner un QR","QR en image","Ouvrir un fichier"][i],y+12+i*room*0.17,room*0.17-11,pick.bind(["camera","image","avatar"][i]))
 		return
 	if share_tab==2:
 		var edge=min(W-56,room-156)
@@ -1180,7 +1187,7 @@ func sharing():
 				qr.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 				place(page,qr,x,184,edge,edge)
 		else:
-			symbol(page,"share",W/2-55,170+edge/2-62,110)
+			symbol(page,"qr",W/2-55,170+edge/2-62,110)
 			label(page,"QR disponible sur Android",12,184+edge/2+57,W-24,32,15,ink)
 		label(page,"Le QR Plaza inclut le profil et la tenue.",10,186+edge,W-20,34,14,ink,false)
 		btn(page,"Retour",16,231+edge,W*0.35,49,select_share.bind(0),card,ink)
@@ -1198,7 +1205,7 @@ func sharing():
 			btn(page,["‹","›"][i],27 if i==0 else W-73,140+h/2-26,46,48,cycle_share.bind(-1 if i==0 else 1),card,ink,25)
 	for i in 3:
 		var callback=select_share.bind(2) if i==0 else export_one.bind(i)
-		action_row(["share","library","brand"][i],["Code QR","Fichier Mii Plaza","Fichier CharInfo"][i],154+h+i*room*0.14,room*0.14-10,callback)
+		action_row(["qr","file","brand"][i],["Code QR","Fichier Mii Plaza","Fichier CharInfo"][i],154+h+i*room*0.14,room*0.14-10,callback)
 	label(page,"CharInfo conserve uniquement les traits compatibles.",8,H-115,W-16,32,13,ink,false)
 
 func pick(kind):
@@ -1337,8 +1344,7 @@ func settings():
 		var pair=rows[i]
 		var y=79+step*i
 		var b=glass(page,16,y,W-32,step-9,setting.bind(pair[1]))
-		if i==2: paint(b,"moon",15,(step-9)/2-15,30,30,"8872dc")
-		else: symbol(b,["music","arcade","","settings"][i],13,(step-9)/2-17,34)
+		symbol(b,["music","sound","moon","quality"][i],15,(step-9)/2-15,30)
 		label(b,pair[0],60,0,W-200,step-9,16,ink,true,0)
 		var value=db.settings[pair[1]]
 		var info=["Éco","Normal","Élevé"][int(value)] if i==3 else ("Oui" if value else "Non")
@@ -1690,8 +1696,8 @@ func arcade():
 				2:
 					for j in 5: panel(art,9+j%2*(pw-39),5+j*ph*0.16,18+j*2,18+j*2,"f56576" if j==2 else "07a8ed",14)
 				4:
-					label(art,"♪",9,6,38,45,33,"6630ab")
-					label(art,"♫",pw-51,ph-50,44,43,29,"6630ab")
+					symbol(art,"music",10,9,31,"6630ab")
+					symbol(art,"music",pw-40,ph-40,29,"6630ab")
 				5:
 					panel(art,pw/2-57,ph-22,114,11,"ffffff",6)
 					panel(art,pw/2-17,ph-22,34,11,"078858",6)

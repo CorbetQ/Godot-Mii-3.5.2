@@ -28,7 +28,13 @@ func shot(screen):
 		if width>b.size.x+1: failures.append([screen,"clip",b.text,width,b.size.x])
 	if small: failures.append([screen,"small buttons",small])
 	print(screen," targets ",small,"/",total)
+func check_symbols():
+	for id in ["arcade", "body", "brand", "brows", "closet", "editor", "eyes", "face", "file", "gallery", "glasses", "hair", "home", "library", "moon", "mouth", "music", "muted", "nose", "photo", "plus", "qr", "quality", "receive", "rotate", "scan", "settings", "share", "sound", "star"]:
+		var mask=load("res://art/rouge/"+id+".svg")
+		if not mask or mask.get_width()!=256 or not mask.get_image().has_mipmaps():
+			failures.append(["icon import",id])
 func run():
+	check_symbols()
 	ui=load("res://main.tscn").instantiate()
 	root.add_child(ui)
 	await shot("accueil")

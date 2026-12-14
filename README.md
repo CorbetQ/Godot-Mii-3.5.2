@@ -2,17 +2,27 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.4](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.4)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.5](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.5)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.4.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.5.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.4.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.5.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.5 · Icônes monochromes
+
+Les six raccourcis de la place passent du rouge au blanc en mode nuit. Dans l’Atelier, le pictogramme de la catégorie sélectionnée se détache sur fond rouge. La nouvelle bulle souriante de Mii Plaza sert aussi d’icône sur l’écran d’accueil Android.
+
+<p>
+  <img src="docs/1.3.5/place.png" width="220" alt="Accueil de Mii Plaza en thème clair">
+  <img src="docs/1.3.5/nuit.png" width="220" alt="Accueil en thème nocturne">
+  <img src="docs/1.3.5/atelier.png" width="220" alt="Catégories de l’Atelier avec les yeux sélectionnés">
+</p>
 
 ## 1.3.4 · Teint, montures et pilosité dans Face2Mii
 

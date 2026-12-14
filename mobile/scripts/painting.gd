@@ -71,12 +71,10 @@ func _draw():
 		oval(size.x/2,15,size.x*0.41,10,"d5f8f6" if not dark else "507389")
 		oval(size.x/2,15,size.x*0.22,5,"16648235")
 		return
-	if kind in ["plus","qr","camera","note","moon"]: return shortcut()
 	if kind=="pointer":
 		draw_colored_polygon(PackedVector2Array([Vector2.ZERO,Vector2(20,0),Vector2(8,12)]),Color.WHITE)
 		return
 	if kind in ["studio","plaza"]: return backdrop()
-	if kind.begins_with("cat"): return category(int(kind.substr(3)))
 	var w=size.x
 	var h=size.y
 	if kind=="sky":
@@ -113,9 +111,6 @@ func _draw():
 			draw_set_transform(Vector2(w/2,h*0.404),0,Vector2(1,0.353))
 			draw_arc(Vector2.ZERO,74*i,0,TAU,120,Color("78c9ee52"),4 if i==3 else 2,true)
 		draw_set_transform(Vector2.ZERO)
-	elif kind=="brand":
-		for x in [13,27]: oval(x,15,2.4,4.4,shade)
-		draw_arc(Vector2(20,19),10,0.4,2.74,24,shade,2.7,true)
 	elif kind=="dots":
 		gradient("223656" if dark else "c3effe","17263d" if dark else "f0fbff")
 		for i in int(w/16)+1:
@@ -128,70 +123,6 @@ func _draw():
 		draw_colored_polygon(a,shade)
 	elif kind=="back":
 		line([Vector2(24,8),Vector2(12,19),Vector2(24,30)],shade,4)
-	else: icon()
-
-func icon():
-	var c=shade
-	var b=c.darkened(0.24)
-	var l=c.lightened(0.38)
-	var white=Color.WHITE
-	match kind:
-		"Atelier":
-			oval(36,38,28,28,b)
-			oval(36,35,28,28,c)
-			oval(36,25,24,17,l)
-			for i in [26,46]: oval(i,32,3.4,6,b)
-			draw_arc(Vector2(36,37),12,0.32,2.82,24,b,3.5,true)
-			line([Vector2(48,57),Vector2(69,36)],white,14)
-			line([Vector2(48,57),Vector2(69,36)],"ff9c34",9)
-			line([Vector2(67,38),Vector2(70,35)],"fb635a",9)
-			line([Vector2(45,60),Vector2(48,57)],"644843",5)
-		"Bibliothèque":
-			box(5,15,37,32,7,b)
-			box(5,22,62,38,7,b)
-			box(12,13,48,37,6,"e3f7ff")
-			box(15,9,42,36,5,white)
-			for i in [29,43]: oval(i,21,2.5,4,c)
-			draw_arc(Vector2(36,23),7,0.4,2.7,20,c,2,true)
-			box(4,34,64,28,7,c)
-			box(6,35,60,8,4,l)
-			box(26,45,20,5,2,white)
-		"Partage":
-			for p in [Vector2(53,15),Vector2(53,56)]:
-				line([Vector2(17,36),p],b,9)
-				line([Vector2(17,34),p-Vector2(0,2)],c,8)
-			for p in [Vector2(17,35),Vector2(53,14),Vector2(53,56)]:
-				oval(p.x,p.y+2,12,12,b)
-				oval(p.x,p.y,12,12,c)
-				oval(p.x-2,p.y-4,7,5,l)
-		"Studio photo":
-			box(20,9,30,18,6,b)
-			box(4,18,64,43,10,b)
-			box(4,16,64,41,10,c)
-			box(6,17,60,13,6,l)
-			oval(36,37,17,17,white)
-			oval(36,37,13,13,"344879")
-			oval(36,37,9,9,"389fe1")
-			oval(33,33,4,4,white)
-			oval(58,24,3,3,white)
-		"Arcade":
-			for i in [-1,1]:
-				line([Vector2(36+15*i,30),Vector2(36+23*i,49)],b,25)
-				line([Vector2(36+15*i,26),Vector2(36+23*i,45)],c,25)
-			box(11,14,50,33,13,c)
-			box(14,15,44,7,4,l)
-			line([Vector2(13,31),Vector2(29,31)],white,5)
-			line([Vector2(21,23),Vector2(21,39)],white,5)
-			oval(47,34,4,4,"ffe35a")
-			oval(55,26,4,4,white)
-		"Réglages":
-			for i in 8:
-				var p=Vector2.RIGHT.rotated(i*PI/4)
-				line([Vector2(36,36)+p*16,Vector2(36,36)+p*26],c,12)
-			oval(36,36,25,25,c)
-			oval(36,36,16,16,b)
-			oval(36,36,12,12,white)
-			oval(36,36,7,7,l)
 
 func backdrop():
 	var w=size.x
@@ -214,63 +145,3 @@ func backdrop():
 				oval(w/2+(i-int(w/(r*4))+0.5*(j%2))*r*2.6,y,r,r*0.67,Color(0.35,0.55,0.53,0.12*sin(j*PI/35)))
 		for i in 12:
 			oval(fmod(46+i*103,w),fmod(37+i*63,h),24+i*2,22+i*2,"ffffff22")
-
-func category(id):
-	var c=shade
-	var recess=Color("e41c36") if c==Color.WHITE else Color("303744" if dark else "f1f3f5")
-	match id:
-		0:
-			oval(20,19,12,15,c)
-			oval(20,17,9,11,recess)
-			for i in [16,24]: oval(i,17,1.8,2.4,c)
-			draw_arc(Vector2(20,20),5,0.35,2.8,12,c,1.6,true)
-		1:
-			oval(20,19,13,14,c)
-			oval(20,23,10,9,recess)
-			line([Vector2(7,18),Vector2(22,9),Vector2(32,18)],c,3)
-		2:
-			for i in [-1,1]: line([Vector2(20+i*4,21),Vector2(20+i*14,16)],c,5)
-		3:
-			for i in [-1,1]:
-				oval(20+i*8,20,7.3,5.5,c)
-				oval(20+i*8,20,2.6,4.6,recess)
-		4: line([Vector2(21,8),Vector2(15,26),Vector2(24,29)],c,4)
-		5:
-			oval(20,20,12,7,c)
-			line([Vector2(7,19),Vector2(33,19)],recess,1.8)
-		6:
-			for i in [-1,1]: draw_arc(Vector2(20+i*8.5,18),6.5,0,TAU,32,c,2.6,true)
-			line([Vector2(17,17),Vector2(23,17)],c,2)
-			oval(20,30,7,2.6,c)
-		7:
-			oval(20,9,5,5,c)
-			box(15,15,10,14,4,c)
-			for i in [-1,1]:
-				line([Vector2(20+i*5,18),Vector2(20+i*8,25)],c,3)
-				line([Vector2(20+i*3,26),Vector2(20+i*3,34)],c,3)
-
-func shortcut():
-	var c=shade
-	match kind:
-		"plus":
-			box(1,1,28,28,8,c)
-			line([Vector2(7,15),Vector2(23,15)],"ffffff",4)
-			line([Vector2(15,7),Vector2(15,23)],"ffffff",4)
-		"qr":
-			for p in [Vector2(1,1),Vector2(17,1),Vector2(1,17)]:
-				box(p.x,p.y,12,12,2,c)
-				box(p.x+3,p.y+3,6,6,1,"ffffff")
-				box(p.x+4,p.y+4,4,4,1,c)
-			for p in [Vector2(17,17),Vector2(25,17),Vector2(21,21),Vector2(17,25),Vector2(25,25)]: box(p.x,p.y,4,4,0,c)
-		"camera":
-			box(0,6,30,21,5,c)
-			box(8,3,14,6,2,c)
-			oval(15,16,8,8,"ffffff")
-			oval(15,16,5.6,5.6,c)
-		"note":
-			line([Vector2(10,23),Vector2(10,6),Vector2(26,3),Vector2(26,20)],c,3.8)
-			oval(6,24,6,5,c)
-			oval(22,21,6,5,c)
-		"moon":
-			oval(15,15,14,14,c)
-			oval(21,10,12,12,"f8fbff" if not dark else "182639")

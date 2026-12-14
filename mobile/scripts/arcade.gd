@@ -156,7 +156,7 @@ func memory():
 	for i in deck.size():
 		var b=ui.glass(field,(i%cols)*tw,top+int(i/cols)*th,tw-7,th-8,flip.bind(i))
 		var cover=ui.panel(b,5,5,tw-17,th-20,ui.accent,13)
-		ui.paint(cover,"brand",(tw-17)/2-20,(th-20)/2-20,40,40,"ffffff")
+		ui.symbol(cover,"brand",(tw-17)/2-20,(th-20)/2-20,40,"ffffff")
 		var face=ui.place(b,Control.new(),0,0,tw-7,th-8)
 		face.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		ui.thumbnail(face,pool[deck[i]],tw-7,th-8)

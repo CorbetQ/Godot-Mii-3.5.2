@@ -39,6 +39,14 @@ func check_versions():
 		check(Updates.parse_release(invalid,"1.0.0").is_empty(),"invalid asset")
 	check(Updates.parse_release({},"1.0.0").is_empty(),"no data")
 
+func portraits():
+	# Each card starts with its portrait. A favorite also has a star after the label.
+	var images=[]
+	for card in app.shelf.get_children():
+		if card is Button and card.get_child_count()>0 and card.get_child(0) is TextureRect:
+			images.append(card.get_child(0))
+	return images
+
 func run():
 	check_versions()
 	app=load("res://main.tscn").instantiate()
@@ -66,9 +74,9 @@ func run():
 	app.db=app.Store.load_db()
 	app.filter_by(0)
 	check(app.library_ids.size()==11 and app.library_ids.front()==11 and not 9 in app.library_ids,"empty search on reload")
-	check(app.shelf.find_children("*","TextureRect",true,false).size()==9,"first page")
+	check(portraits().size()==9,"first page")
 	app.shift_lib(1)
-	check(app.shelf.find_children("*","TextureRect",true,false).size()==2,"second page")
+	check(portraits().size()==2,"second page")
 	app.search="  faMILLE "
 	app.fill_shelf()
 	check(app.library_ids==[3] and app.lib_page==0,"case and whitespace")
@@ -81,6 +89,9 @@ func run():
 	check(app.library_ids==[3],"favorites reset search")
 	await check_cards("favori-nuit")
 	var single=app.shelf.get_child(0)
+	check(portraits().size()==1,"only the favorite portrait")
+	var badge=single.get_child(-1)
+	check(badge is TextureRect and badge.texture==load("res://art/rouge/star.svg"),"favorite star")
 	check(absf(single.get_rect().get_center().x-app.W/2)<1.0,"single centered")
 	check(single.size.x>app.W/3,"enlarged favorite")
 	app.db.settings.dark=false
@@ -111,7 +122,7 @@ func check_cards(filename):
 	await RenderingServer.frame_post_draw
 	var folder=OS.get_environment("PLAZA_CAPTURES")
 	if folder: root.get_texture().get_image().save_png(folder.path_join(filename+".png"))
-	for image in app.shelf.find_children("*","TextureRect",true,false):
+	for image in portraits():
 		var tile=image.get_parent()
 		check(app.shelf.get_rect().size.y>=tile.get_rect().end.y,"card inside shelf")
 		check(image.get_rect().end.y<=tile.get_child(1).position.y,"name below image")
