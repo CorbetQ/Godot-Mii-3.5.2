@@ -42,7 +42,8 @@ func _ready():
 	menu={"Face2Mii":face_creator.draw.bind(self),"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
 	if Engine.has_singleton("Plaza"):
 		native=Engine.get_singleton("Plaza")
-		native.connect("received",received)
+		# Wait for the next Godot frame. A document picker can return before the GL surface resumes.
+		native.connect("received",received,CONNECT_DEFERRED)
 	add_child(updates)
 	updates.setup(self)
 	resize_ui()

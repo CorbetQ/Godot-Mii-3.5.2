@@ -22,7 +22,7 @@ internal class Face2Mii(private val context: Context) {
         fun decode()=resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,opts) }
         decode()
         if (opts.outWidth<=0 || opts.outHeight<=0) reject()
-        while(max(opts.outWidth,opts.outHeight)/opts.inSampleSize>1536) opts.inSampleSize*=2
+        opts.inSampleSize=imageSample(opts.outWidth,opts.outHeight,1536)
         val orientation=runCatching {
             resolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION,1) }
         }.getOrNull()

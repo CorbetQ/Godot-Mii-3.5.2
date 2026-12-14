@@ -171,7 +171,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     private fun readImage(bytes:ByteArray) {
         val opts=BitmapFactory.Options().apply { inJustDecodeBounds=true }
         BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
-        while (maxOf(opts.outWidth,opts.outHeight)/opts.inSampleSize>2200) opts.inSampleSize*=2
+        opts.inSampleSize=imageSample(opts.outWidth,opts.outHeight,2200)
         opts.inJustDecodeBounds=false
         val b=checkNotNull(BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts))
         val w=b.width
