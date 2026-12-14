@@ -20,39 +20,78 @@ var actor
 var grid
 var pending_redraw=false
 
-func start(app):
+var quick_entry=false
+var pages=[0,0,0,0,0]
+var saved_mode=false
+var deleting=false
+var patterns=false
+var filling=false
+var prompt=""
+var undo_buttons=[]
+var zoom_button
+var foot
+var badge
+
+func start(app,quick=false):
 	ui=app
+	quick_entry=quick
 	avatar=ui.a.duplicate(true)
 	stack.clear()
 	redo.clear()
-	section=0
+	pages=[int(avatar.shirt/6),int(avatar.outfit.cut/6),int(avatar.outfit.shoe/6),0,0]
+	section=4 if quick else 0
 	dye=""
 	angle=0.0
 	brush="1"
 	mirror=false
 	close=false
+	saved_mode=false
+	deleting=false
+	patterns=false
+	filling=false
+	prompt=""
 	ui.go("Dressing")
 
 func finish(apply):
-	if apply and avatar!=ui.a:
+	if not apply and quick_entry and not ui.db.draft:
+		ui.a={}
+		ui.edit_id=-1
+	var changed=apply and avatar!=ui.a
+	if changed:
 		ui.remember()
 		ui.a=avatar.duplicate(true)
 		ui.draft()
 	avatar={}
 	stack.clear()
 	redo.clear()
-	ui.go("Atelier")
+	ui.go("Accueil" if quick_entry and not apply else "Atelier")
+	if changed: ui.toast("Tenue appliquée · Pense à enregistrer ton Mii")
 
 func back():
-	if dye!="":
-		dye=""
-		draw()
-	else: finish(false)
+	if prompt!="": prompt=""
+	elif dye!="": dye=""
+	elif patterns: patterns=false
+	elif deleting: deleting=false
+	elif saved_mode:
+		saved_mode=false
+		pages[4]=0
+	elif avatar!=ui.a: prompt="discard"
+	else:
+		finish(false)
+		return
+	draw()
 
 func remember():
 	stack.append(avatar.duplicate(true))
 	if stack.size()>48: stack.pop_front()
 	redo.clear()
+	sync_buttons()
+
+func sync_buttons():
+	for i in 2:
+		var b=undo_buttons[i]
+		b.disabled=(stack if i==0 else redo).is_empty() or prompt!=""
+		b.modulate.a=0.45 if b.disabled else 1.0
 
 func undo(forward):
 	var src=redo if forward else stack
@@ -60,12 +99,22 @@ func undo(forward):
 	var target=stack if forward else redo
 	target.append(avatar)
 	avatar=src.pop_back()
+	sync_pages()
 	refresh()
 	draw()
+
+func sync_pages():
+	pages[0]=int(avatar.shirt/6)
+	pages[1]=int(avatar.outfit.cut/6)
+	pages[2]=int(avatar.outfit.shoe/6)
 
 func enter_tab(index):
 	section=index
 	dye=""
+	patterns=false
+	deleting=false
+	if saved_mode: pages[4]=0
+	saved_mode=false
 	close=section==3
 	if close: angle=0
 	refresh()
@@ -75,9 +124,13 @@ func toggle_zoom():
 	close=not close
 	refresh()
 
+func turn():
+	angle=wrapf(angle+PI/2,-PI,PI)
+	actor.rotation.y=angle
+
 func rotate(event):
 	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT:
-		angle+=event.relative.x*0.018
+		angle=wrapf(angle+event.relative.x*0.018,-PI,PI)
 		actor.rotation.y=angle
 
 func build():
@@ -85,55 +138,126 @@ func build():
 	var h=ui.H
 	var page=ui.page
 	var wide=w>h
-	var split=w*0.415 if wide else 0
-	var top=70 if wide else h*0.47
+	var split=w*0.408 if wide else 0
+	var top=70 if wide else h*0.465
 	var vw=split if wide else w
 	var vh=h-137 if wide else top-74
+	foot=ui.paint(page,"pedestal",vw/2-92,68+vh-38,184,40)
 	preview=ui.stage(page,0,68,vw,vh)
-	var shadow=ui.paint(page,"shadow",vw/2-68,68+vh-29,136,28)
-	page.move_child(shadow,preview.get_index())
 	var drag=ui.place(page,Control.new(),0,68,vw,vh)
 	drag.gui_input.connect(rotate)
-	ui.btn(page,"↶",vw-57,83,44,44,undo.bind(false),ui.card,ui.ink,24)
-	ui.btn(page,"↷",vw-57,135,44,44,undo.bind(true),ui.card,ui.ink,24)
-	ui.btn(page,"Zoom",12,83,64,43,toggle_zoom,ui.card,ui.ink,14)
-	ui.btn(page,"Surprise",w-107,16,92,43,shuffle,ui.card,ui.ink,14)
+	undo_buttons=[]
+	for i in 2:
+		undo_buttons.append(ui.btn(page,["↶","↷"][i],vw-60,82+i*55,47,47,undo.bind(i==1),ui.card,ui.ink,25,24))
+	zoom_button=ui.btn(page,"Zoom",12,82,73,47,toggle_zoom,ui.card,ui.ink,15,23)
+	ui.btn(page,"Tourner",12,137,73,47,turn,ui.card,ui.ink,14,23)
+	badge=ui.btn(page,"Surprise",w-107,16,92,44,shuffle,ui.card,ui.ink,14)
 	pane=ui.place(page,Control.new(),split,top,w-split,h-top-67)
-	ui.btn(page,"Annuler",14,h-59,w*0.36,47,finish.bind(false),ui.card,ui.ink,16)
-	ui.btn(page,"Appliquer la tenue",w*0.36+25,h-59,w*0.64-39,47,finish.bind(true),"71b92e","ffffff",17)
+	ui.btn(page,"Annuler",14,h-59,w*0.32,48,cancel,ui.card,ui.ink,16)
+	ui.btn(page,"Appliquer la tenue",w*0.32+25,h-59,w*0.68-39,48,apply_changes,"9edd51","183c20",17)
 	refresh()
 	draw()
+
+func cancel():
+	if prompt!="":
+		back()
+		return
+	if avatar==ui.a: finish(false)
+	else:
+		prompt="discard"
+		draw()
+
+func apply_changes():
+	if prompt=="": finish(true)
+	else: back()
 
 func refresh():
 	pending_redraw=false
 	if ui.route!="Dressing" or not is_instance_valid(preview): return
 	preview.clear()
+	zoom_button.text="Entier" if close else "Zoom"
+	foot.visible=not close
 	var vh=preview.size.y
-	var h=vh*(0.78 if avatar.accessory>=4 else 0.84)
-	var bottom=vh*0.936
+	var ratio=0.88+avatar.height/530.0
+	var h=(vh-24)*(0.88 if avatar.accessory>=4 else 0.94)/(1.0+(ratio-1.0)*0.49)
+	var bottom=vh-21
 	if close:
-		var ratio=0.88+avatar.height/530.0
 		h=vh*[2.42,2.54,3.8,2.57,1.58][section]/ratio
 		bottom=vh/2+h*[0.335,0.136,0.065,0.328,0.23][section]*ratio
 	actor=preview.put(avatar,preview.size.x/2,bottom,h,angle)
 
-func pick(id):
-	remember()
+func configure(d,id):
 	match section:
-		0: avatar.shirt=id
-		1: avatar.outfit.cut=id
-		2: avatar.outfit.shoe=id
-		4: Wear.look(avatar,id)
+		0: d.shirt=id
+		1: d.outfit.cut=id
+		2: d.outfit.shoe=id
+		4:
+			if saved_mode:
+				d.shirt=ui.db.looks[id].shirt
+				d.outfit=ui.db.looks[id].outfit.duplicate()
+			else: Wear.look(d,id)
+
+var removal=-1
+func pick(id):
+	if deleting:
+		removal=id
+		prompt="delete"
+		draw()
+		return
+	remember()
+	configure(avatar,id)
+	sync_pages()
 	refresh()
 	draw()
 
 func shuffle():
+	if prompt!="": return
 	remember()
 	avatar.shirt=randi()%Wear.TOPS.size()
 	avatar.outfit.cut=randi()%Wear.BOTTOMS.size()
 	avatar.outfit.shoe=randi()%Wear.SHOES.size()
 	for k in ["top","trim","pants","feet"]: avatar.outfit[k]=COLORS.pick_random()
+	sync_pages()
 	refresh()
+	draw()
+
+func save_look():
+	var look=Wear.snapshot(avatar)
+	if look in ui.db.looks:
+		show_saved(true)
+		pages[4]=int(ui.db.looks.find(look)/6)
+		draw()
+		ui.toast("Cette tenue est déjà dans Mes tenues")
+		return
+	elif ui.db.looks.size()>=Wear.MAX_SAVED:
+		ui.toast("12 tenues · Retire une tenue pour libérer une place")
+		show_saved(true)
+		return
+	else:
+		ui.db.looks.push_front(look)
+		ui.save()
+	show_saved(true)
+
+func show_saved(on):
+	saved_mode=on
+	deleting=false
+	pages[4]=0
+	draw()
+
+func manage():
+	deleting=not deleting
+	draw()
+
+func remove_look():
+	ui.db.looks.remove_at(removal)
+	ui.save()
+	deleting=false
+	prompt=""
+	pages[4]=min(pages[4],max(0,int((ui.db.looks.size()-1)/6)))
+	draw()
+
+func page_by(delta,count):
+	pages[section]=posmod(pages[section]+delta,count)
 	draw()
 
 func draw():
@@ -142,45 +266,81 @@ func draw():
 		n.queue_free()
 	var w=pane.size.x
 	var h=pane.size.y
-	ui.panel(pane,8,0,w-16,h-1,"254469dc" if ui.dark else "ffffffbb",20,4,1)
+	sync_buttons()
+	badge.disabled=prompt!=""
+	ui.panel(pane,8,0,w-16,h-1,"20395eef" if ui.dark else "f4fcfff2",22,4,1)
+	if prompt!="":
+		var leave=prompt=="discard"
+		ui.label(pane,"Abandonner les modifications ?" if leave else "Retirer la tenue %d ?"%(removal+1),14,h/2-105,w-28,46,19,ui.ink)
+		ui.label(pane,"Les tenues mémorisées seront conservées." if leave else "Ton Mii gardera ses vêtements.",12,h/2-61,w-24,38,15,ui.ink,false)
+		ui.btn(pane,"Continuer à modifier" if leave else "Garder",36,h/2,w-72,47,back,ui.card,ui.ink,16)
+		ui.btn(pane,"Abandonner" if leave else "Retirer",36,h/2+57,w-72,47,finish.bind(false) if leave else remove_look,"be394a",ui.WHITE)
+		return
 	if dye!="":
 		palette(w,h)
 		return
+	if patterns:
+		stamps(w,h)
+		return
 	var step=(w-28)/5.0
+	var inset=[0,-4,-12,12,6,0]
 	for i in 5:
 		var selected=i==section
-		var inset=[0,-4,-10,10,5,0]
-		ui.btn(pane,TABS[i],16+i*step+inset[i],8,step-4+inset[i+1]-inset[i],42,enter_tab.bind(i),"ffdf40" if selected else ui.card,ui.INK if selected else ui.ink,13 if i==2 else 14,12)
+		var b=ui.btn(pane,TABS[i],16+i*step+inset[i],8,step-4+inset[i+1]-inset[i],44,enter_tab.bind(i),"ffe058" if selected else ui.card,ui.INK if selected else ui.ink,14,14)
+		if selected: ui.panel(b,b.size.x/2-10,37,20,3,"865202",2)
 	if section==3:
 		painter(w,h)
 		return
-	var names=[Wear.TOPS,Wear.BOTTOMS,Wear.SHOES,[],Wear.LOOKS][section]
-	var selected_id=[avatar.shirt,avatar.outfit.cut,avatar.outfit.shoe,-1,-1][section]
+	var names=ui.db.looks if saved_mode else [Wear.TOPS,Wear.BOTTOMS,Wear.SHOES,[],Wear.LOOKS][section]
+	var count=ceili(names.size()/6.0)
 	var tw=(w-29)/3.0
 	var th=(h-119)/2.0
+	var selected_look=Wear.snapshot(avatar)
 	for i in 6:
+		var id=pages[section]*6+i
+		if id>=names.size(): break
 		var d=avatar.duplicate(true)
 		d.pose=0
 		d.weight=64
 		d.height=64
-		match section:
-			0: d.shirt=i
-			1: d.outfit.cut=i
-			2: d.outfit.shoe=i
-			4: Wear.look(d,i)
-		var selected=i==selected_id or (section==4 and d.shirt==avatar.shirt and d.outfit==avatar.outfit)
-		var b=ui.glass(pane,18+(i%3)*tw,59+int(i/3)*th,tw-7,th-6,pick.bind(i),14)
-		if selected: ui.panel(b,1,1,tw-9,th-9,"bcea74",13,0,2)
-		var title=names[i][0] if section==4 else names[i]
+		configure(d,id)
+		var selected=Wear.snapshot(d)==selected_look
+		var b=ui.glass(pane,18+(i%3)*tw,59+int(i/3)*th,tw-7,th-6,pick.bind(id),15)
+		if selected: ui.panel(b,2,2,tw-11,th-12,"d9f7ad",13,0,1)
+		var title=("Tenue %d"%(id+1) if saved_mode else names[id][0]) if section==4 else names[id]
 		ui.thumbnail(b,d,tw-7,th-29,false,section)
 		ui.label(b,title,0,th-32,tw-7,23,14,ui.INK if selected else ui.ink)
-	var keys=[["top","trim"],["pants","trim"],["feet","trim"],[],["top","pants","feet"]][section]
-	var width=(w-30)/keys.size()
-	for i in keys.size():
-		var k=keys[i]
-		var b=ui.btn(pane,"",18+width*i,h-57,width-6,45,open_dye.bind(k),ui.card,ui.ink)
-		ui.panel(b,8,7,31,31,color_for(k),16,2,2)
-		ui.label(b,COLOR_NAMES[k],39,0,width-48,45,13 if keys.size()>2 else 16,ui.ink)
+		if selected or deleting:
+			ui.panel(b,6,6,24,24,"c6334e" if deleting else "327b39",12,1)
+			ui.label(b,"×" if deleting else "✓",6,4,24,26,17,ui.WHITE)
+	if saved_mode and not deleting and not names.is_empty() and names.size()<Wear.MAX_SAVED and pages[4]*6+6>names.size():
+		var index=names.size()%6
+		var b=ui.btn(pane,"",18+index%3*tw,59+int(index/3)*th,tw-7,th-6,save_look,"31516e" if ui.dark else "d6f1f8",ui.ink,14,14)
+		ui.label(b,"+",0,th*0.5-37,tw-7,38,28,ui.ink)
+		ui.label(b,"Mémoriser",0,th*0.5,tw-7,28,14,ui.ink)
+	if names.is_empty():
+		ui.label(pane,"Aucune tenue mémorisée",14,h/2-34,w-28,38,19,ui.ink)
+		ui.label(pane,"Garde la tenue affichée pour un autre Mii.",14,h/2+3,w-28,38,15,ui.ink,false)
+	var y=h-56
+	var start=16
+	if count>1:
+		ui.btn(pane,"‹",16,y,44,45,page_by.bind(-1,count),ui.card,ui.ink,26,14)
+		ui.label(pane,"%d / %d"%[pages[section]+1,count],61,y,45,45,14,ui.ink)
+		ui.btn(pane,"›",107,y,44,45,page_by.bind(1,count),ui.card,ui.ink,26,14)
+		start=159
+	var width=(w-12-start)/2
+	if section==4:
+		ui.btn(pane,"Catalogue" if saved_mode else "Mes tenues",start,y,width-6,45,show_saved.bind(not saved_mode),ui.card,ui.ink,14,14)
+		if saved_mode and not names.is_empty():
+			ui.btn(pane,"Terminé" if deleting else "Retirer…",start+width,y,width-6,45,manage,ui.card,ui.ink,14,14)
+		else:
+			ui.btn(pane,"Mémoriser",start+width,y,width-6,45,save_look,"0878ac",ui.WHITE,14,14)
+	else:
+		for i in 2:
+			var k=["top","pants","feet"][section] if not i else "trim"
+			var b=ui.btn(pane,"",start+width*i,y,width-6,45,open_dye.bind(k),ui.card,ui.ink,14,14)
+			ui.panel(b,8,9,27,27,color_for(k),14,2,2)
+			ui.label(b,"Couleur" if not i else "Détails",35,0,width-44,45,14,ui.ink)
 
 func color_for(k):
 	return Wear.top(avatar) if k=="top" else Color(avatar.outfit[k])
@@ -196,7 +356,13 @@ func change_color(value):
 	refresh()
 	draw()
 
+func close_custom():
+	if ui.route=="Dressing" and dye!="":
+		dye=""
+		draw.call_deferred()
+
 func custom_color(c):
+	if dye=="": return
 	avatar.outfit[dye]=c.to_html(false)
 	request_refresh()
 
@@ -209,7 +375,7 @@ func palette(w,h):
 	custom.edit_alpha=false
 	custom.pressed.connect(remember)
 	custom.color_changed.connect(custom_color)
-	custom.popup_closed.connect(back)
+	custom.popup_closed.connect(close_custom)
 	ui.place(pane,custom,w-98,8,80,40)
 	var tw=(w-30)/6
 	var th=(h-109)/4
@@ -217,7 +383,7 @@ func palette(w,h):
 		var c=Color(COLORS[i])
 		var b=ui.btn(pane,"",18+tw*(i%6),57+th*int(i/6),tw-6,th-6,change_color.bind(COLORS[i]),c,ui.ink,16,13)
 		if color_for(dye).to_html(false)==COLORS[i]:
-			ui.label(b,"✓",0,0,tw-6,th-6,21,ui.WHITE if c.get_luminance()<0.45 else ui.INK)
+			ui.label(b,"✓",0,0,tw-6,th-6,21,ui.WHITE if c.srgb_to_linear().get_luminance()<0.18 else ui.INK)
 	if dye=="top":
 		ui.btn(pane,"Suivre la couleur préférée",24,h-50,w-48,40,change_color.bind(""),ui.card,ui.ink,15)
 	else:
@@ -247,28 +413,65 @@ func clear_art():
 	refresh()
 	draw()
 
+func toggle_fill():
+	filling=not filling
+	draw()
+
+func templates():
+	patterns=true
+	draw()
+
+func stamp(id):
+	remember()
+	avatar.outfit.art=Wear.pattern(id)
+	patterns=false
+	refresh()
+	draw()
+
+func fabric():
+	return Color(avatar.outfit.trim) if avatar.shirt==7 else Wear.top(avatar)
+
+func stamps(w,h):
+	ui.btn(pane,"‹ Retour",17,8,90,44,back,ui.card,ui.ink,15,12)
+	ui.label(pane,"Modèles de motif",112,8,w-134,44,18,ui.ink)
+	var tw=(w-29)/3
+	var th=(h-62)/2
+	for i in 6:
+		var b=ui.glass(pane,18+(i%3)*tw,59+int(i/3)*th,tw-7,th-6,stamp.bind(i),14)
+		var side=min(tw-18,th-34)
+		var sample=ui.place(b,Grid.new(),(tw-7-side)/2,4,side,side)
+		var outfit=avatar.outfit.duplicate()
+		outfit.art=Wear.pattern(i)
+		sample.setup(outfit,fabric())
+		sample.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		ui.label(b,Wear.PATTERNS[i][0],0,th-32,tw-7,23,14,ui.ink)
+
 func painter(w,h):
-	var side=floor(min(h-77,w-171)/Wear.SIDE)*Wear.SIDE
-	var x=(w-side-128)/2
+	var side=floor(min(h-77,w-197)/Wear.SIDE)*Wear.SIDE
+	var x=(w-side-161)/2
 	var y=52+(h-52-side)/2
 	ui.panel(pane,x-5,y-5,side+10,side+10,ui.card,8,3,1)
 	grid=ui.place(pane,Grid.new(),x,y,side,side)
-	grid.setup(avatar.outfit,Wear.top(avatar))
+	grid.setup(avatar.outfit,fabric())
 	grid.mirror=mirror
 	grid.brush=brush
+	grid.filling=filling
 	grid.stroke_started.connect(remember)
 	grid.painted.connect(paint_art)
-	var left=x+side+15
-	var step=min(50,(h-67)/6.0)
-	var top=54+(h-54-step*6)/2
+	var left=x+side+14
+	var step=min(57,(h-61)/5.0)
+	var top=55+(h-55-step*5)/2
 	for i in 4:
 		var id=str(i+1)
 		var c=color_for("ink"+id)
-		ui.btn(pane,"✓" if brush==id else "",left+57*(i%2),top+step*int(i/2),52,step-4,tool.bind(id),c,ui.WHITE if c.get_luminance()<0.45 else ui.INK,17,12)
+		ui.btn(pane,"✓" if brush==id else "",left+50*(i%2),top+step*int(i/2),46,step-4,tool.bind(id),c,ui.WHITE if c.srgb_to_linear().get_luminance()<0.18 else ui.INK,17,12)
+	ui.btn(pane,"Gomme",left+100,top,55,step-4,tool.bind("0"),"ffdf40" if brush=="0" else ui.card,ui.INK if brush=="0" else ui.ink,12,12)
+	ui.btn(pane,"Effacer",left+100,top+step,55,step-4,clear_art,ui.card,ui.ink,12,12)
 	if brush!="0":
-		ui.btn(pane,"Encre "+brush,left,top+step*2,109,step-3,open_dye.bind("ink"+brush),ui.card,ui.ink,14,12)
+		ui.btn(pane,"Couleur de l’encre "+brush,left,top+step*2,155,step-4,open_dye.bind("ink"+brush),ui.card,ui.ink,14,12)
 	else:
-		ui.label(pane,"Gomme",left,top+step*2,109,step,14,ui.ink)
-	for i in 3:
-		var on=(i==0 and brush=="0") or (i==1 and mirror)
-		ui.btn(pane,["Gomme","Miroir","Effacer tout"][i],left,top+step*(i+3),109,step-3,[tool.bind("0"),toggle_mirror,clear_art][i],"ffdf40" if on else ui.card,ui.INK if on else ui.ink,14,12)
+		ui.label(pane,"Gomme active",left,top+step*2,155,step-4,14,ui.ink)
+	for i in 2:
+		var on=filling if i==0 else mirror
+		ui.btn(pane,["Remplir","Miroir"][i]+(" ✓" if on else ""),left+79*i,top+step*3,76,step-4,[toggle_fill,toggle_mirror][i],"ffdf40" if on else ui.card,ui.INK if on else ui.ink,13,12)
+	ui.btn(pane,"Modèles de motif",left,top+step*4,155,step-4,templates,"0878ac",ui.WHITE,14,12)

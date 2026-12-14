@@ -45,8 +45,18 @@ func cloud(x,y,r):
 		oval(x+q.x*r,y+q.y*r,r*0.74,r*0.49,"ffffffd8")
 
 func _draw():
+	if kind=="hanger":
+		draw_arc(Vector2(17,10),4,PI,TAU+1.4,18,shade,2.7,true)
+		line([Vector2(18,14),Vector2(18,17),Vector2(3,26),Vector2(3,28),Vector2(33,28),Vector2(33,26),Vector2(18,17)],shade,2.7)
+		return
+	if kind=="pedestal":
+		oval(size.x/2,24,size.x*0.47,11,"3288ae30")
+		oval(size.x/2,19,size.x*0.44,12,"9ddbdd" if not dark else "527d99")
+		oval(size.x/2,16,size.x*0.44,12,"ffffff" if not dark else "7fa9bd")
+		oval(size.x/2,15,size.x*0.41,10,"d5f8f6" if not dark else "507389")
+		oval(size.x/2,15,size.x*0.22,5,"16648235")
+		return
 	if kind in ["plus","qr","camera","note","moon"]: return shortcut()
-	if kind.begins_with("scene"): return scenery(int(kind.substr(5)))
 	if kind=="pointer":
 		draw_colored_polygon(PackedVector2Array([Vector2.ZERO,Vector2(20,0),Vector2(8,12)]),Color.WHITE)
 		return
@@ -172,9 +182,9 @@ func backdrop():
 	var w=size.x
 	var h=size.y
 	if kind=="studio":
-		gradient("364977" if dark else "93f39c","101e35" if dark else "ffffff")
+		gradient("364977" if dark else "93ede2","101e35" if dark else "ffffff")
 		if not dark:
-			oval(w*0.9,h*0.39,w*1.1,h*0.28,"fffca768")
+			oval(w*0.9,h*0.39,w*1.1,h*0.28,"ecffbf7a")
 			oval(w*0.12,h*0.51,w*1.19,h*0.15,"82f7ed50")
 			oval(w/2,h*0.855,w*1.78,h*0.31,"ffffff9b")
 			oval(w/2,h*0.953,w*1.48,h*0.34,"ffffffe0")
@@ -222,52 +232,6 @@ func category(id):
 			for i in [-1,1]:
 				line([Vector2(20+i*5,18),Vector2(20+i*8,25)],c,3)
 				line([Vector2(20+i*3,26),Vector2(20+i*3,34)],c,3)
-
-func scenery(id):
-	var w=size.x
-	var h=size.y
-	if id==5: return
-	gradient(["2abeea","67dfff","f49999","b098f7","17134f"][id],["fff8dc","f0ffd0","fdd482","ffe7ff","6362e4"][id])
-	if id in [0,1,2]:
-		oval(w*0.8,74,38,38,"fff9b3")
-		cloud(47,64,38)
-		cloud(w*0.66,106,29)
-	match id:
-		0:
-			box(0,h*0.46,w,h*0.55,0,"22c8db")
-			for i in 12:
-				var x=fmod(i*129,w)
-				var y=h*0.48+(i%6)*12
-				box(x,y,30,3,2,"ffffff87")
-			oval(w*0.5,h,w*1.1,h*0.35,"fffef3")
-			oval(w*0.5,h+9,w*1.12,h*0.35,"ffe2a6")
-			for i in [1,2,3]:
-				line([Vector2(30,306),Vector2(33,221),Vector2(62,157)],"ac7449",17)
-				oval(62+cos(i*2)*42,144+sin(i*2)*20,61,23,"259c68")
-		1:
-			oval(w/2,h,w*1.42,h*0.61,"88db6a")
-			for i in [24,108,308,397]:
-				box(i-8,161,16,130,6,"966744")
-				oval(i,151,53,64,"51b45d")
-				oval(i-8,132,44,45,"8dd750")
-			oval(w/2,h,w*1.2,h*0.34,"c7ed84")
-			for i in 22: oval(fmod(i*117,w),303+sin(i)*43,4,3,"ffffdd")
-		2:
-			for i in 10:
-				var y=95+sin(i*6.66)*75+65
-				box(i*46,y,47,310,4,"756392" if i%2 else "63577e")
-				for j in 15: box(i*46+6+(j%3)*13,y+11+int(j/3)*20,7,10,1,"fff1ac")
-			box(0,304,w,110,1,"fff2da")
-		3:
-			for i in 25:
-				var r=9+(i%6)*4
-				oval(fmod(123*i,w),fmod(63*i,h),r,r,"ffffff3a")
-			oval(w/2,h*1.1,w,h*0.42,"ffe3fb")
-		4:
-			for i in 35: sparkle(fmod(117*i,w),fmod(59*i,h),4+i%3)
-			oval(324,88,41,41,"ef8d92")
-			draw_arc(Vector2(324,88),53,0.2,2.9,48,Color("fbe5ae"),4,true)
-			oval(w/2,h+30,w*0.8,h*0.36,"b9bdff")
 
 func shortcut():
 	var c=shade

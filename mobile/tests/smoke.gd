@@ -163,4 +163,8 @@ func run():
 	app.go("Accueil")
 	await grab("nuit")
 	print("Smoke failures: ",errors)
+	app.soundtrack.stop()
+	app.queue_free()
+	await process_frame
+	await create_timer(0.15).timeout
 	quit(0 if not errors else 1)

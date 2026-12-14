@@ -17,7 +17,7 @@ var H=900.0
 var scale_ui=1.0
 var route=""
 var dark=false
-var db={"version":1,"people":[],"draft":{},"scores":{},"points":0,"settings":{"dark":false,"music":false,"sounds":true,"quality":1,"accent":"079fe3"}}
+var db={"version":1,"looks":[],"people":[],"draft":{},"scores":{},"points":0,"settings":{"dark":false,"music":true,"sounds":true,"quality":1,"accent":"079fe3"}}
 var native
 var accent=BLUE
 var card="ffffff"
@@ -25,9 +25,12 @@ var ink=INK
 var selected=-1
 var menu = {}
 var closet=preload("res://scripts/wardrobe.gd").new()
+var soundtrack=preload("res://scripts/soundtrack.gd").new()
 func _ready():
 	var saved=Store.load_db()
 	if saved: db=saved
+	add_child(soundtrack)
+	soundtrack.set_enabled(db.settings.music)
 	menu={"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
 	if Engine.has_singleton("Plaza"):
 		native=Engine.get_singleton("Plaza")
@@ -69,7 +72,7 @@ func style(c,r=20,shadow=0,border=0):
 	s.set_corner_radius_all(r)
 	s.shadow_size=shadow
 	s.shadow_offset=Vector2(0,shadow*0.52)
-	s.shadow_color=Color("166e9f38")
+	s.shadow_color=Color("10628332")
 	s.set_border_width_all(border)
 	s.border_color=Color("ffffffae")
 	return s
@@ -83,28 +86,44 @@ func panel(parent,x,y,w,h,c=WHITE,r=20,shadow=0,border=0):
 func label(parent,txt,x,y,w,h,fs=16,c=INK,bold=true,align=1):
 	var l=Label.new()
 	l.text=str(txt)
+	if parent is Button and parent.accessibility_name.is_empty() and l.text!="✓": parent.accessibility_name=l.text
 	l.mouse_filter=MOUSE_FILTER_IGNORE
 	l.horizontal_alignment=align
 	l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	l.clip_text=true
 	l.add_theme_font_override("font",Bold if bold else Regular)
+	var font=Bold if bold else Regular
+	while fs>13 and font.get_string_size(l.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w: fs-=1
+	l.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.add_theme_font_size_override("font_size",fs)
 	l.add_theme_color_override("font_color",Color(c))
 	return place(parent,l,x,y,w,h)
 
 func btn(parent,txt,x,y,w,h,action,c=WHITE,fg=INK,fs=16,r=20):
 	var b=Button.new()
-	b.focus_mode=FOCUS_NONE
+	b.focus_mode=FOCUS_ALL if OS.get_name()!="Android" else FOCUS_NONE
+	b.accessibility_name={"↶":"Annuler la modification","↷":"Rétablir la modification","‹":"Précédent","›":"Suivant","−":"Diminuer","+":"Augmenter"}.get(txt,txt)
 	b.text=txt
 	b.clip_text=true
 	b.add_theme_font_override("font",Bold)
+	while fs>13 and Bold.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w-4: fs-=1
+	b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.add_theme_font_size_override("font_size",fs)
 	for state in ["normal","hover","pressed","focus","disabled"]:
-		var s=style(Color(c).darkened(0.1) if state=="pressed" else c,r,5 if state!="pressed" else 1,1)
+		var bg=Color(c)
+		var front=Color(fg)
+		if bg.a>0.95 and front==Color.WHITE and bg.srgb_to_linear().get_luminance()>0.18:
+			front=Color("152f3e")
+		var s=style(bg.darkened(0.05) if state=="pressed" else bg,r,3 if state!="pressed" else 1,1)
+		if state=="focus":
+			s.set_border_width_all(3)
+			s.border_color=Color("008aca")
 		s.content_margin_left=1
 		s.content_margin_right=1
+		s.content_margin_top=1
+		s.content_margin_bottom=1
 		b.add_theme_stylebox_override(state,s)
-		b.add_theme_color_override("font_"+("color" if state=="normal" else state+"_color"),Color(fg))
+		b.add_theme_color_override("font_"+("color" if state=="normal" else state+"_color"),front)
 	b.pivot_offset=Vector2(w,h)/2
 	b.button_down.connect(func(): b.scale=Vector2.ONE*0.95)
 	b.button_up.connect(func(): b.scale=Vector2.ONE)
@@ -118,6 +137,7 @@ func stage(parent,x,y,w,h):
 	return v.setup(w,h,[1.0,1.65,2.2][int(db.settings.quality)])
 
 func go(dst):
+	if is_instance_valid(toast_node): toast_node.queue_free()
 	route=dst
 	if OS.get_name()=="Android" and dst not in ["Atelier","Dressing","Studio photo","Arcade","Partie"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	dark=db.settings.dark
@@ -132,7 +152,7 @@ func go(dst):
 	if dst=="Accueil": home()
 	else:
 		paint(page,"studio" if dst in ["Atelier","Dressing"] else "plaza",0,0,W,H)
-		btn(page,"",15,15,46,46,closet.back if dst=="Dressing" else go.bind("Arcade" if dst=="Partie" else "Accueil"),card)
+		btn(page,"",15,15,46,46,navigate_back,card).accessibility_name="Retour"
 		paint(page,"back",19,19,38,38,accent)
 		label(page,Games.NAMES[game_id] if dst=="Partie" else dst,68,10,W-136,56,25,ink)
 		if menu.has(dst): menu[dst].call()
@@ -158,16 +178,16 @@ func home():
 	var profile=glass(page,16,16,46,46,go.bind("Bibliothèque"),12)
 	paint(profile,"brand",3,3,40,40,accent)
 	label(page,"Mii Plaza",73,13,200,49,26,ink,true,0)
-	var score=glass(page,W-95,20,78,38,go.bind("Arcade"),19)
-	paint(score,"star",8,7,23,23,"f9b817")
-	label(score,db.points,31,0,40,37,16,ink)
+	var score=glass(page,W-95,17,78,44,go.bind("Arcade"),19)
+	paint(score,"star",8,10,23,23,"f9b817")
+	label(score,db.points,31,0,40,42,16,ink)
 	var bubble=glass(page,W/2-104,84,208,46,go.bind("Atelier") if db.draft else new_avatar,19)
 	label(bubble,"Reprendre le brouillon" if db.draft else "Créer un Mii",5,0,198,45,16,ink)
 	panel(page,W/2-80,71,77,22,"37404a",11)
 	label(page,"Atelier",W/2-80,71,77,22,13,WHITE)
 	paint(page,"pointer",W/2-10,127,20,13)
-	var y0=H*0.505
-	var side=min(121.0,(H-y0-135)/2.0)
+	var y0=H*0.475
+	var side=min(126.0,(H-y0-162)/2.0)
 	var gap=14.0
 	for i in 6:
 		var x=(W-side*3-2*gap)/2+(side+gap)*(i%3)
@@ -180,7 +200,11 @@ func home():
 		panel(tile,6,6,side-12,side*0.37,"ffffff32",15)
 		label(tile,ITEMS[i],1,side-30,side-2,24,14,ink)
 	var y2=H-78
-	label(page,("Mes Mii   •   %d"%people.size()) if people else "Les Mii de la place",0,y0+2*side+18,W,33,14,ink,false)
+	var quick_y=(y0+2*side+gap+y2-48)/2
+	var shortcut=glass(page,W/2-127,quick_y,254,48,open_dressing,24)
+	paint(shortcut,"hanger",21,6,36,36,accent)
+	label(shortcut,"Dressing",58,0,146,46,18,ink)
+	label(shortcut,"›",203,0,36,44,28,ink)
 	panel(page,0,y2,W,88,"ffffffc9" if not dark else "182639",0,5)
 	var actions=[new_avatar,filter_by.bind(1),pick.bind("camera"),go.bind("Studio photo"),setting_home.bind("music"),setting_home.bind("dark")]
 	var names=["Nouveau","Favoris","QR","Photo","Musique","Jour" if dark else "Nuit"]
@@ -189,6 +213,20 @@ func home():
 		for state in ["normal","hover","pressed"]: b.add_theme_stylebox_override(state,style("00000000"))
 		var icon=paint(b,["plus","star","qr","camera","note","moon"][i],(W-20)/12-15,8,30,30,["ff8a2c","ffbc16","45b74b","16a8d1","f24983" if db.settings.music else "8b96ae","7064d1"][i])
 		label(b,names[i],0,39,(W-20)/6,22,12,ink,false)
+
+func open_dressing():
+	if a.is_empty() or not db.draft or db.draft!=a:
+		a=db.draft.duplicate(true) if db.draft else current().duplicate(true)
+		edit_id=int(db.get("draft_index",-1)) if db.draft else selected
+		if edit_id>=db.people.size(): edit_id=-1
+		history.clear()
+		future.clear()
+	cat=7
+	key="height"
+	zoom=1
+	angle=0
+	detail_mode=""
+	closet.start(self,true)
 
 func setting_home(k):
 	db.settings[k]=not db.settings[k]
@@ -252,7 +290,7 @@ const CATS=["Visage","Cheveux","Sourcils","Yeux","Nez","Bouche","Détails","Corp
 const GROUPS=[["face","lines","makeup"],["hair","flip"],["brow","brow_size","brow_tall","brow_gap","brow_rot","brow_y"],["eye","eye_size","eye_tall","eye_gap","eye_rot","eye_y"],["nose","nose_size","nose_y"],["mouth","mouth_size","mouth_tall","mouth_y"],["glasses","glass_size","glass_y","beard","stache","stache_size","stache_y","mole","mole_size","mole_x","mole_y"],["height","weight","shirt","accessory","pose","mood"],["personality"]]
 const FEATURES={
 "face":["Forme",11,"Faceline"],"lines":["Traits",11,"Faceline"],"makeup":["Maquillage",11,"FaceMake"],
-"hair":["Coupe",131,"Hair1"],"flip":["Miroir",1],"eye":["Yeux",79,"Eye"],"brow":["Sourcils",27,"Eyebrow"],"nose":["Nez",17,"Noseline"],"mouth":["Bouche",51,"Mouth"],"glasses":["Lunettes",19,"Glass"],"beard":["Barbe",5],"stache":["Moustache",5,"Mustache"],"mole":["Grain",1],"height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",5,D.Outfit.TOPS],"accessory":["Accessoires",5,["Aucun","Bijoux","Casque","Nœud","Casquette","Bonnet"]],"pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
+"hair":["Coupe",131,"Hair1"],"flip":["Miroir",1],"eye":["Yeux",79,"Eye"],"brow":["Sourcils",27,"Eyebrow"],"nose":["Nez",17,"Noseline"],"mouth":["Bouche",51,"Mouth"],"glasses":["Lunettes",19,"Glass"],"beard":["Barbe",5],"stache":["Moustache",5,"Mustache"],"mole":["Grain",1],"height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",11,D.Outfit.TOPS],"accessory":["Accessoires",5,["Aucun","Bijoux","Casque","Nœud","Casquette","Bonnet"]],"pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
 const LIMITS={"size":["Taille",8],"tall":["Étirement",6],"gap":["Écart",12],"rot":["Rotation",11],"y":["Hauteur",18],"x":["Position",16]}
 const PALETTES={"skin":D.SKIN,"hair_color":D.HAIR,"iris":D.EYES,"brow_color":D.HAIR,"lip":D.LIPS,"frame":D.HAIR,"beard_color":D.HAIR,"color":D.COLORS}
 var a={}
@@ -290,10 +328,11 @@ func save():
 
 func toast(txt):
 	if is_instance_valid(toast_node): toast_node.queue_free()
-	toast_node=panel(self,13,H-126,W-26,48,"192b3dea",19,6)
+	var top=13 if route in ["Dressing","Atelier","Studio photo"] else H-126
+	toast_node=panel(self,13,top,W-26,48,"192b3def",19,6)
 	label(toast_node,txt,6,0,W-38,48,14,WHITE)
 	var t=toast_node.create_tween()
-	t.tween_interval(2.4)
+	t.tween_interval(1.7)
 	t.tween_property(toast_node,"modulate:a",0,0.22)
 	t.tween_callback(toast_node.queue_free)
 
@@ -350,7 +389,7 @@ func editor():
 	offset=int(min(a[key],limit(key)[1])/12)*12
 	var wide=W>H
 	var left=W*0.425 if wide else 0
-	var rail=52 if wide else 0
+	var rail=96 if wide else 0
 	var right=W-left
 	var top=70 if wide else H*0.495
 	var avail=H-top-67
@@ -364,24 +403,26 @@ func editor():
 	btn(page,"Aléatoire",W-109,16,96,43,shuffle_avatar,card,ink,14)
 	for i in 8:
 		var w=46 if wide else (W-16)/8
-		var bh=vh/8 if wide else 45
-		var b=btn(page,"",8 if wide else 8+i*w,70+i*bh if wide else 70,w-1,bh-1,change_cat.bind(i),"f5dd42" if i==cat else "86be25",WHITE,16,9)
-		panel(b,1,1,w-3,bh*0.44,"ffffff38",8)
+		var bh=min(63.0,(vh-8)/4) if wide else 46
+		var b=btn(page,"",5+(i%2)*w if wide else 8+i*w,70+int(i/2)*bh if wide else 70,w-2,bh-3,change_cat.bind(i),"f5dd42" if i==cat else "86be25",WHITE,16,9)
+		panel(b,1,1,w-4,bh*0.44,"ffffff38",8)
+		b.accessibility_name=CATS[i]
 		var icon=min(40,bh-3)
 		var glyph=paint(b,"cat"+str(i),w/2-icon/2,(bh-icon)/2,40,40,INK if i==cat else WHITE)
 		glyph.scale=Vector2.ONE*icon/40.0
 	btn(page,"−",rail+10,start+9,42,42,zoom_by.bind(-0.2),card,ink,26)
 	btn(page,"+",rail+10,start+58,42,42,zoom_by.bind(0.2),card,ink,26)
-	btn(page,"↶",rail+vw-52,start+9,42,42,undo.bind(false),card,ink,23)
-	btn(page,"↷",rail+vw-52,start+58,42,42,undo.bind(true),card,ink,23)
+	undo_btn=btn(page,"↶",rail+vw-52,start+9,42,42,undo.bind(false),card,ink,23)
+	redo_btn=btn(page,"↷",rail+vw-52,start+58,42,42,undo.bind(true),card,ink,23)
+	sync_history()
 	var y=start+vh-47
 	btn(page,"Profil",rail+9,y,75,42,change_cat.bind(8),"fbda35" if cat==8 else card,INK if cat==8 else ink,15)
 	btn(page,"Fixé" if cat in locked else "Fixer",rail+vw-80,y,71,42,toggle_lock,"ffda48" if cat in locked else card,INK if cat in locked else ink,14)
 	picker=place(page,Control.new(),left,top,right,avail)
 	draw_picker()
-	btn(page,"Recommencer",12,H-59,W*0.28,47,reset_avatar,card,ink,13)
+	btn(page,"Réinitialiser",12,H-59,W*0.28,47,reset_avatar,card,ink,13)
 	btn(page,"Dressing",20+W*0.28,H-59,W*0.26,47,closet.start.bind(self),"0ba7dc",WHITE,16)
-	btn(page,"Enregistrer  ›",28+W*0.54,H-59,W*0.46-40,47,commit_avatar,"78bd29",WHITE,17)
+	btn(page,"Enregistrer",28+W*0.54,H-59,W*0.46-40,47,commit_avatar,"78bd29",WHITE,17)
 
 func change_cat(i):
 	detail_mode=""
@@ -476,6 +517,7 @@ func draw_picker():
 			var x=start+tw*(j%cols)
 			var y=56+(th+4)*int(j/cols)
 			var b=glass(picker,x,y,tw-5,th,choose.bind(key,id),12)
+			b.accessibility_name=spec[0]+" "+str(id+1)
 			if id==a[key]: panel(b,1,1,tw-7,th-3,"bded76",10,0,2)
 			if key in ["hair","face","makeup","lines","glasses","stache","nose"]:
 				var d=a.duplicate(true)
@@ -534,7 +576,7 @@ func adjustments(w,h):
 		var cy=y+step/2
 		label(picker,spec[0],19,cy-16,88,32,14,ink,true,0)
 		var number=label(picker,str(a[k]),106,cy-16,34,32,14,ink)
-		var sz=min(40,step-4)
+		var sz=min(44,step-1)
 		btn(picker,"−",143,cy-sz/2,40,sz,choose.bind(k,max(0,a[k]-1)),card,ink,19,11)
 		btn(picker,"+",w-59,cy-sz/2,40,sz,choose.bind(k,min(spec[1],a[k]+1)),card,ink,19,11)
 		var slider=HSlider.new()
@@ -563,6 +605,7 @@ func finish_slider(_changed):
 func swatch(k,i,x,y,w,h):
 	var c=D.tone(i,PALETTES[k],k)
 	var b=btn(picker,"",x,y,w,h,choose.bind(k,i),c,WHITE,15,min(16,h/2))
+	b.accessibility_name="Couleur "+str(i+1)
 	if a[k]==i and not a.custom.has(k):
 		label(b,"✓",0,0,w,h,19,INK if c.get_luminance()>0.45 else WHITE)
 
@@ -639,12 +682,21 @@ func set_feature(k):
 	offset=int(min(a[k],limit(k)[1])/12)*12
 	draw_picker()
 
+var undo_btn
+var redo_btn
+func sync_history():
+	if route!="Atelier" or not is_instance_valid(undo_btn): return
+	undo_btn.disabled=history.is_empty()
+	redo_btn.disabled=future.is_empty()
+	for button in [undo_btn,redo_btn]: button.modulate.a=0.46 if button.disabled else 1.0
+
 func remember():
 	history.append(a.duplicate(true))
 	if history.size()>60: history.pop_front()
 	future.clear()
 
 func draft():
+	sync_history()
 	db.draft=a.duplicate(true)
 	db.draft_index=edit_id
 	save()
@@ -777,7 +829,7 @@ func library():
 		btn(page,filters[i],14+i*(W-25)/4,128,(W-25)/4-4,41,filter_by.bind(i),accent if filter_id==i else card,WHITE if filter_id==i else ink,14)
 	shelf=place(page,Control.new(),0,178,W,H-255)
 	fill_shelf()
-	btn(page,"＋   Créer",15,H-63,W/2-20,48,new_avatar,"79bb2d",WHITE,17)
+	btn(page,"+   Créer",15,H-63,W/2-20,48,new_avatar,"79bb2d",WHITE,17)
 	btn(page,"Importer",W/2+5,H-63,W/2-20,48,go.bind("Partage"),card,ink,17)
 
 func filter_by(i):
@@ -813,7 +865,10 @@ func fill_shelf():
 		label(shelf,"Choisis un modèle pour commencer",10,0,W-20,43,17,ink)
 		top=50
 	elif empty:
-		label(shelf,"Aucun Mii ici",0,100,W,46,19,ink)
+		var hints=["Crée un Mii ou importe un fichier.","Ouvre une fiche pour ajouter un favori.","Nomme une collection sur la fiche d’un Mii.","Les Mii supprimés pourront être restaurés ici."]
+		label(shelf,"Aucun résultat" if search else ["Bibliothèque vide","Aucun favori","Aucune collection","Corbeille vide"][filter_id],0,81,W,46,21,ink)
+		label(shelf,"Essaie un autre nom." if search else hints[filter_id],10,128,W-20,44,15,ink,false)
+		if search: btn(shelf,"Effacer la recherche",W/2-118,188,236,48,clear_search,card,ink)
 		return
 	var per=9
 	var count=6 if demos else library_ids.size()
@@ -831,6 +886,11 @@ func fill_shelf():
 		btn(shelf,"‹",51,shelf.size.y-47,63,43,shift_lib.bind(-1),card,ink,24)
 		label(shelf,"%d / %d"%[lib_page+1,ceil(count/float(per))],125,shelf.size.y-47,W-250,43,15,ink)
 		btn(shelf,"›",W-114,shelf.size.y-47,63,43,shift_lib.bind(1),card,ink,24)
+
+func clear_search():
+	search=""
+	lib_page=0
+	go("Bibliothèque")
 
 func cycle_group(groups):
 	group_filter=groups[(groups.find(group_filter)+1)%groups.size()]
@@ -897,17 +957,26 @@ func profile_action(i):
 			selected=-1
 			filter_by(0)
 
+func navigate_back():
+	match route:
+		"Dressing": closet.back()
+		"Atelier":
+			if detail_mode=="colors": close_colors()
+			elif detail_mode=="adjust": toggle_adjust()
+			else: go("Accueil")
+		"Fiche": go("Bibliothèque")
+		"Partie": go("Arcade")
+		"Importation": go("Réglages" if pending.has("people") else "Partage")
+		"Accueil": get_tree().quit()
+		_: go("Accueil")
+
 func _notification(what):
-	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
-		if route=="Dressing": closet.back()
-		elif route=="Atelier" and detail_mode=="colors": close_colors()
-		elif route=="Atelier" and detail_mode=="adjust": toggle_adjust()
-		elif route=="Accueil": get_tree().quit()
-		else: go("Bibliothèque" if route=="Fiche" else "Accueil")
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST: navigate_back()
 	if what==NOTIFICATION_APPLICATION_PAUSED and page: save()
 
 func _input(event):
-	if event is InputEventMouseButton and not event.pressed and route=="Studio photo" and is_instance_valid(canvas): render_scene()
+	if event is InputEventMouseButton and not event.pressed and photo_moved:
+		photo_moved=false
 	if event is InputEventScreenTouch:
 		if event.pressed: touches[event.index]=event.position
 		else: touches.erase(event.index)
@@ -936,13 +1005,26 @@ func current():
 				break
 	return db.people[selected] if selected!=-1 else demo(4)
 
+func cycle_share(delta):
+	var ids=[]
+	for i in db.people.size():
+		if not db.people[i].trash: ids.append(i)
+	if ids.is_empty(): return
+	selected=ids[posmod(ids.find(selected)+delta,ids.size())]
+	go("Partage")
+
 func sharing():
 	var d=current()
 	var y=76
 	var panel1=glass(page,16,y,W-32,101,go.bind("Bibliothèque"))
 	thumbnail(panel1,d,96,98)
-	label(panel1,d.name,97,8,W-155,42,21,ink,true,0)
-	label(panel1,"Choisir dans la bibliothèque   ›",97,44,W-145,40,15,ink,false,0)
+	var many=active().size()>1
+	var room=W-(244 if many else 154)
+	label(panel1,d.name,97,8,room,42,20,ink,true,0)
+	if many:
+		for i in 2:
+			btn(page,["‹","›"][i],W-124+50*i,y+26,45,46,cycle_share.bind(-1 if not i else 1),card,ink,23)
+	label(panel1,"Bibliothèque   ›",97,44,room,40,15,ink,false,0)
 	y+=111
 	var x=W/2
 	if native:
@@ -954,7 +1036,7 @@ func sharing():
 			qr.texture=ImageTexture.create_from_image(image)
 			qr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 			qr.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-			var edge=min(243,H-556)
+			var edge=min(300,H-556)
 			place(page,qr,x-edge/2,y,edge,edge)
 			y+=edge+6
 	else:
@@ -976,6 +1058,16 @@ func pick(kind):
 	if native:
 		native.pick(kind)
 		return
+	if kind=="music":
+		var picker=FileDialog.new()
+		picker.access=FileDialog.ACCESS_FILESYSTEM
+		picker.file_mode=FileDialog.FILE_MODE_OPEN_FILE
+		picker.filters=PackedStringArray(["*.mp3,*.ogg ; MP3 et Ogg Vorbis"])
+		picker.file_selected.connect(func(path): import_music(path,path.get_file()); picker.queue_free())
+		picker.canceled.connect(picker.queue_free)
+		add_child(picker)
+		picker.popup_centered_ratio()
+		return
 	if kind in ["camera","image"]:
 		toast("Lecture de QR disponible sur Android")
 		return
@@ -990,7 +1082,27 @@ func pick(kind):
 	add_child(f)
 	f.popup_centered_ratio()
 
+func import_music(path,title):
+	var err=soundtrack.import_file(path,title)
+	if err!="": return toast(err)
+	db.settings.music=true
+	soundtrack.set_enabled(true)
+	save()
+	if route=="Réglages": go(route)
+	toast("Musique importée")
+
+func default_music():
+	if not soundtrack.reset(): return toast("Suppression impossible")
+	go("Réglages")
+	toast("Musique par défaut rétablie")
+
 func received(kind,value):
+	if kind=="music":
+		var parts=value.split("\n",true,1)
+		if parts.size()==2 and parts[0].get_file()=="plaza-incoming.audio":
+			import_music(parts[0],parts[1])
+			DirAccess.remove_absolute(parts[0])
+		return
 	if kind in ["error","info"]:
 		toast(value)
 		return
@@ -1018,7 +1130,7 @@ func preview_import():
 		label(page,pending.name,10,H*0.63,W-20,45,24,ink)
 		label(page,"Déjà présent dans la bibliothèque" if dup else "Nouveau Mii",5,H*0.7,W-10,37,16,ink)
 		btn(page,"Importer une copie" if dup else "Importer",32,H-143,W-64,51,accept_import,accent,WHITE)
-	btn(page,"Annuler",32,H-76,W-64,48,go.bind("Partage"),card,ink)
+	btn(page,"Annuler",32,H-76,W-64,48,navigate_back,card,ink)
 
 func accept_import():
 	a=pending.duplicate(true)
@@ -1067,16 +1179,22 @@ func settings():
 		label(b,pair[0],17,0,W-180,48,16,ink,true,0)
 		var value=db.settings[pair[1]]
 		var info=["Éco","Normal","Élevé"][int(value)] if i==3 else ("Oui" if value else "Non")
-		label(b,info,W-147,0,94,48,16,accent)
+		panel(b,W-147,8,98,33,("245669" if dark else "d6f3ee") if value else ("243650" if dark else "e5edf1"),17)
+		label(b,info,W-147,0,98,48,16,ink)
 	for i in 7:
 		var color=["108dce","775bd4","079777","ce557e","cf6228","375680","a17c35"][i]
-		btn(page,"•" if color==accent else "",21+i*(W-34)/7,312,(W-34)/7-7,41,set_accent.bind(i,color),color,WHITE,20)
-	label(page,"Modèles Mii intégrés",10,363,W-20,40,18,ink)
-	btn(page,"Voir le projet sur GitHub",17,407,W-34,48,open_repo,card,ink,15)
-	label(page,"Godot-Mii-3.5.2 de Timiimiimii",7,460,W-14,32,14,ink,false)
-	label(page,"Bibliothèque et records",10,502,W-20,43,19,ink)
-	btn(page,"Sauvegarder",17,551,W/2-22,49,backup,card,ink)
-	btn(page,"Restaurer",W/2+5,551,W/2-22,49,pick.bind("backup"),card,ink)
+		btn(page,"✓" if color==accent or (i==0 and accent in ["079fe3","069fe1"]) else ("★" if i==6 and db.points<20 else ""),21+i*(W-34)/7,312,(W-34)/7-7,41,set_accent.bind(i,color),color,WHITE,20)
+	panel(page,17,367,W-34,119,card,19,3)
+	label(page,soundtrack.title.left(33),27,368,W-54,30,17,ink)
+	label(page,"MP3 ou Ogg Vorbis  ·  32 Mio maximum",27,395,W-54,27,13,ink,false)
+	btn(page,"Importer une musique",25,428,W/2+12,47,pick.bind("music"),"0878ac",WHITE,15)
+	var reset=btn(page,"Par défaut",W/2+45,428,W/2-70,47,default_music,card,ink,15)
+	reset.disabled=not soundtrack.custom
+	if reset.disabled: reset.modulate.a=0.52
+	label(page,"Mii, tenues et records",10,490,W-20,40,18,ink)
+	btn(page,"Sauvegarder",17,534,W/2-22,48,backup,card,ink)
+	btn(page,"Restaurer",W/2+5,534,W/2-22,48,pick.bind("backup"),card,ink)
+	btn(page,"Voir le projet sur GitHub",17,596,W-34,46,open_repo,card,ink,15)
 	label(page,"Mii Plaza    ·    "+ProjectSettings.get_setting("application/config/version"),5,H-110,W-10,32,15,ink)
 	label(page,"CorbetQ   ·   Timiimiimii   ·   Godot",5,H-76,W-10,29,14,ink,false)
 	label(page,"Projet indépendant, sans affiliation à Nintendo",5,H-47,W-10,26,13,ink,false)
@@ -1104,6 +1222,8 @@ func set_accent(i,c):
 var cast=[]
 var who=0
 var scene_id=0
+var diorama
+const Diorama=preload("res://scripts/diorama.gd")
 var frame_id=0
 var lighting=0
 var effect=0
@@ -1117,6 +1237,7 @@ var photo_rect
 var scene
 var caption_label
 var taking=false
+var photo_tab=0
 var photo_bar
 var next_person=0
 
@@ -1139,7 +1260,7 @@ func studio():
 		add_actor(current())
 		arrange()
 	var wide=W>H
-	var edge=min(W-26,H-428) if not wide else H-88
+	var edge=min(W-26,H-393) if not wide else H-88
 	var left=(W-edge)/2 if not wide else 14.0
 	photo_rect=Rect2(left,73,edge,edge)
 	panel(page,left-5,68,edge+10,edge+10,card,11,6)
@@ -1169,15 +1290,17 @@ func render_scene():
 	for n in canvas.get_children():
 		canvas.remove_child(n)
 		n.queue_free()
-	paint(canvas,"scene"+str(scene_id),0,0,420,420)
-	for p in cast:
-		if scene_id!=5: paint(canvas,"shadow",p.x-p.h*0.28,p.y-p.h*0.05,p.h*0.56,p.h*0.1)
 	scene=stage(canvas,0,0,420,420)
 	scene.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	scene.vp.get_child(1).rotation_degrees.y=[-31,46,8][lighting]
 	scene.vp.get_child(1).light_color=Color(["fff6e7","ffbb88","bbdcff"][lighting])
 	for p in cast: scene.put(p.d,p.x,p.y,p.h,p.angle)
-	if effect: panel(canvas,0,0,420,420,["00000000","ffbf7433","4370eb30","ef639622"][effect],0)
+	diorama=null
+	if scene_id!=5:
+		diorama=Diorama.new()
+		scene.vp.add_child(diorama)
+		diorama.build(scene,scene_id,lighting)
+	if effect and scene_id!=5: panel(canvas,0,0,420,420,["00000000","ffbf7433","4370eb30","ef639622"][effect],0)
 	if frame_id:
 		var frame=panel(canvas,0,0,420,420,"00000000",1,0,11)
 		frame.get_theme_stylebox("panel").border_color=Color(["ffffff","fffaf7","f5c641","352e56"][frame_id])
@@ -1187,34 +1310,96 @@ func render_scene():
 	caption_label.add_theme_color_override("font_outline_color",Color("3c305c"))
 	caption_label.add_theme_constant_override("outline_size",6)
 
+	freeze_preview(scene.vp)
+
+# The set is static. Redraw it on changes, not at screen refresh rate.
+func freeze_preview(viewport):
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(viewport):
+		viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
+
 func select_photo_person(delta):
+	if taking: return
 	var list=active()
 	next_person=posmod(next_person+delta,list.size() if list else 6)
 	cast[who].d=(list[next_person] if list else demo(next_person)).duplicate(true)
 	render_scene()
 	draw_controls()
 
+func select_photo_tab(index):
+	photo_tab=index
+	draw_controls()
+
+const SET_NAMES=["Plage","Parc","Ville","Studio","Espace","Transparent"]
+const SET_THUMBS=[preload("res://art/set0.webp"),preload("res://art/set1.webp"),preload("res://art/set2.webp"),preload("res://art/set3.webp"),preload("res://art/set4.webp")]
+
+func choose_set(id):
+	if taking or id==scene_id: return
+	if id==4 and db.points<5: return toast("Décor espace à 5 étoiles")
+	scene_id=id
+	render_scene()
+	draw_controls()
+
+func set_picker(w,step):
+	var tw=(w-8)/3
+	var h=step*1.5-7
+	for i in 6:
+		var on=scene_id==i
+		var b=btn(photo_bar,"",7+i%3*tw,step+1+int(i/3)*step*1.5,tw-6,h,choose_set.bind(i),"ffe058" if on else card,ink,14,12)
+		var pw=tw-18
+		if i<5:
+			var preview=TextureRect.new()
+			preview.texture=SET_THUMBS[i]
+			preview.mouse_filter=MOUSE_FILTER_IGNORE
+			preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			place(b,preview,6,5,pw,h-27)
+		else:
+			for z in 40:
+				panel(b,6+z%10*pw/10,5+int(z/10)*(h-27)/4,pw/10+0.5,(h-27)/4+0.5,"b6c8d6" if (z+int(z/10))%2 else "e5eef5",0)
+		var title="Espace · 5 ★" if i==4 and db.points<5 else SET_NAMES[i]
+		label(b,title,2,h-23,tw-10,23,14,INK if on else ink)
+		if on:
+			panel(b,8,7,23,23,"ffe058",12)
+			label(b,"✓",8,7,23,23,15,INK)
+			b.accessibility_name=title+", sélectionné"
+
 func draw_controls():
 	for n in photo_bar.get_children():
 		photo_bar.remove_child(n)
 		n.queue_free()
 	var w=photo_bar.size.x
-	var step=clampf((photo_bar.size.y-105)/5,46,58)
+	var step=clampf((photo_bar.size.y-103)/4,49,68)
 	var d=cast[who].d
 	var controls=[
-		["‹  "+d.name+"  ›","＋ Ajouter","Retirer"],
-		[["Plage","Parc","Ville","Studio","Espace","Alpha"][scene_id],D.POSES[d.pose],D.MOODS[d.mood]],
-		["Lumière "+str(lighting+1),"Filtre "+str(effect),"Cadre "+str(frame_id)],
-		["− Taille","+ Taille","Tourner"],
-		["Étoiles "+("✓" if sticker else ""),"3 s "+("✓" if timer_on else ""),str(shot_size)+" px"]]
-	for row in 5:
-		for j in 3:
-			btn(photo_bar,controls[row][j],4+j*w/3,row*step,w/3-8,step-5,photo_action.bind(row*3+j),card,ink,14,15)
-	field(photo_bar,caption,"Texte de la photo",5,step*5,w-10,func(t): caption=t; caption_label.text=t)
-	btn(photo_bar,"Photo PNG",4,step*5+48,w/2-8,46,capture.bind("photo"),accent,WHITE)
-	btn(photo_bar,"Partager",w/2+4,step*5+48,w/2-8,46,capture.bind("share"),card,ink)
+		"%d/%d  ·  %s"%[who+1,cast.size(),d.name.left(11)],"+ Ajouter","Retirer",
+		SET_NAMES[scene_id],D.POSES[d.pose],D.MOODS[d.mood],
+		["Jour","Soleil","Soir"][lighting],["Sans filtre","Chaud","Froid","Rosé"][effect],["Sans cadre","Blanc","Or","Indigo"][frame_id],
+		"− Taille","+ Taille","Tourner","Étoiles "+("✓" if sticker else "–"),"3 s "+("✓" if timer_on else "–"),str(shot_size)+" px"]
+	panel(photo_bar,1,1,w-2,step*4-3,"254469dc" if dark else "ffffffcb",18,3,1)
+	for i in 3:
+		var on=photo_tab==i
+		btn(photo_bar,["Personnages","Décors","Effets"][i],7+i*(w-8)/3,6,(w-8)/3-6,step-8,select_photo_tab.bind(i),"ffe058" if on else card,INK if on else ink,16,15)
+	if photo_tab==1: set_picker(w,step)
+	var rows=[[[0,1,2],[4,5],[9,10,11]],[],[[6,7],[8,12],[13,14]]][photo_tab]
+	for row in rows.size():
+		var ids=rows[row]
+		var tw=(w-8)/ids.size()
+		for j in ids.size():
+			var id=ids[j]
+			var txt=controls[id]
+			if id in [3,4,5,6,7,8]: txt=["Fond","Pose","Humeur","Lumière","Filtre","Cadre"][id-3]+" · "+txt
+			var b=btn(photo_bar,txt,7+j*tw,(row+1)*step+1,tw-6,step-8,photo_action.bind(id),card,ink,14,14)
+			if (id==2 and cast.size()==1) or (id==7 and scene_id==5):
+				b.disabled=true
+				b.modulate.a=0.5
+	field(photo_bar,caption,"Texte de la photo",5,step*4+4,w-10,func(t): caption=t; caption_label.text=t)
+	btn(photo_bar,"Photo PNG",4,step*4+52,w/2-8,47,capture.bind("photo"),accent,WHITE)
+	btn(photo_bar,"Partager",w/2+4,step*4+52,w/2-8,47,capture.bind("share"),card,ink)
 
 func photo_action(id):
+	if taking: return
 	var p=cast[who]
 	match id:
 		0: who=(who+1)%cast.size()
@@ -1229,11 +1414,6 @@ func photo_action(id):
 				cast.remove_at(who)
 				who=0
 				arrange()
-		3:
-			scene_id=(scene_id+1)%6
-			if scene_id==4 and db.points<5:
-				scene_id=5
-				toast("Décor espace à 5 étoiles")
 		4: p.d.pose=(int(p.d.pose)+1)%4
 		5: p.d.mood=(int(p.d.mood)+1)%5
 		6: lighting=(lighting+1)%3
@@ -1244,16 +1424,20 @@ func photo_action(id):
 		12: sticker=not sticker
 		13: timer_on=not timer_on
 		14: shot_size=2160 if shot_size==1080 else 1080
-	render_scene()
+	if id not in [0,13,14]: render_scene()
 	draw_controls()
 
+var photo_moved=false
 func move_photo(pos):
 	if not photo_rect.has_point(pos) or taking: return
+	photo_moved=true
+	scene.vp.render_target_update_mode=SubViewport.UPDATE_ONCE
 	var p=cast[who]
 	var q=(pos-photo_rect.position)/photo_rect.size*420
 	p.x=q.x
 	p.y=clampf(q.y+p.h/2,50,430)
-	scene.actors[who].position=Vector3((p.x-210)/100,(210-p.y)/100,p.y/100)
+	if diorama: diorama.position_actor(who,p.x,p.y)
+	else: scene.actors[who].position=Vector3((p.x-210)/100,(210-p.y)/100,p.y/100)
 
 func capture(op):
 	if taking: return
@@ -1341,7 +1525,8 @@ func tone(f,music=false):
 	player.play()
 
 func _process(dt):
-	if db.settings.music:
+	if soundtrack.enabled!=db.settings.music: soundtrack.set_enabled(db.settings.music)
+	if db.settings.music and not soundtrack.stream:
 		music_time-=dt
 		if music_time<=0:
 			tone([392,494,587,740,659,494,440,523,659,784,659,523,440,392,330,294][note%16],true)

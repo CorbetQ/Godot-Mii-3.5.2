@@ -25,7 +25,7 @@ static func valid_avatar(value):
 				d.custom[color]=v[color]
 	for i in D.KEYS.size():
 		if d[D.KEYS[i]]>D.MAX_VALUES[i]: return {}
-	for pair in [["color",11],["pose",3],["mood",4],["shirt",5],["accessory",5],["personality",5],["height",127],["weight",127],["face",11],["hair",131],["eye",79],["brow",27],["mouth",51],["glasses",19],["skin",9]]:
+	for pair in [["color",11],["pose",3],["mood",4],["shirt",D.Outfit.TOPS.size()-1],["accessory",5],["personality",5],["height",127],["weight",127],["face",11],["hair",131],["eye",79],["brow",27],["mouth",51],["glasses",19],["skin",9]]:
 		if d[pair[0]]>pair[1]: return {}
 	if d.name.strip_edges()=="" or d.name.length()>24: return {}
 	if d.raw!="" and Marshalls.base64_to_raw(d.raw).size()!=88: return {}
@@ -56,6 +56,13 @@ static func restore(s):
 	j.points=int(j.points)
 	j.draft_index=clampi(int(j.draft_index),-1,j.people.size()-1) if typeof(j.get("draft_index")) in [TYPE_INT,TYPE_FLOAT] else -1
 	j.draft=valid_avatar(j.get("draft"))
+	var looks=j.get("looks",[])
+	if not looks is Array or looks.size()>D.Outfit.MAX_SAVED: return {}
+	j.looks=[]
+	for item in looks:
+		var look=D.Outfit.saved(item)
+		if look.is_empty(): return {}
+		j.looks.append(look)
 	for i in j.people.size():
 		var a=j.people[i]
 		var d=valid_avatar(a)

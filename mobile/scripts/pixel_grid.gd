@@ -9,6 +9,7 @@ var inks=[]
 var pixels=""
 var last=Vector2i(-1,-1)
 var drawing=false
+var filling=false
 
 func setup(outfit,base):
 	inks=[base]
@@ -27,10 +28,31 @@ func _draw():
 		draw_line(Vector2(s,0),Vector2(s,size.y),c)
 		draw_line(Vector2(0,s),Vector2(size.x,s),c)
 
+func fill(start):
+	var original=pixels[start]
+	if original==brush: return
+	var cells=[start]
+	while cells:
+		var at=cells.pop_back()
+		if pixels[at]!=original: continue
+		pixels[at]=brush
+		if at%N>0: cells.append(at-1)
+		if at%N<N-1: cells.append(at+1)
+		if at>=N: cells.append(at-N)
+		if at<N*(N-1): cells.append(at+N)
+
 func plot(point):
 	var p=Vector2i((point*N/size.x).floor())
 	if p.x<0 or p.x>=N or p.y<0 or p.y>=N:
 		last=Vector2i(-1,-1)
+		return
+	if filling:
+		if last.x>=0: return
+		last=p
+		fill(p.y*N+p.x)
+		if mirror: fill(p.y*N+N-1-p.x)
+		queue_redraw()
+		painted.emit("" if pixels=="0".repeat(N*N) else pixels)
 		return
 	if p==last: return
 	if last.x<0: last=p
@@ -51,6 +73,6 @@ func _gui_input(event):
 			stroke_started.emit()
 			plot(event.position)
 		accept_event()
-	if event is InputEventMouseMotion and drawing and event.button_mask&MOUSE_BUTTON_MASK_LEFT:
+	if event is InputEventMouseMotion and drawing and not filling and event.button_mask&MOUSE_BUTTON_MASK_LEFT:
 		plot(event.position)
 		accept_event()

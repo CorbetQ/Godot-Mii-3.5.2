@@ -1,5 +1,4 @@
 extends Node
-const D=preload("res://scripts/avatar_data.gd")
 const NAMES=["Qui est-ce ?","Mémoire express","Course des bulles"]
 const RULES=["Retrouve le visage montré parmi les portraits.","Retourne les cartes et rassemble les paires.","Glisse ton Mii, attrape les bulles bleues et évite les rouges."]
 var ui

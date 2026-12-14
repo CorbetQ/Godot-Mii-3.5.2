@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.core.content.FileProvider
 import com.google.zxing.*
@@ -44,8 +45,14 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
             } else {
                 a.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    this.type = if (type=="image") "image/*" else "*/*"
-                }, 804)
+                    this.type = when (type) {
+                        "image" -> "image/*"
+                        "music" -> "audio/*"
+                        else -> "*/*"
+                    }
+                    if (type=="music") putExtra(Intent.EXTRA_MIME_TYPES,
+                        arrayOf("audio/mpeg","audio/mp3","audio/ogg","application/ogg","audio/vorbis"))
+                }, if (type=="music") 806 else 804)
             }
         } }
     }
@@ -129,6 +136,38 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         val operation=mode
         worker.execute { safe {
             when(requestCode) {
+                806 -> {
+                    // Avoid sending large audio buffers through JNI. Only the picker
+                    // can grant access to this URI, and the cache copy is temporary.
+                    val uri=checkNotNull(data.data)
+                    val title=resolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use {
+                        if (it.moveToFirst()) it.getString(0) else null
+                    } ?: "Ma musique"
+                    val tmp=File(checkNotNull(activity).cacheDir,"plaza-incoming.audio")
+                    try {
+                        checkNotNull(resolver.openInputStream(uri)).use { input ->
+                            tmp.outputStream().use { out ->
+                                val buf=ByteArray(32768)
+                                var total=0L
+                                while (true) {
+                                    val count=input.read(buf)
+                                    if (count<0) break
+                                    total+=count
+                                    if (total>32L*1024*1024) {
+                                        tmp.delete()
+                                        send("error","Musique trop volumineuse · 32 Mio maximum")
+                                        return@safe
+                                    }
+                                    out.write(buf,0,count)
+                                }
+                            }
+                        }
+                        send("music",tmp.absolutePath+"\n"+title.take(128))
+                    } catch (e:Exception) {
+                        tmp.delete()
+                        throw e
+                    }
+                }
                 805 -> {
                     checkNotNull(resolver.openOutputStream(checkNotNull(data.data))).use { it.write(output) }
                     output=ByteArray(0)
