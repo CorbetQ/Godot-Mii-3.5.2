@@ -69,6 +69,19 @@ func run():
 	life.lens.magnify(1)
 	life.move(0.4)
 	await shot("lens")
+	# Sweep past both edges of the camera even when the residents stand still.
+	var checked_edge=false
+	for step in range(-10,11):
+		life.lens.center=Vector2(step*0.37,0.3)
+		life.lens.eased_center=life.lens.center
+		life.move(0)
+		var bounds=Rect2(Vector2.ZERO,life.scene.size)
+		for target in life.hit:
+			if not target.visible: continue
+			var rect=target.get_rect()
+			if rect.position.x<1 or rect.end.x>bounds.end.x-1: checked_edge=true
+			check(bounds.grow(0.01).encloses(rect) and minf(rect.size.x,rect.size.y)>=40,"clamped touch area")
+	check(checked_edge,"edge covered")
 	ui.navigate_back()
 	life.move(1)
 	check(not life.lens.active and camera.transform.is_equal_approx(at),"lens back")

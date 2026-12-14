@@ -300,6 +300,7 @@ func choose_meme(slot):
 	var left=answers[0].position.x
 	var last=question+1==goal
 	var msg=Meme.Cast.award(ui,target) if correct else "Raté !"
+	if correct: ui.celebrate(field,answers[slot].get_rect().get_center(),answers[slot].size.x*0.36)
 	if correct and w<=h:
 		prompt.text=msg
 		msg="Collection  %d/40"%Meme.Cast.collected(ui.db.people)

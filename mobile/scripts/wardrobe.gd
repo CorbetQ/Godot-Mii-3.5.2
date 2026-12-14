@@ -17,6 +17,7 @@ var angle=0.0
 var pane
 var preview
 var actor
+var spin
 var grid
 var pending_redraw=false
 
@@ -124,12 +125,17 @@ func toggle_zoom():
 	close=not close
 	refresh()
 
+func stop_spin():
+	if spin and spin.is_valid(): spin.kill()
+
 func turn():
+	stop_spin()
 	angle=wrapf(angle+PI/2,-PI,PI)
 	actor.rotation.y=angle
 
 func rotate(event):
 	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT:
+		stop_spin()
 		angle=wrapf(angle+event.relative.x*0.018,-PI,PI)
 		actor.rotation.y=angle
 
@@ -211,6 +217,9 @@ func pick(id):
 	configure(avatar,id)
 	sync_pages()
 	refresh()
+	if not close and ui.db.settings.motion:
+		actor.motion.play(16)
+		actor.motion.speed=1.6
 	draw()
 
 func shuffle():
@@ -222,6 +231,11 @@ func shuffle():
 	for k in ["top","trim","pants","feet"]: avatar.outfit[k]=COLORS.pick_random()
 	sync_pages()
 	refresh()
+	if not close and ui.db.settings.motion:
+		actor.motion.play(15)
+		actor.rotation.y=angle-TAU
+		spin=actor.create_tween()
+		spin.tween_property(actor,"rotation:y",angle,0.61).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	draw()
 
 func save_look():

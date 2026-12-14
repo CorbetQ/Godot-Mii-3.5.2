@@ -3,8 +3,8 @@ extends RefCounted
 # at capacity. Short steps keep paths out of the fountain and street furniture.
 const CELL=2.9
 const STEP=1.0/12.0
-const TAGS=["Salut !","On danse ?","Bravo !","Hé hé !","À bientôt !"]
-const CLIPS=[[0,8],[5,5],[6,4],[2,2],[7,0]]
+const TAGS=["Salut !","On danse ?","Bravo !","Hé hé !","À bientôt !","Bisous !","Super !","Disco !"]
+const CLIPS=[[0,8],[5,5],[6,4],[2,2],[7,0],[17,20],[22,23],[21,21]]
 var pos=PackedVector3Array()
 var prev=PackedVector3Array()
 var goal=PackedVector3Array()
@@ -103,7 +103,7 @@ func step(count):
 			destination(i)
 			if random.randf()<0.32:
 				pause[i]=random.randf_range(1.6,3.7)
-				clips[i]=[0,2,6,8,11][random.randi()%5]
+				clips[i]=[0,2,6,8,11,18,19,20,22][random.randi()%9]
 				velocity[i]=Vector3.ZERO
 				continue
 		var heading=pos[i].direction_to(goal[i])

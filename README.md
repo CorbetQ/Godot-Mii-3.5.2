@@ -2,17 +2,31 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.9](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.9)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.10](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.10)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
-Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
+Studio Rouge propose 24 animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.9.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.10.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.9.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.10.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.10 · Un Mii bondit du QR
+
+Dans **Partage → Recevoir**, scanne un QR ou ouvre son image. Touche le Mii pour passer son saut, puis choisis **Enregistrer** ou **Annuler**. Dans **Face2Mii**, le Mii tente de soulever le bloc qui porte la photo sélectionnée. S’il réussit, il découvre son nouveau visage. Si la création échoue, tu peux garder le portrait précédent.
+
+<p>
+  <img src="docs/1.3.10/bond.png" width="216" alt="Mii en plein saut après la lecture du QR">
+  <img src="docs/1.3.10/bloc.png" width="216" alt="Mii soulevant le bloc de Face2Mii">
+  <img src="docs/1.3.10/reussite.png" width="216" alt="Le Mii lance le bloc et révèle son visage">
+</p>
+
+Depuis l’accueil, ouvre **Animations → Nouveaux**. Choisis un geste, mets la lecture en pause et touche **Figer pour la photo**. Les nouveaux gestes sont aussi disponibles dans Cinéma et Mèmes. Les séquences automatiques se désactivent dans les réglages.
+
+[Les deux fins de Face2Mii, la galerie et les réactions](docs/1.3.10/README.md)
 
 ## 1.3.9 · Ma Plaza
 
@@ -93,7 +107,7 @@ Ouvre **Créer** ou **Bibliothèque → Face2Mii**. Choisis **Prendre une photo*
 
 Sur une photo de groupe, touche le visage souhaité. Si le cadre manque, touche le nez pour chercher à cet endroit. Vérifie la sélection en vert puis appuie sur **Créer mon Mii**. Tu peux corriger les lunettes et la coiffure sur l’aperçu avant de terminer dans l’Atelier.
 
-Face2Mii compense les inclinaisons et le manque de lumière, mesure les traits sur un maillage de 478 points et sépare les cheveux de l’arrière-plan. La coupe, la couleur et les lunettes restent approximatives. Pour un meilleur résultat, garde les deux yeux visibles. La photo est traitée en mémoire sur ton appareil et seule la description du portrait est renvoyée à l’éditeur.
+Face2Mii compense les inclinaisons et le manque de lumière, mesure les traits sur un maillage de 478 points et sépare les cheveux de l’arrière-plan. La coupe, la couleur et les lunettes restent approximatives. Pour un meilleur résultat, garde les deux yeux visibles. Le traitement se fait sur ton appareil. La miniature affichée pour la comparaison reste en mémoire pendant la session Face2Mii. La bibliothèque conserve uniquement les réglages du Mii.
 
 <img src="docs/1.3.3/photo.png" width="32%" alt="Prendre un selfie ou choisir une photo dans Face2Mii">
 <img src="docs/1.3.3/ai.png" width="32%" alt="Changer de coupe ou ajouter des lunettes avant de passer dans l’Atelier">
@@ -274,7 +288,7 @@ XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script te
 XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/wardrobe.gd
 ```
 
-La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les douze animations. Elles contrôlent les proportions en mouvement, les contours des sourcils et de la barbe, les filtres de la bibliothèque et la lecture des métadonnées de mise à jour. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
+La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les 24 animations. La suite `arrivals` vérifie le saut, la confirmation, les doublons, les deux issues de Face2Mii, les annulations et le mode sans animations automatiques. Les suites contrôlent les proportions en mouvement, les contours des sourcils et de la barbe, les filtres de la bibliothèque et la lecture des métadonnées de mise à jour. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
 
 Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les tests Kotlin reproduisent leurs données binaires, relisent les deux variantes de QR générées et contrôlent les erreurs de lecture. Un vecteur de test de 144 octets produit avec `OunceMiiExtraData` vérifie également l’extension Switch 2, ses couleurs et le rejet des données altérées. Les tests Godot vérifient les conversions et la navigation dans Partage.
 

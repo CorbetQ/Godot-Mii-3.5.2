@@ -138,12 +138,16 @@ internal class Face2Mii(private val context: Context) {
         FaceBox.merge(candidates)
     }
 
-    fun analyze(src:Bitmap,face:FaceBox):String {
+    fun analyze(src:Bitmap,face:FaceBox,preview:(String)->Unit):String {
         val side=face.side*1.65f
         val raw=crop(src,face.x,face.y,side,256,face.roll)
         val gain=light(raw)
         val frame=if(gain>1.12f) crop(src,face.x,face.y,side,256,face.roll,gain) else raw
         try {
+            val thumb=java.io.ByteArrayOutputStream()
+            raw.compress(Bitmap.CompressFormat.JPEG,82,thumb)
+            val photo=android.util.Base64.encodeToString(thumb.toByteArray(),android.util.Base64.NO_WRAP)
+            preview(photo)
             val (p,presence)=model(R.raw.face_landmarks_detector).use { infer(it,frame,false) }
             if(presence[0]<1f || p.size!=478*3 || !p.all { it.isFinite() }) reject()
             val geometry=FaceGeometry(p)
@@ -152,9 +156,7 @@ internal class Face2Mii(private val context: Context) {
             val hairImage=crop(src,face.x,face.y,side*1.5f,512,face.roll,gain.coerceAtMost(2.4f))
             val hair=try { hairMask(hairImage,geometry) } finally { hairImage.recycle() }
             val measurements=org.json.JSONObject(describe(frame,geometry,hair,if(frame===raw) 1f else gain))
-            val thumb=java.io.ByteArrayOutputStream()
-            raw.compress(Bitmap.CompressFormat.JPEG,82,thumb)
-            return measurements.put("compare",android.util.Base64.encodeToString(thumb.toByteArray(),android.util.Base64.NO_WRAP)).toString()
+            return measurements.put("compare",photo).toString()
         } finally {
             if(frame!==raw) frame.recycle()
             raw.recycle()

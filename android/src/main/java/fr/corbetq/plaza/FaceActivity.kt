@@ -21,8 +21,13 @@ import androidx.core.view.WindowInsetsCompat
 import java.util.concurrent.Executors
 import kotlin.math.*
 
-/** Private, single-use camera and face selection. Only measurements go back to Godot. */
+/** Return only an opaque ticket through Binder. The selected pixels stay in this process. */
 class FaceActivity : ComponentActivity() {
+    internal data class Selection(val image:Bitmap,val face:FaceBox)
+    companion object {
+        internal val selections = SingleUse<Selection>()
+    }
+
     private val worker=Executors.newSingleThreadExecutor()
     private val engine by lazy { Face2Mii(applicationContext) }
     private val main by lazy { ContextCompat.getMainExecutor(this) }
@@ -145,10 +150,12 @@ class FaceActivity : ComponentActivity() {
             if(src==null) capture()
             else {
                 val face=frame.selected ?: return@button
-                job("Création du Mii sur cet appareil…",{ engine.analyze(src,face) }) { json ->
-                    setResult(Activity.RESULT_OK,Intent().putExtra("portrait",json))
-                    finish()
-                }
+                val ticket=selections.offer(Selection(src,face))
+                // Drop an unclaimed selection if the caller disappears before delivery.
+                android.os.Handler(mainLooper).postDelayed({ selections.take(ticket) },30_000)
+                frame.clear()
+                setResult(Activity.RESULT_OK,Intent().putExtra("selection",ticket))
+                finish()
             }
         }
         root.addView(primary,LinearLayout.LayoutParams(-1,dp(54)).apply { setMargins(dp(14),dp(10),dp(14),0) })

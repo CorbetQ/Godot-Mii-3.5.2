@@ -3,6 +3,9 @@ const D=preload("res://scripts/avatar_data.gd")
 var origin="Accueil"
 var result={}
 var busy=false
+var showing=false
+var reveal
+var block_photo
 var error=""
 var waiting=false
 var initial={}
@@ -16,6 +19,9 @@ var combining=false
 const GROUPS=[["skin","face","lines"],["hair","hair_color","brow_color"],["eye","eye_rot","eye_size","eye_tall","eye_gap","iris","brow","brow_y","brow_rot"],["glasses","frame","glass_size"],["stache","beard","beard_color"],["mouth","mouth_size","mouth_tall","nose","nose_size"]]
 
 func clear_session():
+	showing=false
+	reveal=null
+	block_photo=null
 	samples.clear()
 	frozen.clear()
 	candidates.clear()
@@ -69,11 +75,14 @@ func variants(ui,input):
 	option=0
 	select_variant(0)
 	initial=result.duplicate(true)
-	compare=null
-	if input.has("compare"):
-		var image=Image.new()
-		if image.load_jpg_from_buffer(Marshalls.base64_to_raw(input.compare))==OK:
-			compare=ImageTexture.create_from_image(image)
+	compare=block_photo if block_photo else decode_preview(input.get("compare",""))
+
+static func decode_preview(data):
+	if not data is String or data.is_empty(): return null
+	var image=Image.new()
+	if image.load_jpg_from_buffer(Marshalls.base64_to_raw(data))!=OK: return null
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 func select_variant(index):
 	var next=candidates[index].duplicate(true)
@@ -113,12 +122,16 @@ func start(ui):
 	error=""
 	ui.go("Face2Mii")
 
-func leave(ui):
+func release(ui):
+	if waiting and ui.native: ui.native.cancelface()
+	busy=false
 	clear_session()
 	initial={}
 	palette=""
 	result={}
 	waiting=false
+
+func leave(ui):
 	ui.go(origin)
 
 func pick(ui,camera=false):
@@ -133,18 +146,51 @@ func pick(ui,camera=false):
 
 func received(ui,kind,value):
 	if not waiting or ui.route!="Face2Mii": return
-	busy=kind=="face_busy"
-	if not busy: waiting=false
+	if kind=="face_busy":
+		busy=true
+		error=""
+		if ui.db.settings.motion:
+			block_photo=decode_preview(value)
+			showing=true
+		ui.go("Face2Mii")
+		return
+	waiting=false
+	busy=false
 	match kind:
-		"face_error": error=value
+		"face_cancel":
+			showing=false
+			block_photo=null
+		"face_error": error=value if value else "Essaie une autre photo de face."
 		"face_ready":
 			var details=JSON.parse_string(value)
-			if make_avatar(ui,details): variants(ui,details)
+			if make_avatar(ui,details):
+				variants(ui,details)
+				palette=""
+				error=""
 			else: error="Essaie une autre photo de face."
-			palette=""
-			if result.is_empty(): error="Essaie une autre photo de face."
-	if not busy: combining=false
+	combining=false
+	if showing and is_instance_valid(reveal):
+		reveal.resolve(result,error.is_empty())
+	else: ui.go("Face2Mii")
+
+func finish_reveal(ui):
+	if ui.route!="Face2Mii" or busy: return
+	showing=false
+	reveal=null
+	block_photo=null
 	ui.go("Face2Mii")
+
+func reveal_page(ui):
+	ui.label(ui.page,"Création du Mii",12,80,ui.W-24,50,27,ui.ink)
+	var section=Rect2(18,145,ui.W-36,ui.H-324)
+	reveal=ui.Reveal.new()
+	reveal.setup(ui,section,ui.demo(4),false)
+	var caption=ui.label(ui.page,"Analyse sur cet appareil…",18,ui.H-173,ui.W-36,56,20,ui.ink)
+	var skip=ui.btn(ui.page,"Création en cours…",22,ui.H-105,ui.W-44,51,finish_reveal.bind(ui),ui.accent,ui.WHITE,18,16)
+	skip.disabled=true
+	ui.label(ui.page,"Hors ligne   ·   Aucune photo enregistrée",8,ui.H-49,ui.W-16,38,14,ui.ink,false)
+	reveal.start_face(block_photo,caption,skip,finish_reveal.bind(ui))
+	if not busy: reveal.resolve(result,error.is_empty())
 
 static func nearest(rgb,palette):
 	var best=0
@@ -269,15 +315,22 @@ func quick_controls(ui,x,y,width):
 			ui.panel(b,(cell-32)*0.5,38,32,4,Color(result.custom[keys[i]]),2)
 			if i==2: b.accessibility_name="Couleur des cheveux et de la barbe"
 
+func keep_portrait(ui):
+	error=""
+	ui.go("Face2Mii")
+
 func draw(ui):
+	if showing: return reveal_page(ui)
 	var w=ui.W
 	var h=ui.H
 	var page=ui.page
 	var ready=not result.is_empty()
 	var controls=ready and not busy and not error
 	var base=88.0+(h-766)*0.15
-	ui.label(page,"Ton portrait en Mii" if not ready else "Voici ton Mii",10,base,w-20,48,27,ui.ink)
-	if controls and not initial.is_empty() and result!=initial:
+	ui.label(page,"Ton portrait en Mii" if not ready else ("Ton dernier Mii" if error else "Voici ton Mii"),10,base,w-20,48,27,ui.ink)
+	if ready and error and not busy:
+		ui.btn(page,"Garder le portrait précédent",w/2-133,base+46,266,43,keep_portrait.bind(ui),ui.card,ui.ink,15)
+	elif controls and not initial.is_empty() and result!=initial:
 		ui.btn(page,"↶   Rétablir le portrait",w/2-113,base+46,226,43,adjust.bind(ui,"reset"),ui.card,ui.ink,15)
 	else:
 		ui.label(page,"Analyse sur cet appareil  ·  Hors ligne",10,base+49,w-20,32,16,ui.ink,false)
@@ -298,7 +351,8 @@ func draw(ui):
 	var avatar=result if ready else ui.demo(4)
 	if not ready: avatar.mood=4
 	var sz=minf(preview.size.y*1.40,pane*1.36)
-	preview.put(avatar,pane/2,sz*1.03+(preview.size.y-sz*0.71)*0.5,sz)
+	var actor=preview.put(avatar,pane/2,sz*1.03+(preview.size.y-sz*0.71)*0.5,sz)
+	if ui.db.settings.motion and not busy: actor.animate()
 	if not ready:
 		for i in [-1,1]:
 			for j in [-1,1]:

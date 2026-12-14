@@ -7,6 +7,8 @@ var player
 var actor
 var index=0
 var choices=[]
+const PER_PAGE=12
+var switcher
 var speed_button
 var play_button
 var timeline
@@ -51,12 +53,13 @@ func build():
 	ui.btn(page,"Tourner",vw-107,88,84,42,turn,ui.card,ui.ink,14)
 	speed_button=ui.tab(page,"× 1" if rate<1 else "× 0,5",24,88,72,42,slower,rate<1)
 	speed_button.accessibility_name="Vitesse de lecture"
-	title=ui.label(page,"",split+16,top,width-36,36,19,ui.ink,true,0)
+	title=ui.label(page,"",split+16,top-3,width-168,42,18,ui.ink,true,0)
+	switcher=ui.btn(page,"",w-139,top-5,120,42,turn_page,ui.card,ui.ink,15,20)
 	var span=(width-32)/3
 	var row=(h-top-170)/4
 	choices.clear()
 	for i in Motion.NAMES.size():
-		var b=ui.btn(page,Motion.NAMES[i],split+19+(i%3)*span,top+40+int(i/3)*row,span-6,row-6,choose.bind(i),ui.card,ui.ink,15)
+		var b=ui.btn(page,Motion.NAMES[i],split+19+(i%3)*span,top+40+int((i%PER_PAGE)/3)*row,span-6,row-6,choose.bind(i),ui.card,ui.ink,15)
 		choices.append(b)
 	play_button=ui.btn(page,"Pause",split+18,h-126,92,46,toggle,ui.surface,ui.ink,15)
 	timeline=HSlider.new()
@@ -89,8 +92,17 @@ func turn():
 	facing=fposmod(facing+PI/4,TAU)
 	actor.rotation.y=facing
 
+func turn_page():
+	show_page(1 if choices[0].visible else 0)
+
+func show_page(number):
+	for i in choices.size(): choices[i].visible=i/PER_PAGE==number
+	switcher.text="Nouveaux  ›" if number==0 else "‹  Classiques"
+	switcher.accessibility_name=switcher.text
+
 func choose(i):
 	if i>=0: index=i
+	show_page(index/PER_PAGE)
 	for j in choices.size():
 		var b=choices[j]
 		for state in ["normal","hover","pressed","focus"]:

@@ -121,7 +121,7 @@ func verify_sizes(folder):
 		var hand=actor.palms[1]
 		var arm=actor.arms[1]
 		var reach=arm.global_position.distance_to(hand.global_position)
-		for clip in [0,4,5,6,10]:
+		for clip in motion.NAMES.size():
 			for f in [0.0,0.25,0.44,0.71,1.0]:
 				motion.sample(clip,f)
 				var palm=hand.global_transform.basis.get_scale().abs()

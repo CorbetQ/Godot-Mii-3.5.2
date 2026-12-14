@@ -297,12 +297,15 @@ func move(dt):
 		var foot=cam.unproject_position(a.position)*scale
 		var head=cam.unproject_position(a.position+Vector3.UP*2.6*a.scale.y)*scale
 		var size=Vector2(maxf(52,(foot.y-head.y)*0.65),maxf(14 if people.size()>10 else 54,foot.y-head.y))
-		hit[i].size=size
-		hit[i].position=Vector2(head.x-size.x/2,head.y)
-		hit[i].visible=true
-		if people.size()>10:
-			hit[i].size=Vector2(maxf(15,size.y*0.6),size.y)
-			hit[i].position.x=head.x-hit[i].size.x/2
+		if people.size()>10: size.x=maxf(15,size.y*0.6)
+		# A walking Mii can straddle the camera edge. Keep its actual touch area
+		# inside the viewport, with a finger-sized target in the close view.
+		var rect=Rect2(Vector2(head.x-size.x/2,head.y),size).intersection(Rect2(Vector2.ZERO,scene.size))
+		hit[i].visible=rect.has_area()
+		if not hit[i].visible: continue
+		var minimum=Vector2.ONE*(14 if people.size()>10 else 44)
+		hit[i].size=rect.size.max(minimum).min(scene.size)
+		hit[i].position=rect.position.clamp(Vector2.ZERO,scene.size-hit[i].size)
 
 func temper(d,k):
 	return clampi(d.get("stats",{}).get("trait"+str(k),[45,84,66,72,25,61][d.personality] if k==0 else 50),0,100)
@@ -391,7 +394,8 @@ func collection():
 	d.shirt=style[0]
 	d.outfit.merge({"cut":style[1],"shoe":style[2],"top":style[3],"trim":style[4],"art":Data.Outfit.pattern(id%6)},true)
 	d.accessory=[1,2,3,4,5,2,5][id]
-	preview(d,182,h-548)
+	var mannequin=preview(d,182,h-548)
+	if ui.db.settings.motion: mannequin.animate().play(16)
 	row(["Soir","Citrus","Jardin","Saison"],h-355,set_shop,index)
 	var owned=ui.db.scores.get("item"+str(id))==1
 	title(ITEMS[id]+"   ·   "+("Dans ta collection" if owned else "Tenue et accessoire"),h-301,18)
@@ -415,9 +419,11 @@ func buy(id,d):
 	ui.db.scores.spent=int(ui.db.scores.get("spent",0))+3
 	ui.save()
 	refresh()
+	ui.celebrate(p,Vector2(w/2,182+(h-548)*0.5),w*0.34)
 
 func claim():
 	if ui.db.scores.get("plaza_day")!=day or ui.db.scores.get("bonus")==day: return
 	ui.db.scores.bonus=day
 	award(2)
 	refresh()
+	ui.celebrate(p,Vector2(w/2,h-110),w*0.29)

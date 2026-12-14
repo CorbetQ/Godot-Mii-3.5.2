@@ -75,7 +75,10 @@ func result():
 	var d=roster[turn%roster.size()]
 	title(GAMES[game],86,26)
 	var hero=preview(d,151,h-529)
-	if ui.db.settings.motion: hero.animate().play(6 if complete else 0,true)
+	if ui.db.settings.motion:
+		var gesture=14 if complete and scores.max()==0 else (23 if complete else 0)
+		hero.animate().play(gesture,true)
+		if complete and scores.max()>0: ui.celebrate(p,Vector2(w/2,151+(h-529)*0.5),w*0.34)
 	if complete:
 		title("Résultats   ·   "+("+2 ★" if scores.max()>0 else "Essaie encore"),h-366,21)
 		for j in scores.size():
@@ -102,7 +105,6 @@ func field():
 	box.clip_contents=true
 	view=ui.stage(box,0,0,w-32,height)
 	pawn=view.put(roster[turn%roster.size()],86,height-52,166,0.27)
-	if ui.db.settings.motion: pawn.animate().play([10,0,8,0,5][game],true)
 	prompt=ui.label(box,"",12,12,box.size.x-24,88,30,ui.WHITE)
 	var ground=height-52
 	var middle=box.size.x/2
@@ -147,6 +149,9 @@ func setup_round():
 			state="ready"
 		refresh()
 		return
+	if ui.db.settings.motion:
+		pawn.animate().speed=1.0
+		pawn.motion.play([10,0,8,0,21][game],true)
 	status.text="J%d   ·   Essai %d / 5   ·   %d pts"%[turn+1,round_id+1,points]
 	clock=0.0
 	jump=-5.0
@@ -186,6 +191,10 @@ func answer(i):
 
 func finish(score):
 	points+=score
+	if ui.db.settings.motion:
+		pawn.motion.speed=2.1
+		pawn.motion.play(15 if score else 14)
+		if score>=90: ui.celebrate(view,Vector2(86,view.size.y-134),76)
 	feedback.text="Bravo !   + %d"%score if score else "Raté !"
 	ui.tone(851 if score else 182)
 	for b in pads: b.disabled=true
@@ -268,7 +277,9 @@ func riddle():
 		b.accessibility_name=d.name
 		b.disabled=turn_over or i in excluded
 		if i in excluded or (turn_over and i!=secret): b.modulate.a=0.33
-		else: stage_view.put(d,x+(span-8)/2,y-128+height-35,height-42)
+		else:
+			var hero=stage_view.put(d,x+(span-8)/2,y-128+height-35,height-42)
+			if turn_over and ui.db.settings.motion: hero.animate().play(1 if secret==accused else 18)
 		ui.label(b,d.name,4,height-38,span-16,26,14,ui.WHITE if i==secret and turn_over else ui.ink)
 	p.move_child(stage_view,-1)
 	if turn_over:

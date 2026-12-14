@@ -1,8 +1,9 @@
 extends Node
 # Clip phases are normalized. The photo studio samples the very same pose
 # as live playback without starting a timer or mutating saved avatar data.
-const NAMES=["Coucou","Clin d’œil","Éclat de rire","Surprise","Bravo","Danse","Victoire","Merci","Oui","Non","Marche","Sommeil"]
-const DURATION=[2.45,1.65,2.4,1.85,2.55,3.8,2.2,2.5,1.8,2.0,3.7,4.3]
+const NAMES=["Coucou","Clin d’œil","Éclat de rire","Surprise","Bravo","Danse","Victoire","Merci","Oui","Non","Marche","Sommeil",
+	"Grand bond","Effort","Soupir","Ta-da !","Défilé","Coup de cœur","Curiosité","Atchoum","Timidité","Disco","Héros","Youpi !"]
+const DURATION=[2.45,1.65,2.4,1.85,2.55,3.8,2.2,2.5,1.8,2.0,3.7,4.3,1.32,2.4,2.05,1.69,2.3,2.1,2.5,1.6,2.7,3.8,2.25,2.7]
 var actor
 var face
 var neck
@@ -191,6 +192,141 @@ func sample(id,t):
 			rise=0.022*sin(beat*2)
 			mouth=2
 			opening=0.75+0.36*sin(beat*2)
+		12: # Take-off, flight and landing compression. Travel is supplied by the QR stage.
+			var jump=clampf((t-0.18)/0.51,0,1)
+			var air=4.0*jump*(1-jump)
+			lift=air*0.19
+			rise=-0.11*(exp(-pow((t-0.17)/0.062,2))+exp(-pow((t-0.73)/0.052,2)))
+			step=air*stride
+			left.z=-0.69-1.6*air
+			right.z=0.69+1.6*air
+			tilt=air*0.11
+			pitch=rise+0.07*air
+			brow=11
+			mouth=22
+			blink=smoothstep(0.66,0.71,t)*(1-smoothstep(0.73,0.79,t))
+		13: # Lift a stubborn weight, alternating shoulders.
+			var tug=sin(beat*3)
+			var heave=absf(tug)
+			rise=0.056-0.13*heave
+			sway=0.126*tug
+			tilt=0.075*tug
+			yaw=0.085*cos(beat*3)
+			left.z=-1.98-0.32*tug
+			right.z=1.98-0.32*tug
+			left.x=-0.36
+			right.x=-0.36
+			step=0.15*tug
+			brow=-5
+			angle=0.15
+			blink=heave
+			mouth=2
+			opening=0.7
+		14:
+			var sigh=smoothstep(0.22,0.52,t)
+			rise=0.067-0.17*sigh
+			pitch=0.08-0.22*sigh
+			lean=-0.18*sigh
+			tilt=-0.075*sigh
+			left.z=-0.18-0.54*(1-sigh)
+			right.z=-left.z
+			blink=sigh
+			closed=79
+			angle=-0.14
+			mouth=2
+			opening=1.0-0.43*sigh
+		15:
+			var fan=smoothstep(0.2,0.36,t)
+			rise=-0.09+0.125*fan
+			left=Vector3(-0.74*(1-fan),0,lerpf(contact_angle,-1.47,fan))
+			right=Vector3(-0.74*(1-fan),0,lerpf(-contact_angle,2.1,fan))
+			brow=9
+			mouth=22
+			wink=fan*(1-smoothstep(0.58,0.77,t))
+			sway=-0.12*fan
+			tilt=-0.075*fan
+		16:
+			var pose=sin(beat)
+			twist=0.61*pose
+			yaw=-0.44*pose
+			tilt=-0.12*pose
+			sway=-0.115*pose
+			left.z=-0.63+0.46*pose
+			right.z=0.63+0.46*pose
+			mouth=19
+			brow=5
+		17:
+			var hug=smoothstep(0.14,0.35,t)
+			left=Vector3(-1.14,0,contact_angle-0.81*(1-hug))
+			right=Vector3(-1.14,0,-left.z)
+			rise=0.027*sin(beat*3)
+			tilt=0.16
+			blink=hug
+			mouth=22
+			brow=8
+		18:
+			var peek=cos(beat*1.6)
+			sway=0.165*peek
+			tilt=0.17*peek
+			yaw=-0.19*peek
+			brow=15
+			mouth=2
+			opening=0.57
+			left.x=0.38
+			right.x=0.38
+		19:
+			var sneeze=exp(-pow((t-0.54)/0.067,2))
+			lean=0.12-0.50*sneeze
+			pitch=0.12-0.19*sneeze
+			rise=0.04-0.105*sneeze
+			blink=smoothstep(0.29,0.45,t)
+			mouth=2
+			opening=0.6+0.85*sneeze
+			left.z=-0.27-0.76*sneeze
+			right.z=-left.z
+		20:
+			tilt=-0.12
+			sway=0.08*sin(beat*2)
+			pitch=-0.14
+			yaw=0.17*sin(beat)
+			angle=-0.15
+			brow=5
+			left=Vector3(-0.61,0,contact_angle)
+			right=Vector3(-0.61,0,-contact_angle)
+			mouth=19
+		21:
+			var groove=sin(beat*4)
+			var swing=cos(beat*2)
+			rise=0.056*groove
+			sway=0.21*swing
+			twist=0.32*groove
+			step=0.31*groove
+			tilt=-0.14*groove
+			left.z=-1.29+0.89*swing
+			right.z=1.29+0.89*swing
+			mouth=22
+			blink=0.98 if t>0.46 and t<0.7 else 0.0
+		22:
+			left.z=-0.7
+			right=Vector3(-0.42,0,2.35)
+			sway=-0.16
+			lean=0.09
+			tilt=0.14
+			pitch=0.11
+			step=-0.32
+			mouth=19
+			brow=6
+			angle=0.16
+		23:
+			var jig=sin(beat*3)
+			left.z=-1.94+0.34*jig
+			right.z=1.94-0.34*jig
+			rise=absf(jig)*0.041
+			yaw=0.25*sin(beat)
+			tilt=0.11*jig
+			brow=9
+			mouth=22
+			blink=1.0
 	# Pivot the torso around the hips and the head around the collar.
 	actor.body.position.y=e*lift
 	actor.chest.rotation=Vector3(-lean,twist,sway)*e

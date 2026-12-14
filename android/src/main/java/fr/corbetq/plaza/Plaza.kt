@@ -154,10 +154,46 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         try { block() } catch (e:Exception) { send("error", "Opération impossible ou données invalides") }
     }
 
+    private val faceRevision=java.util.concurrent.atomic.AtomicLong()
+
+    @UsedByGodot
+    fun cancelface() { faceRevision.incrementAndGet() }
+
+    // Run after returning to Godot. Drop callbacks from a previous portrait on Back.
+    private fun createPortrait(ticket:Long) {
+        val selected=FaceActivity.selections.take(ticket)
+        val context=activity?.applicationContext
+        if(selected==null || context==null) {
+            send("face_error","Photo expirée. Sélectionne-la à nouveau.")
+            return
+        }
+        val revision=faceRevision.incrementAndGet()
+        fun deliverFace(kind:String,value:String) {
+            if(faceRevision.get()==revision) send(kind,value)
+        }
+        worker.execute {
+            try {
+                if(faceRevision.get()!=revision) return@execute
+                val result=Face2Mii(context).analyze(selected.image,selected.face) {
+                    deliverFace("face_busy",it)
+                }
+                deliverFace("face_ready",result)
+            } catch(e:Exception) {
+                deliverFace("face_error",(e as? Face2Mii.Reject)?.reason
+                    ?: "Création impossible. Essaie une autre photo.")
+            } catch(_:LinkageError) {
+                deliverFace("face_error","Analyse indisponible sur cet appareil.")
+            } finally {
+                selected.image.recycle()
+            }
+        }
+    }
+
     @UsedByGodot
     fun pick(type: String) {
         val a = activity ?: return
         if(type=="face" || type=="selfie") {
+            cancelface()
             runOnUiThread {
                 try {
                     a.startActivityForResult(Intent(a,FaceActivity::class.java)
@@ -300,8 +336,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     override fun onMainActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         if(requestCode==807) {
-            val result=data?.getStringExtra("portrait")
-            if(resultCode==Activity.RESULT_OK && result!=null) send("face_ready",result)
+            if(resultCode==Activity.RESULT_OK) createPortrait(data?.getLongExtra("selection",0L) ?: 0L)
             else send("face_cancel")
             return
         }

@@ -1,6 +1,7 @@
 extends Control
 const D=preload("res://scripts/avatar_data.gd")
 const Portrait=preload("res://scripts/portrait.gd")
+const Reveal=preload("res://scripts/reveal.gd")
 const Stage=preload("res://scripts/stage.gd")
 const Paint=preload("res://scripts/painting.gd")
 const Bold=preload("res://art/Bold.ttf")
@@ -185,6 +186,10 @@ func stage(parent,x,y,w,h):
 	return v.setup(w,h,[1.0,1.65,2.2][int(db.settings.quality)])
 
 func go(dst):
+	if route=="Importation" and dst!=route:
+		pending={}
+		import_qr=false
+	if route=="Face2Mii" and dst!=route: face_creator.release(self)
 	if route in modules and dst!=route: modules[route].leave()
 	if is_instance_valid(toast_node): toast_node.queue_free()
 	if dst=="Partage" and route!=dst:
@@ -224,6 +229,7 @@ func go(dst):
 			symbol(top_home,"home",9,8,27,RED)
 		if menu.has(dst): menu[dst].call()
 		if dst in ["Bibliothèque","Partage","Réglages","Arcade"] and W<=H: dock(false)
+	if not db.settings.motion: return
 	page.modulate.a=0.28
 	page.create_tween().tween_property(page,"modulate:a",1.0,0.12)
 
@@ -452,6 +458,10 @@ var baking=false
 
 func save():
 	if not Store.save(db): toast("Écriture impossible")
+
+func celebrate(parent,at,span,hearts=false):
+	if db.settings.motion:
+		preload("res://scripts/celebration.gd").new().begin(parent,at,span,hearts)
 
 func toast(txt):
 	if is_instance_valid(toast_node): toast_node.queue_free()
@@ -847,6 +857,7 @@ func shuffle_avatar():
 	draft()
 	update_face()
 	set_feature(key)
+	if db.settings.motion: model.animate().play(18)
 
 func undo(reverse):
 	var before=future if reverse else history
@@ -887,6 +898,10 @@ func commit_avatar():
 	save()
 	sort_alpha=false
 	filter_by(0)
+	var slot=library_ids.find(selected)
+	if slot>=0 and slot<9:
+		var tile=shelf.get_child(slot)
+		celebrate(tile,tile.size*0.5,tile.size.x*0.43)
 
 func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false):
 	var img=TextureRect.new()
@@ -1090,6 +1105,8 @@ func profile_action(i):
 			d.fav=not d.fav
 			save()
 			go("Fiche")
+			if db.settings.motion: view.actors[0].animate().play(17 if d.fav else 8)
+			if d.fav: celebrate(view,view.size*0.5,view.size.y*0.38,true)
 		3: go("Partage")
 		4:
 			cast.clear()
@@ -1170,6 +1187,8 @@ func cycle_share(delta):
 var link=preload("res://scripts/console_link.gd").new()
 var console_tab=false
 var import_system=""
+var import_qr=false
+var play_import=false
 var share_tab=0
 
 func console_code():
@@ -1491,6 +1510,8 @@ func received(kind,value):
 	if pending.is_empty():
 		toast("Données invalides ou format non pris en charge")
 		return
+	import_qr=kind in ["code","ver3","switch2"]
+	play_import=import_qr
 	import_system={"wii":"Wii","uds":"Mii Maker · UDS","ver3":"Wii U / 3DS","switch2":"Nintendo Switch 2"}.get(kind,"")
 	go("Importation")
 
@@ -1499,17 +1520,32 @@ func preview_import():
 		label(page,"%d Mii à restaurer"%pending.people.size(),5,180,W-10,52,21,ink)
 		label(page,"La sauvegarde remplacera la bibliothèque actuelle.",5,246,W-10,42,14,ink)
 		btn(page,"Remplacer ma bibliothèque",26,312,W-52,51,restore_db,"de6358",WHITE)
+		btn(page,"Annuler",32,H-76,W-64,48,navigate_back,card,ink)
+		return
+	var duplicate_found=db.people.any(func(d): return Store.encode(d)==Store.encode(pending))
+	var y=H-217
+	var area=Rect2(18,86,W-36,y-94)
+	var show=Reveal.new()
+	show.setup(self,area,pending,true)
+	view=show.stage
+	var badge=import_system if import_system else ("QR Mii Plaza" if import_qr else "Mii Plaza")
+	var chip=panel(show,(W-230)/2,14,194,33,"1b3050df",17)
+	label(chip,badge,7,0,180,33,15,WHITE)
+	var prompt=place(page,Control.new(),0,y,W,136)
+	label(prompt,pending.name,16,0,W-32,49,32,ink)
+	label(prompt,"Ce Mii existe déjà. Créer une copie ?" if duplicate_found else "Enregistrer ce Mii dans la bibliothèque ?",10,46,W-20,34,17,ink,false)
+	btn(prompt,"Importer une copie" if duplicate_found else "Enregistrer",22,91,W-44,52,accept_import,accent,WHITE,18,16)
+	btn(page,"Annuler",22,H-62,W-44,47,navigate_back,card,ink,16,16)
+	show.start_qr(prompt,chip)
+	if not db.settings.motion or not play_import:
+		show.complete()
 	else:
-		if import_system!="": label(page,import_system,12,72,W-24,38,18,ink)
-		view=stage(page,0,96,W,H*0.49)
-		view.put(pending,W/2,H*0.47,H*0.43,0)
-		var dup=db.people.any(func(d): return Store.encode(d)==Store.encode(pending))
-		label(page,pending.name,10,H*0.63,W-20,45,24,ink)
-		label(page,"Déjà présent dans la bibliothèque" if dup else "Nouveau Mii",5,H*0.7,W-10,37,16,ink)
-		btn(page,"Importer une copie" if dup else "Importer",32,H-143,W-64,51,accept_import,accent,WHITE)
-	btn(page,"Annuler",32,H-76,W-64,48,navigate_back,card,ink)
+		show.skip=btn(page,"",area.position.x,area.position.y,area.size.x,area.size.y,show.complete,"00000000")
+		show.skip.accessibility_name="Passer le saut"
+	play_import=false
 
 func accept_import():
+	if route!="Importation" or pending.is_empty() or pending.has("people"): return
 	a=pending.duplicate(true)
 	edit_id=-1
 	pending={}
