@@ -1,0 +1,72 @@
+name: Android — Mii Plaza
+on:
+  workflow_dispatch:
+    inputs:
+      attach_1_0:
+        type: boolean
+        description: Joindre à la release 1.0.0 l’APK signé hors ligne après vérification
+        default: false
+  push:
+    branches: [ci/android-1.0]
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Installer le SDK Android et Godot
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.1.0"
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o "$RUNNER_TEMP/godot.zip"
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64"
+          echo "GODOT=$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Compiler et tester les ressources et les QR
+        run: ./android/build.sh
+      - name: Tester le dressing et la bibliothèque
+        env:
+          PLAZA_TEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          for test in wardrobe smoke; do
+            XDG_DATA_HOME="$(mktemp -d)" timeout 180 xvfb-run -a "$GODOT" --path mobile --audio-driver Dummy --resolution 432x768 --script "tests/$test.gd"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiiPlaza-unsigned
+          path: android/build/outputs/apk/release/MiiPlaza-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  attach:
+    needs: android
+    if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && ((github.ref == 'refs/heads/main' && inputs.attach_1_0) || github.ref == 'refs/heads/ci/android-1.0')
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 674a43f83316fddc8ce3ecfe5465cdffdb27a9dc
+          persist-credentials: false
+      - name: Vérifier l’APK signé hors ligne
+        shell: bash
+        run: |
+          echo "bebc6ffd2435fcded7854933c43e49d0f4ef76c9882ad671fd72b7f9aec1729c  MiiPlaza-1.0.0.apk" | diff - SHA256SUMS
+          sha256sum -c SHA256SUMS
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs MiiPlaza-1.0.0.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: e515a81e7bd55ac36a7f266fecd4e17c69e743bd337858214167c1d0d62c2e85'
+      - name: Joindre les fichiers sans écraser de pièce existante
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v1.0.0 MiiPlaza-1.0.0.apk SHA256SUMS --repo "$GITHUB_REPOSITORY"
