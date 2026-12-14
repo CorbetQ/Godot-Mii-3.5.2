@@ -41,6 +41,22 @@ func run():
 	ui.received("face_busy","")
 	check(f.busy,"face busy")
 	ui.received("face_ready",JSON.stringify(metrics))
+	var portrait=metrics.merged({"hairStyle":"fringe","browColor":"#281713","glasses":true,"eyeTilt":0.04,"browTilt":-0.02})
+	var original=f.result
+	f.result=f.make_avatar(ui,portrait)
+	check(f.result.hair==33 and f.result.glasses==1 and f.result.custom.brow_color=="281713" and f.result.custom.has("skin"),"portrait details")
+	f.adjust(ui,"hair")
+	f.adjust(ui,"glasses")
+	check(f.result.hair==76 and f.result.glasses==0 and ui.db.people.is_empty(),"quick corrections stay in preview")
+	f.waiting=true
+	ui.received("face_cancel","")
+	check(not f.waiting and not f.busy and f.result.hair==76,"cancelling preserves preview")
+	portrait.hairStyle="bare"
+	check(f.make_avatar(ui,portrait).hair==30,"bare scalp")
+	portrait.eyeTilt="invalid"
+	check(f.make_avatar(ui,portrait).is_empty(),"malformed tilt")
+	f.result=original
+	ui.go("Face2Mii")
 	var expected=f.result.duplicate(true)
 	check(expected.get("mouth")==22 and expected.get("hair")==78 and ui.db.people.is_empty(),"preview")
 	await shot("portrait")

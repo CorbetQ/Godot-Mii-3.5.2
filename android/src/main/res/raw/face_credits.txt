@@ -2,3 +2,6 @@ Google AI Edge / MediaPipe Face Landmarker, float16 v1 (BlazeFace and Face Mesh)
 https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
 https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker
 LiteRT 1.4.0, Google AI Edge Authors. Apache License 2.0, see apache_license.txt.
+Google AI Edge / MediaPipe Hair Segmenter, float32 v1.
+https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/1/hair_segmenter.tflite
+https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter

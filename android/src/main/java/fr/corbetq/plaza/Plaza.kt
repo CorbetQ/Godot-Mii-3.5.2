@@ -90,6 +90,17 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     @UsedByGodot
     fun pick(type: String) {
         val a = activity ?: return
+        if(type=="face" || type=="selfie") {
+            runOnUiThread {
+                try {
+                    a.startActivityForResult(Intent(a,FaceActivity::class.java)
+                        .putExtra("camera",type=="selfie"),807)
+                } catch (_:Exception) {
+                    send("face_error","Ouverture impossible. Réessaie depuis Face2Mii.")
+                }
+            }
+            return
+        }
         mode = type
         runOnUiThread { safe {
             if (type=="camera") {
@@ -100,14 +111,13 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                 a.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     this.type = when (type) {
-                        "image","face" -> "image/*"
+                        "image" -> "image/*"
                         "music" -> "audio/*"
                         else -> "*/*"
                     }
-                    if (type=="face") putExtra(Intent.EXTRA_LOCAL_ONLY,true)
                     if (type=="music") putExtra(Intent.EXTRA_MIME_TYPES,
                         arrayOf("audio/mpeg","audio/mp3","audio/ogg","application/ogg","audio/vorbis"))
-                }, when(type) { "music" -> 806; "face" -> 807; else -> 804 })
+                }, when(type) { "music" -> 806; else -> 804 })
             }
         } }
     }
@@ -187,19 +197,9 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     override fun onMainActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         if(requestCode==807) {
-            val uri=data?.data
-            val app=activity?.applicationContext
-            if (resultCode!=Activity.RESULT_OK || uri==null || app==null) {
-                send("face_cancel")
-                return
-            }
-            send("face_busy")
-            worker.execute {
-                try { send("face_ready",Face2Mii(app).read(uri)) }
-                catch(e:Face2Mii.Reject) { send("face_error",e.reason) }
-                catch(_:Exception) { send("face_error","Photo illisible. Essaie un JPEG ou un PNG.") }
-                catch(_:LinkageError) { send("face_error","Analyse indisponible sur cet appareil.") }
-            }
+            val result=data?.getStringExtra("portrait")
+            if(resultCode==Activity.RESULT_OK && result!=null) send("face_ready",result)
+            else send("face_cancel")
             return
         }
         if(resultCode!=Activity.RESULT_OK || data==null) return

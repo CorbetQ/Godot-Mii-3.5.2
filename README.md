@@ -2,17 +2,28 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.2](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.2)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.3](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.3)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.2.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.3.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.2.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.3.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.3 · Appareil photo et photos de groupe
+
+Ouvre **Créer** ou **Bibliothèque → Face2Mii**. Choisis **Prendre une photo** pour utiliser le viseur et passer de la caméra avant à la caméra arrière. **Choisir une photo** ouvre les images locales sans demander l’accès à la caméra.
+
+Sur une photo de groupe, touche le visage souhaité. Si le cadre manque, touche le nez pour chercher à cet endroit. Vérifie la sélection en vert puis appuie sur **Créer mon Mii**. Tu peux corriger les lunettes et la coiffure sur l’aperçu avant de terminer dans l’Atelier.
+
+Face2Mii compense les inclinaisons et le manque de lumière, mesure les traits sur un maillage de 478 points et sépare les cheveux de l’arrière-plan. La coupe, la couleur et les lunettes restent approximatives. Pour un meilleur résultat, garde les deux yeux visibles. La photo est traitée en mémoire sur ton appareil et seule la description du portrait est renvoyée à l’éditeur.
+
+<img src="docs/1.3.3/photo.png" width="32%" alt="Prendre un selfie ou choisir une photo dans Face2Mii">
+<img src="docs/1.3.3/ai.png" width="32%" alt="Changer de coupe ou ajouter des lunettes avant de passer dans l’Atelier">
 
 ## 1.3.2 · Collection Mèmes et nouveaux décors
 
@@ -34,7 +45,7 @@ La 1.3.1 corrige le redimensionnement à l’ouverture des portraits et des imag
 
 ## 1.3.0 · Face2Mii et trois nouveaux jeux
 
-**Créer → Choisir une photo** ou **Bibliothèque → Face2Mii** permet de partir d’un portrait sur ton téléphone. Choisis une seule personne, de face et bien éclairée. Les modèles embarqués repèrent le visage et ses points de référence. L’application estime les proportions, le sourire, la coiffure et les couleurs pour proposer un Mii. Ouvre **Retoucher dans l’Atelier** pour ajuster les traits et enregistrer le résultat. Tu peux aussi choisir **Créer sans photo**.
+**Créer → Choisir une photo** ou **Bibliothèque → Face2Mii** permet de partir d’un portrait sur ton téléphone. Un portrait de face, bien éclairé, facilite la détection. Les modèles embarqués repèrent le visage et ses points de référence. L’application estime les proportions, le sourire, la coiffure et les couleurs pour proposer un Mii. Ouvre **Retoucher dans l’Atelier** pour ajuster les traits et enregistrer le résultat. Tu peux aussi choisir **Créer sans photo**.
 
 L’analyse fonctionne dès la première utilisation en mode avion. Le traitement se fait en mémoire, sans téléverser la photo ni en garder une copie. Les couleurs dépendent de la lumière et la coupe proposée reste approximative.
 
@@ -176,7 +187,7 @@ Pour construire sous Linux, prévoir JDK 17, Android SDK 36, Build Tools 35.0.0 
 ./android/build.sh
 ```
 
-La compilation appelle automatiquement `android/face-models.sh` pour télécharger LiteRT 1.4.0 et vérifier les empreintes SHA-256 du moteur et des deux modèles MediaPipe fournis. Les [références des modèles](android/src/main/res/raw/face_credits.txt) et la licence Apache 2.0 accompagnent l’APK.
+La compilation appelle automatiquement `android/face-models.sh` pour télécharger LiteRT 1.4.0 et vérifier les empreintes SHA-256 du moteur et des trois modèles MediaPipe fournis. Les [références des modèles](android/src/main/res/raw/face_credits.txt) et la licence Apache 2.0 accompagnent l’APK.
 
 Le script vérifie l’AAR de Godot, importe le projet, teste les fichiers historiques, crée les données du jeu, exécute les tests Kotlin et construit la version release avec Gradle 8.11.1. La version sans signature se trouve dans `android/build/outputs/apk/release/`. Pour une version installable avec la clé dédiée, fournir les chemins absolus `PLAZA_KEYSTORE` et `PLAZA_PASSWORD_FILE` avant la commande. L’alias est `plaza`. Garder ces fichiers hors du dépôt. Le script produit alors l’APK signé et SHA256SUMS dans `android/build/`.
 
