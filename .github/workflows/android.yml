@@ -1,14 +1,17 @@
 name: Android — Mii Plaza
 on:
+  push:
+    branches: [main]
+    paths: ['.github/android-release.json']
   workflow_dispatch:
     inputs:
       upload_unsigned:
         type: boolean
         description: Conserver temporairement l’APK non signé comme artefact GitHub
         default: false
-      publish_1_2_0:
+      publish:
         type: boolean
-        description: Publier la version stable 1.2.0 avec l’APK signé hors ligne après vérification
+        description: Publier la version stable préparée avec l’APK signé hors ligne après vérification
         default: false
 permissions:
   contents: read
@@ -49,7 +52,8 @@ jobs:
 
   publish:
     needs: android
-    if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && github.ref == 'refs/heads/main' && inputs.publish_1_2_0
+    if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+    concurrency: android-stable
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -57,29 +61,51 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: docs/releases
+          sparse-checkout: |
+            .github
+            android
+            docs/releases
           persist-credentials: false
+      - name: Lire la version et la référence signée
+        id: meta
+        run: |
+          file=.github/android-release.json
+          version=$(jq -er .version "$file")
+          ref=$(jq -er .revision "$file")
+          digest=$(jq -er .sha256 "$file")
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ $ref =~ ^[0-9a-f]{40}$ && $digest =~ ^[0-9a-f]{64}$ ]]
+          test -s "docs/releases/$version.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          ref: 491a2d5dbb35cb10f2680cc7727b854c17f314fe
+          ref: ${{ steps.meta.outputs.ref }}
           path: signed
-          sparse-checkout: v1.2.0
+          sparse-checkout: v${{ steps.meta.outputs.version }}
           persist-credentials: false
-      - name: Vérifier l’APK signé hors ligne
-        working-directory: signed/v1.2.0
-        shell: bash
+      - name: Vérifier la signature, le paquet, la version et le contenu public
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          DIGEST: ${{ steps.meta.outputs.digest }}
+          BUILD_TOOLS_VERSION: 35.0.0
         run: |
-          echo "b2481ffcbeb35b22866ed0819a84ab4748480ed15a255ae1ec40e85bb8e2f029  MiiPlaza-1.2.0.apk" | diff - SHA256SUMS
-          sha256sum -c SHA256SUMS
-          if unzip -Z1 MiiPlaza-1.2.0.apk | grep -Ei 'default[.]mp3|[.]mp3(str)?$'; then
-            echo "La version publique doit rester sans morceau personnel."
-            exit 1
-          fi
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs MiiPlaza-1.2.0.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: e515a81e7bd55ac36a7f266fecd4e17c69e743bd337858214167c1d0d62c2e85'
-      - name: Publier la release et les deux pièces jointes
+          echo "$DIGEST  MiiPlaza-$VERSION.apk" | diff - "signed/v$VERSION/SHA256SUMS"
+          ./android/verify-public.sh "signed/v$VERSION"
+      - name: Publier la version stable et ses deux pièces jointes
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          gh release create v1.2.0 signed/v1.2.0/MiiPlaza-1.2.0.apk signed/v1.2.0/SHA256SUMS \
+          tag="v$VERSION"
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$latest" == "$tag" ]]; then
+            echo "Version déjà publiée."
+            exit 0
+          fi
+          test "$(printf '%s\n' "$tag" "$latest" | sort -V | tail -1)" = "$tag"
+          gh release create "$tag" "signed/$tag/MiiPlaza-$VERSION.apk" "signed/$tag/SHA256SUMS" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "Mii Plaza 1.2.0 · Studio Rouge et douze animations" --notes-file docs/releases/1.2.0.md
+            --title "Mii Plaza $VERSION · $(head -1 "docs/releases/$VERSION.md" | sed 's/^#* //')" \
+            --notes-file "docs/releases/$VERSION.md"

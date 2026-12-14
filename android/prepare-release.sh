@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Usage: android/prepare-release.sh /absolute/path/to/public-build
+# Only the two verified files are staged on android-downloads. The release
+# starts when the resulting manifest is pushed to main with its sources.
+set -euo pipefail
+folder=$(realpath "${1:?Indiquer le dossier de l’APK public et de SHA256SUMS}")
+cd "$(dirname "$0")/.."
+./android/verify-public.sh "$folder"
+version=$(awk -F"'" '/^[ ]*versionName /{print $2}' android/build.gradle)
+test -s "docs/releases/$version.md"
+tag="v$version"
+apk="MiiPlaza-$version.apk"
+git fetch origin refs/heads/android-downloads
+base=$(git rev-parse FETCH_HEAD)
+if git cat-file -e "$base:$tag" 2>/dev/null; then
+    git show "$base:$tag/SHA256SUMS" | cmp - "$folder/SHA256SUMS"
+    git show "$base:$tag/$apk" | cmp - "$folder/$apk"
+    revision=$base
+else
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    export GIT_INDEX_FILE="$tmp/index"
+    git read-tree "$base"
+    for file in "$apk" SHA256SUMS; do
+        blob=$(git hash-object -w --no-filters "$folder/$file")
+        git update-index --add --cacheinfo "100644,$blob,$tag/$file"
+    done
+    revision=$(git commit-tree "$(git write-tree)" -p "$base" -m "Stage signed Mii Plaza $version public build for Actions")
+    unset GIT_INDEX_FILE
+    git push origin "$revision:refs/heads/android-downloads"
+fi
+digest=$(cut -d' ' -f1 "$folder/SHA256SUMS")
+printf '{"version":"%s","revision":"%s","sha256":"%s"}\n' "$version" "$revision" "$digest" >.github/android-release.json
+echo "Prêt pour $tag. Inclure .github/android-release.json dans le commit sur main."

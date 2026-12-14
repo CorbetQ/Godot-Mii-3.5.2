@@ -2,21 +2,21 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.2.0](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.2.0)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.2.1](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.2.1)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.2.0.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.2.1.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.2.0.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.2.1.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
 
-## Aperçu 1.2.1 · bibliothèque et mises à jour
+## 1.2.1 · bibliothèque et mises à jour
 
-La branche de développement corrige un défaut de la 1.2.0 qui masquait les Mii enregistrés quand la recherche était vide. Dans la 1.2.0, saisir une partie du prénom permet de retrouver un profil. Conserver l’application installée et sauvegarder ses données dans **Réglages** avant la mise à niveau.
+La 1.2.1 corrige un défaut de la 1.2.0 qui masquait les Mii enregistrés quand la recherche était vide. Dans la 1.2.0, saisir une partie du prénom permet de retrouver un profil. Conserver l’application installée et sauvegarder ses données dans **Réglages** avant la mise à niveau.
 
 Dans la 1.2.1, **Bibliothèque → Tous** réaffiche les profils actifs. Effacer la recherche ou changer d’onglet réinitialise le filtre. **Importer** ouvre directement l’onglet **Recevoir**. Les profils placés dans la corbeille restent accessibles pour restauration.
 
