@@ -2,21 +2,19 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.1.1](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.1.1)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.2.0](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.2.0)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
-Les huit modèles de départ ont de nouveaux visages. Le cel-shading dessine les ombres par paliers sur la peau, les cheveux et les vêtements. Le studio propose cinq décors 3D et un fond transparent. Les 18 looks du dressing sont personnalisables.
+Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.1.1.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.2.0.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.1.1.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.2.0.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
 
-## Studio Rouge · aperçu 1.2.0
-
-Les captures et les instructions qui suivent correspondent à la branche de développement. La version stable 1.1.1 reste disponible en haut de page.
+## Studio Rouge · 1.2.0
 
 La place affiche le Mii sélectionné ou le brouillon en cours. **Modifier** ouvre sa fiche dans l’atelier. **Créer** commence un nouveau Mii. La barre du bas donne aussi accès aux favoris, au dressing, à la musique et aux réglages. Le thème nocturne se trouve dans **Réglages**.
 
