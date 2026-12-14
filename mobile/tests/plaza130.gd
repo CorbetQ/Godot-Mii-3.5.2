@@ -51,6 +51,23 @@ func run():
 	f.waiting=true
 	ui.received("face_cancel","")
 	check(not f.waiting and not f.busy and f.result.hair==76,"cancelling preserves preview")
+	var details=metrics.merged({"hairStyle":"crop","frameShape":5,"frameSize":5,"frameColor":"#18171d","glasses":true,"beard":3,"stache":2,"beardColor":"#e6e5e3"})
+	f.waiting=true
+	ui.received("face_ready",JSON.stringify(details))
+	var measured=f.result.duplicate(true)
+	check(measured.hair==67 and measured.glasses==5 and measured.glass_size==5 and measured.custom.frame=="18171d","fitted frames and crop")
+	check(measured.beard==3 and measured.stache==2 and measured.custom.beard_color=="e6e5e3","facial hair")
+	f.adjust(ui,"skin")
+	f.apply_tone(ui,"ffcdab")
+	f.adjust(ui,"hair_color")
+	f.apply_tone(ui,"f5f2ee")
+	check(f.result.custom.skin=="ffcdab" and f.result.custom.beard_color=="f5f2ee","palette corrections")
+	f.adjust(ui,"reset")
+	check(f.result==measured and ui.db.people.is_empty(),"restore without saving")
+	var roundtrip=ui.Store.decode(ui.Store.encode(measured))
+	check(roundtrip.stache==2 and roundtrip.custom.frame=="18171d" and roundtrip.beard==3,"portrait sharing")
+	details.frameShape=20
+	check(f.make_avatar(ui,details).is_empty(),"invalid frame")
 	portrait.hairStyle="bare"
 	check(f.make_avatar(ui,portrait).hair==30,"bare scalp")
 	portrait.eyeTilt="invalid"

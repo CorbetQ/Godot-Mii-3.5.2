@@ -151,7 +151,7 @@ internal class Face2Mii(private val context: Context) {
                 geometry.eyeWidth !in 0.085f..0.38f) reject()
             val hairImage=crop(src,face.x,face.y,side*1.5f,512,face.roll,gain.coerceAtMost(2.4f))
             val hair=try { hairMask(hairImage,geometry) } finally { hairImage.recycle() }
-            return describe(frame,geometry,hair)
+            return describe(frame,geometry,hair,if(frame===raw) 1f else gain)
         } finally {
             if(frame!==raw) frame.recycle()
             raw.recycle()
@@ -169,6 +169,7 @@ internal class Face2Mii(private val context: Context) {
         var right=0
         var crown=0
         var fringe=0
+        var temples=0
         var valid=0
         // Project the aligned mesh into the wider segmentation field of view.
         val w=g.width*4/3
@@ -187,6 +188,7 @@ internal class Face2Mii(private val context: Context) {
             if(dy<0.35f) {
                 colors.add(c)
                 if(dy<0) crown++
+                if(dy>0 && abs(dx)>0.38f) temples++
                 if(dy>0.06f && abs(dx)<0.32f) fringe++
             }
             if(dy>0.58f && abs(dx)>0.32f) {
@@ -194,18 +196,21 @@ internal class Face2Mii(private val context: Context) {
             }
         }
         val unit=w*h/9
+        val tint=FaceAppearance.hairTint(colors)
         val style=when {
             max(left,right)>unit*0.085f || min(left,right)>unit*0.04f -> "long"
             valid>unit*0.55f && colors.size<unit*0.025f -> "bare"
             fringe>unit*0.06f -> "fringe"
-            crown>unit*0.27f -> "volume"
-            crown<unit*0.08f && valid>unit*0.66f -> "short"
+            temples>unit*0.15f && crown>unit*0.31f -> "volume"
+            crown<unit*0.125f && valid>unit*0.6f -> "short"
+            crown<unit*0.27f && temples<unit*0.16f -> "crop"
+            temples<unit*0.12f -> "quiff"
             else -> "classic"
         }
-        return Hair(median(colors),style)
+        return Hair(tint,style)
     }
 
-    private fun describe(image:Bitmap,g:FaceGeometry,hair:Hair):String {
+    private fun describe(image:Bitmap,g:FaceGeometry,hair:Hair,gain:Float):String {
         fun sample(cx:Float,cy:Float,r:Int=4):Int {
             val colors=ArrayList<Int>()
             for(a in -r..r) for(b in -r..r) {
@@ -216,28 +221,35 @@ internal class Face2Mii(private val context: Context) {
         }
         fun point(i:Int,r:Int=4)=sample(g.x(i),g.y(i),r)
         fun hex(c:Int)="#%06x".format(c and 0xffffff)
-        val skin=median(listOf(50,280,101,330,205,425,4).map { point(it) }.filter { it!=0 })
+        val pixels=IntArray(256*256)
+        image.getPixels(pixels,0,256,0,0,256,256)
+        val appearance=FaceAppearance(pixels,g,gain)
+        val skin=appearance.skin
         if(skin==0) reject()
-        val irises=listOf(point(468,2),point(473,2)).filter { it!=0 }
-        val iris=irises.minByOrNull { luma(it) } ?: Color.rgb(67,50,45)
+        // The centre of each iris is the pupil. Sample the coloured ring instead.
+        val irises=mutableListOf<Int>()
+        for(i in listOf(468,473)) for(j in listOf(i+1,i+3)) {
+            val c=sample(g.x(i)*0.34f+g.x(j)*0.66f,g.y(i)*0.34f+g.y(j)*0.66f,1)
+            if(c!=0 && luma(c)<luma(skin)*0.86f) irises+=c
+        }
+        val iris=if(irises.isNotEmpty()) median(irises) else Color.rgb(67,50,45)
         val brow=median(listOf(105,334,66,296).map { point(it,2) }.filter { it!=0 })
         val hairColor=if(hair.color!=0) hair.color else brow
-        // Require a dark bridge and matching rims outside both eyes.
-        fun dark(x:Float,y:Float):Boolean {
-            val c=sample(x,y,1)
-            return c!=0 && luma(c)<luma(skin)*0.58f
-        }
-        fun rim(i:Int,sign:Int)=(-3..3).count {
-            dark(g.x(i)+sign*g.width*0.045f,g.y(i)+it*g.width*0.018f)
-        }>=2
-        val bridge=(-4..4).any { dark(g.x(168),g.y(168)+it*g.height*0.012f) }
+        val specs=appearance.glasses()
+        val facialHair=appearance.facialHair(hairColor)
         return JSONObject().apply {
             put("skin",hex(skin))
             put("hair",hex(hairColor))
             put("hairStyle",hair.style)
             put("browColor",hex(if(brow!=0 && luma(brow)<0.75f*luma(skin)) brow else hairColor))
             put("iris",hex(iris))
-            put("glasses",bridge && rim(33,-1) && rim(263,1))
+            put("glasses",specs.shape!=0)
+            put("frameShape",specs.shape)
+            put("frameSize",specs.size)
+            put("frameColor",hex(specs.color))
+            put("beard",facialHair.beard)
+            put("stache",facialHair.stache)
+            put("beardColor",hex(facialHair.color))
             put("ratio",g.height/g.width)
             put("jaw",g.span(172,397)/g.width)
             put("eyes",g.eyeWidth)

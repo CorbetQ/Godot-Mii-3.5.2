@@ -5,10 +5,16 @@ var result={}
 var busy=false
 var error=""
 var waiting=false
-const CUTS=[62,5,45,33,76,21,85,96,0,30]
+var initial={}
+var palette=""
+const CUTS=[51,67,45,68,33,76,55,62,5,21,85,96,0,30]
+const TONES=["ffe1c9","ffcdab","f4b994","e2a789","c88760","ac694b","885039","673a2b","45291e","301e1a"]
+const TINTS=["f5f2ee","c7c6c3","828286","f5d894","cf9957","ab5428","79482c","492b1c","271a17","141313"]
 
 
 func start(ui):
+	initial={}
+	palette=""
 	busy=false
 	waiting=false
 	origin=ui.route
@@ -17,6 +23,8 @@ func start(ui):
 	ui.go("Face2Mii")
 
 func leave(ui):
+	initial={}
+	palette=""
 	result={}
 	waiting=false
 	ui.go(origin)
@@ -38,6 +46,8 @@ func received(ui,kind,value):
 		"face_error": error=value
 		"face_ready":
 			result=make_avatar(ui,JSON.parse_string(value))
+			initial=result.duplicate(true)
+			palette=""
 			if result.is_empty(): error="Essaie une autre photo de face."
 	ui.go("Face2Mii")
 
@@ -65,29 +75,45 @@ static func make_avatar(ui,v):
 	d.name="Mon Mii"
 	d.face=7 if v.ratio<1.17 else (9 if v.jaw<0.63 else (4 if v.ratio>1.36 else 1))
 	var style=v.get("hairStyle","")
-	d.hair={"long":85,"fringe":33,"volume":5,"short":45,"bare":30,"classic":62}.get(style,78 if v.get("longHair",false) else 62)
+	if not style is String or not v.get("glasses",false) is bool: return {}
+	for key in ["frameShape","frameSize","beard","stache"]:
+		var n=v.get(key,0)
+		if typeof(n) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(n) or n<0 or n>19 or n!=int(n): return {}
+	var beard=v.get("beardColor",v.hair)
+	var frame=v.get("frameColor","242123")
+	if not beard is String or not Color.html_is_valid(beard) or not frame is String or not Color.html_is_valid(frame): return {}
+	d.hair={"long":85,"fringe":33,"volume":5,"crop":67,"quiff":68,"short":45,"bare":30,"classic":62}.get(style,78 if v.get("longHair",false) else 62)
 	var brow=v.get("browColor",v.hair)
 	if not brow is String or not Color.html_is_valid(brow): return {}
 	d.hair_color=nearest(Color(v.hair),D.HAIR)
 	d.brow_color=nearest(Color(brow),D.HAIR)
-	d.beard_color=d.hair_color
+	d.beard_color=nearest(Color(beard),D.HAIR)
+	d.beard=int(v.get("beard",0))
+	d.stache=int(v.get("stache",0))
+	d.stache_size=3
+	d.stache_y=9
+	d.mouth_y=13
+	d.frame=nearest(Color(frame),D.HAIR)
 	d.skin=nearest(Color(v.skin),D.SKIN)
 	d.iris=nearest(Color(v.iris),D.EYES)
 	d.custom={"hair_color":Color(v.hair).to_html(false),"brow_color":Color(brow).to_html(false),
-		"iris":Color(v.iris).to_html(false),"skin":Color(v.skin).lerp(Color(D.SKIN[d.skin]),0.3).to_html(false)}
-	d.glasses=1 if v.get("glasses",false)==true else 0
+		"beard_color":Color(beard).to_html(false),"frame":Color(frame).to_html(false),
+		"iris":Color(v.iris).to_html(false),"skin":Color(v.skin).lerp(Color(D.SKIN[d.skin]),0.12).to_html(false)}
+	d.glasses=int(v.get("frameShape",1)) if v.get("glasses",false) else 0
+	d.glass_size=int(v.get("frameSize",4))
 	d.glass_y=11
 	d.brow=7 if v.brow>0.095 else 17
 	d.brow_rot=clampi(D.C.BROW_ZERO[d.brow]+roundi(v.get("browTilt",0.0)*26.0),0,11)
-	d.eye=2 if v.opening<0.052 else (18 if v.opening<0.062 else (25 if v.opening<0.076 else 32))
+	d.eye=18 if v.opening<0.044 else (2 if v.opening<0.068 else (25 if v.opening<0.076 and v.smile>0.015 else 32))
 	d.eye_rot=clampi(D.C.EYE_ZERO[d.eye]+roundi(v.get("eyeTilt",0.0)*19.0),0,7)
 	d.eye_size=clampi(roundi(v.eyes*19)-1,2,5)
 	d.eye_gap=clampi(roundi(v.gap*13),2,5)
 	d.eye_tall=clampi(roundi(v.opening*45),1,5)
 	d.brow_y=clampi(14-roundi(v.brow*32),7,12)
 	d.brow_gap=d.eye_gap
+	d.nose=5 if v.nose>0.29 else 1
 	d.nose_size=clampi(roundi(v.nose*21)-3,1,5)
-	d.mouth=22 if v.teeth>0.033 and v.smile>0.003 else (2 if v.teeth>0.05 else (19 if v.smile>0.006 else 1))
+	d.mouth=22 if v.teeth>0.033 and v.smile>0.003 else (2 if v.teeth>0.05 else (19 if v.smile>0.012 else 23))
 	d.mouth_tall=clampi(2+roundi(v.teeth*16),2,5)
 	d.mouth_size=clampi(roundi(v.mouth*11)-1,2,5)
 	return ui.Store.valid_avatar(d)
@@ -95,27 +121,70 @@ static func make_avatar(ui,v):
 func edit(ui):
 	if not result: return
 	ui.new_avatar(result.name,result)
+	initial={}
+	palette=""
 	result={}
 
 func adjust(ui,kind):
 	if result.is_empty(): return
-	if kind=="hair": result.hair=CUTS[(CUTS.find(result.hair)+1)%CUTS.size()]
-	if kind=="glasses": result.glasses=0 if result.glasses else 1
+	palette=""
+	match kind:
+		"hair": result.hair=CUTS[(CUTS.find(result.hair)+1)%CUTS.size()]
+		"glasses":
+			var frames=[0,5,9,3,12,1]
+			result.glasses=frames[(frames.find(result.glasses)+1)%frames.size()]
+		"beard": result.beard=[3,0,4,2,5,1][result.beard]
+		"stache": result.stache=[2,4,1,5,3,0][result.stache]
+		"skin","hair_color": palette=kind
+		"reset": result=initial.duplicate(true)
 	ui.go("Face2Mii")
+
+func apply_tone(ui,hex):
+	if palette=="skin":
+		result.skin=nearest(Color(hex),D.SKIN)
+		result.custom.skin=hex
+	elif palette=="hair_color":
+		for key in ["hair_color","brow_color","beard_color"]:
+			result[key]=nearest(Color(hex),D.HAIR)
+			result.custom[key]=hex
+	palette=""
+	ui.go("Face2Mii")
+
+func quick_controls(ui,x,y,width):
+	if palette!="":
+		var colors=TONES if palette=="skin" else TINTS
+		var cell=(width-5*6)/6
+		for i in colors.size():
+			var button=ui.btn(ui.page,"",x+(cell+6)*(i%5),y+53*int(i/5),cell,46,apply_tone.bind(ui,colors[i]),Color(colors[i]))
+			button.accessibility_name=("Teint " if palette=="skin" else "Cheveux ")+str(i+1)
+		ui.btn(ui.page,"‹",x+5*(cell+6),y,cell,99,adjust.bind(ui,"close"),ui.card,ui.ink,26)
+		return
+	var keys=["skin","hair","hair_color","glasses","beard","stache"]
+	var names=["Teint","Coupe","Couleur","Lunettes","Barbe","Moustache"]
+	var cell=(width-14)/3
+	for i in keys.size():
+		var b=ui.btn(ui.page,names[i],x+(cell+7)*(i%3),y+53*int(i/3),cell,46,adjust.bind(ui,keys[i]),ui.card,ui.ink,15)
+		if keys[i] in ["skin","hair_color"]:
+			ui.panel(b,(cell-32)*0.5,38,32,4,Color(result.custom[keys[i]]),2)
+			if i==2: b.accessibility_name="Couleur des cheveux et de la barbe"
 
 func draw(ui):
 	var w=ui.W
 	var h=ui.H
 	var page=ui.page
 	var ready=not result.is_empty()
+	var controls=ready and not busy and not error
 	var base=88.0+(h-766)*0.15
 	ui.label(page,"Ton portrait en Mii" if not ready else "Voici ton Mii",10,base,w-20,48,27,ui.ink)
-	ui.label(page,"Analyse sur cet appareil  ·  Hors ligne",10,base+49,w-20,32,16,ui.ink,false)
+	if controls and not initial.is_empty() and result!=initial:
+		ui.btn(page,"↶   Rétablir le portrait",w/2-113,base+46,226,43,adjust.bind(ui,"reset"),ui.card,ui.ink,15)
+	else:
+		ui.label(page,"Analyse sur cet appareil  ·  Hors ligne",10,base+49,w-20,32,16,ui.ink,false)
 	var bottom=h-306
 	var width=minf(374,w-44)
 	var x=(w-width)/2
 	var y=base+98
-	var box=ui.panel(page,x,y,width,bottom-y,ui.surface,25)
+	var box=ui.panel(page,x,y,width,bottom-y-(39 if controls else 0),ui.surface,25)
 	box.clip_contents=true
 	var preview=ui.stage(box,0,0,width,box.size.y)
 	var avatar=result if ready else ui.demo(4)
@@ -130,21 +199,20 @@ func draw(ui):
 				ui.panel(box,cx-(25 if i>0 else 0),cy-2,26,4,ui.accent,2)
 				ui.panel(box,cx-2,cy-(25 if j>0 else 0),4,26,ui.accent,2)
 	var row=(width-12)/2
-	if ready and not busy and not error:
-		ui.btn(page,"Changer de coupe",x,bottom+12,row,46,adjust.bind(ui,"hair"),ui.card,ui.ink,15)
-		ui.btn(page,"Sans lunettes" if result.glasses else "Avec lunettes",x+row+12,bottom+12,row,46,adjust.bind(ui,"glasses"),ui.card,ui.ink,15)
+	if controls:
+		quick_controls(ui,x,bottom-30,width)
 	else:
 		var message="Prends un selfie ou choisis un visage sur une photo de groupe."
 		if error!="": message=error
 		if busy: message="Analyse des traits du visage…"
 		var desc=ui.label(page,message,30,bottom+1,w-60,67,16,ui.ink,false)
 		desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	var main=ui.btn(page,"Retoucher dans l’Atelier" if ready else "Prendre une photo",x,bottom+72,width,53,edit.bind(ui) if ready else pick.bind(ui,true),ui.accent,ui.WHITE,18)
+	var main=ui.btn(page,"Retoucher dans l’Atelier" if ready else "Prendre une photo",x,bottom+79,width,50,edit.bind(ui) if ready else pick.bind(ui,true),ui.accent,ui.WHITE,18)
 	main.disabled=busy
-	var alt=ui.btn(page,"Appareil photo" if ready else "Choisir une photo",x,bottom+135,row if ready else width,50,pick.bind(ui,ready),ui.card,ui.ink)
+	var alt=ui.btn(page,"Appareil photo" if ready else "Choisir une photo",x,bottom+137,row if ready else width,50,pick.bind(ui,ready),ui.card,ui.ink)
 	alt.disabled=busy
 	if ready:
-		ui.btn(page,"Galerie",x+row+12,bottom+135,row,50,pick.bind(ui),ui.card,ui.ink).disabled=busy
+		ui.btn(page,"Galerie",x+row+12,bottom+137,row,50,pick.bind(ui),ui.card,ui.ink).disabled=busy
 	else:
 		ui.btn(page,"Créer sans photo",x,bottom+192,width,45,ui.new_avatar,ui.canvas_color,ui.ink,16).disabled=busy
 	var privacy=ui.label(page,"La photo reste sur ton téléphone. Face2Mii n’en conserve aucune copie.",28,bottom+(202 if ready else 238),w-56,60,14,ui.ink,false)
