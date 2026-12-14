@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+    <application android:label="Mii Plaza" android:theme="@android:style/Theme.Material.Light.NoActionBar.Fullscreen" android:icon="@drawable/icon" android:allowBackup="false">
+        <activity android:name=".MainActivity" android:screenOrientation="portrait" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|keyboard|navigation|density|screenLayout|uiMode" android:windowSoftInputMode="adjustPan">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <meta-data android:name="org.godotengine.plugin.v2.Plaza" android:value="fr.corbetq.plaza.Plaza"/>
+        <provider android:name=".ShareProvider" android:authorities="fr.corbetq.plaza.share" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share"/>
+        </provider>
+    </application>
+</manifest>
