@@ -2,15 +2,15 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.0.1](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.0.1)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.1.1](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.1.1)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
-**Branche de développement 1.1.0** · [Audit ergonomique et captures](docs/ergonomie/README.md)
+Les huit modèles de départ ont de nouveaux visages. Le cel-shading dessine les ombres par paliers sur la peau, les cheveux et les vêtements. Le studio propose cinq décors 3D et un fond transparent. Les 18 looks du dressing sont personnalisables.
 
-Le studio propose cinq décors 3D, un fond transparent et une galerie de décors. Le dressing propose 18 looks et permet de garder ses propres tenues. Le lien de téléchargement ci-dessus reste celui de la version stable 1.0.1.
+[Notes de version](docs/releases/1.1.1.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.0.1.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.1.1.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
 

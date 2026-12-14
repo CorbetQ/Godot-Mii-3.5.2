@@ -22,7 +22,7 @@ func run():
 		if id==1:
 			for i in 2: ui.add_actor(ui.demo(i))
 		if id==3:
-			for i in 7: ui.add_actor(ui.demo(i%6))
+			for i in [0,1,2,3,5,6,7]: ui.add_actor(ui.demo(i))
 		ui.arrange()
 		ui.D.Outfit.look(ui.cast[0].d,[7,2,8,6,10,5][id])
 		ui.scene_id=id

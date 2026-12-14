@@ -7,6 +7,7 @@ const BUNDLE="res://portraits/"
 static var meshes={}
 static var textures={}
 var mask
+const Palette=preload("res://scripts/palette.gd")
 
 static func read(file):
 	if not Catalog.HASHES.has(file): return PackedByteArray()
@@ -56,17 +57,27 @@ func part(file,color,tex=null):
 	if not geo: return null
 	var obj=MeshInstance3D.new()
 	obj.mesh=geo
-	var m=StandardMaterial3D.new()
-	m.albedo_color=color
-	m.roughness=0.93
-	m.cull_mode=BaseMaterial3D.CULL_DISABLED
-	if tex:
+	var m
+	if not tex:
+		var skin=file.begins_with("Faceline_") or file.begins_with("Forehead") or file.begins_with("Nose_")
+		m=Palette.paint(color,float(skin),1.0 if file.begins_with("Hair") else 0.0)
+	else:
+		m=StandardMaterial3D.new()
+		m.albedo_color=color
+		m.cull_mode=BaseMaterial3D.CULL_DISABLED
 		m.albedo_texture=tex
 		m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	obj.material_override=m
 	add_child(obj)
 	return obj
+
+# Centres of round blue-channel iris masks, in the original 152 × 128 sprites.
+# Skip closed eyes and decorative designs that already carry highlights.
+const IRIS_CENTRES={
+	"Eye_2":Vector2(93,70),"Eye_18":Vector2(120,64),
+	"Eye_25":Vector2(103,67),"Eye_32":Vector2(97,69),
+}
 
 func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK):
 	var tex=texture_for(file)
@@ -81,6 +92,9 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK):
 	else:
 		var mat=ShaderMaterial.new()
 		mat.shader=preload("res://scripts/channels.gdshader")
+		if file in IRIS_CENTRES:
+			var glint=IRIS_CENTRES[file]+Vector2(8 if flip else -8,-9)
+			mat.set_shader_parameter("glint",glint/Vector2(tex.get_size()))
 		mat.set_shader_parameter("tint",color)
 		mat.set_shader_parameter("upper",upper)
 		mat.set_shader_parameter("mode",mode)
@@ -116,6 +130,7 @@ func build(d):
 		var complexion=ShaderMaterial.new()
 		complexion.shader=preload("res://scripts/complexion.gdshader")
 		complexion.set_shader_parameter("skin",skin)
+		complexion.set_shader_parameter("softness",1.0)
 		complexion.set_shader_parameter("beard",beard)
 		complexion.set_shader_parameter("blush",texture_for("FaceMake_%d"%d.makeup))
 		complexion.set_shader_parameter("marks",texture_for("Faceline_%d"%d.lines))
@@ -126,11 +141,13 @@ func build(d):
 		if not layer: continue
 		layer.position.y=offset
 		if d.flip: layer.scale.x=-1
-		if key=="Cap1": layer.material_override.albedo_texture=texture_for("Cap_%d"%d.hair)
+		if key=="Cap1": layer.material_override.set_shader_parameter("fabric",texture_for("Cap_%d"%d.hair))
 		if d.accessory>=4:
 			var mat=ShaderMaterial.new()
 			mat.shader=preload("res://scripts/tucked.gdshader")
-			mat.set_shader_parameter("tint",layer.material_override.albedo_color)
+			mat.set_shader_parameter("tint",layer.material_override.get_shader_parameter("tint"))
+			mat.set_shader_parameter("softness",float(key=="Forehead1"))
+			mat.set_shader_parameter("sheen",float(key=="Hair1"))
 			layer.material_override=mat
 	mask=SubViewport.new()
 	mask.size=Vector2i(512,512)
@@ -146,7 +163,7 @@ func build(d):
 		if chin: chin.position.y=-offset
 	var ns=0.4+0.17*d.nose_size
 	var nose=part("Nose_%d"%d.nose,skin)
-	var outline=part("Noseline_%d"%d.nose,Color.BLACK,texture_for("Noseline_%d"%d.nose))
+	var outline=part("Noseline_%d"%d.nose,Color("422520"),texture_for("Noseline_%d"%d.nose))
 	for obj in [nose,outline]:
 		if obj:
 			obj.position=Vector3(0,offset+36.5-1.5*d.nose_y,26)

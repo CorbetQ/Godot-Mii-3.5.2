@@ -24,11 +24,7 @@ static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0):
 	item.mesh=cache[key]
 	parent.add_child(item)
 	item.position=Vector3(x,y,z)
-	var mat=StandardMaterial3D.new()
-	mat.albedo_color=color
-	mat.roughness=0.72
-	mat.metallic_specular=0.23
-	item.material_override=mat
+	item.material_override=preload("res://scripts/palette.gd").paint(color)
 	return item
 
 const TOP=[

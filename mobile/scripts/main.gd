@@ -242,7 +242,7 @@ func glass(parent,x,y,w,h,callback,r=16):
 	return b
 
 func demo(i):
-	var d=D.fresh([1,3,4,2,0,5,6,7][i%8])
+	var d=D.fresh([1,6,4,2,0,5,3,7][i%8])
 	classic(d,i)
 	return d
 
@@ -257,32 +257,41 @@ func shots():
 		get_viewport().get_texture().get_image().save_png("/workspace/out/"+dst+".png")
 	get_tree().quit()
 
+# Starter portraits only. Existing profiles, drafts and CharInfo keep their traits.
 func classic(d,i=4):
-	d.hair=[24,17,40,35,33,3,29,53][i%8]
-	d.eye=[2,14,2,2,2,14,10,15][i%8]
-	d.mouth=[1,5,5,5,1,5,1,5][i%8]
-	d.mood=0
-	d.brow=7
-	d.brow_rot=D.C.BROW_ZERO[d.brow]
+	i=posmod(i,8)
+	d.face=[9,1,7,1,1,9,4,7][i]
+	d.hair=[78,76,51,72,62,85,29,96][i]
+	d.hair_color=[3,8,7,1,1,6,3,0][i]
+	d.skin=[0,4,0,6,0,3,7,4][i]
+	d.color=[7,1,8,3,5,4,0,2][i]
+	d.eye=[25,32,18,60,2,34,32,25][i]
+	d.iris=[1,0,48,1,0,10,1,0][i]
 	d.eye_rot=D.C.EYE_ZERO[d.eye]
-	d.brow_size=3
+	d.eye_size=4 if i==2 else 3
+	d.eye_tall=[3,3,3,4,3,4,3,3][i]
+	d.eye_y=[13,12,13,13,13,13,13,12][i]
+	d.eye_gap=4 if i==2 else 3
+	d.brow=[7,17,7,7,17,7,7,7][i]
+	d.brow_rot=D.C.BROW_ZERO[d.brow]
+	d.brow_size=[3,3,3,2,3,3,2,3][i]
 	d.brow_tall=0
-	d.eye_size=3
-	d.eye_tall=[4,3,3,4,3,3,3,3][i%8]
-	d.eye_y=13
-	d.eye_gap=2
-	d.mouth_size=2
-	d.mouth_tall=2
-	d.mouth_y=12
-	d.nose_size=2
-	d.brow_color=1
-	d.brow_y=12
-	d.nose=[1,1,1,1,1,1,4,1][i%8]
+	d.brow_gap=3
+	d.brow_color=[3,0,6,1,1,5,3,0][i]
+	d.brow_y=[11,11,9,11,11,11,11,11][i]
+	d.nose=[1,1,1,0,1,1,0,1][i]
+	d.nose_size=[1,2,1,1,1,1,1,2][i]
+	d.nose_y=9
+	d.mouth=[19,22,19,19,19,22,5,19][i]
+	d.mouth_size=3
+	d.mouth_tall=[3,2,2,3,3,3,4,3][i]
+	d.mouth_y=[12,13,12,12,12,12,12,13][i]
+	d.lip=0
 	d.pose=0
-	d.glasses=0 if i==4 else int(i==2)
-	d.hair_color=[3,8,7,1,1,7,6,1][i%8]
-	d.skin=[0,4,0,3,0,3,2,4][i%8]
-	d.color=[7,1,8,3,5,4,0,2][i%8]
+	d.mood=0
+	d.makeup=[1,0,0,4,0,1,4,0][i]
+	d.glasses=12 if i==2 else 0
+	d.glass_y=11
 	return d
 
 const Store=preload("res://scripts/store.gd")
@@ -871,7 +880,7 @@ func fill_shelf():
 		if search: btn(shelf,"Effacer la recherche",W/2-118,188,236,48,clear_search,card,ink)
 		return
 	var per=9
-	var count=6 if demos else library_ids.size()
+	var count=8 if demos else library_ids.size()
 	lib_page=clampi(lib_page,0,int((count-1)/per))
 	var tw=(W-30)/3
 	var th=min(176.0,(shelf.size.y-53-top)/3)
@@ -1322,7 +1331,7 @@ func freeze_preview(viewport):
 func select_photo_person(delta):
 	if taking: return
 	var list=active()
-	next_person=posmod(next_person+delta,list.size() if list else 6)
+	next_person=posmod(next_person+delta,list.size() if list else 8)
 	cast[who].d=(list[next_person] if list else demo(next_person)).duplicate(true)
 	render_scene()
 	draw_controls()

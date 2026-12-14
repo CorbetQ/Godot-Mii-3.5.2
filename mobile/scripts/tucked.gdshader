@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled;
+#include "cel.gdshaderinc"
 uniform vec4 tint : source_color;
 
 // Keep long strands below the brim. Tuck the upper part inside the crown.

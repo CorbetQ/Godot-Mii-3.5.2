@@ -43,6 +43,19 @@ func run():
 		check_portrait(actor,"home")
 	check(app.limit("hair")[1]==131 and app.limit("eye")[1]==79,"full catalog")
 	await grab("accueil")
+	var starters={}
+	for i in 8:
+		var starter=app.demo(i)
+		check(app.Portrait.has_face(starter),"starter face "+str(i))
+		var encoded=app.D.char_bytes(starter)
+		var decoded=app.D.parse_char(encoded)
+		check(not decoded.is_empty() and app.D.char_bytes(decoded)==encoded,"starter CharInfo "+str(i))
+		starters[starter.name]=true
+	check(starters.size()==8,"eight starter portraits")
+	app.go("Bibliothèque")
+	await grab("modeles-mii")
+	app.show_id(-8)
+	check(app.a==app.demo(7),"last starter selectable")
 	app.db.people=[]
 	app.db.points=0
 	app.new_avatar()

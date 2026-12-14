@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled;
+#include "cel.gdshaderinc"
 uniform vec4 skin : source_color;
 uniform vec4 beard : source_color;
 uniform sampler2D blush : source_color, repeat_disable;

@@ -13,11 +13,7 @@ func ball(parent,p,s,c,roll=0.0):
 	var m=MeshInstance3D.new()
 	m.mesh=sphere
 	if not materials.has(c):
-		var mat=StandardMaterial3D.new()
-		mat.albedo_color=Color(c)
-		mat.roughness=0.68
-		mat.metallic_specular=0.23
-		materials[c]=mat
+		materials[c]=preload("res://scripts/palette.gd").paint(c)
 	m.material_override=materials[c]
 	parent.add_child(m)
 	m.position=p
