@@ -1,8 +1,42 @@
 extends SceneTree
 const D=preload("res://scripts/avatar_data.gd")
 const S=preload("res://scripts/store.gd")
+const Console=preload("res://scripts/console_mii.gd")
+func check_console(errors):
+	var source=D.fresh()
+	source.name="Maëlle🐈123456"
+	source.custom={"iris":"4654a8","hair_color":"000000","skin":"ffb66b"}
+	source.shirt=7
+	source.accessory=3
+	source.brow_y=0
+	source.eye_size=8
+	source.stache_y=18
+	var original=source.duplicate(true)
+	var preview=Console.convert(source)
+	if Console.console_name("A%\\B")!="AB": errors.append("console forbidden characters")
+	if preview.name!="Maëlle1234" or Console.console_name("🐈")!="Mii": errors.append("console name")
+	if preview.iris!=12 or preview.hair_color!=8 or preview.skin!=1: errors.append("console palette")
+	if preview.brow_y!=3 or preview.eye_size!=7 or preview.stache_y!=16: errors.append("console limits")
+	if preview.shirt or preview.accessory or source!=original: errors.append("console copy")
+	var exported=D.parse_char(Marshalls.base64_to_raw(Console.payload(preview,1)))
+	if Console.gender(exported)!=1 or exported.name!=preview.name: errors.append("console profile")
+	for i in 100:
+		var avatar=D.fresh()
+		for key in ["iris","hair_color","brow_color","beard_color","lip","frame"]: avatar[key]=i
+		avatar.skin=i%10
+		avatar.glasses=i%20
+		avatar.eye=i%80
+		avatar.mouth=i%52
+		avatar.brow=i%28
+		var copy=Console.convert(avatar)
+		for key in Console.SLOTS:
+			if copy[key] not in Console.SLOTS[key]: errors.append("palette "+key)
+		if copy.glasses>8 or copy.eye>59 or copy.mouth>35 or copy.brow>23: errors.append("console shape")
+		if copy!=Console.convert(copy): errors.append("unstable conversion")
+
 func _initialize():
 	var errors=[]
+	check_console(errors)
 	var n=0
 	for dir in ["Dummy/charinfo","Mii/Charinfo"]:
 		var path=ProjectSettings.globalize_path("res://../mods/Timimimi.Mii/Assets/"+dir)

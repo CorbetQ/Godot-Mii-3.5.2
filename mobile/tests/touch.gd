@@ -4,6 +4,23 @@ var app
 var failures=[]
 var captures
 
+# Android hosts the real codec, tested against QR fixtures in LegacyTest.
+# Exercise its Godot boundary and outgoing intent arguments with a tiny PNG.
+class ShareBridge:
+	var info
+	var sent=[]
+	var calls=0
+	func navigationtheme(_dark,_dock): pass
+	func consoleqr(payload):
+		calls+=1
+		info=Marshalls.base64_to_raw(payload)
+		var image=Image.create(8,8,false,Image.FORMAT_RGBA8)
+		image.fill(Color.WHITE)
+		var png=Marshalls.raw_to_base64(image.save_png_to_buffer())
+		return png+":"+png
+	func deliver(filename,mime,payload,op):
+		sent.append([filename,mime,Marshalls.base64_to_raw(payload),op])
+
 func _initialize():
 	if OS.get_environment("PLAZA_TEST")!="1":
 		quit(2)
@@ -111,10 +128,37 @@ func run():
 	await tap("›")
 	verify(app.selected==0 and app.route=="Partage","change shared Mii")
 	await shot("partage")
-	await tap("Code QR")
+	await tap("QR Mii Plaza")
 	verify(app.share_tab==2,"display QR")
 	await tap("Retour")
 	verify(app.share_tab==0,"return from QR")
+	var original=app.current().duplicate(true)
+	var bridge=ShareBridge.new()
+	app.native=bridge
+	await tap("Convertir vers Wii U / 3DS")
+	verify(app.share_tab==3,"console preview")
+	await tap("Féminin")
+	await tap("Générer le QR")
+	verify(app.share_tab==4 and bridge.info!=null and bridge.info[40]==1,"console gender")
+	verify(app.current()==original,"conversion is non-destructive")
+	for i in 4: await process_frame
+	var card_image=Image.new()
+	verify(card_image.load_png_from_buffer(app.qr_bytes)==OK and card_image.get_size()==Vector2i(840,1740),"portrait card")
+	await tap("Partager")
+	verify(bridge.sent==[["Carte-Mii.png","image/png",app.qr_bytes,"share"]],"share the full card")
+	bridge.sent.clear()
+	await tap("QR simple")
+	app.refresh_size()
+	verify(bridge.calls==1,"same QR after resize")
+	await tap("Enregistrer")
+	await tap("Partager")
+	verify(bridge.sent==[["Mii-WiiU-3DS.png","image/png",app.qr_bytes,"save"],
+		["Mii-WiiU-3DS.png","image/png",app.qr_bytes,"share"]],"save and send displayed code")
+	await tap("Retour")
+	verify(app.share_tab==3 and app.qr_bytes.is_empty(),"return to conversion")
+	app.navigate_back()
+	verify(app.share_tab==0,"back to sharing")
+	app.native=null
 	await tap("Recevoir")
 	verify(app.share_tab==1,"receive tab")
 	await tap("Envoyer")

@@ -170,6 +170,7 @@ func stage(parent,x,y,w,h):
 func go(dst):
 	if is_instance_valid(toast_node): toast_node.queue_free()
 	if dst=="Partage" and route!=dst: share_tab=1 if inbox_requested else 0
+	if route=="Partage" and dst!="Partage": clear_qr()
 	inbox_requested=false
 	route=dst
 	if OS.get_name()=="Android" and dst not in ["Atelier","Dressing","Studio photo","Arcade","Partie","Animations"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
@@ -1091,7 +1092,8 @@ func navigate_back():
 			else: go("Accueil")
 		"Fiche": go("Bibliothèque")
 		"Partage":
-			if share_tab==2: select_share(0)
+			if share_tab==4: select_share(3)
+			elif share_tab in [2,3]: select_share(0)
 			else: go("Accueil")
 		"Partie": go("Arcade")
 		"Importation": go("Réglages" if pending.has("people") else "Partage")
@@ -1148,6 +1150,7 @@ func open_inbox():
 	go("Partage")
 
 func select_share(id):
+	if id!=share_tab: clear_qr()
 	share_tab=id
 	go("Partage")
 
@@ -1171,29 +1174,13 @@ func sharing():
 		for i in 3:
 			action_row(["scan","gallery","file"][i],["Scanner un QR","QR en image","Ouvrir un fichier"][i],y+12+i*room*0.17,room*0.17-11,pick.bind(["camera","image","avatar"][i]))
 		return
-	if share_tab==2:
-		var edge=min(W-56,room-156)
-		var x=(W-edge)/2
-		label(page,d.name,12,134,W-24,42,21,ink)
-		qr_bytes=PackedByteArray()
-		if native:
-			var code="MP1:"+Marshalls.raw_to_base64(Store.encode(d).to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE))
-			qr_bytes=Marshalls.base64_to_raw(native.makeqr(code))
-			var image=Image.new()
-			if image.load_png_from_buffer(qr_bytes)==OK:
-				var qr=TextureRect.new()
-				qr.texture=ImageTexture.create_from_image(image)
-				qr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-				qr.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-				place(page,qr,x,184,edge,edge)
-		else:
-			symbol(page,"qr",W/2-55,170+edge/2-62,110)
-			label(page,"QR disponible sur Android",12,184+edge/2+57,W-24,32,15,ink)
-		label(page,"Le QR Plaza inclut le profil et la tenue.",10,186+edge,W-20,34,14,ink,false)
-		btn(page,"Retour",16,231+edge,W*0.35,49,select_share.bind(0),card,ink)
-		btn(page,"Partager le QR",W*0.35+26,231+edge,W*0.65-42,49,export_one.bind(0),accent,WHITE)
+	if share_tab==3:
+		console_preview(d)
 		return
-	var h=room*0.50
+	if share_tab in [2,4]:
+		show_qr(d,share_tab==4)
+		return
+	var h=room*0.43
 	var preview=glass(page,16,140,W-32,h,filter_by.bind(0))
 	preview.accessibility_name="Choisir dans la bibliothèque"
 	var portrait=stage(preview,0,2,W-32,h-50)
@@ -1203,10 +1190,146 @@ func sharing():
 	if active().size()>1:
 		for i in 2:
 			btn(page,["‹","›"][i],27 if i==0 else W-73,140+h/2-26,46,48,cycle_share.bind(-1 if i==0 else 1),card,ink,25)
-	for i in 3:
-		var callback=select_share.bind(2) if i==0 else export_one.bind(i)
-		action_row(["qr","file","brand"][i],["Code QR","Fichier Mii Plaza","Fichier CharInfo"][i],154+h+i*room*0.14,room*0.14-10,callback)
-	label(page,"CharInfo conserve uniquement les traits compatibles.",8,H-115,W-16,32,13,ink,false)
+	var actions=[select_share.bind(2),open_console,export_one.bind(1),export_one.bind(2)]
+	var step=(H-242-h)/4
+	for i in 4:
+		action_row(["qr","arcade","file","brand"][i],["QR Mii Plaza","Convertir vers Wii U / 3DS","Fichier Mii Plaza","Fichier CharInfo"][i],153+h+i*step,step-9,actions[i])
+
+const ConsoleMii=preload("res://scripts/console_mii.gd")
+var console_gender=0
+
+func open_console():
+	console_gender=ConsoleMii.gender(current())
+	select_share(3)
+
+func set_console_gender(id):
+	console_gender=id
+	go("Partage")
+
+func console_preview(d):
+	var converted=ConsoleMii.convert(d)
+	label(page,"Convertir pour Wii U / 3DS",16,136,W-32,38,22,ink)
+	var h=minf(340,(H-487))
+	var width=(W-44)/2
+	for i in 2:
+		var avatar=d if i==0 else converted
+		var tile=panel(page,16+i*(width+12),187,width,h,card,18,0,1)
+		label(tile,["Original","Aperçu console"][i],6,7,width-12,31,15,ink)
+		var portrait=stage(tile,0,39,width,h-82)
+		var actor=portrait.put(avatar,width/2,h-86,h-91)
+		portrait.fit_full_body(actor,6)
+		label(tile,avatar.name,6,h-41,width-12,33,17,ink)
+	var y=200+h
+	label(page,"Genre sur la console",16,y,W-32,27,15,ink)
+	for i in 2:
+		tab(page,["Masculin","Féminin"][i],16+i*(W-24)/2,y+34,(W-40)/2,45,set_console_gender.bind(i),console_gender==i)
+	label(page,"Les formes et couleurs sont adaptées à la console.",10,y+89,W-20,25,14,ink,false)
+	label(page,"Tenue et anniversaire exclus. L’original est conservé.",10,y+112,W-20,25,14,ink,false)
+	btn(page,"Retour",16,y+151,108,52,select_share.bind(0),card,ink)
+	btn(page,"Générer le QR",135,y+151,W-151,52,select_share.bind(4),accent,WHITE)
+
+var qr_simple=PackedByteArray()
+var qr_marked=PackedByteArray()
+var qr_card=PackedByteArray()
+var use_card=true
+
+func clear_qr():
+	qr_bytes=PackedByteArray()
+	qr_simple=PackedByteArray()
+	qr_marked=PackedByteArray()
+	qr_card=PackedByteArray()
+	use_card=true
+
+func choose_qr(card_selected):
+	use_card=card_selected
+	go("Partage")
+
+func draw_qr(parent,image,x,y,w,h):
+	var qr=TextureRect.new()
+	qr.texture=ImageTexture.create_from_image(image)
+	qr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	qr.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	qr.mouse_filter=MOUSE_FILTER_IGNORE
+	return place(parent,qr,x,y,w,h)
+
+func make_card(avatar):
+	var image=Image.new()
+	if image.load_png_from_buffer(qr_marked)!=OK: return PackedByteArray()
+	# Render the portrait independently of screen size and theme. The QR
+	# itself stays at 1:1, including its four-module white border.
+	var vp=SubViewport.new()
+	vp.size=Vector2i(840,1740)
+	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	page.add_child(vp)
+	panel(vp,0,0,840,1740,WHITE,0)
+	var portrait=Stage.new()
+	vp.add_child(portrait)
+	portrait.setup(840,812,1.0)
+	var actor=portrait.put(avatar,420,1474,1440)
+	portrait.fit_portrait(actor)
+	panel(vp,27,812,786,786,"404040",0)
+	draw_qr(vp,image,30,815,780,780)
+	label(vp,avatar.name,23,1600,794,117,68,"161616")
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(vp) or not vp.is_inside_tree(): return PackedByteArray()
+	var bytes=vp.get_texture().get_image().save_png_to_buffer()
+	vp.queue_free()
+	return bytes
+
+func show_qr(d,console):
+	var avatar=ConsoleMii.convert(d) if console else d
+	var with_card=console and use_card
+	var top=193 if console else 184
+	var height=floorf(minf(596,H-407) if with_card else minf(W-56,H-446))
+	var width=roundf(height*840.0/1740.0) if with_card else height
+	var x=(W-width)/2
+	if console:
+		for i in 2:
+			tab(page,["Carte Mii","QR simple"][i],16+i*(W-24)/2,136,(W-40)/2,44,choose_qr.bind(i==0),use_card==(i==0))
+	else:
+		label(page,"Mii Plaza   ·   "+avatar.name,12,136,W-24,39,20,ink)
+	var y=top+height+6
+	var hint="Le QR Plaza inclut le profil et la tenue."
+	if console: hint="Pour agrandir le code, choisis « QR simple »." if with_card else "Scanne ce code dans l’éditeur Mii de ta console."
+	label(page,hint,10,y,W-20,36,15,ink,false)
+	btn(page,"Retour",16,y+43,107,50,select_share.bind(3 if console else 0),card,ink)
+	var save_qr=btn(page,"Enregistrer",132,y+43,W-280,50,save_code.bind("save"),card,ink,15)
+	var share=btn(page,"Partager",W-139,y+43,123,50,save_code.bind("share"),accent,WHITE,15)
+	save_qr.disabled=true
+	share.disabled=true
+	panel(page,x-4,top-4,width+8,height+8,WHITE,10,2,1)
+	qr_bytes=PackedByteArray()
+	if native and qr_simple.is_empty():
+		if console:
+			var parts=native.consoleqr(ConsoleMii.payload(avatar,console_gender)).split(":")
+			if parts.size()==2:
+				qr_simple=Marshalls.base64_to_raw(parts[0])
+				qr_marked=Marshalls.base64_to_raw(parts[1])
+		else:
+			var code="MP1:"+Marshalls.raw_to_base64(Store.encode(d).to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE))
+			qr_simple=Marshalls.base64_to_raw(native.makeqr(code))
+	if with_card and qr_card.is_empty() and not qr_marked.is_empty():
+		var target=page
+		var bytes=await make_card(avatar)
+		if not is_instance_valid(target) or page!=target: return
+		qr_card=bytes
+	var image=Image.new()
+	var bytes=qr_card if with_card else qr_simple
+	if not bytes.is_empty() and image.load_png_from_buffer(bytes)==OK:
+		qr_bytes=bytes
+		draw_qr(page,image,x,top,width,height)
+		save_qr.disabled=false
+		share.disabled=false
+	else:
+		symbol(page,"qr",W/2-38,top+height/2-61,76,RED)
+		label(page,"Conversion impossible" if native else "QR sur Android",x,top+height/2+27,width,34,15,INK)
+
+func save_code(op):
+	if qr_bytes.is_empty(): return
+	var filename="Mii-Plaza.png"
+	if share_tab==4: filename="Carte-Mii.png" if use_card else "Mii-WiiU-3DS.png"
+	deliver(filename,qr_bytes,"image/png",op)
 
 func pick(kind):
 	if native:
@@ -1321,9 +1444,6 @@ func restore_db():
 func export_one(id):
 	var d=current()
 	match id:
-		0:
-			if qr_bytes.size(): deliver("Mii-Plaza.png",qr_bytes,"image/png","share")
-			else: toast("QR disponible dans l’application Android")
 		1: deliver("Avatar.miiplaza",Store.encode(d).to_utf8_buffer(),"application/octet-stream","share")
 		2: deliver("Avatar.charinfo",D.char_bytes(d),"application/octet-stream","share")
 

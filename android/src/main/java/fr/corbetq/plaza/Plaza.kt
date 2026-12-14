@@ -164,7 +164,18 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     @UsedByGodot
     fun makeqr(text:String):String {
-        val bits=QRCodeWriter().encode(text,BarcodeFormat.QR_CODE,760,760)
+        return qrPng(QRCodeWriter().encode(text,BarcodeFormat.QR_CODE,760,760))
+    }
+
+    @UsedByGodot
+    fun consoleqr(payload:String):String = try {
+        val (plain,marked)=Legacy.matrices(Base64.decode(payload, Base64.DEFAULT))
+        qrPng(plain)+":"+qrPng(marked)
+    } catch (_:Exception) {
+        ""
+    }
+
+    private fun qrPng(bits:com.google.zxing.common.BitMatrix):String {
         val px=IntArray(bits.width*bits.height) { if(bits[it%bits.width,it/bits.width]) 0xff172332.toInt() else -1 }
         val image=Bitmap.createBitmap(px,bits.width,bits.height,Bitmap.Config.ARGB_8888)
         return ByteArrayOutputStream().use { image.compress(Bitmap.CompressFormat.PNG,100,it); image.recycle(); encode(it.toByteArray()) }

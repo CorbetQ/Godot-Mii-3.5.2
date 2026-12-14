@@ -50,7 +50,7 @@ func run():
 		ui.go(screen)
 		await shot(screen)
 	ui.go("Partage")
-	for tab in [1,2]:
+	for tab in [1,2,3,4]:
 		ui.select_share(tab)
 		await shot("partage"+str(tab))
 	ui.go("Studio photo")

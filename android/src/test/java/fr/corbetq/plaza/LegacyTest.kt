@@ -35,9 +35,68 @@ class LegacyTest {
             assertEquals(19,out[70].toInt())
             assertEquals(8,out[74].toInt())
             assertEquals(8,out[80].toInt())
+            // The synthetic fixtures have a zero author, sequential IDs and
+            // different origin platforms. Reproduce both exact wire payloads.
+            val ids=ByteArray(18)
+            bytes.copyInto(ids,8,0,8)
+            val store=Legacy.store(out,ids)
+            if(file=="wiiu") {
+                store[3]=0x40
+                store[94]=0x9d.toByte()
+                store[95]=0x6b
+            }
+            assertArrayEquals(bytes,Legacy.wrap(store))
             bytes[35]=(bytes[35].toInt() xor 1).toByte()
             assertTrue(runCatching { Legacy.decode(bytes) }.isFailure)
             assertTrue(runCatching { Legacy.decode(ByteArray(111)) }.isFailure)
+        }
+    }
+
+    private fun sample() = ByteArray(88).apply {
+        "Éloïse".toByteArray(Charsets.UTF_16LE).copyInto(this,16)
+        this[39]=11; this[40]=1; this[41]=127
+        this[49]=131.toByte(); this[50]=8; this[51]=1
+        this[52]=59; this[53]=13; this[54]=7
+        this[59]=23; this[60]=7; this[65]=3
+        this[69]=35; this[70]=23; this[74]=6
+        this[75]=4; this[76]=5; this[78]=16
+        this[79]=8; this[80]=18; this[82]=20
+        this[83]=1; this[85]=16; this[86]=30
+    }
+
+    private fun scan(bits:com.google.zxing.common.BitMatrix):ByteArray {
+        val w=bits.width
+        val pixels=IntArray(w*w) { if(bits[it%w,it/w]) 0xff172332.toInt() else -1 }
+        val scan=QRCodeReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(w,w,pixels))))
+        val segments=scan.resultMetadata[ResultMetadataType.BYTE_SEGMENTS] as List<*>
+        return segments.single() as ByteArray
+    }
+
+    @Test fun alternativeMaskPreservesMii() {
+        // Synthetic payload whose default ZXing 3.5.4 mask confuses the detector.
+        val payload=java.util.Base64.getDecoder().decode(
+            "kJ5J5KOS3QQlE6Dgfla5gVMskiQ5ndqxlzZHr9kThKKs/bgbUskMjwiEutQoHPQifSMzO64ILifl3C0jV2lbSAzdJfiZzXYNQhF20b6M1xauNlIespgl/74ADk42LJXbUYfj5CYzYVljVgfkLK4b+w==")
+        assertArrayEquals(payload,scan(Legacy.render(payload)))
+    }
+
+    @Test fun scanExportedMatrix() {
+        val info=sample()
+        val (plain,marked)=Legacy.matrices(info)
+        val payload=scan(plain)
+        assertArrayEquals(payload,scan(marked))
+        assertEquals(112,payload.size)
+        assertEquals(0x90,payload[0].toInt() and 0xf0)
+        assertArrayEquals(info,Legacy.decode(payload))
+        assertFalse(payload.contentEquals(Legacy.encode(info)))
+        payload[111]=(payload[111].toInt() xor 1).toByte()
+        assertTrue(runCatching { Legacy.decode(payload) }.isFailure)
+    }
+
+    @Test fun rejectUnconvertedFields() {
+        for ((key,value) in listOf(46 to 6,52 to 60,53 to 14,59 to 24,65 to 2,69 to 36,78 to 17,79 to 9,80 to 99)) {
+            val info=sample()
+            info[key]=value.toByte()
+            assertTrue(runCatching { Legacy.encode(info) }.isFailure)
         }
     }
 }
