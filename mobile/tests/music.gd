@@ -15,6 +15,7 @@ func run():
 	root.add_child(ui)
 	await process_frame
 	var music=ui.soundtrack
+	verify(ProjectSettings.get_setting("application/config/version")=="1.1.0","exported version")
 	verify(ui.db.settings.music,"enabled on first run")
 	if ResourceLoader.exists(music.BUILTIN):
 		verify(music.stream and music.stream.loop and music.playing,"default loop")
@@ -41,6 +42,6 @@ func run():
 	music.stop()
 	ui.queue_free()
 	await process_frame
-	await create_timer(0.15).timeout
+	await create_timer(0.65).timeout
 	print("Music failures: ",errors)
 	quit(0 if errors.is_empty() else 1)

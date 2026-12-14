@@ -16,7 +16,8 @@ echo '8791eecfe7c96a4de2d188a0bccfe9b83b92589a5a6825847473416a990e8629  libs/god
 "$engine" --headless --path ../mobile --export-pack Android "$PWD/build/mobile.zip"
 rm -rf src/main/assets
 mkdir -p src/main/assets
-unzip -qo build/mobile.zip -d src/main/assets
+# Godot ZIP entries carry a fixed timestamp. Refresh it for Gradle incremental builds.
+unzip -DD -qo build/mobile.zip -d src/main/assets
 # Keep the raw GLBs and PNGs. Godot's editor imports would replace them
 # with scene/texture files that the portrait reader cannot verify.
 source_dir=../mods/Timimimi.Mii/Assets/Mii

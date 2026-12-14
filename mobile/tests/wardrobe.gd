@@ -155,5 +155,5 @@ func run():
 	app.soundtrack.stop()
 	app.queue_free()
 	await process_frame
-	await create_timer(0.15).timeout
+	await create_timer(0.65).timeout
 	quit(0 if errors.is_empty() else 1)

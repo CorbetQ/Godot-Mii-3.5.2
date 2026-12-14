@@ -11,6 +11,7 @@ func _initialize():
 func run():
 	var ui=load("res://main.tscn").instantiate()
 	root.add_child(ui)
+	ui.soundtrack.stop()
 	await process_frame
 	ui.db.points=5
 	var folder=OS.get_environment("PLAZA_CAPTURES")
@@ -41,7 +42,8 @@ func run():
 		print(ui.SET_NAMES[id]," PNG ",image.get_size())
 	print("Photo failures: ",errors)
 	ui.soundtrack.stop()
+	ui.soundtrack.stream=null
 	ui.queue_free()
 	await process_frame
-	await create_timer(0.15).timeout
+	await create_timer(0.65).timeout
 	quit(0 if errors.is_empty() else 1)

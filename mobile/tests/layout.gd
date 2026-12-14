@@ -68,5 +68,5 @@ func run():
 	ui.soundtrack.stop()
 	ui.queue_free()
 	await process_frame
-	await create_timer(0.15).timeout
+	await create_timer(0.65).timeout
 	quit(0 if failures.is_empty() else 1)
