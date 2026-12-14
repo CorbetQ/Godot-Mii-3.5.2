@@ -2,17 +2,29 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.2.2](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.2.2)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.0](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.0)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose douze animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.2.2.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.0.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.2.2.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.0.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.0 · Face2Mii et trois nouveaux jeux
+
+**Créer → Choisir une photo** ou **Bibliothèque → Face2Mii** permet de partir d’un portrait sur ton téléphone. Choisis une seule personne, de face et bien éclairée. Les modèles embarqués repèrent le visage et ses points de référence. L’application estime les proportions, le sourire, la coiffure et les couleurs pour proposer un Mii. Ouvre **Retoucher dans l’Atelier** pour ajuster les traits et enregistrer le résultat. Tu peux aussi choisir **Créer sans photo**.
+
+L’analyse fonctionne dès la première utilisation en mode avion. Le traitement se fait en mémoire, sans téléverser la photo ni en garder une copie. Les couleurs dépendent de la lumière et la coupe proposée reste approximative.
+
+Dans **Guess the Meme**, choisis le titre qui correspond à la scène parmi quatre propositions. Les parties de 5, 10 ou 40 scènes ne comportent aucun doublon. Il faut au moins 60 % de bonnes réponses pour gagner des étoiles. **Écho musical** fait travailler ta mémoire avec des notes colorées et **Pile au centre** teste tes réflexes.
+
+La barre du bas suit la zone utilisable de l’écran. La marge supérieure tient compte de la barre d’état et de la découpe de la caméra avant.
+
+[Accueil avec découpe simulée](docs/1.3.0/home.png) · [Portrait obtenu](docs/1.3.0/ai.png) · [Arcade](docs/1.3.0/arcade.png) · [Guess the Meme](docs/1.3.0/meme2.png) · [Écho musical](docs/1.3.0/echo.png) · [Pile au centre](docs/1.3.0/precision.png)
 
 ## 1.2.2 · Cadrage de la bibliothèque
 
@@ -125,7 +137,7 @@ La version publique du code joue la mélodie Plaza quand aucun morceau n’est f
 * Dans **Bibliothèque**, toucher un modèle pour en faire une copie. La fiche de chaque avatar enregistré permet de modifier, dupliquer, nommer une collection, ajouter aux favoris, partager ou mettre à la corbeille. Sélectionner **Corbeille** pour restaurer.
 * Dans **Partage → Envoyer**, choisir un avatar par sa fiche ou passer de l’un à l’autre avec les flèches. **Recevoir** donne accès au scanner, aux images QR et aux fichiers. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Les QR 3DS et Wii U standards sont pris en charge en lecture seule. La caméra est facultative.
 * Dans **Studio photo**, changer de sujet avec son nom et changer d’avatar avec les flèches. Faire glisser le sujet actif sur la scène. Composer une photo avec un à huit personnages, des poses, cinq décors, un fond transparent, du texte, des cadres et des étoiles. Les PNG mesurent 1080 ou 2160 pixels de côté. Android 8 et 9 utilisent le sélecteur de fichiers, les versions plus récentes enregistrent dans Images/Mii Plaza.
-* Dans **Arcade**, retrouver le portrait, retourner les paires ou guider son personnage vers les bulles bleues. Les niveaux facile, normal et expert donnent respectivement 5, 10 et 15 étoiles par victoire. L’espace, le nœud et le thème or se débloquent à 5, 10 et 20 étoiles.
+* Dans **Arcade**, reconnaître les mèmes, rejouer les notes, viser le centre, retrouver le portrait, retourner les paires ou guider son personnage vers les bulles bleues. Les niveaux facile, normal et expert donnent respectivement 5, 10 et 15 étoiles par victoire. L’espace, le nœud et le thème or se débloquent à 5, 10 et 20 étoiles.
 * Dans **Réglages**, sauvegarder la bibliothèque avant une désinstallation. Le fichier JSON contient aussi les tenues mémorisées, les records, les préférences et le brouillon. Une restauration remplace les données locales après confirmation.
 
 La disposition en paysage et l’accès aux réglages s’inspirent du [Piip Maker de PocketPass](https://github.com/Hinoaaaaaf212/pocketpass-release) et du [Studio Mii de la Wii U](https://www.nintendo.co.jp/support/manual/wiiu/hardware/miistudio/pdf/manual_haaj.pdf). Le code de cet atelier et les nouveaux accessoires ont été créés pour Plaza.
@@ -145,6 +157,8 @@ Pour construire sous Linux, prévoir JDK 17, Android SDK 36, Build Tools 35.0.0 
 ```bash
 ./android/build.sh
 ```
+
+La compilation appelle automatiquement `android/face-models.sh` pour télécharger LiteRT 1.4.0 et vérifier les empreintes SHA-256 du moteur et des deux modèles MediaPipe fournis. Les [références des modèles](android/src/main/res/raw/face_credits.txt) et la licence Apache 2.0 accompagnent l’APK.
 
 Le script vérifie l’AAR de Godot, importe le projet, teste les fichiers historiques, crée les données du jeu, exécute les tests Kotlin et construit la version release avec Gradle 8.11.1. La version sans signature se trouve dans `android/build/outputs/apk/release/`. Pour une version installable avec la clé dédiée, fournir les chemins absolus `PLAZA_KEYSTORE` et `PLAZA_PASSWORD_FILE` avant la commande. L’alias est `plaza`. Garder ces fichiers hors du dépôt. Le script produit alors l’APK signé et SHA256SUMS dans `android/build/`.
 

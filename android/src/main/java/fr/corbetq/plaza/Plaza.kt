@@ -11,6 +11,8 @@ import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.zxing.*
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.integration.android.IntentIntegrator
@@ -26,11 +28,25 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     private val worker = Executors.newSingleThreadExecutor()
     private var update: Update? = null
 
+    private var lastInsets=""
+
     @UsedByGodot
     @Suppress("DEPRECATION")
     fun navigationtheme(dark: Boolean, dock: Boolean) {
         runOnUiThread {
             val window = activity?.window ?: return@runOnUiThread
+            val decor=window.decorView
+            ViewCompat.getRootWindowInsets(decor)?.let { bars ->
+                val cutout=bars.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.displayCutout())
+                val status=bars.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
+                val nav=bars.getInsets(WindowInsetsCompat.Type.navigationBars())
+                val top=maxOf(cutout.top,if(decor.height>decor.width) status.top else 0)
+                val rect=listOf(decor.width,decor.height,top,maxOf(nav.bottom,cutout.bottom)).joinToString(",")
+                if(rect!=lastInsets && decor.height>0) {
+                    lastInsets=rect
+                    send("insets",rect)
+                }
+            }
             WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
             if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
             // Android 15+ draws the application directly behind the gesture bar.
@@ -84,13 +100,14 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                 a.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     this.type = when (type) {
-                        "image" -> "image/*"
+                        "image","face" -> "image/*"
                         "music" -> "audio/*"
                         else -> "*/*"
                     }
+                    if (type=="face") putExtra(Intent.EXTRA_LOCAL_ONLY,true)
                     if (type=="music") putExtra(Intent.EXTRA_MIME_TYPES,
                         arrayOf("audio/mpeg","audio/mp3","audio/ogg","application/ogg","audio/vorbis"))
-                }, if (type=="music") 806 else 804)
+                }, when(type) { "music" -> 806; "face" -> 807; else -> 804 })
             }
         } }
     }
@@ -169,6 +186,22 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     }
 
     override fun onMainActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
+        if(requestCode==807) {
+            val uri=data?.data
+            val app=activity?.applicationContext
+            if (resultCode!=Activity.RESULT_OK || uri==null || app==null) {
+                send("face_cancel")
+                return
+            }
+            send("face_busy")
+            worker.execute {
+                try { send("face_ready",Face2Mii(app).read(uri)) }
+                catch(e:Face2Mii.Reject) { send("face_error",e.reason) }
+                catch(_:Exception) { send("face_error","Photo illisible. Essaie un JPEG ou un PNG.") }
+                catch(_:LinkageError) { send("face_error","Analyse indisponible sur cet appareil.") }
+            }
+            return
+        }
         if(resultCode!=Activity.RESULT_OK || data==null) return
         val resolver=activity?.contentResolver ?: return
         val operation=mode

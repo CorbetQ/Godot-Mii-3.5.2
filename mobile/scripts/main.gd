@@ -22,6 +22,8 @@ var route=""
 var dark=false
 var db={"version":1,"looks":[],"people":[],"draft":{},"scores":{},"points":0,"settings":{"dark":false,"motion":true,"music":true,"sounds":true,"quality":1,"accent":"079fe3"}}
 var native
+var insets=PackedInt32Array()
+var face_creator=preload("res://scripts/face2mii.gd").new()
 var updates=preload("res://scripts/updates.gd").new()
 var accent=BLUE
 var card="ffffff"
@@ -37,7 +39,7 @@ func _ready():
 	if saved: db=saved
 	add_child(soundtrack)
 	soundtrack.set_enabled(db.settings.music)
-	menu={"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
+	menu={"Face2Mii":face_creator.draw.bind(self),"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
 	if Engine.has_singleton("Plaza"):
 		native=Engine.get_singleton("Plaza")
 		native.connect("received",received)
@@ -48,12 +50,28 @@ func _ready():
 	go("Accueil")
 	if OS.get_environment("PLAZA_SHOT")!="": shots()
 
-func resize_ui():
+# All positions are in surface pixels. Insets may already be included in
+# the safe rectangle, or clipped out of the window on older Android versions.
+static func content_rect(s,safe,bars,cutouts):
+	if safe.size.x<1 or safe.size.y<1: safe=Rect2(Vector2.ZERO,s)
+	var top=safe.position.y
+	var bottom=safe.end.y
+	if bars.size()==4 and absf(bars[0]-s.x)<2 and absf(bars[1]-s.y)<2:
+		top=maxf(top,bars[2])
+		bottom=minf(bottom,s.y-bars[3])
+	if s.y>s.x:
+		for cut in cutouts:
+			if cut.position.y<=s.y*0.12: top=maxf(top,cut.end.y)
+		top+=ceilf(s.x/432.0*6.0)
+	if top>=bottom: return safe
+	return Rect2(safe.position.x,top,safe.size.x,bottom-top)
+
+func resize_ui(previous=Rect2()):
 	var s=get_viewport_rect().size
 	var safe=Rect2(Vector2.ZERO,s)
 	if OS.get_name()=="Android":
 		safe=safe.intersection(Rect2(DisplayServer.get_display_safe_area()))
-		if safe.size.x<1 or safe.size.y<1: safe=Rect2(Vector2.ZERO,s)
+		safe=content_rect(s,safe,insets,DisplayServer.get_display_cutouts())
 	scale_ui=min(safe.size.x/432.0,safe.size.y/766.0)
 	if safe.size.x>safe.size.y: scale_ui=min(safe.size.x/780.0,safe.size.y/432.0)
 	scale=Vector2.ONE*scale_ui
@@ -61,7 +79,10 @@ func resize_ui():
 	size=safe.size/scale_ui
 	W=size.x
 	H=size.y
-	if page: go.call_deferred(route)
+	if page and not safe.is_equal_approx(previous): refresh_size.call_deferred()
+
+func refresh_size():
+	go(route)
 
 func place(parent,node,x,y,w,h):
 	parent.add_child(node)
@@ -169,6 +190,7 @@ func go(dst):
 	view=null
 	page=place(self,Control.new(),0,0,W,H)
 	panel(page,0,0,W,H,canvas_color,0)
+	if position.y>0: panel(page,0,-position.y/scale_ui,W,position.y/scale_ui+1,RED,0)
 	if dst=="Accueil": home()
 	else:
 		panel(page,0,0,W,66,RED,0)
@@ -224,7 +246,7 @@ func edit_featured():
 func dock(is_home):
 	var names=["Créer","Favoris","Dressing","Musique","Réglages"] if is_home else ["Place","Atelier","Dressing","Photo","Réglages"]
 	var icons=["plus","star","closet","music","settings"] if is_home else ["home","editor","closet","photo","settings"]
-	var actions=[new_avatar,filter_by.bind(1),open_dressing,setting_home.bind("music"),go.bind("Réglages")] if is_home else [go.bind("Accueil"),edit_featured,open_dressing,go.bind("Studio photo"),go.bind("Réglages")]
+	var actions=[face_creator.start.bind(self),filter_by.bind(1),open_dressing,setting_home.bind("music"),go.bind("Réglages")] if is_home else [go.bind("Accueil"),edit_featured,open_dressing,go.bind("Studio photo"),go.bind("Réglages")]
 	var y=H-76
 	panel(page,0,y,W,76,card,0)
 	panel(page,0,y,W,1,"414853" if dark else "d6dbe0",0)
@@ -436,12 +458,12 @@ func reset_avatar():
 	offset=int(min(a[key],limit(key)[1])/6)*6
 	go("Atelier")
 
-func new_avatar(initial_name="Mon Mii"):
+func new_avatar(initial_name="Mon Mii",generated={}):
 	detail_mode=""
-	key="eye"
-	cat=3
+	cat=3 if generated.is_empty() else 1
+	key=GROUPS[cat][0]
 	edit_id=-1
-	a=demo(4)
+	a=demo(4) if generated.is_empty() else generated.duplicate(true)
 	a.name=initial_name
 	offset=int(min(a[key],limit(key)[1])/6)*6
 	history.clear()
@@ -900,8 +922,10 @@ func library():
 		tab(page,filters[i],14+i*(W-25)/4,128,(W-25)/4-4,41,filter_by.bind(i),filter_id==i)
 	shelf=place(page,Control.new(),0,178,W,H-320)
 	fill_shelf()
-	btn(page,"+   Créer",15,H-136,W/2-20,48,new_avatar,accent,WHITE,17)
-	btn(page,"Importer",W/2+5,H-136,W/2-20,48,open_inbox,card,ink,17)
+	var bw=(W-46)/3
+	btn(page,"+  Créer",15,H-136,bw,48,new_avatar,accent,WHITE,16)
+	btn(page,"Face2Mii",23+bw,H-136,bw,48,face_creator.start.bind(self),card,ink,16)
+	btn(page,"Importer",31+2*bw,H-136,bw,48,open_inbox,card,ink,16)
 
 func filter_by(i):
 	search=""
@@ -1048,6 +1072,7 @@ func profile_action(i):
 
 func navigate_back():
 	match route:
+		"Face2Mii": face_creator.leave(self)
 		"Mises à jour": go("Réglages")
 		"Animations": go(performance.origin)
 		"Dressing": closet.back()
@@ -1217,6 +1242,16 @@ func default_music():
 	toast("Musique par défaut rétablie")
 
 func received(kind,value):
+	if kind=="insets":
+		var layout=value.split_floats(",")
+		if layout.size()==4:
+			var previous=Rect2(position,size*scale_ui)
+			insets=PackedInt32Array(layout)
+			resize_ui(previous)
+		return
+	if kind.begins_with("face_"):
+		face_creator.received(self,kind,value)
+		return
 	if kind.begins_with("update_"):
 		updates.native_status(kind.trim_prefix("update_"),value)
 		return
@@ -1620,29 +1655,48 @@ var note=0
 
 func arcade():
 	var wide=W>H
-	var side=(W-50)/3 if wide else W-36
-	var hh=H-153 if wide else (H-262)/3
+	var cols=3 if wide else 2
+	var rows=2 if wide else 3
+	var gap=12
+	var tw=(W-32-gap*(cols-1))/cols
+	var th=(H-(134 if wide else 226)-gap*(rows-1))/rows
 	btn(page,"Pivoter",W-100,11,86,44,turn_screen,card,ink,14)
-	for i in 3:
-		var b=glass(page,19+i*(side+5) if wide else 18,78 if wide else 84+i*(hh+12),side,hh,open_game.bind(i))
-		var sw=side if wide else side*0.40
-		var sh=hh-97 if wide else hh-8
-		var pic=stage(b,0,2,sw,sh)
-		var figure=demo([0,2,4][i])
-		figure.pose=[1,0,2][i]
-		var hh_px=min(sh-8,sw*1.52)
-		pic.put(figure,sw/2,(sh+hh_px)/2,hh_px,0.18)
-		var x=0 if wide else sw+3
-		var y=hh-100 if wide else hh/2-53
+	var tones=["bfe8ff","ffdf99","adedd7","ffd890","e1ceff","ffc3d5"]
+	for slot in 6:
+		var i=[3,4,5,0,1,2][slot]
+		var b=glass(page,16+slot%cols*(tw+gap),82+int(slot/cols)*(th+gap),tw,th,open_game.bind(i),16)
+		b.accessibility_name=Games.NAMES[i]
+		var ph=th-65
+		var art=panel(b,6,6,tw-12,ph,tones[i],12)
+		var pw=art.size.x
+		if i==3:
+			Games.Meme.place_scene(self,art,3,Rect2(0,0,pw,ph))
+		else:
+			var v=stage(art,0,0,pw,ph)
+			var figure=demo([0,2,4,0,1,6][i])
+			figure.pose=[1,0,2,0,3,2][i]
+			var px=minf(ph*1.35,pw*0.98)
+			v.put(figure,pw/2,px+ph*0.07,px,0.12)
+			match i:
+				0: label(art,"?",pw*0.72,ph*0.10,38,44,30,"1654ac")
+				1:
+					for x in [9,pw-39]:
+						var tile=panel(art,x,ph/2-19,30,38,"ffffff",5)
+						symbol(tile,"star",3,7,24)
+				2:
+					for j in 5: panel(art,9+j%2*(pw-39),5+j*ph*0.16,18+j*2,18+j*2,"f56576" if j==2 else "07a8ed",14)
+				4:
+					label(art,"♪",9,6,38,45,33,"6630ab")
+					label(art,"♫",pw-51,ph-50,44,43,29,"6630ab")
+				5:
+					panel(art,pw/2-57,ph-22,114,11,"ffffff",6)
+					panel(art,pw/2-17,ph-22,34,11,"078858",6)
+					panel(art,pw/2+6,ph-28,7,23,RED,4)
 		var record=0
 		for k in 3: record=max(record,int(db.scores.get(Games.NAMES[i]+" "+str(k+1),0)))
-		label(b,Games.NAMES[i],x,y,side-x-4,33,20,ink,true,1 if wide else 0)
-		label(b,"Record   "+str(record)+" points",x,y+33,side-x-4,27,15,ink,false,1 if wide else 0)
-		label(b,"Jouer    ›",x,y+63,side-x-4,33,17,"ff8298" if dark else "bd142e",true,1 if wide else 0)
-	if wide: label(page,"%d étoiles   •   Meilleurs scores par niveau"%db.points,8,H-62,W-16,40,16,ink)
-	else:
-		label(page,"%d étoiles"%db.points,8,H-152,W-16,33,18,ink)
-		label(page,"5   Espace      10   Nœud      20   Thème or",4,H-119,W-8,30,14,ink,false)
+		label(b,Games.NAMES[i],3,th-57,tw-6,29,18,ink)
+		label(b,"Record  ·  %d"%record if record else ("40 scènes  ›" if i==3 else "Jouer  ›"),2,th-31,tw-4,25,14,"ff9fb1" if dark else "ba1737")
+	label(page,"%d étoiles   ·   5 Espace    10 Nœud    20 Or"%db.points,8,H-(48 if wide else 133),W-16,42,15,ink)
 
 func open_game(i):
 	game_id=i

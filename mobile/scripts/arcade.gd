@@ -1,6 +1,10 @@
 extends Node
-const NAMES=["Qui est-ce ?","Mémoire express","Course des bulles"]
-const RULES=["Retrouve le visage montré parmi les portraits.","Retourne les cartes et rassemble les paires.","Glisse ton Mii, attrape les bulles bleues et évite les rouges."]
+const Meme=preload("res://scripts/meme_scene.gd")
+const NAMES=["Qui est-ce ?","Mémoire express","Course des bulles","Guess the Meme","Écho musical","Pile au centre"]
+const RULES=["Retrouve le visage montré parmi les portraits.","Retourne les cartes et rassemble les paires.","Glisse ton Mii, attrape les bulles bleues et évite les rouges.",
+	"Reconnais le mème parmi quatre titres. Trouve trois réponses sur cinq pour gagner.",
+	"Écoute les notes et touche les couleurs dans le même ordre. La suite gagne une note à chaque tour.",
+	"Touche le bouton quand le curseur traverse la zone verte. Une erreur coûte deux secondes."]
 var ui
 var root
 var w
@@ -26,6 +30,18 @@ var px
 var player_y
 var actor={}
 var record_key
+var quiz=[]
+var choices=[]
+var answers=[]
+var question=0
+var sequence=[]
+var pads=[]
+var cursor=0
+var prompt
+var pointer
+var zone
+var phase=0.0
+var track
 
 func open(app,id,difficulty):
 	ui=app
@@ -40,19 +56,21 @@ func open(app,id,difficulty):
 	var wide=w>h
 	var top=69 if wide else 104
 	var area_w=min(w-30,430)
-	var area=ui.glass(root,(w-area_w)/2,top,area_w,h-top-30,func(): pass,23)
+	var area=ui.panel(root,(w-area_w)/2,top,area_w,h-top-30,ui.card,23,3,1)
 	var y=14 if wide else 35
 	ui.label(area,NAMES[id],0,y,area_w,39,23,ui.ink)
 	var desc=ui.label(area,RULES[id],15,y+41,area_w-30,67,16,ui.ink,false)
 	desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	if not wide:
+	if not wide and game==3:
+		Meme.place_scene(ui,area,3,Rect2(12,y+114,area_w-24,h-top-225-y-124))
+	elif not wide:
 		var v=ui.stage(area,0,y+115,area_w,h*0.25)
 		var d=actor.duplicate(true)
 		d.pose=2
 		v.put(d,area_w/2,h*0.24,h*0.225)
 	ui.label(area,"Record   ·   "+str(previous),0,h-top-225,area_w,35,16,ui.ink)
 	for i in 3:
-		ui.btn(area,["Facile","Normal","Expert"][i],10+i*(area_w-15)/3,h-top-175,(area_w-15)/3-6,43,ui.difficulty.bind(i),ui.accent if i==level else ui.card,"ffffff" if i==level else ui.ink,14)
+		ui.btn(area,["5 scènes","10 scènes","40 scènes"][i] if game==3 else ["Facile","Normal","Expert"][i],10+i*(area_w-15)/3,h-top-175,(area_w-15)/3-6,43,ui.difficulty.bind(i),ui.accent if i==level else ui.card,"ffffff" if i==level else ui.ink,14)
 	ui.btn(area,"Jouer",23,h-top-114,area_w-46,54,begin,ui.accent,"ffffff",20)
 	var count=[6,8,12][level]
 	for i in count:
@@ -65,6 +83,7 @@ func open(app,id,difficulty):
 		pool.append(d)
 
 func begin():
+	if playing: return
 	for n in root.get_children():
 		if n!=self and n is Control and n.position.y>=66: n.queue_free()
 	var wide=w>h
@@ -72,23 +91,32 @@ func begin():
 	timer_label=ui.label(root,"",15,y,140,38,19,ui.ink)
 	score_label=ui.label(root,"",w-188,y,165,38,19,ui.ink,true,2)
 	field=ui.place(root,Control.new(),16,y+47,w-32,h-y-65)
-	seconds=[[50,45,38],[60,53,45],[40,36,32]][game][level]
-	goal=[[3,5,7],[3,4,6],[8,12,16]][game][level]
+	seconds=[[50,45,38],[60,53,45],[40,36,32],[0,0,0],[60,65,75],[28,25,24]][game][level]
+	goal=[[3,5,7],[3,4,6],[8,12,16],[5,10,40],[3,5,7],[5,8,12]][game][level]
 	points=0
 	playing=true
 	match game:
 		0: guess_round()
 		1: memory()
 		2: race()
+		3:
+			quiz=range(Meme.TITLES.size())
+			quiz.shuffle()
+			quiz.resize(goal)
+			meme_round()
+		4: echo_game()
+		5: precision()
 
 func _process(delta):
-	if not playing: return
+	if not playing or game==3: return
+	if game==4 and locked: return
 	seconds-=delta
 	timer_label.text="%d s"%max(0,ceil(seconds))
 	score_label.text="%d / %d"%[points,goal]
 	if seconds<=0: finish(false)
 	elif points>=goal: finish(true)
 	elif game==2: advance(delta)
+	elif game==5: move_pointer(delta)
 
 func guess_round():
 	for child in field.get_children(): child.queue_free()
@@ -190,6 +218,7 @@ func advance(dt):
 			b.queue_free()
 
 func finish(won):
+	if not playing: return
 	playing=false
 	var stars=(level+1)*5 if won else 0
 	var score=points*100+max(0,int(seconds))*int(won)
@@ -203,7 +232,161 @@ func finish(won):
 	score_label.hide()
 	var y=(h-282)/2+18
 	var box=ui.panel(root,w/2-182,y,364,282,ui.card,24,8)
-	ui.label(box,"Bravo !" if won else "Temps écoulé",0,20,364,44,26,ui.ink)
+	var title="Bravo !" if won else "Temps écoulé"
+	if game==3: title=("%d / %d  ·  "%[points,goal])+("Bravo !" if won else "Bien tenté !")
+	ui.label(box,title,0,20,364,44,26,ui.ink)
 	ui.label(box,"%d points    ·    +%d étoiles"%[score,stars],0,81,364,34,18,ui.ink)
 	ui.btn(box,"Rejouer",24,143,316,51,ui.go.bind("Partie"),ui.accent,"ffffff")
 	ui.btn(box,"Retour à l’arcade",24,209,316,48,ui.go.bind("Arcade"),ui.card,ui.ink)
+
+static func options(correct):
+	var rest=range(Meme.TITLES.size())
+	rest.erase(correct)
+	rest.shuffle()
+	var result=rest.slice(0,3)
+	result.append(correct)
+	result.shuffle()
+	return result
+
+func meme_round():
+	locked=false
+	for n in field.get_children():
+		field.remove_child(n)
+		n.queue_free()
+	target=quiz[question]
+	choices=options(target)
+	answers.clear()
+	timer_label.text="%d / %d"%[question+1,goal]
+	score_label.text="%d pts"%(points*100)
+	var size=field.size
+	var wide=w>h
+	var split=size.x*0.52 if wide else 0.0
+	var left=split+12 if wide else 0.0
+	var width=size.x-left
+	var bh=clampf((size.y-100)/4.0,56,75) if wide else clampf((size.y-350)/2,66,92)
+	var y=(size.y-bh*2-75)/2 if wide else size.y-2*bh-90
+	var frame=Rect2(0,0,split,size.y) if wide else Rect2(0,0,size.x,y-24)
+	ui.panel(field,0,0,frame.size.x,frame.size.y,ui.surface,18)
+	var picture=frame.grow(-6)
+	if not wide: picture.size.y-=46
+	Meme.place_scene(ui,field,target,picture)
+	if not wide:
+		ui.label(field,"Quel est ce mème ?",0,frame.size.y-50,size.x,44,20,ui.ink)
+	for i in 4:
+		var bw=(width-10)/2
+		var b=ui.glass(field,left+i%2*(bw+10),y+int(i/2)*(bh+8),bw,bh-2,choose_meme.bind(i),14)
+		var txt=ui.label(b,Meme.TITLES[choices[i]],6,2,bw-12,bh-6,16,ui.ink)
+		txt.add_theme_font_size_override("font_size",15)
+		txt.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		answers.append(b)
+
+func choose_meme(slot):
+	if not playing or locked: return
+	locked=true
+	var correct=choices[slot]==target
+	if correct: points+=1
+	ui.tone(910 if correct else 220)
+	score_label.text="%d pts"%(points*100)
+	for i in 4:
+		var b=answers[i]
+		b.disabled=true
+		var win=choices[i]==target
+		if win or i==slot:
+			b.add_theme_stylebox_override("disabled",ui.style("097754" if win else "b7233e",14))
+			b.get_child(0).add_theme_color_override("font_color",Color.WHITE)
+			b.get_child(0).text=("✓  " if win else "×  ")+Meme.TITLES[choices[i]]
+	var left=answers[0].position.x
+	var last=question+1==goal
+	var msg="Bravo !" if correct else "Raté !"
+	ui.btn(field,msg+("   Résultats  ›" if last else "   Suivant  ›"),left,answers[2].get_rect().end.y+13,field.size.x-left,51,next_meme,ui.accent,ui.WHITE,17)
+
+func next_meme():
+	if not playing or not locked: return
+	question+=1
+	if question==goal: finish(points*5>=goal*3)
+	else: meme_round()
+
+const KEYS=["1668cd","b61b55","087754","7832ae"]
+const NOTES=[262,330,392,523]
+func echo_game():
+	var side=minf(184,minf((field.size.x-12)/2,(field.size.y-65)/2))
+	var x=field.size.x/2-side-6
+	var y=field.size.y/2-side+22
+	prompt=ui.label(field,"",0,y-57,field.size.x,42,19,ui.ink)
+	for i in 4:
+		var b=ui.btn(field,["Do","Mi","Sol","Do +"][i],x+(i%2)*(side+12),y+int(i/2)*(side+12),side,side,play_key.bind(i),KEYS[i],ui.WHITE,26,21)
+		pads.append(b)
+	sequence=[randi()%4]
+	score_label.text="0 / %d"%goal
+	timer_label.text="%d s"%int(seconds)
+	echo_round()
+
+func pulse(i):
+	ui.tone(NOTES[i])
+	var b=pads[i]
+	b.modulate=Color(1.7,1.7,1.7)
+	b.scale=Vector2.ONE*0.89
+	var tween=b.create_tween().set_parallel()
+	tween.tween_property(b,"scale",Vector2.ONE,0.27)
+	tween.tween_property(b,"modulate",Color.WHITE,0.32)
+
+func echo_round(extend=true):
+	locked=true
+	cursor=0
+	if extend: sequence.append(randi()%4)
+	prompt.text="Regarde et écoute"
+	await get_tree().create_timer(0.52).timeout
+	for k in sequence:
+		if not playing or not is_inside_tree(): return
+		pulse(k)
+		prompt.text="♪  "+pads[k].text
+		await get_tree().create_timer([0.75,0.61,0.48][level]).timeout
+	prompt.text="À toi !"
+	locked=false
+
+func play_key(i):
+	if not playing or locked: return
+	pulse(i)
+	if sequence[cursor]!=i:
+		seconds-=3
+		ui.toast("Réessaie   − 3 s")
+		echo_round(false)
+		return
+	cursor+=1
+	if cursor==sequence.size():
+		points+=1
+		score_label.text="%d / %d"%[points,goal]
+		if points>=goal: finish(true)
+		else: echo_round()
+	else: prompt.text="%d sur %d"%[cursor,sequence.size()]
+
+func precision():
+	var mid=field.size.y/2
+	var size=minf(225,mid-42)
+	var view=ui.stage(field,0,0,field.size.x,mid-26)
+	var d=actor.duplicate(true)
+	d.pose=2
+	view.put(d,field.size.x/2,mid-30,size)
+	track=ui.panel(field,14,mid-8,field.size.x-28,42,ui.surface,21)
+	zone=ui.panel(track,0,1,track.size.x*[0.32,0.23,0.16][level],40,"12ad78",15)
+	zone.position.x=(track.size.x-zone.size.x)/2
+	pointer=ui.panel(track,0,-12,13,66,ui.accent,6,3)
+	ui.btn(field,"Stop !",field.size.x/2-139,mid+65,278,60,hit,ui.accent,ui.WHITE,23,27)
+
+func move_pointer(dt):
+	phase+=dt*[2.9,3.8,4.7][level]
+	pointer.position.x=(track.size.x-13)*(0.5+0.5*sin(phase-PI/2))
+
+func hit():
+	if not playing or locked: return
+	var at=pointer.position.x+6.5
+	if at>=zone.position.x and at<=zone.get_rect().end.x:
+		points+=1
+		ui.tone(920)
+		zone.position.x=randf_range(22,track.size.x-zone.size.x-22)
+	else:
+		seconds-=2
+		ui.tone(200)
+	locked=true
+	await get_tree().create_timer(0.25).timeout
+	locked=false
