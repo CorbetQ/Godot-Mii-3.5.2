@@ -138,7 +138,7 @@ func build(d):
 	if nose:
 		nose.position=Vector3(0,37.5-1.5*d.nose_y,24.5)
 		nose.scale=Vector3.ONE*ns
-	decal("Noseline_%d"%d.nose,256,198+8.61*d.nose_y,ns*0.46,ns*0.46,Color("422a23"))
+	decal("Noseline_%d"%d.nose,256,217+8.61*d.nose_y,ns*0.35,ns*0.35,Color("422a23"))
 	if d.glasses:
 		for i in [-1,1]:
 			var s=0.32+d.glass_size*0.041

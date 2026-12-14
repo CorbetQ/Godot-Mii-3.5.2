@@ -45,29 +45,50 @@ func cloud(x,y,r):
 		oval(x+q.x*r,y+q.y*r,r*0.74,r*0.49,"ffffffd8")
 
 func _draw():
+	if kind=="pointer":
+		draw_colored_polygon(PackedVector2Array([Vector2.ZERO,Vector2(20,0),Vector2(8,12)]),Color.WHITE)
+		return
+	if kind in ["studio","plaza"]: return backdrop()
+	if kind.begins_with("cat"): return category(int(kind.substr(3)))
 	var w=size.x
 	var h=size.y
 	if kind=="sky":
-		gradient("193454" if dark else "58c9fd","354369" if dark else "c3f6ff")
-		for i in 16:
+		gradient("14244e" if dark else "0ca5ed","415984" if dark else "d5fcff")
+		for i in 24:
 			var x=fmod(i*173+31,w)
-			var y=fmod(i*47+76,h*0.61)
-			var r=4+i%5*4
-			draw_circle(Vector2(x,y),r,Color("ffffff19"),true,-1,true)
-			draw_arc(Vector2(x,y),r,0,TAU,48,Color("ffffff50"),1.1,true)
-			draw_arc(Vector2(x,y),r*0.79,3.54,4.52,10,Color("ffffffbd"),2,true)
+			var y=fmod(i*47+76,h*0.29)
+			var r=3+i%5*3
+			if i%2==0:
+				draw_circle(Vector2(x,y),r,Color("ffffff13"),true,-1,true)
+				draw_arc(Vector2(x,y),r,0,TAU,48,Color("ffffff46"),1.1,true)
+				draw_arc(Vector2(x,y),r*0.79,3.54,4.52,10,Color("ffffffaa"),1.5,true)
+			else: sparkle(x,y,3+i%6)
 		if not dark:
-			cloud(15,h*0.27,65)
-			cloud(w-16,h*0.23,54)
-			cloud(116,h*0.29,32)
-		for p in [Vector2(64,131),Vector2(354,157),Vector2(291,98),Vector2(103,206),Vector2(404,99)]: sparkle(p.x,p.y,6)
-		oval(w/2,h*0.68,w*1.04,h*0.38,"41668b" if dark else "ffffff")
-		oval(w/2,h*0.68,w*1.02,h*0.376,"36567d" if dark else "d3f6ff")
-		oval(w/2,h*0.67,w*0.88,h*0.35,"334965" if dark else "f4fdff")
+			cloud(32,h*0.204,44)
+			cloud(w-16,h*0.155,47)
+			cloud(105,h*0.225,20)
+		for layer in 2:
+			for i in 16:
+				var hh=(15+abs(sin(i*22.2+layer*11))*63)*(1.0-layer*0.35)
+				var x=i*33-16+layer*13
+				var y=h*0.315-hh
+				box(x,y,31,hh+40,5,"ffffff32" if layer==0 else "ffffff5a")
+				for k in 3:
+					for j in int(hh/12): box(x+5+k*8,y+7+11*j,4,6,1,"ffffff61")
+		oval(w/2,h*0.458,w*0.91,h*0.19,"325b81" if dark else "b9e8ff")
+		oval(w/2,h*0.448,w*0.88,h*0.176,"2f547c" if dark else "ffffff")
+		oval(w/2,h*0.456,w*0.85,h*0.177,"41668b" if dark else "d8f6ff")
+		oval(w/2,h*0.462,w*0.842,h*0.178,"334965" if dark else "f5fcff")
+		for i in 9:
+			var a=Vector2(w/2,h*0.404)
+			draw_line(a,a+Vector2.RIGHT.rotated(i*TAU/9)*Vector2(390,133),Color("72c1ee2e"),1.1,true)
 		for i in range(1,5):
-			draw_set_transform(Vector2(w/2,h*0.411),0,Vector2(1,0.26))
-			draw_arc(Vector2.ZERO,64*i,0,TAU,120,Color("a4ddf955"),4,true)
+			draw_set_transform(Vector2(w/2,h*0.404),0,Vector2(1,0.353))
+			draw_arc(Vector2.ZERO,74*i,0,TAU,120,Color("78c9ee52"),4 if i==3 else 2,true)
 		draw_set_transform(Vector2.ZERO)
+	elif kind=="brand":
+		for x in [13,27]: oval(x,15,2.4,4.4,shade)
+		draw_arc(Vector2(20,19),10,0.4,2.74,24,shade,2.7,true)
 	elif kind=="dots":
 		gradient("223656" if dark else "c3effe","17263d" if dark else "f0fbff")
 		for i in int(w/16)+1:
@@ -144,3 +165,58 @@ func icon():
 			oval(36,36,16,16,b)
 			oval(36,36,12,12,white)
 			oval(36,36,7,7,l)
+
+func backdrop():
+	var w=size.x
+	var h=size.y
+	if kind=="studio":
+		gradient("364977" if dark else "93f39c","101e35" if dark else "ffffff")
+		if not dark:
+			oval(w*0.9,h*0.39,w*1.1,h*0.28,"fffca768")
+			oval(w*0.12,h*0.51,w*1.19,h*0.15,"82f7ed50")
+			oval(w/2,h*0.855,w*1.78,h*0.31,"ffffff9b")
+			oval(w/2,h*0.953,w*1.48,h*0.34,"ffffffe0")
+	else:
+		gradient("234662" if dark else "e5f6f7","112132" if dark else "f9f9f6")
+		oval(w*0.17,h*0.29,w*0.86,h*0.37,"ffffff53" if not dark else "ffffff07")
+		oval(w*0.98,h*0.27,w*0.64,h*0.29,"def1ff5b" if not dark else "ffffff07")
+		for j in 35:
+			var r=4+j*0.12
+			var y=h*0.063+j*h*0.013
+			for i in int(w/(r*2))+2:
+				oval(w/2+(i-int(w/(r*4))+0.5*(j%2))*r*2.6,y,r,r*0.67,Color(0.35,0.55,0.53,0.12*sin(j*PI/35)))
+		for i in 12:
+			oval(fmod(46+i*103,w),fmod(37+i*63,h),24+i*2,22+i*2,"ffffff22")
+
+func category(id):
+	var c=shade
+	match id:
+		0:
+			oval(20,19,12,15,c)
+			oval(20,17,9,11,"a3ce47")
+			for i in [16,24]: oval(i,17,1.8,2.4,c)
+			draw_arc(Vector2(20,20),5,0.35,2.8,12,c,1.6,true)
+		1:
+			oval(20,19,13,14,c)
+			oval(20,23,10,9,"a3ce47")
+			line([Vector2(7,18),Vector2(22,9),Vector2(32,18)],c,3)
+		2:
+			for i in [-1,1]: line([Vector2(20+i*4,21),Vector2(20+i*14,16)],c,5)
+		3:
+			for i in [-1,1]:
+				oval(20+i*8,20,7.3,5.5,c)
+				oval(20+i*8,20,2.6,4.6,"84b82c")
+		4: line([Vector2(21,8),Vector2(15,26),Vector2(24,29)],c,4)
+		5:
+			oval(20,20,12,7,c)
+			line([Vector2(7,19),Vector2(33,19)],"8ac137",1.8)
+		6:
+			for i in [-1,1]: draw_arc(Vector2(20+i*8.5,18),6.5,0,TAU,32,c,2.6,true)
+			line([Vector2(17,17),Vector2(23,17)],c,2)
+			oval(20,30,7,2.6,c)
+		7:
+			oval(20,9,5,5,c)
+			box(15,15,10,14,4,c)
+			for i in [-1,1]:
+				line([Vector2(20+i*5,18),Vector2(20+i*8,25)],c,3)
+				line([Vector2(20+i*3,26),Vector2(20+i*3,34)],c,3)

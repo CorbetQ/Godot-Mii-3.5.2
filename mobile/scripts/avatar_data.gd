@@ -23,6 +23,11 @@ static func fresh(n=0):
 	d.eye=[3,0,0,2,1,5,0,0][n%8]
 	d.pose=[0,0,1,2,0,1,0,0][n%8]
 	d.mood=1 if n in [1,4] else 0
+	d.brow_size=3
+	d.brow_y=10
+	d.brow_tall=1
+	d.eye_size=3
+	d.mouth_size=3
 	return d
 
 static func color(d,k,palette):

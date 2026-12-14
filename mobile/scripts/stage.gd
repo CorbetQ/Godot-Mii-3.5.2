@@ -47,7 +47,7 @@ func put(d,x,y,pixels,angle=0.0,roam=false,portrait=false):
 		a.animated=false
 		for child in a.head.get_children(): child.free()
 		a.eyes.clear()
-		a.head.scale=Vector3.ONE
+		a.head.scale=Vector3.ONE*0.935
 		var face=Portrait.new()
 		a.head.add_child(face)
 		face.scale=Vector3.ONE*0.021

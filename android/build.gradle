@@ -5,6 +5,7 @@ plugins {
 android {
     namespace 'fr.corbetq.plaza'
     compileSdk 36
+    packaging { jniLibs.useLegacyPackaging = true }
     defaultConfig {
         applicationId 'fr.corbetq.plaza'
         minSdk 26
@@ -26,4 +27,5 @@ dependencies {
     implementation 'com.google.zxing:core:3.5.4'
     implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation "ar.com.hjg:pngj:2.1.0"
 }

@@ -7,7 +7,7 @@ const Bold=preload("res://art/Bold.ttf")
 const Regular=preload("res://art/Regular.ttf")
 const WHITE="ffffff"
 const BLUE="069fe1"
-const INK="235478"
+const INK="373c43"
 const ITEMS=["Atelier","Bibliothèque","Partage","Studio photo","Arcade","Réglages"]
 const TINT=["ff9851","1db5f5","21c5a6","ff6b92","9873ef","729cb9"]
 var page
@@ -26,6 +26,13 @@ var selected=-1
 var menu = {}
 func _ready():
 	Portrait.open()
+	if FileAccess.file_exists("user://assets.zip"): Portrait.open("user://assets.zip")
+	var saved=Store.load_db()
+	if saved: db=saved
+	menu={"Atelier":editor,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import}
+	if Engine.has_singleton("Plaza"):
+		native=Engine.get_singleton("Plaza")
+		native.connect("received",received)
 	resize_ui()
 	get_viewport().size_changed.connect(resize_ui)
 	go("Accueil")
@@ -113,6 +120,10 @@ func stage(parent,x,y,w,h):
 
 func go(dst):
 	route=dst
+	dark=db.settings.dark
+	ink="f1faff" if dark else INK
+	card="334766" if dark else WHITE
+	accent=db.settings.accent
 	if is_instance_valid(page):
 		remove_child(page)
 		page.queue_free()
@@ -120,7 +131,7 @@ func go(dst):
 	page=place(self,Control.new(),0,0,W,H)
 	if dst=="Accueil": home()
 	else:
-		paint(page,"dots",0,0,W,H)
+		paint(page,"studio" if dst=="Atelier" else "plaza",0,0,W,H)
 		btn(page,"",15,15,46,46,go.bind("Accueil"),card)
 		paint(page,"back",19,19,38,38,accent)
 		label(page,dst,68,10,W-136,56,25,ink)
@@ -129,42 +140,67 @@ func go(dst):
 	page.create_tween().tween_property(page,"modulate:a",1.0,0.17)
 
 func home():
-	paint(page,"sky",0,0,W,H)
-	var logo=label(page,"Mii Plaza",18,15,260,65,41,WHITE,true,0)
-	logo.add_theme_color_override("font_shadow_color",Color("1889bb9a"))
-	logo.add_theme_constant_override("shadow_offset_y",3)
-	panel(page,W-103,29,84,38,"ffffffdb",20,3)
-	paint(page,"star",W-93,36,24,24,"ffb916")
-	label(page,db.points,W-65,29,40,38,18)
-	var floor_y=H*0.464
-	view=stage(page,0,66,W,floor_y-50)
-	var pl=[[0.114,0.676,0.46,0.32],[0.88,0.67,0.45,-0.4],[0.233,0.893,0.624,0.26],[0.768,0.892,0.625,-0.22],[0.501,1,1,0]]
+	paint(page,"plaza",0,0,W,H)
 	var people=active()
+	var floor_y=H*0.442
+	view=stage(page,0,66,W,floor_y-48)
+	var pl=[[0.091,0.666,0.38,0.48],[0.909,0.666,0.39,-0.5],[0.234,0.878,0.645,0.24],[0.766,0.878,0.65,-0.28],[0.5,1.0,1.0,0.0]]
 	for i in 5:
 		var q=pl[i]
 		var x=W*q[0]
 		var y=floor_y*q[1]
-		var h=min(H*0.304,266.0)*q[2]
-		var sh=paint(page,"shadow",x-h*0.31,y-h*0.069,h*0.62,h*0.137)
+		var h=min(H*0.26,242.0)*q[2]
+		var sh=paint(page,"shadow",x-h*0.27,y-h*0.054,h*0.54,h*0.11)
 		page.move_child(sh,view.get_index())
-		var d=people[i] if i<people.size() else D.fresh([1,3,4,0,2][i])
-		if i>=people.size() and Portrait.available(): classic(d,i)
+		var index=[3,4,1,2,0][i]
+		var d=people[index] if index<people.size() else demo(i)
 		view.put(d,x,y-66,h,q[3],true,true)
-	var yy=floor_y+9
-	var bar=btn(page,"＋   Créer un avatar",W/2-114,yy,228,48,go.bind("Atelier"),accent,WHITE,19,26)
-	var y0=yy+70
-	var cw=(W-60)/3
-	var ch=min((H-y0-70)/2.0,151)
+	var profile=glass(page,16,16,46,46,go.bind("Bibliothèque"),12)
+	paint(profile,"brand",3,3,40,40,accent)
+	label(page,"Mii Plaza",73,13,200,49,26,ink,true,0)
+	var score=glass(page,W-95,20,78,38,go.bind("Arcade"),19)
+	paint(score,"star",8,7,23,23,"f9b817")
+	label(score,db.points,31,0,40,37,16,ink)
+	var bubble=glass(page,W/2-104,84,208,46,go.bind("Atelier"),19)
+	label(bubble,"Créer un nouvel avatar",5,0,198,45,16,ink)
+	panel(page,W/2-80,71,77,22,"37404a",11)
+	label(page,"Atelier",W/2-80,71,77,22,13,WHITE)
+	paint(page,"pointer",W/2-10,127,20,13)
+	var y0=H*0.505
+	var side=min(121.0,(H-y0-119)/2.0)
+	var gap=14.0
 	for i in 6:
-		var x=18+(cw+12)*(i%3)
-		var y=y0+(ch+13)*int(i/3)
-		var tile=btn(page,"",x,y,cw,ch,go.bind(ITEMS[i]),card,ink,16,24)
-		panel(tile,4,4,cw-8,ch-8,"ffffff12" if dark else "eff9ff",21)
-		panel(tile,5,5,cw-10,ch*0.55,"ffffff23" if dark else WHITE,20)
-		var icon=paint(tile,ITEMS[i],cw/2-36,ch*0.418-36,72,72,TINT[i])
-		label(tile,ITEMS[i],0,ch-42,cw,32,15,ink)
-	var count=active().size()
-	label(page,("Ma place  •  %d avatar%s"%[count,"s" if count>1 else ""]) if count else "Ma place  •  Invités de démonstration",0,H-48,W,42,14,"e6f4ff" if dark else "588aa8",false)
+		var x=(W-side*3-2*gap)/2+(side+gap)*(i%3)
+		var y=y0+(side+gap)*int(i/3)
+		var tile=glass(page,x,y,side,side,go.bind(ITEMS[i]),19)
+		panel(tile,6,6,side-12,side-12,Color(TINT[i]).lightened(0.91) if not dark else "334766",14)
+		var icon=paint(tile,ITEMS[i],side/2-36,side/2-45,72,72,TINT[i])
+		icon.pivot_offset=Vector2(36,36)
+		icon.scale=Vector2.ONE*0.86
+		panel(tile,6,6,side-12,side*0.37,"ffffff32",15)
+		label(tile,ITEMS[i],1,side-30,side-2,24,14,ink)
+	var y2=H-78
+	label(page,("Mes avatars   •   %d"%people.size()) if people else "Invités de démonstration",0,y0+2*side+19,W,30,14,ink,false)
+	panel(page,0,y2,W,88,"ffffffc9" if not dark else "182639",0,5)
+	for i in 6:
+		var b=btn(page,"",10+i*(W-20)/6.0,y2+4,(W-20)/6,63,go.bind(ITEMS[i]),"00000000")
+		for state in ["normal","hover","pressed"]: b.add_theme_stylebox_override(state,style("00000000"))
+		var icon=paint(b,ITEMS[i],(W-20)/12-36,-4,72,72,TINT[i])
+		icon.pivot_offset=Vector2(36,36)
+		icon.scale=Vector2.ONE*0.57
+
+func glass(parent,x,y,w,h,callback,r=16):
+	var b=btn(parent,"",x,y,w,h,callback,card,ink,16,r)
+	b.add_theme_stylebox_override("normal",style("96a7ab" if not dark else "173350",r,5))
+	panel(b,0,0,w,h-2,"d4dcdf" if not dark else "294563",r,0,1)
+	panel(b,2,2,w-4,h-6,"f3f5f4" if not dark else "324764",r-2,0,2)
+	panel(b,3,3,w-6,(h-5)*0.43,"ffffffb3" if not dark else "ffffff26",r-2)
+	return b
+
+func demo(i):
+	var d=D.fresh([1,3,4,2,0,5,6,7][i%8])
+	if Portrait.available(): classic(d,i)
+	return d
 
 func active():
 	return db.people.filter(func(a): return not a.get("trash",false))
@@ -172,22 +208,725 @@ func active():
 func shots():
 	for dst in OS.get_environment("PLAZA_SHOT").split(","):
 		go(dst)
-		await get_tree().create_timer(0.55).timeout
+		await get_tree().create_timer(1.15).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/workspace/out/"+dst+".png")
 	get_tree().quit()
 
 func classic(d,i=4):
-	d.hair=[24,17,40,44,33,12,29,53][i%8]
-	d.eye=[8,14,9,4,2,7,10,15][i%8]
-	d.mouth=[5,1,5,21,5,1,2,23][i%8]
+	d.hair=[24,17,40,35,33,3,29,53][i%8]
+	d.eye=[2,14,2,2,2,14,10,15][i%8]
+	d.mouth=[1,5,5,5,1,5,1,5][i%8]
 	d.mood=0
-	d.brow=12
-	d.brow_y=10
-	d.nose=[1,4,1,1,1,9,4,1][i%8]
+	d.brow=[7,7,7,7,7,7,7,7][i%8]
+	d.brow_size=3
+	d.brow_tall=0
+	d.eye_size=3
+	d.eye_tall=[4,3,3,4,3,3,3,3][i%8]
+	d.eye_y=13
+	d.eye_gap=2
+	d.mouth_size=2
+	d.mouth_tall=2
+	d.mouth_y=12
+	d.nose_size=2
+	d.brow_color=1
+	d.brow_y=12
+	d.nose=[1,1,1,1,1,1,4,1][i%8]
 	d.pose=0
 	d.glasses=0 if i==4 else int(i==2)
 	d.hair_color=[2,0,3,1,1,3,4,1][i%8]
 	d.skin=[0,3,0,1,0,1,2,3][i%8]
 	d.color=[7,1,8,3,5,4,0,2][i%8]
 	return d
+
+const Store=preload("res://scripts/store.gd")
+const CATS=["Visage","Cheveux","Sourcils","Yeux","Nez","Bouche","Détails","Corps","Profil"]
+const GROUPS=[["face","lines","makeup"],["hair","flip"],["brow","brow_size","brow_tall","brow_gap","brow_rot","brow_y"],["eye","eye_size","eye_tall","eye_gap","eye_rot","eye_y"],["nose","nose_size","nose_y"],["mouth","mouth_size","mouth_tall","mouth_y"],["glasses","glass_size","glass_y","beard","stache","stache_size","stache_y","mole","mole_size","mole_x","mole_y"],["height","weight","shirt","accessory","pose","mood"],["personality"]]
+const FEATURES={
+"face":["Forme",11,"Faceline"],"lines":["Traits",11,"Faceline"],"makeup":["Maquillage",11,"FaceMake"],
+"hair":["Coupe",131,"Hair1"],"flip":["Miroir",1],"eye":["Yeux",79,"Eye"],"brow":["Sourcils",27,"Eyebrow"],"nose":["Nez",17,"Noseline"],"mouth":["Bouche",51,"Mouth"],"glasses":["Lunettes",19,"Glass"],"beard":["Barbe",5],"stache":["Moustache",5,"Mustache"],"mole":["Grain",1],"height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",3,["Uni","Rayures","Col","Cœur"]],"accessory":["Accessoire",3,["Aucun","Bijoux","Casque","Nœud"]],"pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
+const LIMITS={"size":["Taille",8],"tall":["Étirement",6],"gap":["Écart",12],"rot":["Rotation",11],"y":["Hauteur",18],"x":["Position",16]}
+const PALETTES={"skin":D.SKIN,"hair_color":D.HAIR,"iris":D.EYES,"brow_color":D.HAIR,"lip":D.LIPS,"frame":D.HAIR,"beard_color":D.HAIR,"color":D.COLORS}
+var a={}
+var history=[]
+var future=[]
+var locked=[]
+var cat=3
+var key="eye"
+var offset=0
+var angle=0.0
+var zoom=1.0
+var model
+var picker
+var touches={}
+var edit_id=-1
+var toast_node
+var thumbs={}
+var load_queue=[]
+var baking=false
+
+func save():
+	if not Store.save(db): toast("Écriture impossible")
+
+func toast(txt):
+	if is_instance_valid(toast_node): toast_node.queue_free()
+	toast_node=panel(self,13,H-126,W-26,48,"192b3dea",19,6)
+	label(toast_node,txt,6,0,W-38,48,14,WHITE)
+	var t=toast_node.create_tween()
+	t.tween_interval(2.4)
+	t.tween_property(toast_node,"modulate:a",0,0.22)
+	t.tween_callback(toast_node.queue_free)
+
+func field(parent,txt,hint,x,y,w,action,n=24):
+	var e=LineEdit.new()
+	e.text=txt
+	e.placeholder_text=hint
+	e.max_length=n
+	e.add_theme_font_override("font",Regular)
+	e.add_theme_font_size_override("font_size",16)
+	e.add_theme_color_override("font_color",Color(ink))
+	e.add_theme_color_override("font_placeholder_color",Color("82929d"))
+	e.add_theme_color_override("caret_color",Color(accent))
+	var bg=style(card,12,2,1)
+	bg.content_margin_left=11
+	e.add_theme_stylebox_override("normal",bg)
+	e.text_changed.connect(action)
+	e.text_submitted.connect(func(_value): e.release_focus())
+	return place(parent,e,x,y,w,41)
+
+func new_avatar():
+	edit_id=-1
+	a=demo(4)
+	a.name="Mon Mii"
+	history.clear()
+	future.clear()
+	zoom=1
+	angle=0
+	go("Atelier")
+
+func editor():
+	if a.is_empty():
+		a=db.draft.duplicate(true) if db.draft else demo(4)
+		edit_id=int(db.get("draft_index",-1)) if db.draft else -1
+		if edit_id>=db.people.size(): edit_id=-1
+	var wide=W>H
+	var left=W*0.37 if wide else 0
+	var right=W-left
+	var top=120 if wide else H*0.495
+	var avail=H-top-67
+	var vw=left if wide else W
+	var vh=H-140 if wide else top-130
+	view=stage(page,0,119,vw,vh)
+	var sh=paint(page,"shadow",vw/2-67,119+vh-30,134,28)
+	page.move_child(sh,view.get_index())
+	update_face()
+	btn(page,"Aléatoire",W-109,16,96,43,shuffle_avatar,card,ink,14)
+	for i in 8:
+		var w=(W-16)/8
+		var b=btn(page,"",8+i*w,70,w-1,45,change_cat.bind(i),"f5dd42" if i==cat else "86be25",WHITE,16,9)
+		panel(b,1,1,w-3,19,"ffffff38",8)
+		paint(b,"cat"+str(i),w/2-20,2,40,40,INK if i==cat else WHITE)
+	btn(page,"−",10,128,42,42,zoom_by.bind(-0.2),card,ink,26)
+	btn(page,"+",10,177,42,42,zoom_by.bind(0.2),card,ink,26)
+	btn(page,"↶",vw-52,128,42,42,undo.bind(false),card,ink,23)
+	btn(page,"↷",vw-52,177,42,42,undo.bind(true),card,ink,23)
+	var y=119+vh-47
+	btn(page,"Profil",9,y,75,42,change_cat.bind(8),"fbda35" if cat==8 else card,ink,15)
+	btn(page,"Fixé" if cat in locked else "Fixer",vw-80,y,71,42,toggle_lock,"ffda48" if cat in locked else card,ink,14)
+	picker=place(page,Control.new(),left,top,right,avail)
+	draw_picker()
+	btn(page,"Recommencer",14,H-59,W*0.4,47,new_avatar,card,ink,15)
+	btn(page,"Enregistrer   ›",W*0.4+26,H-59,W*0.6-40,47,commit_avatar,"78bd29",WHITE,18)
+
+func change_cat(i):
+	cat=i
+	key=GROUPS[i][0]
+	offset=int(a[key]/12)*12
+	go("Atelier")
+
+func toggle_lock():
+	if cat in locked: locked.erase(cat)
+	else: locked.append(cat)
+	go("Atelier")
+
+func zoom_by(delta):
+	zoom=clampf(zoom+delta,0.6,2.1)
+	update_face()
+
+func update_face():
+	if not is_instance_valid(view): return
+	view.clear()
+	var vh=view.size.y
+	var h=vh*(0.78 if cat in [7,8] else 1.33)*zoom
+	var bottom=vh/2+h*(0.48 if cat in [7,8] else 0.69)
+	model=view.put(a,view.size.x/2,bottom,h,angle,false,true)
+	if Portrait.available() and a.accessory:
+		for i in [-1,1]:
+			var c=D.color(a,"color",D.COLORS)
+			match int(a.accessory):
+				1: model.ball(model.head,Vector3(i*0.515,-0.23,0.065),Vector3.ONE*0.054,Color("ffc21e"))
+				2: model.ball(model.head,Vector3(i*0.55,-0.07,0),Vector3(0.1,0.21,0.22),c)
+				3: model.ball(model.head,Vector3(0.368+i*0.075,0.49,0.394),Vector3(0.09,0.112,0.052),c)
+
+func limit(k):
+	if k in FEATURES: return FEATURES[k]
+	if k=="mole_y": return ["Hauteur",30]
+	if k=="glass_y": return ["Hauteur",20]
+	if k=="glass_size": return ["Taille",7]
+	if k=="eye_rot": return ["Rotation",7]
+	return LIMITS[k.get_slice("_",1)]
+
+func palette_key():
+	if key.begins_with("glass"): return "frame"
+	return ["skin","hair_color","brow_color","iris","skin","lip","beard_color","color","color"][cat]
+
+func draw_picker():
+	for n in picker.get_children():
+		picker.remove_child(n)
+		n.queue_free()
+	var w=picker.size.x
+	var h=picker.size.y
+	panel(picker,8,0,w-16,h-1,"ffffff95" if not dark else "254469cd",18,3,1)
+	if cat==8:
+		field(picker,a.name,"Prénom",18,12,w/2-25,write_text.bind("name"))
+		field(picker,a.nick,"Surnom",w/2+3,12,w/2-21,write_text.bind("nick"))
+		field(picker,a.birthday,"Anniversaire (JJ/MM)",18,60,w*0.5-15,write_text.bind("birthday"),5)
+		btn(picker,D.PERSONALITIES[a.personality],w/2+10,60,w/2-28,42,choose.bind(key,(int(a.personality)+1)%6),card,ink,14)
+		label(picker,"Couleur préférée",15,112,w-30,32,17,ink)
+		palette(157,w,6)
+		return
+	var arr=GROUPS[cat]
+	var dir=arr.find(key)
+	var spec=limit(key)
+	btn(picker,"‹",16,8,47,41,set_feature.bind(arr[posmod(dir-1,arr.size())]),card,ink,26)
+	label(picker,CATS[cat]+"   ·   "+spec[0] if CATS[cat]!=spec[0] else spec[0],64,7,w-128,42,16,ink)
+	btn(picker,"›",w-63,8,47,41,set_feature.bind(arr[(dir+1)%arr.size()]),card,ink,26)
+	var opts=spec[2] if spec.size()==3 else null
+	var gh=h-117
+	var bottom=h-56
+	if opts is String:
+		var tw=(w-107)/4
+		var th=(gh-9)/3
+		panel(picker,16,56,70,gh,"ffde40",12,3,1)
+		btn(picker,"▲",23,61,56,41,shift_page.bind(-12),"fff4aa",INK,15,12)
+		label(picker,"%d / %d"%[int(offset/12)+1,ceil((spec[1]+1)/12.0)],16,55+(gh-32)/2,70,32,13)
+		btn(picker,"▼",23,gh+10,56,41,shift_page.bind(12),"fff4aa",INK,15,12)
+		for j in 12:
+			var id=j+offset
+			if id>spec[1]: break
+			var x=94+tw*(j%4)
+			var y=56+(th+4)*int(j/4)
+			var b=glass(picker,x,y,tw-5,th,choose.bind(key,id),12)
+			if id==a[key]: panel(b,1,1,tw-7,th-3,"bded76",10,0,2)
+			if opts in ["Hair1","Faceline"] and key in ["hair","face"]:
+				var d=a.duplicate(true)
+				d[key]=id
+				thumbnail(b,d,tw-5,th,true)
+			else:
+				var tex=Portrait.texture_for(opts+"_%d"%id) if Portrait.available() else null
+				if tex:
+					var item=TextureRect.new()
+					item.texture=tex
+					if key in ["eye","mouth"]:
+						var mat=ShaderMaterial.new()
+						mat.shader=preload("res://scripts/channels.gdshader")
+						mat.set_shader_parameter("tint",D.color(a,palette_key(),PALETTES[palette_key()]))
+						mat.set_shader_parameter("mode",1 if key=="eye" else 2)
+						item.material=mat
+					item.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+					item.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					if key not in ["eye","mouth"]: item.modulate=Color("2b2831")
+					item.mouse_filter=MOUSE_FILTER_IGNORE
+					place(b,item,6,3,tw-17,th-7)
+				elif id==0 and key in ["glasses","stache","makeup","lines"]: label(b,"Aucun",1,0,tw-6,th,12)
+				else:
+					var d=a.duplicate(true)
+					d[key]=id
+					thumbnail(b,d,tw-5,th,true)
+	elif opts is Array:
+		for i in opts.size():
+			btn(picker,opts[i],20+(w-34)/2*(i%2),56+int(i/2)*48,(w-34)/2-6,43,choose.bind(key,i),"b2de5b" if i==a[key] else card,ink)
+	else:
+		var mid=52+(gh-50)/2
+		btn(picker,"−",23,mid,56,50,choose.bind(key,max(0,a[key]-1)),"ffdf50",INK,24)
+		btn(picker,"+",w-79,mid,56,50,choose.bind(key,min(spec[1],a[key]+1)),"ffdf50",INK,24)
+		var slider=HSlider.new()
+		slider.max_value=spec[1]
+		slider.value=a[key]
+		slider.drag_started.connect(remember)
+		slider.value_changed.connect(func(v): a[key]=int(v); update_face())
+		slider.drag_ended.connect(func(_v): draft())
+		place(picker,slider,91,mid,w-182,50)
+		label(picker,str(a[key]),90,mid-30,w-180,30,17,ink)
+	palette(bottom,w,12)
+
+func palette(y,w,cols):
+	var k=palette_key()
+	var colors=PALETTES[k]
+	var step=(w-76)/cols
+	for i in colors.size():
+		var b=btn(picker,"",16+step*(i%cols),y+int(i/cols)*44,step-2,39,choose.bind(k,i),colors[i],WHITE,15,8)
+		if a[k]==i and not a.custom.has(k): label(b,"•",0,0,step-2,38,21,INK if Color(colors[i]).get_luminance()>0.52 else WHITE)
+	var color=ColorPickerButton.new()
+	color.color=D.color(a,k,colors)
+	color.edit_alpha=false
+	color.picker_created.connect(func(): color.get_picker().color_modes_visible=false)
+	color.pressed.connect(remember)
+	color.color_changed.connect(func(c): a.custom[k]=c.to_html(false); update_face())
+	color.popup_closed.connect(draft)
+	place(picker,color,w-55,y,39,39)
+
+func shift_page(dir):
+	offset=posmod(offset+dir,int(ceil((limit(key)[1]+1)/12.0))*12)
+	draw_picker()
+
+func set_feature(k):
+	key=k
+	offset=int(a[k]/12)*12
+	draw_picker()
+
+func remember():
+	history.append(a.duplicate(true))
+	if history.size()>60: history.pop_front()
+	future.clear()
+
+func draft():
+	db.draft=a.duplicate(true)
+	db.draft_index=edit_id
+	save()
+
+func write_text(value,k):
+	a[k]=value
+	draft()
+
+func choose(k,v):
+	if k=="accessory" and v==3 and db.points<10:
+		toast("Gagne 10 étoiles pour débloquer le nœud")
+		return
+	remember()
+	a[k]=v
+	a.custom.erase(k)
+	draft()
+	update_face()
+	draw_picker()
+
+func shuffle_avatar():
+	remember()
+	for i in 9:
+		if i in locked: continue
+		for k in GROUPS[i]:
+			if k in ["face","hair","eye","brow","nose","mouth","shirt","pose","height","weight","personality"]:
+				a[k]=randi_range(0,limit(k)[1])
+		var color=["skin","hair_color","brow_color","iris","","lip","frame","color",""][i]
+		if color!="":
+			a[color]=randi()%PALETTES[color].size()
+			a.custom.erase(color)
+	draft()
+	update_face()
+	set_feature(key)
+
+func undo(reverse):
+	var before=future if reverse else history
+	var after=history if reverse else future
+	if before.is_empty(): return
+	after.append(a)
+	a=before.pop_back()
+	draft()
+	go("Atelier")
+
+func commit_avatar():
+	if a.name.strip_edges()=="":
+		change_cat(8)
+		toast("Ajoute un prénom")
+		return
+	if a.birthday!="":
+		var parts=a.birthday.split("/")
+		if parts.size()!=2 or not a.birthday.replace("/","").is_valid_int() or int(parts[1]) not in range(1,13) or int(parts[0]) not in range(1,[0,31,29,31,30,31,30,31,31,30,31,30,31][int(parts[1])]+1):
+			change_cat(8)
+			toast("Anniversaire attendu au format JJ/MM")
+			return
+	var d=a.duplicate(true)
+	if edit_id>=0:
+		for k in ["fav","group","trash","stats"]: d[k]=db.people[edit_id].get(k,{"fav":false,"group":"","trash":false,"stats":{}}[k])
+		db.people[edit_id]=d
+	else:
+		d.merge({"fav":false,"group":"","trash":false,"stats":{}})
+		db.people.append(d)
+		edit_id=db.people.size()-1
+	selected=edit_id
+	db.draft={}
+	a={}
+	history.clear()
+	future.clear()
+	save()
+	go("Bibliothèque")
+
+func thumbnail(parent,d,w,h,close=false):
+	var img=TextureRect.new()
+	img.mouse_filter=MOUSE_FILTER_IGNORE
+	img.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	place(parent,img,2,2,w-4,h-4)
+	var code=hash([d,close,Portrait.available()])
+	if code in thumbs: img.texture=thumbs[code]
+	else:
+		load_queue.append([img,d.duplicate(true),code,close])
+		if not baking: bake.call_deferred()
+
+func bake():
+	if baking: return
+	baking=true
+	var tmp=stage(self,-500,-500,120,120)
+	tmp.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	while load_queue.size():
+		var request=load_queue.pop_front()
+		if not is_instance_valid(request[0]) or not request[0].is_inside_tree(): continue
+		if not thumbs.has(request[2]):
+			tmp.clear()
+			tmp.put(request[1],60,205 if request[3] else 151,212 if request[3] else 144,0,false,true)
+			await RenderingServer.frame_post_draw
+			if thumbs.size()>120: thumbs.erase(thumbs.keys()[0])
+			thumbs[request[2]]=ImageTexture.create_from_image(tmp.texture.get_image())
+		if is_instance_valid(request[0]): request[0].texture=thumbs[request[2]]
+	tmp.queue_free()
+	baking=false
+
+var filters=["Tous","Favoris","Groupes","Corbeille"]
+var filter_id=0
+var search=""
+var lib_page=0
+var shelf
+var group_filter=""
+var library_ids=[]
+var sort_alpha=false
+func library():
+	field(page,search,"Rechercher un Mii",15,76,W-140,func(t): search=t; lib_page=0; fill_shelf())
+	btn(page,"A → Z" if not sort_alpha else "Récents",W-117,75,102,43,func(): sort_alpha=not sort_alpha; fill_shelf(),card,ink,14)
+	for i in 4:
+		btn(page,filters[i],14+i*(W-25)/4,128,(W-25)/4-4,41,filter_by.bind(i),accent if filter_id==i else card,WHITE if filter_id==i else ink,14)
+	shelf=place(page,Control.new(),0,178,W,H-255)
+	fill_shelf()
+	btn(page,"＋   Créer",15,H-63,W/2-20,48,new_avatar,"79bb2d",WHITE,17)
+	btn(page,"Importer",W/2+5,H-63,W/2-20,48,go.bind("Partage"),card,ink,17)
+
+func filter_by(i):
+	filter_id=i
+	lib_page=0
+	group_filter=""
+	go("Bibliothèque")
+
+func fill_shelf():
+	for child in shelf.get_children():
+		shelf.remove_child(child)
+		child.queue_free()
+	library_ids=[]
+	var groups=[]
+	for i in db.people.size():
+		var d=db.people[i]
+		if (filter_id==3)!=d.trash: continue
+		if filter_id==1 and not d.fav: continue
+		if filter_id==2:
+			if d.group=="": continue
+			if not d.group in groups: groups.append(d.group)
+			if group_filter!="" and d.group!=group_filter: continue
+		if search.to_lower() in (d.name+" "+d.nick+" "+d.group).to_lower(): library_ids.push_front(i)
+	if sort_alpha: library_ids.sort_custom(func(i,j): return db.people[i].name.naturalnocasecmp_to(db.people[j].name)<0)
+	var empty=library_ids.is_empty()
+	var top=0
+	if filter_id==2 and groups:
+		groups.push_front("")
+		btn(shelf,group_filter if group_filter!="" else "Tous les groupes  ›",25,0,W-50,41,cycle_group.bind(groups),card,ink)
+		top=51
+	var demos=empty and db.people.is_empty() and search=="" and filter_id==0
+	if demos:
+		label(shelf,"Choisis un modèle pour commencer",10,0,W-20,43,17,ink)
+		top=50
+	elif empty:
+		label(shelf,"Aucun avatar ici",0,100,W,46,19,ink)
+		return
+	var per=9
+	var count=6 if demos else library_ids.size()
+	lib_page=clampi(lib_page,0,int((count-1)/per))
+	var tw=(W-30)/3
+	var th=min(176.0,(shelf.size.y-53-top)/3)
+	for j in min(per,count-lib_page*per):
+		var id=-1-j if demos else library_ids[lib_page*per+j]
+		var d=demo(j) if demos else db.people[id]
+		var b=glass(shelf,18+(j%3)*tw,top+int(j/3)*th,tw-7,th-9,show_id.bind(id))
+		thumbnail(b,d,tw-7,th-46)
+		label(b,d.name,2,th-48,tw-11,32,15,ink)
+		if d.get("fav",false): paint(b,"star",8,7,21,21,"ffb916")
+	if count>per:
+		btn(shelf,"‹",51,shelf.size.y-47,63,43,shift_lib.bind(-1),card,ink,24)
+		label(shelf,"%d / %d"%[lib_page+1,ceil(count/float(per))],125,shelf.size.y-47,W-250,43,15,ink)
+		btn(shelf,"›",W-114,shelf.size.y-47,63,43,shift_lib.bind(1),card,ink,24)
+
+func cycle_group(groups):
+	group_filter=groups[(groups.find(group_filter)+1)%groups.size()]
+	fill_shelf()
+
+func shift_lib(delta):
+	lib_page+=delta
+	fill_shelf()
+
+func show_id(id):
+	if id<0:
+		a=demo(-1-id)
+		edit_id=-1
+		history.clear()
+		future.clear()
+		go("Atelier")
+	else:
+		selected=id
+		go("Fiche")
+
+func profile():
+	var d=db.people[selected]
+	view=stage(page,0,66,W,H*0.36)
+	view.put(d,W/2,H*0.351,H*0.33,0,false,true)
+	var y=67+H*0.36
+	label(page,d.name,10,y,W-20,36,23,ink)
+	label(page,"%s    %s    %s"%[d.nick,D.PERSONALITIES[d.personality],d.birthday],10,y+35,W-20,26,15,ink)
+	field(page,d.group,"Nom de la collection",25,y+69,W-50,func(t): d.group=t; save())
+	var stats=[]
+	for k in d.stats: stats.append(k+" "+str(d.stats[k]))
+	label(page,"  ·  ".join(stats) if stats else "Aucun record",9,y+115,W-18,30,13,ink)
+	var actions=["Modifier","Dupliquer","Retirer des favoris" if d.fav else "Ajouter aux favoris","Partager","Photo","Corbeille"] if not d.trash else ["Restaurer"]
+	for i in actions.size():
+		btn(page,actions[i],18+i%2*(W-27)/2,y+152+int(i/2)*56,(W-27)/2-8,46,profile_action.bind(i),card,ink,15)
+	btn(page,"Bibliothèque",W/2-111,H-62,222,48,go.bind("Bibliothèque"),accent,WHITE)
+
+func profile_action(i):
+	var d=db.people[selected]
+	if d.trash: i=5
+	match i:
+		0,1:
+			a=d.duplicate(true)
+			edit_id=selected if i==0 else -1
+			if i==1:
+				a=Store.valid_avatar(a)
+				a.name=a.name.left(17)+" copie"
+				a.raw=""
+			history.clear()
+			future.clear()
+			angle=0
+			zoom=1
+			go("Atelier")
+		2:
+			d.fav=not d.fav
+			save()
+			go("Fiche")
+		3: go("Partage")
+		4: go("Studio photo")
+		5:
+			d.trash=not d.trash
+			save()
+			selected=-1
+			filter_by(0)
+
+func _notification(what):
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		if route=="Accueil": get_tree().quit()
+		else: go("Bibliothèque" if route=="Fiche" else "Accueil")
+	if what==NOTIFICATION_APPLICATION_PAUSED and page: save()
+
+func _input(event):
+	if event is InputEventScreenTouch:
+		if event.pressed: touches[event.index]=event.position
+		else: touches.erase(event.index)
+	if event is InputEventScreenDrag:
+		if touches.size()==2 and route=="Atelier" and touches.has(event.index):
+			var other=touches.values()[0] if touches.keys()[0]!=event.index else touches.values()[1]
+			var delta=event.position.distance_to(other)-touches[event.index].distance_to(other)
+			zoom_by(delta/scale_ui/200.0)
+		touches[event.index]=event.position
+	if event is InputEventMouseMotion and event.button_mask&1 and touches.size()<2:
+		var p=(event.position-position)/scale_ui
+		if route=="Atelier" and view.get_rect().has_point(p):
+			angle+=event.relative.x/scale_ui*0.018
+			model.rotation.y=angle
+
+var pending={}
+var qr_bytes=PackedByteArray()
+var confirmation=false
+func current():
+	if selected<0 or selected>=db.people.size() or db.people[selected].trash:
+		selected=-1
+		for i in db.people.size():
+			if not db.people[i].trash:
+				selected=i
+				break
+	return db.people[selected] if selected!=-1 else demo(4)
+
+func sharing():
+	var d=current()
+	var y=76
+	var panel1=glass(page,16,y,W-32,101,go.bind("Bibliothèque"))
+	thumbnail(panel1,d,96,98)
+	label(panel1,d.name,97,8,W-155,42,21,ink,true,0)
+	label(panel1,"Choisir dans la bibliothèque   ›",97,44,W-145,40,15,ink,false,0)
+	y+=111
+	var x=W/2
+	if native:
+		var code="MP1:"+Marshalls.raw_to_base64(Store.encode(d).to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE))
+		qr_bytes=Marshalls.base64_to_raw(native.makeqr(code))
+		var image=Image.new()
+		if image.load_png_from_buffer(qr_bytes)==OK:
+			var qr=TextureRect.new()
+			qr.texture=ImageTexture.create_from_image(image)
+			qr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			qr.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+			var edge=min(243,H-548)
+			place(page,qr,x-edge/2,y,edge,edge)
+			y+=edge+6
+	else:
+		var p=glass(page,x-70,y+22,140,130,func(): toast("QR disponible sur Android"))
+		paint(p,"Partage",34,27,72,72,"24c998")
+		label(page,"QR disponible dans l’application Android",10,y+157,W-20,48,15,ink)
+		y+=215
+	for i in 3:
+		btn(page,["QR PNG",".miiplaza",".charinfo"][i],13+(W-20)/3*i,y,(W-20)/3-6,45,export_one.bind(i),card,ink,15)
+	label(page,"Recevoir un avatar",10,y+58,W-20,38,19,ink)
+	btn(page,"Scanner un QR",16,y+104,x-20,49,pick.bind("camera"),accent,WHITE)
+	btn(page,"QR en image",x+5,y+104,x-21,49,pick.bind("image"),card,ink)
+	btn(page,"Ouvrir un fichier",16,y+164,W-32,47,pick.bind("avatar"),card,ink)
+	label(page,"Codes Plaza, 3DS et Wii U standards",12,y+219,W-24,29,14,ink,false)
+	label(page,".charinfo conserve les traits compatibles uniquement",8,y+250,W-16,28,13,ink,false)
+	btn(page,"Ressources locales  ›",W/2-145,H-61,290,45,go.bind("Réglages"),card,ink,15)
+
+func pick(kind):
+	if native:
+		native.pick(kind)
+		return
+	if kind in ["camera","image"]:
+		toast("Lecture de QR disponible sur Android")
+		return
+	var f=FileDialog.new()
+	f.access=FileDialog.ACCESS_FILESYSTEM
+	f.file_mode=FileDialog.FILE_MODE_OPEN_FILE
+	f.use_native_dialog=true
+	f.file_selected.connect(func(path):
+		if kind=="pack": install_pack(path)
+		elif FileAccess.get_file_as_bytes(path).size()<=5000000: received(kind,Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(path))))
+	add_child(f)
+	f.popup_centered_ratio()
+
+func install_pack(path):
+	if Portrait.open(path):
+		if path!="user://assets.zip":
+			if DirAccess.copy_absolute(path,"user://assets.zip")!=OK: toast("Impossible de conserver le pack")
+		thumbs.clear()
+		a={}
+		go("Accueil")
+		toast("Ressources de portrait activées")
+	else: toast("Dossier Assets/Mii introuvable")
+
+func received(kind,value):
+	if kind in ["error","info"]:
+		toast(value)
+		return
+	if kind=="pack":
+		install_pack(value)
+		return
+	var raw=Marshalls.base64_to_raw(value.trim_prefix("MP1:"))
+	if kind=="backup":
+		pending=Store.restore(raw.get_string_from_utf8())
+	elif kind=="code":
+		pending=Store.decode(raw.decompress_dynamic(8192,FileAccess.COMPRESSION_DEFLATE).get_string_from_utf8())
+	else:
+		pending=D.parse_char(raw) if raw.size()==88 else Store.decode(raw.get_string_from_utf8())
+	if pending.is_empty():
+		toast("Données invalides ou format non pris en charge")
+		return
+	go("Importation")
+
+func preview_import():
+	if pending.has("people"):
+		label(page,"%d avatars à restaurer"%pending.people.size(),5,180,W-10,52,21,ink)
+		label(page,"La sauvegarde remplacera la bibliothèque actuelle.",5,246,W-10,42,14,ink)
+		btn(page,"Remplacer ma bibliothèque",26,312,W-52,51,restore_db,"de6358",WHITE)
+	else:
+		view=stage(page,0,96,W,H*0.49)
+		view.put(pending,W/2,H*0.47,H*0.43,0,false,true)
+		var dup=db.people.any(func(d): return Store.encode(d)==Store.encode(pending))
+		label(page,pending.name,10,H*0.63,W-20,45,24,ink)
+		label(page,"Déjà présent dans la bibliothèque" if dup else "Nouvel avatar",5,H*0.7,W-10,37,16,ink)
+		btn(page,"Importer une copie" if dup else "Importer",32,H-143,W-64,51,accept_import,accent,WHITE)
+	btn(page,"Annuler",32,H-76,W-64,48,go.bind("Partage"),card,ink)
+
+func accept_import():
+	a=pending.duplicate(true)
+	edit_id=-1
+	pending={}
+	commit_avatar()
+
+func restore_db():
+	db=pending
+	pending={}
+	selected=-1
+	a={}
+	edit_id=-1
+	history.clear()
+	future.clear()
+	thumbs.clear()
+	save()
+	go("Bibliothèque")
+
+func export_one(id):
+	var d=current()
+	match id:
+		0:
+			if qr_bytes.size(): deliver("Mii-Plaza.png",qr_bytes,"image/png","share")
+			else: toast("QR disponible dans l’application Android")
+		1: deliver("Avatar.miiplaza",Store.encode(d).to_utf8_buffer(),"application/octet-stream","share")
+		2: deliver("Avatar.charinfo",D.char_bytes(d),"application/octet-stream","share")
+
+func deliver(filename,bytes,mime,op):
+	if native: native.deliver(filename,mime,Marshalls.raw_to_base64(bytes),op)
+	else:
+		var f=FileAccess.open("user://"+filename,FileAccess.WRITE)
+		if f:
+			f.store_buffer(bytes)
+			f.close()
+			toast("Enregistré dans user://"+filename)
+		else: toast("Écriture impossible")
+
+func settings():
+	var rows=[["Thème nocturne","dark"],["Effets sonores","sounds"],["Musique","music"],["Qualité 3D","quality"]]
+	for i in rows.size():
+		var pair=rows[i]
+		var y=79+57*i
+		var b=glass(page,17,y,W-34,51,setting.bind(pair[1]))
+		label(b,pair[0],17,0,W-180,48,16,ink,true,0)
+		var value=db.settings[pair[1]]
+		var info=["Éco","Normal","Élevé"][int(value)] if i==3 else ("Oui" if value else "Non")
+		label(b,info,W-147,0,94,48,16,accent)
+	for i in 7:
+		var color=["108dce","775bd4","079777","ce557e","cf6228","375680","a17c35"][i]
+		btn(page,"•" if color==accent else "",21+i*(W-34)/7,312,(W-34)/7-7,41,set_accent.bind(i,color),color,WHITE,20)
+	label(page,"Portraits   ·   "+("Pack local actif" if Portrait.available() else "Modèles intégrés"),10,363,W-20,40,18,ink)
+	btn(page,"Charger le ZIP du dépôt",18,407,W-36,48,pick.bind("pack"),accent,WHITE)
+	label(page,"Choisis le ZIP contenant le dossier Assets/Mii.",7,460,W-14,32,14,ink,false)
+	label(page,"Bibliothèque et records",10,502,W-20,43,19,ink)
+	btn(page,"Sauvegarder",17,551,W/2-22,49,backup,card,ink)
+	btn(page,"Restaurer",W/2+5,551,W/2-22,49,pick.bind("backup"),card,ink)
+	label(page,"Mii Plaza    ·    0.1.0 bêta 1",5,H-110,W-10,32,15,ink)
+	label(page,"CorbetQ   ·   Timiimiimii   ·   Godot",5,H-76,W-10,29,14,ink,false)
+	label(page,"Projet indépendant, sans affiliation à Nintendo",5,H-47,W-10,26,13,ink,false)
+
+func backup():
+	deliver("Plaza-sauvegarde.json",JSON.stringify(db).to_utf8_buffer(),"application/json","save")
+
+func setting(k):
+	if k=="quality": db.settings[k]=(int(db.settings[k])+1)%3
+	else: db.settings[k]=not db.settings[k]
+	save()
+	go("Réglages")
+
+func set_accent(i,c):
+	if i>5 and db.points<20:
+		toast("Le thème doré se débloque à 20 étoiles")
+		return
+	db.settings.accent=c
+	save()
+	go("Réglages")

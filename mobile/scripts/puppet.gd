@@ -46,30 +46,10 @@ func build(d):
 	var w=0.76+d.weight/260.0
 	var body=Node3D.new()
 	add_child(body)
-	body.scale=Vector3(w*0.81,h*1.28,0.87)
-	var pants=Color("304766")
-	for i in [-1,1]:
-		ball(body,Vector3(i*0.137,0.31,0),Vector3(0.106,0.255,0.111),pants,-i*0.08)
-		ball(body,Vector3(i*0.16,0.096,0.05),Vector3(0.135,0.095,0.185),ink)
-		ball(body,Vector3(i*0.16,0.048,0.06),Vector3(0.133,0.046,0.18),Color.WHITE)
-		var arm=Node3D.new()
-		body.add_child(arm)
-		arm.position=Vector3(0.19*i,0.85,0)
-		arm.rotation.z=i*([0.32,2.38 if i==1 else 0.32,2.33,1.34][int(d.pose)])
-		arm.rotation.x=-0.14
-		arms.append(arm)
-		ball(arm,Vector3(0,-0.17,0),Vector3(0.098,0.236,0.106),shirt)
-		ball(arm,Vector3(0,-0.41,0),Vector3(0.104,0.117,0.105),skin)
-	ball(body,Vector3(0,0.68,0),Vector3(0.286,0.376,0.215),shirt)
-	ball(body,Vector3(0,0.96,0),Vector3(0.16,0.105,0.15),shirt.darkened(0.2))
-	if d.shirt==1:
-		for y in [0.55,0.65,0.75]: ball(body,Vector3(0,y,0.005),Vector3(0.281,0.045,0.215),Color.WHITE)
-	elif d.shirt==2:
-		for i in [-1,1]: ball(body,Vector3(0.069*i,0.861,0.158),Vector3(0.063,0.113,0.04),Color.WHITE,-i*0.4)
-	elif d.shirt==3:
-		for i in [-1,1]: ball(body,Vector3(0.043*i,0.72,0.21),Vector3(0.054,0.089,0.018),Color.WHITE,-i*0.63)
+	body.scale=Vector3(w*0.91,h*1.22,0.87)
+	preload("res://scripts/body.gd").make(self,body,d,skin,shirt)
 	add_child(head)
-	base=1.75*h
+	base=1.79+(h-1)*1.22
 	head.position.y=base
 	head.scale=Vector3(0.82+(int(d.face)%4-1)*0.044,0.945+(int(d.face)/4-1)*0.045,1)
 	ball(head,Vector3.ZERO,Vector3(0.612,0.631,0.569),skin)
