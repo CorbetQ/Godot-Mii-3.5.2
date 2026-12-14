@@ -228,7 +228,9 @@ func classic(d,i=4):
 	d.eye=[2,14,2,2,2,14,10,15][i%8]
 	d.mouth=[1,5,5,5,1,5,1,5][i%8]
 	d.mood=0
-	d.brow=[7,7,7,7,7,7,7,7][i%8]
+	d.brow=7
+	d.brow_rot=D.C.BROW_ZERO[d.brow]
+	d.eye_rot=D.C.EYE_ZERO[d.eye]
 	d.brow_size=3
 	d.brow_tall=0
 	d.eye_size=3
@@ -244,8 +246,8 @@ func classic(d,i=4):
 	d.nose=[1,1,1,1,1,1,4,1][i%8]
 	d.pose=0
 	d.glasses=0 if i==4 else int(i==2)
-	d.hair_color=[2,0,3,1,1,3,4,1][i%8]
-	d.skin=[0,3,0,1,0,1,2,3][i%8]
+	d.hair_color=[3,8,7,1,1,7,6,1][i%8]
+	d.skin=[0,4,0,3,0,3,2,4][i%8]
 	d.color=[7,1,8,3,5,4,0,2][i%8]
 	return d
 
@@ -481,7 +483,7 @@ func draw_picker():
 			var y=56+(th+4)*int(j/cols)
 			var b=glass(picker,x,y,tw-5,th,choose.bind(key,id),12)
 			if id==a[key]: panel(b,1,1,tw-7,th-3,"bded76",10,0,2)
-			if opts in ["Hair1","Faceline"] and key in ["hair","face"]:
+			if key in ["hair","face","makeup","lines","glasses","stache","nose"]:
 				var d=a.duplicate(true)
 				d[key]=id
 				thumbnail(b,d,tw-5,th,true)
@@ -495,13 +497,13 @@ func draw_picker():
 						mat.shader=preload("res://scripts/channels.gdshader")
 						mat.set_shader_parameter("tint",D.color(a,palette_key(),PALETTES[palette_key()]))
 						mat.set_shader_parameter("mode",1 if key=="eye" else 2)
+						mat.set_shader_parameter("upper",D.upper_lip(a))
 						item.material=mat
 					item.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 					item.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					if key not in ["eye","mouth"]: item.modulate=Color("2b2831")
+					if key=="brow": item.modulate=D.color(a,"brow_color",D.HAIR)
 					item.mouse_filter=MOUSE_FILTER_IGNORE
 					place(b,item,6,3,tw-17,th-7)
-				elif id==0 and key in ["glasses","stache","makeup","lines"]: label(b,"Aucun",1,0,tw-6,th,12)
 				else:
 					var d=a.duplicate(true)
 					d[key]=id
@@ -565,18 +567,23 @@ func finish_slider(_changed):
 	draw_picker()
 
 func swatch(k,i,x,y,w,h):
-	var c=D.tone(i,PALETTES[k])
+	var c=D.tone(i,PALETTES[k],k)
 	var b=btn(picker,"",x,y,w,h,choose.bind(k,i),c,WHITE,15,min(16,h/2))
 	if a[k]==i and not a.custom.has(k):
 		label(b,"✓",0,0,w,h,19,INK if c.get_luminance()>0.45 else WHITE)
 
+const QUICK_COLORS={
+	"iris":[8,9,10,11,12,13], "lip":[1,19,20,21,22,23],
+	"frame":[8,14,15,16,17,18], "skin":[0,1,2,3,4,5],
+	"color":[0,1,2,3,4,5,6,7,8,9,10,11]}
 func palette(y,w,cols):
 	var k=palette_key()
 	var adjust=cat==6 and key in ADJUST
 	var available=w-(196 if adjust else 119)
 	var step=available/cols
-	for i in min(PALETTES[k].size(),12 if cat==8 else cols):
-		swatch(k,i,17+step*(i%cols),y+int(i/cols)*46,step-4,40)
+	var quick=QUICK_COLORS.get(k,[8,1,2,3,4,7])
+	for i in min(quick.size(),12 if cat==8 else cols):
+		swatch(k,quick[i],17+step*(i%cols),y+int(i/cols)*46,step-4,40)
 	var x=17+available
 	var b=btn(picker,"Plus",x,y,84,40,open_colors,card,ink,14,13)
 	b.alignment=HORIZONTAL_ALIGNMENT_RIGHT
@@ -669,7 +676,7 @@ func shuffle_avatar():
 				a[k]=randi_range(0,limit(k)[1])
 		var color=["skin","hair_color","brow_color","iris","","lip","frame","color",""][i]
 		if color!="":
-			a[color]=randi()%PALETTES[color].size()
+			a[color]=randi()%(8 if color in ["hair_color","brow_color"] else PALETTES[color].size())
 			a.custom.erase(color)
 	draft()
 	update_face()

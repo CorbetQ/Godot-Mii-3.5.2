@@ -1,0 +1,36 @@
+extends SceneTree
+func _init():
+	call_deferred("run")
+func run():
+	var cam=Camera.new()
+	get_root().add_child(cam)
+	cam.set_orthogonal(95,0.1,500)
+	cam.translation=Vector3(0,32,100)
+	cam.current=true
+	cam.environment=Environment.new()
+	cam.environment.background_mode=Environment.BG_COLOR
+	cam.environment.background_color=Color("dfedf4")
+	cam.environment.ambient_light_color=Color("fff3f8")
+	cam.environment.ambient_light_energy=0.82
+	var light=DirectionalLight.new()
+	get_root().add_child(light)
+	light.rotation_degrees=Vector3(-35,-31,0)
+	light.light_energy=0.85
+	var scene=load("res://mods/Timimimi.Mii/Assets/Mii/node/mii_head_plus.tscn")
+	var inp=File.new()
+	inp.open(OS.get_environment("AUDIT_DIR")+"/list",File.READ)
+	while not inp.eof_reached():
+		var path=inp.get_line()
+		if path.empty(): continue
+		var m=scene.instance()
+		if m==null: break
+		m.canBlink=false
+		get_root().add_child(m)
+		m.get_node("HeadSet").transform=Transform.IDENTITY
+		m.MiiFileLoad("res://"+path)
+		for j in 4: yield(self,"idle_frame")
+		var im=get_root().get_texture().get_data()
+		im.flip_y()
+		im.save_png(OS.get_environment("AUDIT_DIR")+"/godot3/"+path.get_slice("/",3)+"_"+path.get_file().get_basename()+".png")
+		m.queue_free()
+	quit()

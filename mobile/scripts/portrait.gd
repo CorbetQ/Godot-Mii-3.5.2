@@ -103,7 +103,7 @@ func part(file,color,tex=null):
 	add_child(obj)
 	return obj
 
-func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0):
+func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK):
 	var tex=texture_for(file)
 	if not tex: return
 	var sprite=Sprite2D.new()
@@ -117,18 +117,52 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0):
 		var mat=ShaderMaterial.new()
 		mat.shader=preload("res://scripts/channels.gdshader")
 		mat.set_shader_parameter("tint",color)
+		mat.set_shader_parameter("upper",upper)
 		mat.set_shader_parameter("mode",mode)
 		sprite.material=mat
 	mask.add_child(sprite)
 
+const C=preload("res://scripts/calibration.gd")
+const HEAD_OFFSET=[0,0,3,0,0,0,3,3,1.5,-2,1.5,3]
+
+# The glasses mesh has two UV intervals. The file stores just one lens.
+static func lenses(id):
+	var key="pair_%d"%id
+	if not textures.has(key):
+		var half=texture_for("Glass_%d"%id)
+		if not half: return null
+		var left=half.get_image()
+		var right=left.duplicate()
+		right.flip_x()
+		var pair=Image.create(left.get_width()*2,left.get_height(),false,left.get_format())
+		var rect=Rect2i(Vector2i.ZERO,left.get_size())
+		pair.blit_rect(left,rect,Vector2i.ZERO)
+		pair.blit_rect(right,rect,Vector2i(left.get_width(),0))
+		textures[key]=ImageTexture.create_from_image(pair)
+	return textures[key]
+
 func build(d):
 	var skin=D.color(d,"skin",D.SKIN)
 	var hair=D.color(d,"hair_color",D.HAIR)
-	part("Faceline_%d"%d.face,skin)
+	var beard=D.color(d,"beard_color",D.HAIR)
+	var offset=HEAD_OFFSET[int(d.face)]
+	var face=part("Faceline_%d"%d.face,skin)
+	if face and (d.lines or d.makeup or d.beard>=4):
+		var complexion=ShaderMaterial.new()
+		complexion.shader=preload("res://scripts/complexion.gdshader")
+		complexion.set_shader_parameter("skin",skin)
+		complexion.set_shader_parameter("beard",beard)
+		complexion.set_shader_parameter("blush",texture_for("FaceMake_%d"%d.makeup))
+		complexion.set_shader_parameter("marks",texture_for("Faceline_%d"%d.lines))
+		complexion.set_shader_parameter("stubble",texture_for("Beard_%d"%max(0,d.beard-3)))
+		face.material_override=complexion
 	for key in ["Hair1","Forehead1","Cap1"]:
 		var layer=part(key+"_%d"%d.hair,skin if key=="Forehead1" else (D.color(d,"color",D.COLORS) if key=="Cap1" else hair))
-		if layer and d.flip: layer.scale.x=-1
-		if layer and d.accessory>=4:
+		if not layer: continue
+		layer.position.y=offset
+		if d.flip: layer.scale.x=-1
+		if key=="Cap1": layer.material_override.albedo_texture=texture_for("Cap_%d"%d.hair)
+		if d.accessory>=4:
 			var mat=ShaderMaterial.new()
 			mat.shader=preload("res://scripts/tucked.gdshader")
 			mat.set_shader_parameter("tint",layer.material_override.albedo_color)
@@ -139,32 +173,51 @@ func build(d):
 	mask.disable_3d=true
 	mask.render_target_update_mode=SubViewport.UPDATE_ONCE
 	add_child(mask)
-	part("Mask_%d"%d.face,Color.WHITE,mask.get_texture())
-	if d.lines: decal("Faceline_%d"%d.lines,256,256,1,1,skin.darkened(0.35))
-	if d.makeup: decal("FaceMake_%d"%d.makeup,256,256,1,1,Color("f69790"))
-	for i in [-1,1]:
-		var ex=(1+d.eye_size*0.4)*0.256
-		var ey=ex*(0.64+d.eye_tall*0.12)
-		var bx=(1+d.brow_size*0.4)*0.225
-		var by=bx*(0.64+d.brow_tall*0.12)
-		var id=d.eye
-		if d.mood==1 or (d.mood==4 and i>0): id=43
-		decal("Eye_%d"%id,256+i*(d.eye_gap*7.1+76*ex),147.61+8.61*d.eye_y,ex,ey,D.color(d,"iris",D.EYES),i>0,i*(d.eye_rot-4)*0.17,1)
-		decal("Eyebrow_%d"%d.brow,256+i*(d.brow_gap*7.1+72*bx),132.4+8.61*d.brow_y,bx,by,D.color(d,"brow_color",D.HAIR),i>0,i*(d.brow_rot-6)*0.15)
-		if d.stache:
-			var s=0.34+d.stache_size*0.076
-			decal("Mustache_%d"%d.stache,256+i*64*s,254+8.61*d.stache_y,s,s,D.color(d,"beard_color",D.HAIR),i>0)
-	var mw=0.26+0.1*d.mouth_size
-	decal("Mouth_%d"%([d.mouth,1,11,23,d.mouth][int(d.mood)]),256,234+8.61*d.mouth_y,mw,mw*(0.64+d.mouth_tall*0.12),D.color(d,"lip",D.LIPS),false,0,2)
-	if d.mole: decal("Mole_1",142+14.23*d.mole_x,144+8.61*d.mole_y,0.12+0.055*d.mole_size,0.12+0.055*d.mole_size,Color.BLACK)
-	if d.beard: part("Beard_%d"%d.beard,D.color(d,"beard_color",D.HAIR))
+	var surface=part("Mask_%d"%d.face,Color.WHITE,mask.get_texture())
+	if surface: surface.material_override.render_priority=1
+	draw_mask(d,beard)
+	if d.beard>0 and d.beard<4:
+		var chin=part("Beard_%d"%d.beard,beard)
+		if chin: chin.position.y=-offset
 	var ns=0.4+0.17*d.nose_size
 	var nose=part("Nose_%d"%d.nose,skin)
-	if nose:
-		nose.position=Vector3(0,37.5-1.5*d.nose_y,24.5)
-		nose.scale=Vector3.ONE*ns
-	decal("Noseline_%d"%d.nose,256,217+8.61*d.nose_y,ns*0.35,ns*0.35,Color("422a23"))
+	var outline=part("Noseline_%d"%d.nose,Color.BLACK,texture_for("Noseline_%d"%d.nose))
+	for obj in [nose,outline]:
+		if obj:
+			obj.position=Vector3(0,offset+36.5-1.5*d.nose_y,26)
+			obj.scale=Vector3.ONE*ns
+	if outline: outline.material_override.render_priority=2
 	if d.glasses:
-		for i in [-1,1]:
-			var s=0.32+d.glass_size*0.041
-			decal("Glass_%d"%d.glasses,256+i*128*s,165+8.61*d.glass_y,s,s,D.color(d,"frame",D.HAIR),i>0)
+		var glass=part("Glass_0",D.color(d,"frame",D.HAIR),lenses(d.glasses))
+		if glass:
+			glass.position=Vector3(0,offset+46.0-1.5*d.glass_y,27.5)
+			glass.scale=Vector3.ONE*(0.4+0.15*d.glass_size)
+			glass.material_override.uv1_scale=Vector3(0.5,1,1)
+			glass.material_override.render_priority=3
+
+# Eye and brow sprites rotate at the inner edge. The distance between the
+# pivots stays independent of width and vertical stretch.
+func draw_mask(d,beard):
+	var ex=(1+d.eye_size*0.4)*5.34375/20.8
+	var ey=ex*(0.64+d.eye_tall*0.12)
+	var bx=(1+d.brow_size*0.4)*5.0625/20.8
+	var by=bx*(0.64+d.brow_tall*0.12)*1.05556
+	var eye_angle=deg_to_rad(11.25*(d.eye_rot-C.EYE_ZERO[int(d.eye)]))
+	var brow_angle=deg_to_rad(11.25*(d.brow_rot-C.BROW_ZERO[int(d.brow)]))
+	for i in [-1,1]:
+		var id=d.eye
+		if d.mood==1 or (d.mood==4 and i>0): id=43
+		var eye=Vector2(256+i*(d.eye_gap*7.1169-1),147.61+8.60875*d.eye_y)
+		eye+=Vector2(i*76*ex,0).rotated(-i*eye_angle)
+		decal("Eye_%d"%id,eye.x,eye.y,ex,ey,D.color(d,"iris",D.EYES),i>0,-i*eye_angle,1)
+		var brow=Vector2(256+i*d.brow_gap*7.1169,132.4+8.60875*d.brow_y)
+		brow+=Vector2(i*72*bx,0).rotated(-i*brow_angle)
+		decal("Eyebrow_%d"%d.brow,brow.x,brow.y,bx,by,D.color(d,"brow_color",D.HAIR),i>0,-i*brow_angle)
+		if d.stache:
+			var s=(1+d.stache_size*0.4)*4.5/16.0
+			decal("Mustache_%d"%d.stache,256+i*64*s,254.11+8.60875*d.stache_y,s,s,beard,i>0)
+	var mw=(1+d.mouth_size*0.4)*6.1875/24.0
+	decal("Mouth_%d"%([d.mouth,1,11,23,d.mouth][int(d.mood)]),256,234.07+8.60875*d.mouth_y,mw,mw*(0.64+d.mouth_tall*0.12),D.color(d,"lip",D.LIPS),false,0,2,D.upper_lip(d))
+	if d.mole:
+		var ms=(2+d.mole_size*0.4)/16.0
+		decal("Mole_1",142.13+14.234*d.mole_x,143.68+8.60875*d.mole_y,ms,ms,Color.BLACK)

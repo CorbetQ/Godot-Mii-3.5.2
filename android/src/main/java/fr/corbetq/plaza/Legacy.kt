@@ -68,6 +68,22 @@ object Legacy {
         field(76,3); get(8); field(75,3); field(74,3); field(77,4); field(78,5); get(1)
         field(79,4); field(80,3); field(81,4); field(82,5)
         field(83,1); field(84,4); field(85,5); field(86,5)
+        // Ver3 uses per-feature color slots. CharInfo uses common palette IDs.
+        // See ver3storedata_to_studio.go in ariankordi/nwf-mii-cemu-toy.
+        for (index in intArrayOf(50, 60, 74)) {
+            if (out[index].toInt() == 0) out[index] = 8
+        }
+        out[53] = (out[53] + 8).toByte()
+        out[70] = (out[70] + 19).toByte()
+        val frame = out[80].toInt()
+        out[80] = when (frame) {
+            0 -> 8
+            in 1..5 -> frame + 13
+            else -> frame
+        }.toByte()
+        for (index in 41..42) {
+            if ((out[index].toInt() and 255) == 128) out[index] = 127
+        }
         return out
     }
 }

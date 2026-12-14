@@ -1,0 +1,32 @@
+extends SceneTree
+const P=preload("res://scripts/portrait.gd")
+const D=preload("res://scripts/avatar_data.gd")
+func _initialize():
+	run.call_deferred()
+func run():
+	var cam=Camera3D.new()
+	root.add_child(cam)
+	cam.set_orthogonal(95,0.1,500)
+	cam.position=Vector3(0,32,100)
+	cam.current=true
+	cam.environment=Environment.new()
+	cam.environment.background_mode=Environment.BG_COLOR
+	cam.environment.background_color=Color("dfedf4")
+	cam.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	cam.environment.ambient_light_color=Color("fff3f8")
+	cam.environment.ambient_light_energy=0.82
+	var light=DirectionalLight3D.new()
+	root.add_child(light)
+	light.rotation_degrees=Vector3(-35,-31,0)
+	light.light_energy=0.85
+	P.open()
+	for path in FileAccess.get_file_as_string(OS.get_environment("AUDIT_DIR")+"/list").split("\n",false):
+		var d=D.parse_char(FileAccess.get_file_as_bytes(ProjectSettings.globalize_path("res://../"+path)))
+		var m=P.new()
+		root.add_child(m)
+		m.build(d)
+		for j in 4: await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_environment("AUDIT_DIR")+"/"+OS.get_environment("DEST")+"/"+path.get_slice("/",3)+"_"+path.get_file().get_basename()+".png")
+		m.queue_free()
+	quit()

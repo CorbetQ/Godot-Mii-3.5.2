@@ -12,6 +12,7 @@ fi
 echo '8791eecfe7c96a4de2d188a0bccfe9b83b92589a5a6825847473416a990e8629  libs/godot.aar' | sha256sum -c -
 "$engine" --headless --path ../mobile --import
 "$engine" --headless --path ../mobile -s tests/check.gd
+"$engine" --headless --path ../mobile -s tests/assets.gd
 "$engine" --headless --path ../mobile --export-pack Android "$PWD/build/mobile.zip"
 rm -rf src/main/assets
 mkdir -p src/main/assets
