@@ -15,7 +15,7 @@ func _initialize():
 		var path="assets/portraits/"+file
 		if entries.count(path)!=1 or not Portrait.matches(file,apk.read_file(path)):
 			failures.append(file)
-	for group in ["island","face","hair","help"]:
+	for group in ["island","face","hair","help","technical"]:
 		var file="art/collection/"+group+".pack"
 		var bytes=FileAccess.get_file_as_bytes("res://"+file)
 		if bytes.is_empty() or apk.read_file("assets/"+file)!=bytes: failures.append(file)

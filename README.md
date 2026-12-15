@@ -2,17 +2,29 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.0.7](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.7)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.8](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.8)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.7.md) · [Manuel illustré](docs/2.0.7/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.0.8.md) · [Documentation technique](docs/2.0.8/Documentation-technique.pdf) · [Manuel illustré](docs/2.0.7/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-2.0.7.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.8.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## 2.0.8 · Documentation technique illustrée
+
+Comment un Mii passe-t-il de quelques paramètres à un portrait animé ? Où sont les données dans un QR ? Ouvre **Réglages → Aide et infos → Documentation technique** pour parcourir 46 fiches illustrées et scanner le QR de démonstration de Zoé. Le manuel de 47 pages se génère hors ligne.
+
+<p>
+  <img src="docs/2.0.8/tech-index.png" width="216" alt="Recherche et thèmes du manuel technique">
+  <img src="docs/2.0.8/tech-zoe.png" width="216" alt="Encodage du profil de Zoé">
+  <img src="docs/2.0.8/tech-charinfo.png" width="216" alt="Les octets de CharInfo en mode nuit">
+</p>
+
+[Voir les exemples et les liens vers le code](docs/2.0.8/README.md)
 
 ## 2.0.7 · Aide illustrée et brouillons
 

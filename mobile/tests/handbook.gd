@@ -107,7 +107,7 @@ func run():
 	ui.go("Réglages")
 	await shot("guides-nuit")
 	layout()
-	for i in book.Chapters.size():
+	for i in book.chapters.size():
 		book.select_theme(i)
 		for j in book.rows.size():
 			if j%book.LIMIT==0:

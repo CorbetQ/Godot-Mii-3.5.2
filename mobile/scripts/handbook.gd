@@ -1,7 +1,8 @@
 extends RefCounted
 
 const Book=preload("res://scripts/help_book.gd")
-const Chapters=Book.Chapters
+var chapters=Book.Chapters
+var technical=false
 const LIMIT=6
 var ui
 var chapter=-1
@@ -14,6 +15,11 @@ var rows=[]
 var holder
 var w
 var h
+
+func start(is_technical):
+	technical=is_technical
+	chapters=Book.Technical if technical else Book.Chapters
+	reset()
 
 func reset():
 	chapter=-1
@@ -43,11 +49,11 @@ func draw(prefs):
 		else: read_page(prefs,lesson)
 		return
 	if chapter<0:
-		var field=ui.field(prefs.p,term,"Chercher un guide, un mot-clé…",0,0,w,search,48)
+		var field=ui.field(prefs.p,term,"Chercher un sujet, un format…" if technical else "Chercher un guide, un mot-clé…",0,0,w,search,48)
 		field.clear_button_enabled=true
 	else:
-		prefs.badge(prefs.p,Chapters[chapter][0],0,0)
-		prefs.line(Chapters[chapter][1],7,22,false,54)
+		prefs.badge(prefs.p,chapters[chapter][0],0,0)
+		prefs.line(chapters[chapter][1],7,22,false,54)
 	holder=ui.place(prefs.p,Control.new(),0,53,w,h-53)
 	results()
 
@@ -75,7 +81,7 @@ func results():
 	for child in holder.get_children():
 		holder.remove_child(child)
 		child.queue_free()
-	rows=Book.entries(chapter)
+	rows=Book.entries(chapter,chapters)
 	var words=Array(ui.prefs.fold(term).split(" ",false))
 	if chapter<0 and not words:
 		index_grid()
@@ -83,7 +89,9 @@ func results():
 	if words:
 		rows=rows.filter(func(pair):
 			var item=pair[1]
-			var tags=ui.prefs.fold(item[1]+" "+item[2]+" "+item[3]+" "+Chapters[pair[0]][1])
+			var tags=ui.prefs.fold(item[1]+" "+item[2]+" "+item[3]+" "+chapters[pair[0]][1])
+			if technical:
+				for card in item.slice(4): tags+=" "+ui.prefs.fold(card[1]+" "+card[2]+" "+card[3])
 			return words.all(func(word): return word in tags))
 	var total=ceili(float(rows.size())/LIMIT)
 	var count=rows.size()
@@ -107,7 +115,7 @@ func results():
 		if chapter>=0:
 			ui.panel(b,12,y-19,38,38,ui.muted_theme,12)
 			ui.label(b,"%02d"%(i+1),12,y-19,38,38,16,ui.tab_tint)
-		else: ui.prefs.badge(b,Chapters[rows[i][0]][0],12,y-19,38)
+		else: ui.prefs.badge(b,chapters[rows[i][0]][0],12,y-19,38)
 		ui.label(b,data[1],61,y-25,w-91,26,17,ui.ink,true,0)
 		ui.label(b,data[2],61,y,w-89,24,14,ui.prefs.muted,false,0)
 		ui.label(b,"›",w-32,y-18,24,36,25,ui.prefs.muted)
@@ -115,18 +123,18 @@ func results():
 	if chapter>=0: pdf_button(holder,"Exporter ce thème en PDF",0,h-105,w)
 
 func index_grid():
-	ui.label(holder,"%d fiches illustrées"%rows.size(),1,0,w-2,34,20,ui.ink,true,0)
+	ui.label(holder,("%d fiches techniques" if technical else "%d fiches illustrées")%rows.size(),1,0,w-2,34,20,ui.ink,true,0)
 	var span=(w+12)/2
 	var step=(h-53-44-56)/4
-	for i in Chapters.size():
-		var item=Chapters[i]
+	for i in chapters.size():
+		var item=chapters[i]
 		var b=ui.btn(holder,"",(i%2)*span,44+floori(i/2.0)*step,span-12,step-11,select_theme.bind(i),ui.card,ui.ink,16,17)
 		var cy=(step-11)/2
 		ui.prefs.badge(b,item[0],13,cy-33,37)
 		ui.label(b,item[1],57,cy-32,span-74,35,18,ui.ink,true,0)
 		ui.label(b,item[2],14,cy+6,span-37,25,14,ui.prefs.muted,false,0)
 		b.accessibility_name=item[1]+", "+item[2]+", %d fiches"%item[3].size()
-	pdf_button(holder,"Manuel complet en PDF",0,h-105,w)
+	pdf_button(holder,"Manuel technique en PDF" if technical else "Manuel complet en PDF",0,h-105,w)
 
 func pdf_button(parent,title,x,y,width):
 	var b=ui.btn(parent,title,x,y,width,52,export_pdf,ui.accent,ui.WHITE,16,16)
@@ -140,8 +148,9 @@ func export_pdf():
 	var full=chapter<0 and current<0
 	var name="Manuel" if full else ("Theme-%02d"%(chapter+1))
 	if current>=0: name=rows[current][1][0]
+	if technical: name="Technique-"+name
 	var selected=[rows[current]] if current>=0 else rows
-	var bytes=await Book.new().generate(selected,ui.RED,full,b)
+	var bytes=await Book.new().generate(selected,ui.RED,full,b,technical)
 	if not is_instance_valid(b) or not b.is_inside_tree(): return
 	b.disabled=false
 	b.text=original
