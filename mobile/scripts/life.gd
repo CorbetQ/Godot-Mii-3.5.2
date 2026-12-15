@@ -1,4 +1,5 @@
 extends "res://scripts/plaza_module.gd"
+const Social=preload("res://scripts/neighbors.gd")
 const TABS=["Vie","Création","Jeux","Échanges"]
 const LINKS=[
 	[["home","Maison","Décorer chez soi"],["brand","Caractère","Liens et habitudes"],["file","Journal","Édition du jour"],["star","Collection","Défis et boutique"]],
@@ -61,6 +62,7 @@ var focused=-1
 var zoom=0.0
 var blur
 var tip
+var invite
 var target_position
 var saved_position
 var saved_yaw
@@ -111,6 +113,8 @@ func plaza():
 	ui.btn(box,"★  "+str(ui.db.points),box.size.x-90,10,78,40,ui.go.bind("Collection"),ui.WHITE,ui.INK,15,20)
 	tip=ui.btn(box,"",w/2-101,height-54,202,44,back,"182c49e0",ui.WHITE,16,22)
 	tip.visible=false
+	invite=ui.btn(box,"À deux   ›",w/2+5,height-54,w/2-18,44,visit_neighbor,ui.accent,ui.WHITE,16,22)
+	invite.visible=false
 	lens=preload("res://scripts/lens.gd").new()
 	lens.build(ui,box,decor)
 	walks=preload("res://scripts/walks.gd").new()
@@ -161,6 +165,11 @@ func spotlight(event):
 		var id=crowd.pick(event.position,scene,decor.cam)
 		if id>=0: meet(id)
 
+func visit_neighbor():
+	if focused<1: return
+	var id=Social.index_of(ui.db,people[focused])
+	if Social.pair(ui.db,ui.selected,id): ui.duo.open(ui,id,"Ma Plaza")
+
 func meet(i):
 	if focused>=0 or zoom>0: return
 	focused=i
@@ -175,17 +184,19 @@ func meet(i):
 	saved_yaw=a.rotation.y
 	target_position=a.position+Vector3.UP*1.34*a.scale.y
 	tip.text="‹   "+people[i].name
+	invite.visible=ui.selected>=0 and i>0
+	tip.size.x=w/2-18 if invite.visible else 202
+	tip.position.x=13 if invite.visible else w/2-101
 	tip.visible=true
 	if ui.db.settings.motion: a.motion.play([0,2,6].pick_random())
 	if ui.selected>=0 and i>0:
-		var key="bond_"+str(people[i].name.hash())
-		person.stats[key]=clampi(person.stats.get(key,0)+3,0,55)
-		ui.save()
+		Social.record(ui,ui.selected,Social.index_of(ui.db,people[i]),0)
 	ui.tone(769)
 	bubble.text=people[i].name.left(10)+"  ·  "+("Salut !" if i==0 else str(affinity(people[i]))+" %")
 	move(0)
 
 func release_camera():
+	invite.visible=false
 	tip.visible=false
 	bubble.text="Au démarrage" if expanded else "Agrandir  +"
 	if not ui.db.settings.motion or zoom==0:
@@ -310,10 +321,19 @@ func move(dt):
 func temper(d,k):
 	return clampi(d.get("stats",{}).get("trait"+str(k),[45,84,66,72,25,61][d.personality] if k==0 else 50),0,100)
 
-func affinity(other):
+func affinity_for(app,a,b):
+	if not Social.pair(app.db,a,b): return 0
 	var gap=0
-	for k in 3: gap+=abs(temper(person,k)-temper(other,k))
-	return clampi(53-int(gap/5)+int(person.stats.get("bond_"+str(other.name.hash()),0)),0,100)
+	for k in 3: gap+=abs(temper(app.db.people[a],k)-temper(app.db.people[b],k))
+	return clampi(53-int(gap/5)+Social.bonus(app.db,a,b),0,100)
+
+func affinity(other):
+	return affinity_for(ui,ui.selected,Social.index_of(ui.db,other))
+
+func room_style(d):
+	var style=[]
+	for k in 4: style.append(clampi(d.stats.get("room"+str(k),0),0,2 if k==3 else 3))
+	return style
 
 func room():
 	picker(77)
@@ -321,9 +341,8 @@ func room():
 	stage(133,side,side)
 	var a=scene.put(person,210,372,205)
 	var room_set=preload("res://scripts/flat.gd").new()
-	room_set.style=[]
-	for k in 4: room_set.style.append(clampi(person.stats.get("room"+str(k),0),0,2 if k==3 else 3))
-	room_set.trophies=badges()
+	room_set.style=room_style(person)
+	room_set.trophies=badges(ui.db.points)
 	scene.vp.add_child(room_set)
 	room_set.build(scene,3,0)
 	if ui.db.settings.motion: a.animate()
@@ -333,7 +352,8 @@ func room():
 		var list=[["Pêche","Menthe","Lilas","Ciel"],["Acajou","Miel","Chêne","Ardoise"],["Cerise","Azur","Mangue","Jade"],["Lampe","Plante","Fauteuil"]][k]
 		var slot=room_set.style[k]
 		button(["Mur","Sol","Salon","Objet"][k]+" · "+list[slot],start+51+int(k/2)*56,change_room.bind(k,(slot+1)%list.size()),false,16+k%2*(w-24)/2,(w-40)/2)
-	button("Voir ma collection",h-62,ui.go.bind("Collection"),true)
+	button("Collection",h-62,ui.go.bind("Collection"),false,16,(w-40)/2)
+	button("Inviter un voisin",h-62,ui.duo.browse.bind(ui,"Maison"),true,(w+8)/2,(w-40)/2)
 
 func change_room(k,v):
 	if need_person(): return
@@ -345,16 +365,19 @@ func character():
 	picker(80)
 	preview(person,134,h-554)
 	for k in 3: slider(TRAITS[k],h-412+k*51,temper(person,k),0,100,set_trait.bind(k))
-	title("Entente avec les voisins",h-248,21)
+	title("Entente avec les voisins",h-249,20)
 	var n=0
-	for d in roster:
-		if is_same(d,person): continue
-		var value=affinity(d)
-		title(d.name+"   ·   "+("Amis" if value>=65 else ("Rivaux" if value<35 else "Voisins"))+"   "+str(value)+" %",h-205+n*45)
+	var ids=Social.neighbors(ui.db,ui.selected)
+	var levels={}
+	for id in ids: levels[id]=affinity_for(ui,ui.selected,id)
+	ids.sort_custom(func(a,b): return levels[a]>levels[b] if levels[a]!=levels[b] else a<b)
+	for id in ids:
+		var value=affinity_for(ui,ui.selected,id)
+		button(ui.db.people[id].name+"   ·   "+Social.rank_name(value)+"   "+str(value)+" %    ›",h-204+n*54,ui.duo.open.bind(ui,id,"Caractère"))
 		n+=1
-		if n==3: break
+		if n==2: break
 	if not n: title("Ajoute un autre Mii à ta bibliothèque.",h-176)
-	button("Retrouver la place",h-62,back,true)
+	button("Tous les voisins",h-72,ui.duo.browse.bind(ui,"Caractère"),true)
 
 func set_trait(value,k):
 	if ui.selected<0: return
@@ -366,28 +389,48 @@ func broadcast():
 	var guest=roster[(day+news+1)%roster.size()]
 	var lines=["a réussi à plier une pizza en forme de château.","propose des cours de danse aux plantes du quartier.","a battu le record de sieste dans un ascenseur.","a confondu une répétition de théâtre avec une réunion de copropriété.","a ouvert une boutique de chaussettes célibataires.","annonce une pluie de confettis pour ce soir.","a retrouvé ses clés dans une coupe de champion."]
 	var story=guest.name+" "+lines[(day+news*3+guest.personality)%lines.size()]
+	var event_kind=-1
+	var events=ui.db.get("moments",[]).filter(func(e): return e[3]==day and Social.pair(ui.db,e[1],e[2]))
+	if news<events.size():
+		var e=events[news]
+		host=ui.db.people[e[1]]
+		guest=ui.db.people[e[2]]
+		story=host.name+" et "+guest.name+" "+Social.DETAILS[e[0]]
+		event_kind=e[0]
 	var box=stage(86,minf(342,h-434))
-	var a=scene.put(host,210,414,311)
-	backdrop(3,0)
-	if ui.db.settings.motion: a.animate().play(8,true)
+	if event_kind<0:
+		var a=scene.put(host,210,414,311)
+		backdrop(3,0)
+		if ui.db.settings.motion: a.animate().play(8,true)
+	else:
+		scene.put(host,118,365,237,0.28)
+		scene.put(guest,302,365,237,-0.28)
+		backdrop([1,3,2,1,0,3,2][event_kind])
+		for i in 2:
+			var motion=scene.actors[i].animate()
+			motion.play(Social.CLIPS[event_kind][i],true)
+			if not ui.db.settings.motion:
+				motion.seek(0.42)
+				motion.paused=true
 	ui.panel(box,0,box.size.y-53,box.size.x,53,"123868",0)
-	ui.label(box,"PLAZA TV   /   "+host.name,5,box.size.y-49,box.size.x-10,42,18,ui.WHITE)
+	ui.label(box,"PLAZA TV   /   "+(host.name if event_kind<0 else Social.ACTIONS[event_kind]),5,box.size.y-49,box.size.x-10,42,18,ui.WHITE)
 	title("Le %02d/%02d   ·   Édition %d / 3"%[date.day,date.month,news+1],h-327,21)
 	var text=ui.label(p,story,35,h-275,w-70,136,21,ui.ink)
 	text.add_theme_font_size_override("font_size",21)
 	text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	title("Journal fictif créé sur ce téléphone",h-123,14)
-	button("Sujet suivant   ›",h-65,func(): news=(news+1)%3; refresh(),true)
+	title("Un souvenir de ta place" if event_kind>=0 else "Fiction du jour",h-123,15)
+	button("Souvenirs",h-65,ui.duo.memories.bind(ui),false,16,(w-40)/2)
+	button("Sujet suivant   ›",h-65,func(): news=(news+1)%3; refresh(),true,(w+8)/2,(w-40)/2)
 
-func badges():
-	return int(ui.db.points>=5)+int(ui.db.points>=15)+int(ui.db.points>=30)
+func badges(points):
+	return int(points>=5)+int(points>=15)+int(points>=30)
 
 func balance():
 	return maxi(0,ui.db.points-int(ui.db.scores.get("spent",0)))
 
 func collection():
 	picker(78)
-	title("%d ★ à dépenser    ·    %d / 3 trophées"%[balance(),badges()],130,19)
+	title("%d ★ à dépenser    ·    %d / 3 trophées"%[balance(),badges(ui.db.points)],130,19)
 	var id=[0,1,2,3+season][index]
 	var d=person.duplicate(true)
 	var style=STYLES[id]
@@ -402,7 +445,8 @@ func collection():
 	button("Essayer dans l’Atelier" if owned else "Acheter   ·   3 ★",h-248,buy.bind(id,d),true)
 	title("Défi du jour   ·   Gagner dans Ma Plaza",h-182,17)
 	button("Bonus récupéré" if ui.db.scores.get("bonus")==day else "Récupérer 2 ★",h-132,claim).disabled=ui.db.scores.get("plaza_day")!=day or ui.db.scores.get("bonus")==day
-	button("Voir les trophées à la maison",h-67,ui.go.bind("Maison"))
+	button("Mes trophées",h-67,ui.go.bind("Maison"),false,16,(w-40)/2)
+	button("Défis entre amis",h-67,ui.go.bind("Défis"),true,(w+8)/2,(w-40)/2)
 
 func set_shop(i):
 	index=i

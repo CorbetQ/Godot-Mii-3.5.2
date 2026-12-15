@@ -82,6 +82,8 @@ static func restore(s):
 			for k in a.stats:
 				if typeof(a.stats[k]) in [TYPE_INT,TYPE_FLOAT]: d.stats[k]=int(a.stats[k])
 		j.people[i]=d
+	preload("res://scripts/neighbors.gd").migrate(j)
+	preload("res://scripts/film_data.gd").restore(j)
 	return j
 
 static func save(data):

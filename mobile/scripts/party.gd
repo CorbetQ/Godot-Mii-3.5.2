@@ -1,8 +1,10 @@
 extends "res://scripts/plaza_module.gd"
+const Social=preload("res://scripts/neighbors.gd")
 const GAMES=["Course d’obstacles","Bowling","Calcul express","Réflexes","Piste de danse"]
 const RULES=["Saute quand la haie approche du Mii.","Vise le centre pour faire tomber les quilles.","Trouve la somme avant la fin du temps.","Attends le vert. Un faux départ vaut zéro.","Touche la flèche quand elle atteint le cercle."]
 const COLORS=["36a387","2263ba","e27b24","cc365a","7943bd"]
 const ARROWS=["‹","›","↑","↓"]
+var team=[]
 var game=0
 var state="menu"
 var players=1
@@ -44,8 +46,13 @@ func draw(app):
 		"ready","results": result()
 		"play": field()
 
+func player(n):
+	if n<team.size() and Social.active(ui.db,team[n]): return ui.db.people[team[n]]
+	return roster[n%roster.size()]
+
 func menu():
-	picker(79)
+	if team.size()==2: title(player(0).name+"    contre    "+player(1).name,79,20)
+	else: picker(79)
 	row(["Solo","2 joueurs","3 joueurs","4 joueurs"],134,count,players-1)
 	var step=(h-273)/5
 	for i in 5:
@@ -59,6 +66,7 @@ func menu():
 	title("Une manche chacun sur le même téléphone",h-65,15)
 
 func count(i):
+	team.clear()
 	players=i+1
 	refresh()
 
@@ -72,7 +80,7 @@ func start(i):
 
 func result():
 	var complete=state=="results"
-	var d=roster[turn%roster.size()]
+	var d=player(turn)
 	title(GAMES[game],86,26)
 	var hero=preview(d,151,h-529)
 	if ui.db.settings.motion:
@@ -82,7 +90,7 @@ func result():
 	if complete:
 		title("Résultats   ·   "+("+2 ★" if scores.max()>0 else "Essaie encore"),h-366,21)
 		for j in scores.size():
-			title(("★   " if scores[j]==scores.max() else "")+"Joueur %d    ·    %d pts"%[j+1,scores[j]],h-318+44*j,17)
+			title(("★   " if scores[j]==scores.max() else "")+"%s    ·    %d pts"%[player(j).name if team else "Joueur "+str(j+1),scores[j]],h-318+44*j,17)
 	else:
 		title("Joueur %d sur %d    ·    %s"%[turn+1,players,d.name],h-352,21)
 		title(RULES[game],h-284,16)
@@ -104,7 +112,7 @@ func field():
 	var box=ui.panel(p,16,136,w-32,height,COLORS[game],20)
 	box.clip_contents=true
 	view=ui.stage(box,0,0,w-32,height)
-	pawn=view.put(roster[turn%roster.size()],86,height-52,166,0.27)
+	pawn=view.put(player(turn),86,height-52,166,0.27)
 	prompt=ui.label(box,"",12,12,box.size.x-24,88,30,ui.WHITE)
 	var ground=height-52
 	var middle=box.size.x/2
@@ -144,6 +152,7 @@ func setup_round():
 			var key="party"+str(game)
 			ui.db.scores[key]=maxi(int(ui.db.scores.get(key,0)),scores.max())
 			if scores.max()>0: award(2)
+			if players==2: Social.record(ui,Social.index_of(ui.db,player(0)),Social.index_of(ui.db,player(1)),6)
 		else:
 			turn+=1
 			state="ready"
@@ -238,6 +247,7 @@ func back():
 	else: ui.go("Ma Plaza")
 
 func leave():
+	team.clear()
 	state="menu"
 	secret=-1
 

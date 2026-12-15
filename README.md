@@ -2,17 +2,29 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.10](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.10)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.11](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.11)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose 24 animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.10.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.11.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.10.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.11.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.11 · Entre amis et cinéma en duo
+
+Dans **Ma Plaza**, touche un voisin puis **À deux** pour l’inviter chez toi. Dansez ensemble, préparez une photo, tournez un film ou lancez un duel. Le **Journal** met en scène vos rencontres. Retrouve les cinq défis quotidiens dans **Collection**.
+
+<p>
+  <img src="docs/1.3.11/duo_night.png" width="216" alt="Fou rire à la maison">
+  <img src="docs/1.3.11/duofilm.png" width="216" alt="Montage d’un film en duo">
+  <img src="docs/1.3.11/news_duo.png" width="216" alt="Souvenir dans Plaza TV">
+</p>
+
+[Guide des visites, des projets de cinéma et du recadrage dans Console2Mii](docs/1.3.11/README.md)
 
 ## 1.3.10 · Un Mii bondit du QR
 

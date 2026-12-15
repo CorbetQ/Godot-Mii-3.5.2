@@ -7,6 +7,11 @@ var source=0
 var category=0
 var sheet=0
 var image
+var original
+var frame
+var cropping=false
+var crop=Rect2(0,0,1,1)
+var before={}
 var draft={}
 var rect
 var result=""
@@ -27,6 +32,7 @@ func grid():
 func draw(app):
 	prepare(app)
 	if not draft: draft=ui.demo(4)
+	if cropping: return framing()
 	row(["Wii","Switch"],81,select,source)
 	var g=grid()
 	var pages=maxi(1,ceili(float(g[0].size())/(g[1]*g[2])))
@@ -49,13 +55,49 @@ func draw(app):
 	else:
 		var box=ui.panel(p,16,197,w-32,height,ui.surface,18)
 		ui.symbol(box,"scan",box.size.x/2-31,box.size.y/2-43,62)
-		ui.label(box,"Importer une photo déjà recadrée",4,height/2+21,box.size.x-8,43,16,ui.ink)
-	title("Visage centré, sans le corps ni le menu" if category==0 else "Recadre la grille seule, puis vérifie la case.",h-308,16)
+		ui.label(box,"Importer une capture de la console",4,height/2+21,box.size.x-8,43,16,ui.ink)
+	if original: button("Recadrer le portrait" if category==0 else "Recadrer la grille",h-304,begin_crop,false,16,w-32,42)
+	else: title("Centre le visage avec l’outil de recadrage." if category==0 else "Isole la grille, puis vérifie la case.",h-308,16)
 	preview(draft,h-259,156,true,16,154)
 	title(result if result else "Analyse expérimentale",h-253,16,178,w-190)
 	title("Touche une case pour corriger" if category else "Teint, cheveux, lunettes",h-208,14,174,w-182)
 	button("Importer une image",h-154,ui.pick.bind("extra_screen"),false,178,w-194)
 	row(["Recommencer","Retoucher   ›"],h-75,finish,1)
+
+func begin_crop():
+	cropping=true
+	refresh()
+
+func framing():
+	title("Isole le visage" if not category else "Aligne les cases de la grille",80,22)
+	title("Glisse les coins rouges ou déplace le cadre.",124,15)
+	var pixels=Vector2(original.get_size())
+	var size=pixels*minf((w-58)/pixels.x,(h-337)/pixels.y)
+	var pos=Vector2((w-size.x)/2,184+(h-337-size.y)/2)
+	ui.draw_qr(p,original,pos.x,pos.y,size.x,size.y)
+	frame=ui.place(p,preload("res://scripts/selection_frame.gd").new(),pos.x,pos.y,size.x,size.y)
+	frame.area=crop
+	frame.cells=Vector2i(grid()[1],grid()[2])
+	button("Image entière",h-126,reset_frame)
+	row(["Annuler","Analyser"],h-67,end_crop,1)
+
+func reset_frame():
+	frame.area=Rect2(0,0,1,1)
+	frame.queue_redraw()
+
+func end_crop(i):
+	cropping=false
+	if i:
+		crop=frame.area
+		image=original.get_region(frame.region(original.get_size()))
+		# A guess made on the full screenshot must not survive a failed crop.
+		draft=before.duplicate(true)
+		analyse()
+	refresh()
+
+func back():
+	if cropping: end_crop(0)
+	else: super.back()
 
 func select(i):
 	source=i
@@ -69,12 +111,14 @@ func cycle():
 
 func turn(n):
 	sheet=(sheet+1)%n
-	reset_source()
+	if image:
+		draft=before.duplicate(true)
+		if candidate>=0: apply_cell(candidate)
+		else: analyse()
+	refresh()
 
 func reset_source():
-	image=null
-	candidate=-1
-	result=""
+	leave()
 	refresh()
 
 func finish(i):
@@ -84,6 +128,10 @@ func finish(i):
 		reset_source()
 
 func leave():
+	cropping=false
+	crop=Rect2(0,0,1,1)
+	original=null
+	before={}
 	image=null
 	result=""
 	candidate=-1
@@ -99,6 +147,7 @@ func apply_cell(i):
 	var g=grid()
 	var n=sheet*g[1]*g[2]+i
 	if i<0 or n>=g[0].size():
+		candidate=-1
 		result="Choisis la case"
 		return
 	candidate=i
@@ -154,12 +203,19 @@ func portrait():
 
 func receive(kind,value):
 	if kind!="extra_screen": return
-	image=Image.new()
+	var loaded=Image.new()
 	var bytes=Marshalls.base64_to_raw(value)
-	if image.load_png_from_buffer(bytes)!=OK and image.load_jpg_from_buffer(bytes)!=OK:
-		image=null
+	if loaded.load_png_from_buffer(bytes)!=OK and loaded.load_jpg_from_buffer(bytes)!=OK:
 		return ui.toast("Image illisible")
+	before=draft.duplicate(true)
+	original=loaded
+	image=original
+	crop=Rect2(0,0,1,1)
+	cropping=false
+	analyse()
+	refresh()
+
+func analyse():
 	candidate=-1
 	if category==0: portrait()
 	else: apply_cell(highlighted(image,grid()[1],grid()[2]))
-	refresh()

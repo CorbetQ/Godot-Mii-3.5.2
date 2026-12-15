@@ -37,6 +37,7 @@ var closet=preload("res://scripts/wardrobe.gd").new()
 var soundtrack=preload("res://scripts/soundtrack.gd").new()
 const Creator=preload("res://scripts/creator.gd")
 var modules={}
+var duo=preload("res://scripts/duo.gd").new()
 var life=preload("res://scripts/life.gd").new()
 
 func add_module(module,routes):
@@ -57,6 +58,7 @@ func _ready():
 	add_module(preload("res://scripts/memes.gd").new(),["Mèmes"])
 	add_module(preload("res://scripts/screen_reader.gd").new(),["Console2Mii"])
 	add_module(preload("res://scripts/pass.gd").new(),["PlazaPass"])
+	add_module(duo,["Entre amis","Voisins","Souvenirs","Défis"])
 	add_module(life,["Ma Plaza","Maison","Caractère","Journal","Collection"])
 	if Engine.has_singleton("Plaza"):
 		native=Engine.get_singleton("Plaza")
@@ -1078,7 +1080,8 @@ func profile():
 	label(page,"%s    %s    %s"%[d.nick,D.PERSONALITIES[d.personality],d.birthday],10,y+35,W-20,26,15,ink)
 	field(page,d.group,"Nom de la collection",25,y+69,W-50,func(t): d.group=t; save())
 	var stats=[]
-	for k in d.stats: stats.append(k+" "+str(d.stats[k]))
+	for k in Games.NAMES:
+		if k in d.stats: stats.append(k+" "+str(d.stats[k]))
 	label(page,"  ·  ".join(stats) if stats else "Aucun record",9,y+115,W-18,30,13,ink)
 	var actions=["Modifier","Dupliquer","Retirer des favoris" if d.fav else "Ajouter aux favoris","Partager","Photo","Corbeille"] if not d.trash else ["Restaurer"]
 	for i in actions.size():
