@@ -8,7 +8,7 @@ const Clothes=preload("res://scripts/island_clothes.gd")
 
 func collection(errors):
 	var counts={}
-	for group in ["island","face"]:
+	for group in ["island","face","hair"]:
 		var archive=Island.archive(group)
 		if not archive:
 			errors.append(group)
@@ -33,10 +33,18 @@ func collection(errors):
 	for i in 16:
 		var head=Island.mesh("MiiHead%02d"%i,"face")
 		if not head or not head.surface_get_format(0)&Mesh.ARRAY_FORMAT_TEX_UV2: errors.append(["head",i])
+		var mask=Island.mesh("MiiHead%02dMask"%i,"face")
+		var samples=0
+		for v in mask.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var y=v.y*100-Island.HEAD_HEIGHT[i]
+			if absf(v.x*100)>0.5 or y<9.5 or y>46: continue
+			samples+=1
+			if absf(Island.bridge(i+1,y,0)-v.z*100)>0.05: errors.append(["nose anchor",i,y])
+		if samples<6: errors.append(["centre profile",i])
 	for i in 19:
 		var glasses=Island.mesh("MiiGlass%02d"%i)
 		if not glasses or glasses.get_surface_count()!=3: errors.append(["glasses",i])
-	if counts!={"island":[83,286],"face":[87,504]}: errors.append(counts)
+	if counts!={"island":[83,286],"face":[87,504],"hair":[1198,1001]}: errors.append(counts)
 	print("Collection ",counts)
 
 func _initialize():

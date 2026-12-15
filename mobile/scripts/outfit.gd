@@ -50,7 +50,7 @@ const ACCESSORIES={
 	"hat":["Sans","Canotier","Béret","Ourson","Félin","Aviateur","Bob","Ruban","Couronne","Fleurs","Lapin","Magicien"],
 	"neck":["Sans","Écharpe","Bijou","Nœud","Photo","Casque","Cravate","Marin"],
 	"bag":["Sans","À dos","Sacoche","Papillon","Plumes","Rando","Abeille","Réacteur"]}
-const PARTS={"island_top":24,"island_bottom":5,"island_shoes":11,"island_suit":7,"island_print":17,"layer":2,"neck":7,"bag":7,"hat":11,"weave":3,"lift":2,"anchor":2,"size3d":150,"rise3d":100,"depth3d":100,"turn3d":360}
+const PARTS={"island_top":24,"island_bottom":5,"island_shoes":11,"island_suit":8,"island_print":17,"layer":2,"neck":7,"bag":7,"hat":11,"weave":3,"lift":2,"anchor":2,"size3d":150,"rise3d":100,"depth3d":100,"turn3d":360}
 const LOCAL=["model","anchor","size3d","rise3d","depth3d","turn3d"]
 const DEFAULT={"island_top":0,"island_bottom":0,"island_shoes":0,"island_suit":0,"island_print":0,
 	"hat_dye":"","neck_dye":"","bag_dye":"","edge_dye":"","model":"","anchor":0,"size3d":75,"rise3d":50,"depth3d":50,"turn3d":180,

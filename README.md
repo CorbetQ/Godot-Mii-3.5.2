@@ -2,17 +2,29 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.0.4](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.4)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.5](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.5)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.4.md) · [Guide de la collection Île](docs/2.0.4/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.0.5.md) · [Catalogue du salon Île](docs/2.0.5/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-2.0.4.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.5.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps de Plaza accepte aussi les vêtements de la collection Île.
+
+## 2.0.5 · Salon Île et tenue Sport
+
+Ouvre **Atelier → Cheveux → Île +**. Choisis une coupe complète ou assemble une frange et une nuque. Dans **Attaches**, place une queue de cheval ou des couettes, puis choisis leur forme dans **Styles**. Le Mii pivote pour te montrer sa nuque. Dans **Dressing → Île → Tenues**, essaie la tenue Sport.
+
+<p>
+  <img src="docs/2.0.5/salon.png" width="216" alt="Coupes du salon Île">
+  <img src="docs/2.0.5/styles_attaches.png" width="216" alt="Choix des chignons et des couettes">
+  <img src="docs/2.0.5/sport.png" width="216" alt="Tenue Sport du dressing">
+</p>
+
+[Voir les 115 coupes, 129 modèles rétro, 83 franges, 58 nuques et 25 styles d’attache](docs/2.0.5/README.md)
 
 ## 2.0.4 · Collection Île
 

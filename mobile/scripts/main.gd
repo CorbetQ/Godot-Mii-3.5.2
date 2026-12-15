@@ -482,7 +482,12 @@ func classic(d,i=4):
 const Store=preload("res://scripts/store.gd")
 const CATS=["Visage","Cheveux","Sourcils","Yeux","Nez","Bouche","Détails","Corps","Profil"]
 const GROUPS=[["face","lines","makeup"],["hair","flip"],["brow","brow_size","brow_tall","brow_gap","brow_rot","brow_y"],["eye","eye_size","eye_tall","eye_gap","eye_rot","eye_y"],["nose","nose_size","nose_y"],["mouth","mouth_size","mouth_tall","mouth_y"],["glasses","glass_size","glass_y","beard","stache","stache_size","stache_y","mole","mole_size","mole_x","mole_y"],["height","weight","shirt","accessory","pose","mood"],["personality"]]
+const IslandHair=preload("res://scripts/island_hair.gd")
+const REAR_VIEW=["island_back","hair_pin","hair_part"]
 const FEATURES={
+"island_hair":["Coupes",IslandHair.SHAVED,"MiiHairAll"],"legacy_hair":["Rétro",129,"MiiHairAllLegacy"],
+"island_front":["Franges",83,"MiiHairFront"],"island_back":["Nuques",58,"MiiHairBack"],
+"hair_pin":["Attaches",12,"MiiHairBack"],"hair_part":["Styles",25,"MiiHairParts"],
 "island_face":["Formes",16,"MiiHead"],"wrinkle_up":["Front",8,"WrinkleUpper"],"wrinkle_low":["Joues",14,"WrinkleLower"],"blush3d":["Fard",10,"MakeLower"],
 "island_eye":["Yeux",80,"Eye"],"lash":["Cils",6,"EyelashUpper"],"lid":["Plis",4,"EyelidUpper"],"sparkle":["Reflets",9,"Highlight"],
 "island_brow":["Formes",42,"Eyebrow"],"island_nose":["Nez",31,"MiiNose"],"island_mouth":["Bouche",63,"Mouth"],
@@ -506,6 +511,7 @@ const TABS=[
 	["face","lines","makeup","ears","more"], ["hair","fringe","back_hair","hair_tone","flip"], ["brow","more"], ["eye","more"], ["nose","more"], ["mouth","more"],
 	["glasses","beard","stache","mole","more"], ["height","shirt","accessory","pose","mood"], ["personality"]]
 const ISLAND_TABS={
+	1:IslandHair.KEYS,
 	0:["island_face","wrinkle_up","wrinkle_low","blush3d","classic"],
 	2:["island_brow","classic"],3:["island_eye","lash","lid","sparkle","classic"],
 	4:["island_nose","classic"],5:["island_mouth","island_stache","classic"],
@@ -654,7 +660,11 @@ func editor():
 	redo_btn=btn(page,"↷",rail+vw-52,start+58,42,42,undo.bind(true),card,ink,23)
 	sync_history()
 	var y=start+vh-47
-	btn(page,"Profil",rail+9,y,75,42,change_cat.bind(8),RED if cat==8 else card,WHITE if cat==8 else ink,15)
+	if cat==1:
+		var island=key in IslandHair.KEYS
+		btn(page,"Plaza" if island else "Île +",rail+9,y,84,42,switch_hair,accent,WHITE,16)
+	else:
+		btn(page,"Profil",rail+9,y,75,42,change_cat.bind(8),RED if cat==8 else card,WHITE if cat==8 else ink,15)
 	btn(page,"Verrouillé" if cat in locked else "Verrouiller",rail+vw-111,y,102,42,toggle_lock,RED if cat in locked else card,WHITE if cat in locked else ink,14)
 	if cat==7:
 		btn(page,"Animer",rail+vw-84,start+108,75,42,performance.open.bind(self,a),card,ink,14)
@@ -664,7 +674,21 @@ func editor():
 	btn(page,"Dressing",20+W*0.28,H-59,W*0.26,47,closet.start.bind(self),card,ink,16)
 	btn(page,"Enregistrer",28+W*0.54,H-59,W*0.46-40,47,commit_avatar,accent,WHITE,17)
 
+func switch_hair():
+	var target="hair"
+	if key not in IslandHair.KEYS:
+		target="island_hair"
+		for k in IslandHair.KEYS:
+			if a[k]:
+				target=k
+				break
+	if key in REAR_VIEW: angle=0
+	detail_mode=""
+	key=target
+	go("Atelier")
+
 func change_cat(i):
+	if key in REAR_VIEW: angle=0
 	detail_mode=""
 	cat=i
 	key=GROUPS[i][0]
@@ -690,7 +714,7 @@ func update_face():
 	var h=vh*height_factor*zoom
 	var bottom=vh/2+h*(0.535 if cat in [7,8] else (0.735 if a.accessory>=4 else 0.69))
 	model=view.put(a,view.size.x/2,bottom,h,angle)
-	if (a.outfit.hat>=4 or a.outfit.model or a.back_hair or a.ears or a.island_face) and zoom==1.0:
+	if (a.outfit.hat>=4 or a.outfit.model or a.back_hair or a.ears or a.island_face or IslandHair.active(a)) and zoom==1.0:
 		if cat in [7,8]: view.fit_full_body(model,12)
 		else: view.fit_portrait(model)
 	if cat in [7,8] and db.settings.motion: model.animate()
@@ -764,7 +788,7 @@ func draw_picker():
 		var action=toggle_adjust if item=="adjust" else set_feature.bind(item)
 		if side_tabs:
 			var top=4 if compact else 53
-			var stride=clampf((gh+58-top)/tabs.size(),42,68)
+			var stride=minf((gh+58-top)/tabs.size(),68)
 			tab(picker,title,10,top+i*stride,108,stride-2,action,active_tab,true)
 		else:
 			tab(picker,title,16+i*step,7,step-4,40,action,active_tab)
@@ -785,12 +809,30 @@ func draw_picker():
 			var b=glass(picker,x,y,tw-7,th-6,choose.bind(key,id),12)
 			var island_mode=key in ISLAND_TABS.get(cat,[])
 			b.accessibility_name=spec[0]+" "+("Plaza" if id==0 else str(id)) if island_mode else spec[0]+" "+str(id+1)
-			if id==0 and island_mode:
+			if key=="hair_pin":
+				var title=IslandHair.TITLES[id]
+				b.accessibility_name="Attache "+title
+				label(b,title,0,th-26,tw-14,18,12,ink,false,2)
+			elif key=="island_hair" and id==IslandHair.SHAVED:
+				b.accessibility_name="Crâne rasé"
+				label(b,"Rasé",0,th-26,tw-14,18,12,ink,false,2)
+			elif key=="hair_part" and id==0:
+				b.accessibility_name="Sans attache"
+				label(b,"Libre",0,th-26,tw-14,18,12,ink,false,2)
+			elif id==0 and island_mode:
 				label(b,"Plaza",0,th-26,tw-14,18,12,ink,false,2)
+			elif key in IslandHair.KEYS:
+				label(b,str(id),0,th-26,tw-14,18,12,ink,false,2)
 			var d=a.duplicate(true)
 			apply_option(d,key,id)
-			thumbnail(b,d,tw-7,th-6,true)
-			if id==a[key]:
+			# Show the actual style in each tile, even under a hat.
+			if key in ["hair_pin","hair_part"] and IslandHair.covered(d):
+				d.outfit.hat=0
+				d.accessory=0
+			thumbnail(b,d,tw-7,th-6,true,-1,false,key in REAR_VIEW)
+			var picked=id==a[key]
+			if cat==1 and IslandHair.active(a) and (key=="hair" or (id==0 and key not in ["hair_pin","hair_part"])): picked=false
+			if picked:
 				highlight(b)
 				panel(b,6,6,23,23,RED,12)
 				label(b,"✓",6,6,23,23,16,WHITE)
@@ -939,7 +981,11 @@ func set_feature(k):
 		closet.start(self)
 		return
 	detail_mode=""
+	var turn=(key in REAR_VIEW)!=(k in REAR_VIEW)
 	key=k
+	if turn:
+		angle=PI-0.18 if key in REAR_VIEW else 0
+		update_face()
 	offset=int(min(a[k],limit(k)[1])/6)*6
 	draw_picker()
 
@@ -967,6 +1013,10 @@ func write_text(value,k):
 	draft()
 
 func apply_option(d,k,v):
+	if k in IslandHair.KEYS:
+		IslandHair.select(d,k,v)
+		return
+	if k in ["hair","fringe","back_hair"]: IslandHair.reset(d)
 	d[k]=v
 	if k in REPLACEMENTS: d[REPLACEMENTS[k]]=0
 	if k in ["island_eye","island_mouth","lash","sparkle","lid"]: d.mood=0
@@ -991,7 +1041,14 @@ func choose(k,v):
 		toast("Gagne 10 étoiles pour débloquer le nœud")
 		return
 	remember()
+	var old_pin=a.hair_pin
 	apply_option(a,k,v)
+	if k in ["hair_pin","hair_part"] and IslandHair.hidden_tie(a):
+		toast("Attache masquée par le chapeau")
+	elif k=="island_back" and old_pin and not a.hair_pin:
+		toast("Cette nuque se porte sans attache")
+	elif k=="hair_part" and old_pin and old_pin!=a.hair_pin and a.hair_pin:
+		toast("Position adaptée · "+IslandHair.TITLES[a.hair_pin])
 	if k=="tips" and not a.hair_tone: a.hair_tone=1
 	a.custom.erase(k)
 	draft()
@@ -1004,7 +1061,7 @@ func shuffle_avatar():
 		if i in locked: continue
 		for k in GROUPS[i]:
 			if k in ["face","hair","eye","brow","nose","mouth","shirt","pose","height","weight","personality"]:
-				a[k]=randi_range(0,limit(k)[1])
+				apply_option(a,k,randi_range(0,limit(k)[1]))
 		var color=["skin","hair_color","brow_color","iris","","lip","frame","color",""][i]
 		if color!="":
 			a[color]=randi()%(8 if color in ["hair_color","brow_color"] else PALETTES[color].size())
@@ -1070,7 +1127,7 @@ func commit_avatar(independent=false):
 		var tile=shelf.get_child(slot)
 		celebrate(tile,tile.size*0.5,tile.size.x*0.43)
 
-func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false):
+func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false,rear=false):
 	var img=TextureRect.new()
 	img.mouse_filter=MOUSE_FILTER_IGNORE
 	img.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -1081,11 +1138,11 @@ func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false):
 	var large=full_body and w>200
 	var visual=d.duplicate()
 	for k in ["name","stats","nick","group","trash","fav","closet","raw","birthday"]: visual.erase(k)
-	var code=JSON.stringify(["fibres-v1",visual,close,garment,full_body,large,db.settings.quality,db.settings.occlusion], "",true).sha256_text()
+	var code=JSON.stringify(["ile-v2",visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion], "",true).sha256_text()
 	if full_body and not thumbs.has(code): experience.load_portrait(code)
 	if code in thumbs: img.texture=thumbs[code]
 	else:
-		load_queue.append([img,d.duplicate(true),code,close,garment,full_body,large])
+		load_queue.append([img,d.duplicate(true),code,close,garment,full_body,large,rear])
 		if not baking: bake.call_deferred()
 
 func bake():
@@ -1111,8 +1168,8 @@ func bake():
 					for arm in mannequin.arms: arm.visible=false
 			elif request[5]:
 				tmp.fit_full_body(tmp.put(request[1],60,120,120),6.0)
-			elif (request[1].outfit.hat>=4 or request[1].outfit.model or request[1].back_hair or request[1].ears or request[1].island_face) and request[3]:
-				tmp.fit_portrait(tmp.put(request[1],60,120,120))
+			elif (request[1].outfit.hat>=4 or request[1].outfit.model or request[1].back_hair or request[1].ears or request[1].island_face or IslandHair.active(request[1]) or request[7]) and request[3]:
+				tmp.fit_portrait(tmp.put(request[1],60,120,120,PI-0.18 if request[7] else 0.0))
 			elif (request[1].accessory>=4 or request[1].outfit.hat) and request[3]:
 				tmp.put(request[1],60,179,156,0)
 			else:

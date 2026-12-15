@@ -40,7 +40,7 @@ func run():
 		var face=actor.head.get_child(0)
 		var rig=actor.get_node("Island")
 		for item in rig.get_children():
-			coverage[item.name]=true
+			if item.name.begins_with("Cloth"): coverage[item.name]=true
 		for blink in [0.,1.,0.]:
 			face.expression(blink,blink,0.,0.,-1,1.)
 			for side in 2:

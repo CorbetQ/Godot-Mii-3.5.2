@@ -105,8 +105,8 @@ static func stud(root,p,size,mat,roll=0.0):
 	m.scale=2.0*size
 	m.rotation.z=roll
 
-static func build(root,d,hair,skin,offset,tucked):
-	for front in [true,false]:
+static func build(root,d,hair,skin,offset,tucked,wearing=false):
+	for front in ([] if wearing else [true,false]):
 		var id=d.fringe if front else d.back_hair
 		if not id: continue
 		var piece=MeshInstance3D.new()

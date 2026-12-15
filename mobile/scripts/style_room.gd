@@ -344,7 +344,7 @@ func open_collection(slot=0):
 func show_collection(y):
 	var o=look.outfit
 	var prints=island_slot==4
-	var count=18 if prints else Clothes.STYLES[island_slot].size()
+	var count=18 if prints else Clothes.TITLES[island_slot].size()
 	var pages=ceili(count/6.0)
 	var spin=button("Face" if cos(turning)<0 else "Dos",90,reverse_view,false,w-94,66,42)
 	spin.accessibility_name="Changer de côté"

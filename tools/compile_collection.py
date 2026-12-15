@@ -47,7 +47,7 @@ def array(source):
     return np.fromstring(source.findtext('float_array'), sep=' ').reshape(-1, stride)
 
 
-def geometry(root, geom, cloth):
+def geometry(root, geom, cloth, unit=1.0):
     mesh = geom.find('mesh')
     sources = {'#' + s.get('id'): array(s) for s in mesh.findall('source')}
     sources['#' + mesh.find('vertices').get('id')] = sources[mesh.find('vertices/input').get('source')]
@@ -68,7 +68,7 @@ def geometry(root, geom, cloth):
             attrs.setdefault(key, sources[item.get('source')][index])
         pos, normal = attrs['VERTEX'], attrs['NORMAL']
         # Z-up, -Y towards the camera, in the bind pose.
-        pos = pos[:, [0, 2, 1]] * [1, 1, -1]
+        pos = pos[:, [0, 2, 1]] * [unit, unit, -unit]
         normal = normal[:, [0, 2, 1]] * [1, 1, -1]
         uv = attrs.get('TEXCOORD', np.zeros((len(pos), 2)))[:, :2].copy()
         uv[:, 1] = 1 - uv[:, 1]

@@ -13,6 +13,7 @@ var lips
 var lashes=[[],[]]
 var last_expression=[]
 const Island=preload("res://scripts/island.gd")
+const IslandHair=preload("res://scripts/island_hair.gd")
 const Parts=preload("res://scripts/hair_parts.gd")
 const Palette=preload("res://scripts/palette.gd")
 
@@ -226,15 +227,23 @@ func build(d,side=512):
 		complexion.set_shader_parameter("stubble",texture_for("Beard_%d"%max(0,d.beard-3)))
 		Island.complexion(complexion,d,side<=256)
 		face.material_override=complexion
-	var tucked=d.accessory>=4 if not d.outfit.hat else d.outfit.hat in [1,2,3,4,5,6,11]
-	for key in ["Hair1","Forehead1","Cap1"]:
+	var tucked=IslandHair.covered(d)
+	var wearing=IslandHair.build(self,d,offset,side<=256,tucked)
+	# Plaza facelines are open at the crown. The island meshes assume
+	# a fully closed head even for thin crests and shaved sides.
+	if wearing and not d.island_face:
+		var scalp=part("Forehead1_30",skin)
+		if scalp:
+			scalp.position.y=offset+0.4
+			scalp.scale=Vector3(0.979,0.989,0.966)
+	for key in ([] if wearing else ["Hair1","Forehead1","Cap1"]):
 		var layer=part(key+"_%d"%d.hair,skin if key=="Forehead1" else (D.Outfit.top(d) if key=="Cap1" else hair),null,tucked)
 		if not layer: continue
 		layer.position.y=offset
 		if d.flip: layer.scale.x=-1
 		if key=="Hair1" and (d.hair_tone or d.fringe): layer.material_override=Parts.tint(d,hair,tucked,false,true)
 		if key=="Cap1": layer.material_override.set_shader_parameter("fabric",texture_for("Cap_%d"%d.hair))
-	Parts.build(self,d,hair,skin,offset,tucked)
+	Parts.build(self,d,hair,skin,offset,tucked,wearing)
 	mask=SubViewport.new()
 	mask.size=Vector2i(side,side)
 	mask.size_2d_override=Vector2i(512,512)
@@ -260,14 +269,14 @@ func build(d,side=512):
 		var outline=part("Noseline_%d"%d.nose,Color("422520"),texture_for("Noseline_%d"%d.nose))
 		for obj in [nose,outline]:
 			if obj:
-				obj.position=Vector3(0,offset+36.5-1.5*d.nose_y,26)
+				obj.position=Island.nose_anchor(d,offset)
 				obj.scale=Vector3.ONE*ns
 		if outline: outline.material_override.render_priority=2
 	if d.glasses3d: Island.glasses(self,d,D.color(d,"frame",D.HAIR),offset,side<=256)
 	elif d.glasses:
 		var glass=part("Glass_0",D.color(d,"frame",D.HAIR),lenses(d.glasses))
 		if glass:
-			glass.position=Vector3(0,offset+46.0-1.5*d.glass_y,27.5)
+			glass.position=Island.glass_anchor(d,offset)
 			glass.scale=Vector3.ONE*(0.4+0.15*d.glass_size)
 			var frame=ShaderMaterial.new()
 			frame.shader=preload("res://scripts/spectacles.gdshader")

@@ -52,6 +52,10 @@ static func convert(source,switch2=false):
 	var d=source.duplicate(true)
 	d.name=console_name(source.name)
 	if d.glasses3d: d.glasses=d.glasses3d
+	if d.island_hair==preload("res://scripts/island_hair.gd").SHAVED: d.hair=30
+	elif d.legacy_hair:
+		var original=preload("res://scripts/island_hair.gd").original("AllLegacy",d.legacy_hair)
+		if original>=0: d.hair=original
 	for key in ["face","nose","eye","mouth","stache","brow"]:
 		var id=d["island_"+key]
 		if not id: continue

@@ -9,6 +9,10 @@ uniform vec4 accent : source_color;
 uniform bool fringe_piece=false;
 uniform bool shorten=false;
 uniform bool layered=false;
+uniform bool island_locks=false;
+uniform bool bump_locks=false;
+uniform sampler2D lock_map : filter_linear_mipmap;
+uniform sampler2D lock_normal : hint_normal, filter_linear_mipmap;
 uniform sampler2D shade_map : hint_default_white;
 uniform sampler2D glint_map : hint_default_black;
 uniform sampler2D detail_map : hint_default_white;
@@ -35,6 +39,10 @@ void vertex() {
 }
 
 void fragment() {
+	if(bump_locks){
+		vec2 tilt=texture(lock_normal,UV).rg*2.-1.;
+		NORMAL=normalize(NORMAL+vec3(tilt*0.16,0.));
+	}
 	vec3 flow=guide-NORMAL*dot(NORMAL,guide);
 	vec3 down=normalize(mat3(VIEW_MATRIX*MODEL_MATRIX)*vec3(0.,-1.,0.));
 	if(beard || dot(flow,flow)<0.0000001) {
@@ -70,9 +78,19 @@ void fragment() {
 		vec3 taps=vec3(texture(flecks,p.zy).r,texture(flecks,p.xz).r,texture(flecks,p.xy).r);
 		grain=dot(taps-0.5,w)/max(length(w),0.001);
 	}
+	float gloss=1.0;
+	if(island_locks) {
+		// Red is the ambient mask, green the painted sheen, blue the
+		// secondary highlight and alpha the local strand variation.
+		vec4 locks=texture(lock_map,UV);
+		dye*=0.77+0.23*locks.r;
+		dye+=vec3(0.048,0.042,0.038)*locks.g*(1.-0.65*pale);
+		gloss=0.76+0.27*locks.b+0.30*locks.g;
+		grain+=0.19*(locks.a-0.5);
+	}
 	ALBEDO=dye*roots*(1.0-0.029*pale);
 	ROUGHNESS=beard ? 0.87 : 0.65;
-	scatter=COLOR.g*roots*(1.0-0.66*pale)*(beard ? 0.19 : 1.0);
+	scatter=gloss*COLOR.g*roots*(1.0-0.66*pale)*(beard ? 0.19 : 1.0);
 }
 
 void light() {

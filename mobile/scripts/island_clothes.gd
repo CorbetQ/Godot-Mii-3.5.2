@@ -18,7 +18,7 @@ const TITLES=[
 	["Manches longues","T-shirt","Débardeur","Pull ajusté","T-shirt ajusté","Marcel","Chemise","Bouffante","Chemisier","Chemise cintrée","Ballon","Sans manches","Manteau","Veste","Trapèze","Bretelles","Tunique","Chasuble","Robe droite","Robe légère","Robe longue","Combinaison","Salopette","Bleu de travail"],
 	["Pantalon","Large","Jupe droite","Mini","Jupe longue"],
 	["Classiques","Baskets","Montantes","Skate","Mocassins","Mules","Pointues","Escarpins","Sandales","Bottines","Bottes"],
-	["Justaucorps","Cube","Mascotte","Tasse","Cylindre","Monstre","Ballon"]]
+	["Justaucorps","Cube","Mascotte","Tasse","Cylindre","Monstre","Ballon","Sport"]]
 const TEXTURE=["ClothTopsTshirtLongTexDefault_Body_","ClothBottomsPantsLongTexDefault_Body_","ClothShoesStandardTexDefault_Body_","ClothSocksBodyBaseTexDefault_Socks_"]
 var actor
 var binding=Skin.new()
@@ -42,11 +42,37 @@ static func reset(o):
 static func style_name(slot,id):
 	return "Cloth"+GROUPS[slot]+STYLES[slot][id-1]
 
+const SPORT=8
+
+# Use the actual segmented body wherever skin is visible. Both the underlayer
+# and the garment share the same ten animated joints, including flexion.
+static func base_material(section,tint,low):
+	var mat=ShaderMaterial.new()
+	mat.shader=preload("res://scripts/island_cloth.gdshader")
+	mat.set_shader_parameter("tint",tint)
+	mat.set_shader_parameter("underlayer",true)
+	var prefix="BodyBaseDefault_"+section+"_"
+	for pair in [["albedo","Alb"],["normal_map","Nrm"],["occlusion","Ocl"],["rough","Rgh"],["metalness","Mtl"],["coverage","Skm"]]:
+		var tex=Island.texture(prefix+pair[1],low,"island" if low else "hair")
+		if tex: mat.set_shader_parameter(pair[0],tex)
+	return mat
+
+func body_parts(parts,mat):
+	for key in parts:
+		var obj=Island.part(self,"Body"+key,mat,"hair")
+		if obj:
+			obj.skeleton=NodePath("..")
+			obj.skin=binding
+
 static func textile(slot,tint,pattern,low=false):
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://scripts/island_cloth.gdshader")
 	mat.set_shader_parameter("tint",tint)
-	if slot<0: return mat
+	if slot<0:
+		mat.set_shader_parameter("underlayer",true)
+		for pair in [["albedo","Alb"],["normal_map","Nrm"],["rough","Rgh"]]:
+			mat.set_shader_parameter(pair[0],Island.texture("Dummy_"+pair[1],false,"hair"))
+		return mat
 	var base=TEXTURE[slot]
 	if pattern:
 		mat.set_shader_parameter("albedo",Island.texture(base+"Alb.%02d"%(pattern-1),low))
@@ -79,7 +105,21 @@ func fit(puppet,d,skin,low):
 	var top=Wear.top(d)
 	var bottoms=Color(o.pants)
 	var shoes=Color(o.feet)
-	if o.island_suit:
+	# Keep the original tracking nodes for props, inverse kinematics and
+	# contact calculations even when a costume replaces the whole limb.
+	for i in 2:
+		actor.palms[i].visible=false
+		var ankle=Marker3D.new()
+		ankle.name="Ankle"
+		ankle.position=Vector3((i*2-1)*0.116,0.042,0.04)
+		actor.legs[i].get_child(0).add_child(ankle)
+	var exposed=Palette.paint(skin,Palette.Finish.SKIN)
+	if o.island_suit==SPORT:
+		body_parts(["Shoulder","Chest","Waist","Arm"],base_material("Tops",top,low))
+		body_parts(["Hand","Elbow","Knee","Leg"],exposed)
+		body_parts(["Hip","Briefs","Thigh"],base_material("Bottoms",bottoms,low))
+		body_parts(["Sole","Foot"],base_material("Socks",shoes,low))
+	elif o.island_suit:
 		piece(3,o.island_suit,top,0,low)
 	else:
 		var cut=STYLES[0][o.island_top-1]
@@ -87,21 +127,16 @@ func fit(puppet,d,skin,low):
 		if not cut.begins_with("long"):
 			piece(1,o.island_bottom,bottoms,o.island_print,low)
 		piece(2,o.island_shoes,shoes,o.island_print,low)
-		for i in 2:
-			if "Half" in cut or "Sleeveless" in cut or "Puff" in cut:
-				var sleeve=preload("res://scripts/body.gd").form(actor.arms[i],preload("res://scripts/body.gd").SLEEVE,skin,0,0,0,0,Palette.Finish.SKIN)
-				sleeve.scale=Vector3(0.78,1.08,0.78)
-				if not "Sleeveless" in cut:
-					sleeve.scale.y=0.76
-					sleeve.position.y=-0.13
-			if o.island_bottom>2 or cut.begins_with("long") or o.island_shoes>=5:
-				var x=(i*2-1)*0.116
-				var leg=actor.legs[i].get_child(0)
-				var body=preload("res://scripts/body.gd")
-				body.form(leg,[[0.04,0.064,0.06,0],[0.215,0.064,0.068,0],[0.40,0.083,0.079,0]],skin,x,0,0,0,Palette.Finish.SKIN)
-				if o.island_shoes not in [6,7,8,9]:
-					var sock=body.form(leg,[[0.039,0.076,0.077,0],[0.135,0.072,0.076,0]],Color.WHITE,x)
-					sock.material_override=textile(3,Color.WHITE,o.island_print,low)
+		body_parts(["Hand"],exposed)
+		if "Half" in cut or "Sleeveless" in cut or "Puff" in cut:
+			body_parts(["Elbow"],exposed)
+			if "Sleeveless" in cut: body_parts(["Arm"],exposed)
+		if o.island_bottom>2 or cut.begins_with("long"):
+			body_parts(["Thigh","Knee","Leg"],exposed)
+		if o.island_shoes in [6,7,8,9]:
+			body_parts(["Foot","Sole"],exposed)
+		elif o.island_print:
+			body_parts(["Foot"],textile(3,Color.WHITE,o.island_print,low))
 	synchronize()
 
 func _process(_delta):

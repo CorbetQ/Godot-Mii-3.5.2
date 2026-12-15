@@ -4,6 +4,7 @@ extends RefCounted
 const Palette=preload("res://scripts/palette.gd")
 const PATH="res://art/collection/"
 static var packs={}
+static var index_by_group={}
 static var models={}
 static var images={}
 
@@ -12,13 +13,22 @@ static func archive(group):
 		var zip=ZIPReader.new()
 		if zip.open(PATH+group+".pack")!=OK: return null
 		packs[group]=zip
+		# ZIPReader searches the central directory for every file_exists.
+		# Index once so variant fallback does not scan thousands of entries.
+		var index={}
+		for path in zip.get_files(): index[path]=true
+		index_by_group[group]=index
 	return packs[group]
+
+static func contains(group,path):
+	if not index_by_group.has(group) and not archive(group): return false
+	return index_by_group[group].has(path)
 
 static func texture(key,low=false,group="island"):
 	var name=("lo/" if low else "")+key+".png"
 	if images.has(name): return images[name]
 	var zip=archive(group)
-	if not zip or not zip.file_exists(name): return null
+	if not contains(group,name): return null
 	var im=Image.new()
 	if im.load_png_from_buffer(zip.read_file(name))!=OK: return null
 	im.generate_mipmaps()
@@ -31,7 +41,7 @@ static func texture(key,low=false,group="island"):
 static func mesh(key,group="island"):
 	if models.has(key): return models[key]
 	var zip=archive(group)
-	if not zip or not zip.file_exists(key+".geo"): return null
+	if not contains(group,key+".geo"): return null
 	var bytes=StreamPeerBuffer.new()
 	bytes.data_array=zip.read_file(key+".geo")
 	var item=ArrayMesh.new()
@@ -89,6 +99,36 @@ static func chin(root,id,beard,y,low,head):
 		obj.scale=Vector3.ONE*100
 		obj.position=Vector3(0,CHIN_Y[head-1],CHIN_Z[head-1]) if head else Vector3(0,-y,0.12)
 
+# The 32 x 32 position maps store depth modulo 256 in alpha. Only the
+# centre column is needed for nose and bridge anchors. Consecutive samples
+# stay within half a cycle on this column. Decode once per head.
+static var profiles={}
+static func bridge(head,y,clearance):
+	if not head: return 25.14+clearance
+	if not profiles.has(head):
+		var img=Image.new()
+		var raw=archive("hair").read_file("MiiFaceline%02d_Pos.png"%(head-1))
+		if img.load_png_from_buffer(raw)!=OK or img.get_size()!=Vector2i(32,32): return 25.14+clearance
+		var samples=PackedFloat32Array([0.0])
+		var prev=img.get_pixel(15,0).a8
+		for row in range(1,32):
+			var alpha=img.get_pixel(15,row).a8
+			samples.append(samples[-1]+float(posmod(alpha-prev+128,256)-128)/82.0)
+			prev=alpha
+		profiles[head]=samples
+	var depths=profiles[head]
+	var row=clampf((80.594-y)*32.0/100.237-0.5,0.0,31.0)
+	var i=floori(row)
+	return 25.14+clearance+lerpf(depths[i],depths[mini(i+1,31)],row-i)-depths[15]
+
+static func nose_anchor(d,offset):
+	var y=36.5-1.5*d.nose_y
+	return Vector3(0,offset+y,bridge(d.island_face,y,0.86))
+
+static func glass_anchor(d,offset):
+	var y=46.0-1.5*d.glass_y
+	return Vector3(0,offset+y,bridge(d.island_face,y,2.36))
+
 static func glasses(root,d,tint,y,low):
 	var key="MiiGlass%02d"%(d.glasses3d-1)
 	var model=mesh(key)
@@ -97,7 +137,7 @@ static func glasses(root,d,tint,y,low):
 	obj.name=key
 	root.add_child(obj)
 	obj.mesh=model
-	obj.position=Vector3(0,46.0+y-1.5*d.glass_y,27.5)
+	obj.position=glass_anchor(d,y)
 	obj.scale=Vector3.ONE*(40.0+15.0*d.glass_size)
 	var frame=ShaderMaterial.new()
 	frame.shader=preload("res://scripts/island_glass.gdshader")
@@ -150,7 +190,7 @@ static func nose(root,d,skin,offset,low):
 		solid=face_part(root,key,mat)
 	for item in [solid,line]:
 		if item:
-			item.position=Vector3(0,offset+36.5-1.5*d.nose_y,26)
+			item.position=nose_anchor(d,offset)
 			item.scale*=0.4+0.17*d.nose_size
 
 static func complexion(mat,d,low):
