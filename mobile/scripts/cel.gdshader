@@ -1,10 +1,28 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
 uniform vec4 tint : source_color;
+#include "tuck.gdshaderinc"
+#include "skin.gdshaderinc"
+uniform sampler2D tile : repeat_enable, filter_linear_mipmap;
+uniform sampler2D ink : source_color, filter_nearest, repeat_disable;
+uniform bool printed=false;
+uniform bool torso=false;
 uniform sampler2D fabric : source_color, hint_default_white;
+// IDs match Palette.Finish. Cotton and denim share the same height scale.
+const int SKIN=0;
+const int SHOE=3;
+const int CAP=4;
+const int DENIM=5;
+const int WOOL=6;
+const int LEATHER=7;
+const int METAL=10;
+const int RUBBER=11;
+const int FACE=12;
 uniform int finish = 0;
 global uniform float contact_light;
 varying vec3 local;
+varying vec3 direction;
+varying vec2 bend;
 #include "cel.gdshaderinc"
 
 // Bend only the sleeve or trouser rings that cross a moving joint.
@@ -13,6 +31,9 @@ uniform float flexion=0.0;
 uniform vec3 hinge=vec3(0.,0.,1.);
 void vertex() {
 	local=VERTEX;
+	direction=NORMAL;
+	VERTEX=under_hat(local);
+	bend=vec2(1.,0.);
 	if (flexion!=0.0) {
 		vec2 d=local.xy-hinge.xy;
 		float a=flexion*(1.0-smoothstep(-0.049,0.049,d.y));
@@ -20,42 +41,53 @@ void vertex() {
 		vec2 aspect=vec2(hinge.z,1.);
 		VERTEX.xy=hinge.xy+turn*(d*aspect)/aspect;
 		NORMAL.xy=turn*NORMAL.xy;
+		bend=turn[0];
 	}
 }
 
 void fragment() {
 	vec3 base=tint.rgb;
-	if (finish==1 || finish==2 || finish>=5) {
-		// Knit follows the garment in object space. Fade rather than shimmer
-		// when a single stitch would cover less than two screen pixels.
-		vec2 uv=vec2(local.x+local.z*0.52,local.y)*53.0;
-		float detail=1.0-smoothstep(0.22,0.51,max(fwidth(uv.x),fwidth(uv.y)));
-		float thread=sin(6.283*uv.x)*cos(6.283*uv.y);
-		base*=1.0+0.043*detail*thread;
-		if(finish==5) {
-			base*=0.96+0.058*detail*sin(3.14*(uv.x+uv.y));
-		}else if(finish==6){
-			base*=1.0+0.12*detail*thread;
-			base+=0.038*pow(1.0-abs(dot(NORMAL,VIEW)),2.0);
-		}else if(finish==7){
-			float shine=max(0.0,dot(NORMAL,normalize(vec3(-0.4,0.6,0.7))));
-			base+=vec3(0.115,0.102,0.09)*smoothstep(0.75,0.99,shine);
+	shape=NORMAL;
+	velvet=nap;
+	if(printed) {
+		vec4 design=texture(ink,UV);
+		if(design.a<0.5) discard;
+		base=design.rgb;
+	}
+	vec2 data;
+	vec3 slope=vec3(0.);
+	if(finish==SKIN || finish==FACE) {
+		bool head=finish==FACE;
+		slope=surface_detail(pores,local*(head ? 0.058 : 3.0),direction,data)*0.084;
+		base=complexion_tone(base,data.x,head ? cheeks(local) : 0.0);
+		ROUGHNESS=data.y;
+	}else if(finish==METAL) {
+		ROUGHNESS=0.30;
+	}else{
+		if(finish==CAP) base*=texture(fabric,UV).rgb;
+		float scale=(finish==CAP ? 0.064 : (finish==WOOL ? 1.65 : 2.45));
+		vec3 grain=surface_detail(tile,local*scale,direction,data);
+		bool leather=finish==SHOE || finish==LEATHER;
+		float strength=leather ? 0.18 : (finish==WOOL ? 0.26 : 0.16);
+		float dye=leather ? 0.13 : (finish==WOOL ? 0.25 : 0.155);
+		slope=grain*strength;
+		base*=1.0+data.x*dye;
+		if(finish==DENIM) base+=vec3(0.084,0.086,0.091)*max(0.,data.x);
+		ROUGHNESS=data.y;
+		if(finish==RUBBER) {
+			ROUGHNESS=0.88;
+			slope*=0.36;
+			base*=0.95;
 		}
-		if (finish>=2) {
-			float collar=smoothstep(0.78,1.0,local.y);
-			base*=1.0-0.18*collar*contact_light;
+		if(finish==SHOE) base*=mix(0.78,1.04,smoothstep(0.01,0.135,local.y));
+		if(torso) {
+			float seam=smoothstep(0.69,0.98,local.y);
+			float side=smoothstep(0.12,0.22,abs(local.x));
+			base*=1.0-contact_light*(0.29*seam+0.12*side);
 			base*=0.91+0.09*smoothstep(0.439,0.54,local.y);
 		}
-	} else if (finish==3) {
-		base*=mix(0.78,1.06,smoothstep(0.01,0.135,local.y));
-	} else if (finish==4) {
-		base*=texture(fabric,UV).rgb;
 	}
-	float occlusion=1.0;
-	if (finish==2 || finish>=5) {
-		float seam=smoothstep(0.69,0.98,local.y);
-		float side=smoothstep(0.12,0.22,abs(local.x));
-		occlusion-=contact_light*(0.22*seam+0.12*side);
-	}
-	ALBEDO=base*occlusion;
+	slope.xy=mat2(bend,vec2(-bend.y,bend.x))*slope.xy;
+	NORMAL=perturb(shape,mat3(VIEW_MATRIX*MODEL_MATRIX),slope);
+	ALBEDO=base;
 }

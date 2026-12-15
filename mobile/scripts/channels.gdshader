@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "fibre.gdshaderinc"
 uniform vec4 tint : source_color;
 uniform vec4 upper : source_color;
 uniform int mode;
@@ -15,6 +16,15 @@ void fragment() {
 		float sparkle = 1.0 - smoothstep(4.0,7.0,length(local));
 		rgb = mix(rgb, vec3(1.,0.975,0.93), p.a*sparkle*0.88);
 	}
-	// Brows and moustaches are single-colour coverage masks.
-	COLOR = vec4(mode == 3 ? tint.rgb : rgb, p.a);
+	if(mode==3 || mode==4) {
+		// Follow the arch on the original half sprite, including flipped brows.
+		float arc=UV.y+(mode==3 ? 0.6 : -0.46)*UV.x*(1.0-UV.x);
+		vec4 fibre=texture(strands,vec2(arc*0.68,UV.x*(mode==3 ? 0.6 : 1.8)));
+		rgb=fibre_tint(tint.rgb,fibre,mode==3 ? 0.53 : 0.79);
+	}else if(mode==1) {
+		rgb*=1.0+(UV.y-0.55)*p.b*0.36;
+	}else if(mode==2) {
+		rgb*=1.0+0.062*(p.r-p.g)*(1.0-p.b);
+	}
+	COLOR=vec4(rgb,p.a);
 }

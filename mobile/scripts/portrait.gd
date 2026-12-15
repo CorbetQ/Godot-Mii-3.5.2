@@ -56,16 +56,18 @@ static func texture_for(file):
 	textures[file]=ImageTexture.create_from_image(im)
 	return textures[file]
 
-func part(file,color,tex=null):
+func part(file,color,tex=null,tucked=false):
 	var geo=mesh_for(file)
 	if not geo: return null
 	var obj=MeshInstance3D.new()
 	obj.mesh=geo
 	var m
 	if not tex:
-		var skin=file.begins_with("Faceline_") or file.begins_with("Forehead") or file.begins_with("Nose_")
-		var cap=file.begins_with("Cap")
-		m=Palette.paint(color,float(skin),1.0 if file.begins_with("Hair") else 0.0,4 if cap else 0,cap)
+		var finish=Palette.Finish.FACE
+		if file.begins_with("Hair"): finish=Palette.Finish.HAIR
+		elif file.begins_with("Beard"): finish=Palette.Finish.BEARD
+		elif file.begins_with("Cap"): finish=Palette.Finish.CAP
+		m=Palette.paint(color,finish,false,finish==Palette.Finish.CAP,tucked)
 	else:
 		m=StandardMaterial3D.new()
 		m.albedo_color=color
@@ -93,11 +95,13 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK):
 	sprite.position=Vector2(x,y)
 	sprite.scale=Vector2(sx,sy)
 	sprite.rotation=angle
-	if file.begins_with("Eyebrow_") or file.begins_with("Mustache_"): mode=3
+	if file.begins_with("Eyebrow_"): mode=3
+	elif file.begins_with("Mustache_"): mode=4
 	if mode==0: sprite.modulate=color
 	else:
 		var mat=ShaderMaterial.new()
 		mat.shader=preload("res://scripts/channels.gdshader")
+		if mode>=3: mat.set_shader_parameter("strands",Palette.STRANDS)
 		if file in IRIS_CENTRES:
 			var glint=IRIS_CENTRES[file]+Vector2(8 if flip else -8,-9)
 			mat.set_shader_parameter("glint",glint/Vector2(tex.get_size()))
@@ -176,6 +180,9 @@ func build(d,side=512):
 		var complexion=ShaderMaterial.new()
 		complexion.shader=preload("res://scripts/complexion.gdshader")
 		complexion.set_shader_parameter("skin",skin)
+		complexion.set_shader_parameter("pores",Palette.PORES)
+		complexion.set_shader_parameter("strands",Palette.STRANDS)
+		complexion.set_shader_parameter("has_beard",d.beard>=4)
 		complexion.set_shader_parameter("softness",1.0)
 		complexion.set_shader_parameter("beard",beard)
 		complexion.set_shader_parameter("blush",texture_for("FaceMake_%d"%d.makeup))
@@ -183,18 +190,11 @@ func build(d,side=512):
 		complexion.set_shader_parameter("stubble",texture_for("Beard_%d"%max(0,d.beard-3)))
 		face.material_override=complexion
 	for key in ["Hair1","Forehead1","Cap1"]:
-		var layer=part(key+"_%d"%d.hair,skin if key=="Forehead1" else (D.Outfit.top(d) if key=="Cap1" else hair))
+		var layer=part(key+"_%d"%d.hair,skin if key=="Forehead1" else (D.Outfit.top(d) if key=="Cap1" else hair),null,d.accessory>=4 or d.outfit.hat!=0)
 		if not layer: continue
 		layer.position.y=offset
 		if d.flip: layer.scale.x=-1
 		if key=="Cap1": layer.material_override.set_shader_parameter("fabric",texture_for("Cap_%d"%d.hair))
-		if d.accessory>=4 or d.outfit.hat:
-			var mat=ShaderMaterial.new()
-			mat.shader=preload("res://scripts/tucked.gdshader")
-			mat.set_shader_parameter("tint",layer.material_override.get_shader_parameter("tint"))
-			mat.set_shader_parameter("softness",float(key=="Forehead1"))
-			mat.set_shader_parameter("sheen",float(key=="Hair1"))
-			layer.material_override=mat
 	mask=SubViewport.new()
 	mask.size=Vector2i(side,side)
 	mask.size_2d_override=Vector2i(512,512)
@@ -225,7 +225,11 @@ func build(d,side=512):
 		if glass:
 			glass.position=Vector3(0,offset+46.0-1.5*d.glass_y,27.5)
 			glass.scale=Vector3.ONE*(0.4+0.15*d.glass_size)
-			glass.material_override.uv1_scale=Vector3(0.5,1,1)
+			var frame=ShaderMaterial.new()
+			frame.shader=preload("res://scripts/spectacles.gdshader")
+			frame.set_shader_parameter("pair",lenses(d.glasses))
+			frame.set_shader_parameter("tint",D.color(d,"frame",D.HAIR))
+			glass.material_override=frame
 			glass.material_override.render_priority=3
 
 # Eye and brow sprites rotate at the inner edge. The distance between the

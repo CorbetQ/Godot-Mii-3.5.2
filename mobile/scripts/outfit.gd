@@ -109,6 +109,7 @@ static func stamp(body,d):
 		var x=(u-0.5)*0.322
 		var z=(0.228 if d.outfit.layer else (0.209 if d.shirt==10 else 0.193))*sqrt(1.0-pow(x/0.268,2))
 		for j in 2:
+			surface.set_normal(Vector3(x/0.268,0,z/0.193).normalized())
 			surface.set_uv(Vector2(u,j))
 			surface.add_vertex(Vector3(x,0.841-j*0.322,z))
 		if i:
@@ -116,11 +117,9 @@ static func stamp(body,d):
 			for q in [v-2,v,v+1,v+1,v-1,v-2]: surface.add_index(q)
 	badge.name="Print"
 	badge.mesh=surface.commit()
-	var mat=StandardMaterial3D.new()
-	mat.albedo_texture=ImageTexture.create_from_image(image)
-	mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	var palette=preload("res://scripts/palette.gd")
+	var mat=palette.paint(Color.WHITE,palette.cloth(d.outfit.weave),true,true)
+	mat.set_shader_parameter("ink",ImageTexture.create_from_image(image))
+	mat.set_shader_parameter("printed",true)
 	badge.material_override=mat
 	body.add_child(badge)

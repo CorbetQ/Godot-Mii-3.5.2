@@ -2,7 +2,8 @@ extends RefCounted
 # Elliptical sections around a vertical axis. Each ring defines height,
 # half-width, depth and the forward offset of its center.
 static var cache={}
-static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0,finish=1):
+const Palette=preload("res://scripts/palette.gd")
+static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0,finish=Palette.Finish.COTTON,torso=false):
 	var key=hash([profile,pleats])
 	if not cache.has(key):
 		var st=SurfaceTool.new()
@@ -24,7 +25,7 @@ static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0,finish=1):
 	item.mesh=cache[key]
 	parent.add_child(item)
 	item.position=Vector3(x,y,z)
-	item.material_override=preload("res://scripts/palette.gd").paint(color,float(finish==0),0.62 if finish==3 else 0.0,finish)
+	item.material_override=Palette.paint(color,finish,torso)
 	return item
 
 # The shirt, trousers and sleeves have independent fitting spaces.
@@ -47,8 +48,8 @@ const SHOE=[
 const SOLE=[[0,0.001,0.001,0.04],[0.002,0.112,0.169,0.04],[0.009,0.121,0.183,0.04],
 	[0.021,0.121,0.183,0.04],[0.03,0.117,0.176,0.04],[0.032,0.001,0.001,0.04]]
 const Outfit=preload("res://scripts/outfit.gd")
-static func band(parent,y,height,rx,rz,tint,x=0.0,z=0.0):
-	form(parent,[[y,rx*0.94,rz*0.94,0],[y+0.004,rx,rz,0],[y+height-0.004,rx,rz,0],[y+height,rx*0.94,rz*0.94,0]],tint,x,0,z)
+static func band(parent,y,height,rx,rz,tint,x=0.0,z=0.0,finish=Palette.Finish.COTTON):
+	form(parent,[[y,rx*0.94,rz*0.94,0],[y+0.004,rx,rz,0],[y+height-0.004,rx,rz,0],[y+height,rx*0.94,rz*0.94,0]],tint,x,0,z,0,finish)
 
 static func legs(actor,body,d,skin,pants,trim):
 	var cut=int(d.outfit.cut)
@@ -58,7 +59,7 @@ static func legs(actor,body,d,skin,pants,trim):
 		var x=i*0.111
 		if skirt or cut in [1,4,9]:
 			form(leg,[[0.095,0.068,0.079,0],[0.172,0.075,0.086,0],[0.217,0.081,0.091,-0.004],
-				[0.272,0.077,0.089,0.006],[0.322,0.088,0.096,0],[0.392,0.094,0.11,0]],skin,x,0,0,0,0)
+				[0.272,0.077,0.089,0.006],[0.322,0.088,0.096,0],[0.392,0.094,0.11,0]],skin,x,0,0,0,Palette.Finish.SKIN)
 			if not skirt:
 				var hem=0.354 if cut==9 else (0.32 if cut==1 else 0.235)
 				form(leg,[[hem,0.08,0.095,0],[hem,0.116,0.127,0],[0.42,0.119,0.14,0],[0.51,0.1,0.11,0]],pants,x)
@@ -71,8 +72,10 @@ static func legs(actor,body,d,skin,pants,trim):
 		else:
 			var hem=0.113 if cut==7 else 0.096
 			var ankle=0.082 if cut==10 else (0.118 if cut==7 else 0.107)
+			var boot=int(d.outfit.shoe) in [2,4,8,10]
+			if boot: ankle=0.081
 			form(leg,[[hem,ankle,ankle*1.14,0],[0.15,ankle,ankle*1.14,0],
-				[0.225,0.105,0.114,-0.002],[0.286,0.105,0.116,0.001],
+				[0.225,0.091 if boot else 0.105,0.103 if boot else 0.114,-0.002],[0.286,0.105,0.116,0.001],
 				[0.35,0.11,0.13,0],[0.426,0.123,0.15,0],[0.49,0.12,0.153,0]],pants,x)
 			match cut:
 				3:
@@ -103,31 +106,32 @@ static func shoes(actor,d,feet,trim):
 		shoe.scale=Vector3(0.94,0.90/actor.leg_length,1.0)
 		shoe.rotation.y=i*0.07
 		var sole=feet.darkened(0.12) if kind==0 else (Color("343343") if kind in [2,4,6,8,9] else trim)
-		form(shoe,SHOE,feet,0,0,0,0,3)
+		form(shoe,SHOE,feet,0,0,0,0,Palette.Finish.SHOE)
 		if d.outfit.sole: sole=Color(d.outfit.sole)
 		var laces=Color(d.outfit.lace) if d.outfit.lace else trim
-		form(shoe,SOLE,sole).scale.y=[1.0,1.52,2.0][d.outfit.lift]*(1.48 if kind in [7,11] else (0.73 if kind==9 else 1.0))
+		form(shoe,SOLE,sole,0,0,0,0,Palette.Finish.RUBBER).scale.y=[1.0,1.52,2.0][d.outfit.lift]*(1.48 if kind in [7,11] else (0.73 if kind==9 else 1.0))
 		if kind in [2,4,8,10]:
 			var h={2:0.287,4:0.193,8:0.221,10:0.337}[kind]
-			form(shoe,[[0.068,0.118,0.136,0],[0.14,0.11,0.12,0],[h,0.118,0.136,0],[h,0.076,0.084,0]],feet)
-			band(shoe,h-0.04,0.041,0.123,0.143,trim)
+			form(shoe,[[0.068,0.118,0.136,0],[0.14,0.112,0.143,0],[h,0.118,0.143,0],[h,0.076,0.084,0]],feet,0,0,0,0,Palette.Finish.SHOE)
+			band(shoe,h-0.04,0.041,0.121,0.150,trim)
 			if kind==10: band(shoe,h-0.089,0.02,0.121,0.142,trim)
 		if kind in [1,3,5,7,8,11]:
 			for j in 3:
-				actor.ball(shoe,Vector3(0,0.134-j*0.019,0.105+j*0.036),Vector3(0.064,0.011,0.017),laces)
+				actor.ball(shoe,Vector3(0,0.134-j*0.019,(0.14+j*0.017 if kind==8 else 0.105+j*0.036)),Vector3(0.064,0.011,0.017),laces)
 			if kind==3: actor.ball(shoe,Vector3(0,0.054,0.155),Vector3(0.104,0.045,0.072),trim)
 			if kind in [5,11]:
 				actor.ball(shoe,Vector3(i*0.105,0.072,0.04),Vector3(0.022,0.024,0.119),trim).rotation.x=0.19
 				actor.ball(shoe,Vector3(0,0.06,0.205),Vector3(0.074,0.032,0.021),trim)
 			if kind==7: band(shoe,0.108,0.051,0.113,0.133,feet)
 			if kind==8:
-				for j in 2: actor.ball(shoe,Vector3(0,0.137+j*0.03,0.126),Vector3(0.079,0.014,0.014),trim,0.27 if j else -0.27)
+				for j in 2: actor.ball(shoe,Vector3(0,0.149+j*0.012,0.140+j*0.002),Vector3(0.079,0.011,0.014),trim,-0.234 if j else 0.234)
 			if kind==11: band(shoe,0.12,0.045,0.108,0.122,trim)
 		if kind==6: actor.ball(shoe,Vector3(0,0.105,0.147),Vector3(0.077,0.02,0.021),trim)
 		if kind==9:
 			for j in [-1,1]: actor.ball(shoe,Vector3(j*0.035,0.111,0.151),Vector3(0.041,0.025,0.021),trim,j*0.45)
 
 static func arms(actor,d,skin,shirt,trim):
+	var finish=Palette.cloth(d.outfit.weave)
 	for i in [-1,1]:
 		var arm=Node3D.new()
 		actor.shoulders.add_child(arm)
@@ -141,22 +145,22 @@ static func arms(actor,d,skin,shirt,trim):
 		actor.arms.append(arm)
 		if d.outfit.sleeve==1 or (d.outfit.sleeve==0 and d.shirt in [2,5,7,9]):
 			form(arm,[[-0.42,0.056,0.062,0.036],[-0.342,0.064,0.068,0.028],
-				[-0.275,0.069,0.072,0.022],[-0.208,0.067,0.071,0.023],[-0.178,0.06,0.063,0.023]],skin,0,0,0,0,0)
-			form(arm,SLEEVE,shirt).scale=Vector3(1.05,0.51,1.05)
+				[-0.275,0.069,0.072,0.022],[-0.208,0.067,0.071,0.023],[-0.178,0.06,0.063,0.023]],skin,0,0,0,0,Palette.Finish.SKIN)
+			form(arm,SLEEVE,shirt,0,0,0,0,finish).scale=Vector3(1.05,0.51,1.05)
 			# Turn the hem inwards so there is no gap around the forearm.
 			form(arm,[[-0.214,0.056,0.06,0.033],[-0.214,0.081,0.086,0.033],
-				[-0.208,0.084,0.09,0.032],[-0.184,0.084,0.09,0.030],[-0.18,0.076,0.078,0.029]],trim)
+				[-0.208,0.084,0.09,0.032],[-0.184,0.084,0.09,0.030],[-0.18,0.076,0.078,0.029]],trim,0,0,0,0,finish)
 		else:
-			form(arm,SLEEVE,trim if d.shirt==4 else shirt)
-			band(arm,-0.403,0.05,0.077,0.081,shirt if d.shirt==4 else (trim if d.shirt>=6 else shirt.darkened(0.04)),0,0.033)
+			form(arm,SLEEVE,trim if d.shirt==4 else shirt,0,0,0,0,finish)
+			band(arm,-0.403,0.05,0.077,0.081,shirt if d.shirt==4 else (trim if d.shirt>=6 else shirt.darkened(0.04)),0,0.033,finish)
 			if d.shirt==10:
-				for j in 3: band(arm,-0.35+j*0.108,0.098,0.098,0.107,shirt,0,0.015)
+				for j in 3: band(arm,-0.35+j*0.108,0.098,0.098,0.107,shirt,0,0.015,finish)
 			if d.shirt==11:
-				form(arm,[[-0.376,0.125,0.14,0.025],[-0.1,0.097,0.105,0]],shirt)
+				form(arm,[[-0.376,0.125,0.14,0.025],[-0.1,0.097,0.105,0]],shirt,0,0,0,0,finish)
 				band(arm,-0.379,0.034,0.128,0.144,trim,0,0.025)
 		# Rounded palm set into the cuff, including when posing.
 		var radius=0.082*sqrt(width/0.88)
-		actor.palms.append(actor.ball(arm,Vector3(0,-0.448,0.032),Vector3.ONE*radius/arm.scale,skin,0.0,1.0))
+		actor.palms.append(actor.ball(arm,Vector3(0,-0.448,0.032),Vector3.ONE*radius/arm.scale,skin,0.0,Palette.Finish.SKIN))
 
 static func make(actor,rig,d,skin,shirt):
 	var trim=Color(d.outfit.trim)
@@ -183,17 +187,17 @@ static func make(actor,rig,d,skin,shirt):
 	body.name="Jersey"
 	body.scale.y=0.895
 	body.position.y=-0.398
-	form(body,TOP,shirt,0,0,0,0,2 if not d.outfit.weave else d.outfit.weave+4)
-	form(body,[[0.94,0.176,0.144,0],[0.952,0.17,0.145,0],[0.969,0.151,0.137,0],[0.992,0.112,0.107,0],[0.995,0.09,0.09,0]],trim if d.shirt>=4 else shirt.darkened(0.16))
-	form(body,[[0.985,0.082,0.083,0],[1.14,0.082,0.083,0]],skin,0,0,0,0,0).name="Neck"
-	if d.outfit.collar: band(body,0.995,0.042 if d.outfit.collar==1 else 0.146,0.144,0.129,trim)
+	form(body,TOP,shirt,0,0,0,0,Palette.cloth(d.outfit.weave),true)
+	form(body,[[0.94,0.176,0.144,0],[0.952,0.17,0.145,0],[0.969,0.151,0.137,0],[0.992,0.112,0.107,0],[0.995,0.09,0.09,0]],trim if d.shirt>=4 else shirt.darkened(0.16),0,0,0,0,Palette.cloth(d.outfit.weave))
+	form(body,[[0.985,0.082,0.083,0],[1.14,0.082,0.083,0]],skin,0,0,0,0,Palette.Finish.SKIN).name="Neck"
+	if d.outfit.collar: band(body,0.995,0.042 if d.outfit.collar==1 else 0.146,0.144,0.129,trim,0,0,Palette.cloth(d.outfit.weave))
 	var decorated=d.outfit.art!=""
 	match int(d.shirt):
-		0: band(body,0.45,0.018,0.248,0.178,shirt.darkened(0.035))
+		0: band(body,0.45,0.018,0.248,0.178,shirt.darkened(0.035),0,0,Palette.cloth(d.outfit.weave))
 		1,9:
 			for y in ([0.55,0.66,0.77] if d.shirt==1 else [0.544,0.752]):
 				var end=y+(0.042 if d.shirt==1 else 0.102)
-				form(body,[[y,0.315-0.123*y,0.226-0.079*y,0],[end,0.315-0.123*end,0.226-0.079*end,0]],trim)
+				form(body,[[y,0.315-0.123*y,0.226-0.079*y,0],[end,0.315-0.123*end,0.226-0.079*end,0]],trim,0,0,0,0,Palette.cloth(d.outfit.weave))
 		3:
 			var factor=0.45 if decorated else 1.0
 			for i in [-1,1]: actor.ball(body,Vector3(0.035*i*factor,0.907 if decorated else 0.74,0.175),Vector3(0.047,0.075,0.016)*factor,trim,-i*0.65)
@@ -206,22 +210,22 @@ static func make(actor,rig,d,skin,shirt):
 				for i in [-1,1]:
 					actor.ball(body,Vector3(i*0.129,0.565,0.137),Vector3(0.067,0.013,0.021),trim,0.12*i).rotation.y=i*0.46
 		6:
-			actor.ball(body,Vector3(0,0.91,-0.133),Vector3(0.241,0.144,0.129),shirt.darkened(0.13))
+			actor.ball(body,Vector3(0,0.91,-0.133),Vector3(0.241,0.144,0.129),shirt.darkened(0.13),0,Palette.cloth(d.outfit.weave))
 			for i in [-1,1]:
 				actor.ball(body,Vector3(0.053*i,0.884,0.177),Vector3(0.009,0.091,0.009),trim,i*0.14)
 				actor.ball(body,Vector3(0.063*i,0.797,0.177),Vector3(0.014,0.019,0.012),trim)
-			actor.ball(body,Vector3(0,0.555,0.144),Vector3(0.164,0.078,0.04),shirt.darkened(0.12))
+			actor.ball(body,Vector3(0,0.555,0.144),Vector3(0.164,0.078,0.04),shirt.darkened(0.12),0,Palette.cloth(d.outfit.weave))
 		7:
 			band(body,0.44,0.19,0.252,0.178,trim)
 			actor.ball(body,Vector3(0,0.685,0.142),Vector3(0.175,0.158,0.041),trim)
 			for i in [-1,1]:
 				actor.ball(body,Vector3(0.123*i,0.841,0.143),Vector3(0.034,0.139,0.026),trim,i*0.004)
-				actor.ball(body,Vector3(0.121*i,0.819,0.169),Vector3.ONE*0.021,Color("ffe391"))
+				actor.ball(body,Vector3(0.121*i,0.819,0.169),Vector3.ONE*0.021,Color("ffe391"),0,Palette.Finish.METAL)
 		10:
 			for j in 4:
 				var y=0.455+j*0.12
 				form(body,[[y,0.234,0.17,0],[y+0.021,0.258,0.186,0],[y+0.064,0.266,0.194,0],
-					[y+0.108,0.257,0.185,0],[y+0.122,0.23,0.169,0]],shirt)
+					[y+0.108,0.257,0.185,0],[y+0.122,0.23,0.169,0]],shirt,0,0,0,0,Palette.cloth(d.outfit.weave))
 			actor.ball(body,Vector3(0,0.695,0.195),Vector3(0.014,0.25,0.009),trim)
 		11:
 			band(body,0.475,0.105,0.252,0.181,trim)
@@ -235,7 +239,7 @@ static func make(actor,rig,d,skin,shirt):
 
 static func layers(actor,body,o,trim):
 	var shell=Color(o.outer)
-	var finish=o.weave+4 if o.weave else 1
+	var finish=Palette.cloth(o.weave)
 	if o.layer:
 		# Two front panels converge over the chest. The cut stays open on
 		# the inner edges, so a separate garment remains visible underneath.
@@ -256,8 +260,8 @@ static func layers(actor,body,o,trim):
 			var part=MeshInstance3D.new()
 			part.mesh=st.commit()
 			body.add_child(part)
-			part.material_override=preload("res://scripts/palette.gd").paint(shell,0,0.06,finish)
-			actor.ball(body,Vector3(0.12*side,0.844,0.185),Vector3(0.047,0.142,0.014),shell.lightened(0.28),-side*0.36)
+			part.material_override=Palette.paint(shell,finish,true)
+			actor.ball(body,Vector3(0.12*side,0.844,0.185),Vector3(0.047,0.142,0.014),shell.lightened(0.28),-side*0.36,finish)
 			var sleeve=form(actor.arms[(side+1)/2],SLEEVE,shell,0,0,0,0,finish)
 			sleeve.scale=Vector3(1.11,1.0,1.12)
 		if o.layer==2:
@@ -268,7 +272,7 @@ static func layers(actor,body,o,trim):
 	elif o.neck==2:
 		for i in 13:
 			var u=(i-6)*0.024
-			actor.ball(body,Vector3(u,0.806+u*u*5.4,0.232-u*u*1.6),Vector3.ONE*(0.027 if i==6 else 0.014),Color("ffcc47"))
+			actor.ball(body,Vector3(u,0.806+u*u*5.4,0.232-u*u*1.6),Vector3.ONE*(0.027 if i==6 else 0.014),Color("ffcc47"),0,Palette.Finish.METAL)
 	elif o.neck==3:
 		for side in [-1,1]: actor.ball(body,Vector3(0.057*side,0.923,0.208),Vector3(0.072,0.044,0.025),trim,0.25*side)
 	if o.bag==1:
@@ -284,7 +288,7 @@ static func hat(actor,mount,tint,cap):
 	var trim=tint.darkened(0.22)
 	form(mount,[[0.31,0.01,0.01,0],[0.32,0.685,0.707,-0.018],[0.375,0.699,0.723,-0.018],
 		[0.506,0.675,0.691,-0.018],[0.67,0.57,0.594,-0.018],[0.799,0.402,0.442,-0.018],
-		[0.872,0.215,0.236,-0.018],[0.902,0.001,0.001,-0.018]],tint)
+		[0.872,0.215,0.236,-0.018],[0.902,0.001,0.001,-0.018]],tint,0,0,0,0,Palette.Finish.COTTON if cap else Palette.Finish.WOOL)
 	if cap:
 		actor.ball(mount,Vector3(0,0.344,0.543),Vector3(0.626,0.039,0.446),trim,-0.01)
 		actor.ball(mount,Vector3(0,0.897,0),Vector3(0.071,0.045,0.071),trim)
@@ -292,5 +296,5 @@ static func hat(actor,mount,tint,cap):
 		actor.ball(mount,Vector3(0,0.565,0.685),Vector3(0.057,0.059,0.016),tint).rotation.x=-0.52
 	else:
 		form(mount,[[0.277,0.658,0.667,-0.018],[0.29,0.729,0.748,-0.018],[0.32,0.742,0.755,-0.018],
-			[0.481,0.719,0.729,-0.018],[0.512,0.698,0.713,-0.018],[0.51,0.645,0.654,-0.018]],trim)
-		actor.ball(mount,Vector3(0,0.954,-0.075),Vector3.ONE*0.155,Color("fff6e1"))
+			[0.481,0.719,0.729,-0.018],[0.512,0.698,0.713,-0.018],[0.51,0.645,0.654,-0.018]],trim,0,0,0,0,Palette.Finish.WOOL)
+		actor.ball(mount,Vector3(0,0.954,-0.075),Vector3.ONE*0.155,Color("fff6e1"),0,Palette.Finish.WOOL)

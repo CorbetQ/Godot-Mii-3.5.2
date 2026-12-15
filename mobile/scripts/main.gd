@@ -133,13 +133,17 @@ func layout_for_route():
 		var width=clampf(safe.size.x/factor*0.54,432,570)
 		safe.position.x+=safe.size.x-width*factor
 		safe.size.x=width*factor
-	scale_ui=min(safe.size.x/432.0,safe.size.y/766.0)
+	var retractable=db.settings.collapse and hub.has_bar() and safe.size.x<=safe.size.y
+	# Keep the minimum usable page height when the grip is shown. Both
+	# states use the same scale so the tab labels stay in the same place.
+	var allowance=hub.GRIP_HEIGHT if retractable else 0
+	scale_ui=min(safe.size.x/432.0,safe.size.y/(766.0+allowance))
 	if safe.size.x>safe.size.y: scale_ui=min(safe.size.x/780.0,safe.size.y/432.0)
 	scale=Vector2.ONE*scale_ui
 	position=safe.position
 	size=safe.size/scale_ui
 	W=size.x
-	H=size.y
+	H=size.y-(allowance if experience.unfolded else 0)
 
 func refresh_size():
 	if route=="Partie" and is_instance_valid(running_game) and running_game.playing: return
@@ -310,8 +314,8 @@ func go(dst,returning=false):
 		card="141b26" if dark else WHITE
 	# Extend the dock colour behind Android's gesture area. Keep all touch
 	# targets inside the safe rectangle, even on edge-to-edge displays.
-	var has_dock=W<=H and (dst in hub.TABS or dst=="Arcade")
-	var bottom=card if has_dock else canvas_color
+	var has_dock=W<=H and hub.has_bar()
+	var bottom=card if has_dock and (not db.settings.collapse or experience.unfolded) else canvas_color
 	RenderingServer.set_default_clear_color(Color(bottom))
 	if native: native.navigationtheme(dark,"#"+Color(bottom).to_html(false))
 	muted_theme=Color(card).lerp(Color(RED),0.23 if dark else 0.095).to_html(false)
@@ -321,8 +325,8 @@ func go(dst,returning=false):
 		remove_child(page)
 		page.queue_free()
 	view=null
-	page=place(self,Control.new(),0,0,W,H)
-	panel(page,0,0,W,H,canvas_color,0)
+	page=place(self,Control.new(),0,0,W,size.y)
+	panel(page,0,0,W,size.y,canvas_color,0)
 	if position.y>0: panel(page,0,-position.y/scale_ui,W,position.y/scale_ui+1,RED,0)
 	if split_layout: experience.sidebar((position.x-safe_area.position.x)/scale_ui)
 	if dst=="Accueil": hub.home()
@@ -341,9 +345,10 @@ func go(dst,returning=false):
 			symbol(top_home,"home",9,8,27,RED)
 		if menu.has(dst): menu[dst].call()
 		if has_dock: hub.dock()
-	if not db.settings.motion or not db.settings.effects: return
-	page.position.y=8.0
-	page.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(page,"position:y",0.0,0.17)
+	if hub.moving_from>=0 or not db.settings.motion or not db.settings.effects: return
+	if not has_dock:
+		page.position.y=8.0
+		page.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(page,"position:y",0.0,0.17)
 	page.modulate.a=0.28
 	page.create_tween().tween_property(page,"modulate:a",1.0,0.12)
 
@@ -1013,7 +1018,7 @@ func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false):
 	var large=full_body and w>200
 	var visual=d.duplicate()
 	for k in ["name","stats","nick","group","trash","fav","closet","raw","birthday"]: visual.erase(k)
-	var code=JSON.stringify([visual,close,garment,full_body,large,db.settings.quality,db.settings.occlusion], "",true).sha256_text()
+	var code=JSON.stringify(["fibres-v1",visual,close,garment,full_body,large,db.settings.quality,db.settings.occlusion], "",true).sha256_text()
 	if full_body and not thumbs.has(code): experience.load_portrait(code)
 	if code in thumbs: img.texture=thumbs[code]
 	else:

@@ -53,9 +53,64 @@ func shortcut_test():
 			if item=="Recevoir": check(ui.share_tab==1,"open inbox")
 			if item=="Sauvegardes": check(ui.prefs.section==item,"backup link")
 
+func drawer():
+	return ui.page.get_node("Navigation").get_child(0)
+
+func check_dock(open):
+	var node=drawer()
+	var row=node.get_node("Tabs")
+	var handle=node.get_child(0)
+	var safe=ui.safe_area.grow(1)
+	check(node.get_parent().clip_contents,"clip during movement")
+	check(safe.encloses(handle.get_global_rect()),"grip inside safe area")
+	check(row.is_visible_in_tree()==open,"tabs hidden when folded")
+	var tabs=row.find_children("*","Button",true,false)
+	check(tabs.size()==5,"five tabs")
+	for b in tabs:
+		check(b.disabled!=open,"hidden tabs disabled")
+		if open: check(safe.encloses(b.get_global_rect()),"tabs inside safe area")
+		else: check(b.focus_mode==Control.FOCUS_NONE,"hidden tabs cannot take focus")
+	for b in ui.page.find_children("*","Button",true,false):
+		if b.text=="Revenir aux réglages":
+			check(b.get_global_rect().end.y<=handle.get_global_rect().position.y,"grip above return action")
+
+func dock_test():
+	var original=ui.safe_area
+	var settings=ui.db.settings.duplicate()
+	ui.db.settings.merge({"motion":true,"effects":true,"collapse":true,"dark":true},true)
+	ui.safe_area=ui.content_rect(Vector2(591,1280),Rect2(0,0,591,1280),[591,1280,45,67],[])
+	ui.go("Réglages")
+	ui.prefs.open("Interface")
+	await create_timer(0.30).timeout
+	check_dock(false)
+	drawer().get_child(0).pressed.emit()
+	await create_timer(0.30).timeout
+	check_dock(true)
+	drawer().get_child(0).pressed.emit()
+	await process_frame
+	drawer().get_child(0).pressed.emit()
+	await create_timer(0.32).timeout
+	check_dock(true)
+	ui.db.settings.motion=false
+	ui.safe_area=Rect2(0,23,360,603)
+	for dst in ["Accueil","Bibliothèque","Créer","Partage","Arcade","Réglages"]:
+		ui.go(dst)
+		check_dock(true)
+		drawer().get_child(0).pressed.emit()
+		check_dock(false)
+		drawer().get_child(0).pressed.emit()
+		check(ui.route==dst,"stay on "+dst)
+		await process_frame
+	ui.experience.unfolded=false
+	ui.safe_area=original
+	ui.prefs.section=""
+	ui.db.settings=settings
+	ui.go("Accueil")
+
 func run():
 	ui=load("res://main.tscn").instantiate()
 	root.add_child(ui)
+	await dock_test()
 	for i in 12:
 		var d=ui.demo(i)
 		d.merge({"stats":{},"fav":false,"trash":false,"group":""},true)

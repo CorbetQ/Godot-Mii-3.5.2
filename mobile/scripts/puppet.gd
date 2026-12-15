@@ -36,7 +36,8 @@ func animate():
 		motion.attach(self)
 	return motion
 
-func ball(parent,p,s,c,roll=0.0,soft=0.0):
+const Palette=preload("res://scripts/palette.gd")
+func ball(parent,p,s,c,roll=0.0,finish=Palette.Finish.COTTON):
 	if not sphere:
 		sphere=SphereMesh.new()
 		sphere.radial_segments=18
@@ -46,7 +47,7 @@ func ball(parent,p,s,c,roll=0.0,soft=0.0):
 		detail_mesh.rings=5
 	var m=MeshInstance3D.new()
 	m.mesh=detail_mesh if s.length_squared()<0.005 else sphere
-	m.material_override=preload("res://scripts/palette.gd").paint(c,soft)
+	m.material_override=Palette.paint(c,finish)
 	parent.add_child(m)
 	m.position=p
 	m.scale=s*2.0
@@ -100,7 +101,7 @@ func dress(d):
 		mount.scale=Vector3(1.01,1.08,1.15)
 	for i in [-1,1]:
 		match int(d.accessory):
-			1: ball(mount,Vector3(i*0.66,-0.18,0.138),Vector3.ONE*0.051,Color("ffcc3b"))
+			1: ball(mount,Vector3(i*0.66,-0.18,0.138),Vector3.ONE*0.051,Color("ffcc3b"),0,Palette.Finish.METAL)
 			2: ball(mount,Vector3(i*0.7,0,0),Vector3(0.1,0.221,0.202),tint)
 			3: ball(mount,Vector3(i*0.092+0.42,0.54,0.435),Vector3(0.107,0.129,0.046),tint,-i*0.3)
 	if d.accessory>=4:

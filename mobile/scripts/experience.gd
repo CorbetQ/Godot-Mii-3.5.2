@@ -173,7 +173,7 @@ func adapt(dt):
 
 func sidebar(side):
 	var page=ui.page
-	var h=ui.H
+	var h=ui.size.y
 	var root=ui.place(page,Control.new(),-side,0,side,h)
 	ui.panel(root,0,0,side,h,ui.card,0)
 	var x=side/2

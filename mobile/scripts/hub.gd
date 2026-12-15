@@ -32,24 +32,42 @@ func tab(id):
 	if id==3 and ui.route=="Partage": return ui.select_share(0)
 	ui.go(TABS[id])
 
+const BAR_HEIGHT=76
+const GRIP_HEIGHT=48
+const FOLDED_OFFSET=BAR_HEIGHT-4
+var moving_from=-1.0
+
+func has_bar():
+	return ui.route in TABS or ui.route=="Arcade"
+
 func dock():
-	var y=ui.H-76
-	var page=ui.place(ui.page,Control.new(),0,0,ui.W,ui.H)
+	# Clip to the actual safe area. On edge-to-edge displays the pixels
+	# below it are visible behind Android's gesture indicator.
+	var collapsible=ui.db.settings.collapse
+	var opened=not collapsible or ui.experience.unfolded
+	var height=BAR_HEIGHT+(GRIP_HEIGHT if collapsible else 0)
+	var frame=ui.place(ui.page,Control.new(),0,ui.size.y-height,ui.W,height)
+	frame.name="Navigation"
+	frame.clip_contents=true
+	frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var target=0 if opened else FOLDED_OFFSET
+	var drawer=ui.place(frame,Control.new(),0,target,ui.W,height)
+	drawer.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	if collapsible:
+		var handle=ui.btn(drawer,"",ui.W/2-48,1,96,44,toggle_dock.bind(drawer),ui.card,ui.ink,14,22)
+		handle.accessibility_name="Masquer la navigation" if opened else "Afficher la navigation"
+		ui.panel(handle,27,19,42,5,ui.ink,3)
+	var page=ui.place(drawer,Control.new(),0,height-BAR_HEIGHT,ui.W,BAR_HEIGHT)
+	page.name="Tabs"
 	page.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	if ui.db.settings.collapse:
-		var handle=ui.btn(page,"",ui.W/2-48,y,96,42,toggle_dock.bind(page),ui.card,ui.ink,14,20)
-		handle.accessibility_name="Masquer la navigation" if ui.experience.unfolded else "Afficher la navigation"
-		ui.panel(handle,27,18,42,5,ui.ink,3)
-		page.position.y=34 if not ui.experience.unfolded else -42
-		y+=42
-	ui.panel(page,0,y,ui.W,76,ui.card,0)
-	ui.panel(page,0,y,ui.W,1,"414853" if ui.dark else "d6dbe0",0)
+	ui.panel(page,0,0,ui.W,BAR_HEIGHT,ui.card,0)
+	ui.panel(page,0,0,ui.W,1,"414853" if ui.dark else "d6dbe0",0)
 	var span=(ui.W-6)/5
 	for i in 5:
 		var extra=8.0
 		var width=span+extra*2 if i==1 else (span-extra if i in [0,2] else span)
 		var start=3+i*span+[0,-extra,extra,0,0][i]
-		var b=ui.btn(page,"",start,y+4,width,68,tab.bind(i),"00000000")
+		var b=ui.btn(page,"",start,4,width,68,tab.bind(i),"00000000")
 		var active=TABS[i]==ui.route
 		var tint=ui.tab_tint if active else ui.ink
 		if active and i!=2:
@@ -62,13 +80,25 @@ func dock():
 		if active: ui.panel(b,width/2-11,62,22,3,tint,2)
 		ui.label(b,TABS[i],0,38,width,23,13,tint)
 		b.accessibility_name=TABS[i]+(", sélectionné" if active else "")
+		b.disabled=not opened
+		if not opened: b.focus_mode=Control.FOCUS_NONE
+	if moving_from>=0 and ui.db.settings.motion and ui.db.settings.effects:
+		drawer.position.y=moving_from
+		var slide=drawer.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		slide.tween_property(drawer,"position:y",target,0.19)
+		if not opened: slide.tween_callback(page.hide)
+	else:
+		page.visible=opened
 
-func toggle_dock(page):
+func toggle_dock(drawer):
+	# A fresh layout reserves the grip above the tabs on every route.
+	# A second press continues from the current animation position.
+	var restore=drawer.get_child(0).has_focus()
+	moving_from=drawer.position.y
 	ui.experience.unfolded=not ui.experience.unfolded
-	var to=-42 if ui.experience.unfolded else 34
-	page.get_child(0).accessibility_name="Masquer la navigation" if ui.experience.unfolded else "Afficher la navigation"
-	if ui.db.settings.motion: page.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(page,"position:y",to,0.2)
-	else: page.position.y=to
+	ui.go(ui.route,true)
+	moving_from=-1.0
+	if restore: ui.page.get_node("Navigation").get_child(0).get_child(0).grab_focus()
 
 func home():
 	var w=ui.W
@@ -191,7 +221,7 @@ func confirm(title,detail,accept,action,cancel="Annuler",on_cancel=Callable(),re
 	if restore_focus: restore_focus.release_focus()
 	var shade=ColorRect.new()
 	shade.color=Color("08132199")
-	dialog=ui.place(ui.page,shade,0,0,ui.W,ui.H)
+	dialog=ui.place(ui.page,shade,0,0,ui.W,ui.size.y)
 	dismiss=answer.bind(on_cancel)
 	var w=minf(ui.W-40,414.0)
 	var panel=ui.panel(dialog,(ui.W-w)/2,(ui.H-257)/2,w,257,ui.card,22,6)
