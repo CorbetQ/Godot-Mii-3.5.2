@@ -14,9 +14,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.zxing.*
-import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.integration.android.IntentIntegrator
-import com.google.zxing.qrcode.QRCodeReader
 import com.google.zxing.qrcode.QRCodeWriter
 import org.godotengine.godot.Godot
 import org.godotengine.godot.plugin.*
@@ -267,6 +265,9 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     @UsedByGodot
     fun makeqr(text:String):String {
+        if (text.startsWith(AnimationQr.PREFIX)) {
+            return try { qrPng(AnimationQr.matrix(text)) } catch (_: Exception) { "" }
+        }
         return qrPng(QRCodeWriter().encode(text,BarcodeFormat.QR_CODE,760,760))
     }
 
@@ -294,6 +295,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     private fun qr(text:String, data:ByteArray?) {
         when {
+            text.startsWith(AnimationQr.PREFIX) -> send("extra_animation",text)
             text.startsWith("LOOK1:") -> send("extra_look",text)
             text.startsWith("PASS1:") -> send("extra_pair",text)
             text.startsWith("MP1:") -> send("code",text)
@@ -321,14 +323,13 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         b.getPixels(pixels,0,w,0,0,w,h)
         b.recycle()
         val src=RGBLuminanceSource(w,h,pixels)
-        fun scan(area:LuminanceSource) = QRCodeReader().decode(
-            BinaryBitmap(HybridBinarizer(area)),mapOf(DecodeHintType.TRY_HARDER to true))
         val result=try {
-            scan(src)
-        } catch (e:ReaderException) {
-            // On a landscape Switch 2 card the portrait can confuse finder detection.
-            if (w<=h) throw e
-            scan(src.crop(w*2/5,0,w-w*2/5,h))
+            AnimationQr.scan(src)
+        } catch (e: ReaderException) {
+            // Recover dense, directly shared PNGs without a camera perspective.
+            if (w == h) AnimationQr.scan(src, true)
+            else if (w > h) AnimationQr.scan(src.crop(w*2/5,0,w-w*2/5,h))
+            else throw e
         }
         val chunks=result.resultMetadata?.get(ResultMetadataType.BYTE_SEGMENTS) as? List<*>
         qr(result.text,chunks?.firstOrNull() as? ByteArray)

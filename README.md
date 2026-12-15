@@ -2,17 +2,29 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.11](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.11)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.12](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.12)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose 24 animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.11.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.12.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.11.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.12.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.12 · Des animations à créer et à partager
+
+Ouvre **Ma Plaza → Création → Poses**. Choisis un modèle ou crée un mouvement avec 48 images clés au maximum. Règle les yeux, les sourcils et la bouche, puis essaie le résultat dans le Studio photo ou le Cinéma. Dans **Partage**, envoie et reçois des animations par QR.
+
+<p>
+  <img src="docs/1.3.12/visage.png" width="216" alt="Clin d’œil et piste d’animation">
+  <img src="docs/1.3.12/yeux.png" width="216" alt="Galerie des yeux">
+  <img src="docs/1.3.12/reception.png" width="216" alt="Essai d’une animation reçue">
+</p>
+
+[Guide de l’éditeur et QR à essayer](docs/1.3.12/README.md)
 
 ## 1.3.11 · Entre amis et cinéma en duo
 

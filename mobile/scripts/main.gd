@@ -52,6 +52,7 @@ func _ready():
 	soundtrack.set_enabled(db.settings.music)
 	menu={"Face2Mii":face_creator.draw.bind(self),"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
 	add_module(preload("res://scripts/couture.gd").new(),["Couture"])
+	add_module(preload("res://scripts/animation_share.gd").new(),["QR animation"])
 	add_module(Creator.new(),["Fusion","Poses"])
 	add_module(preload("res://scripts/cinema.gd").new(),["Cinéma"])
 	add_module(preload("res://scripts/party.gd").new(),["Mii Party","Qui est-ce ?"])
@@ -1227,8 +1228,8 @@ func sharing():
 	if share_tab==1:
 		var y=140+room*0.43
 		symbol(page,"receive",W/2-42,140+room*0.16-42,84)
-		label(page,"Recevoir un Mii",8,y-69,W-16,40,22,ink)
-		label(page,"QR Mii Plaza, Switch 2, Wii U et 3DS",8,y-33,W-16,30,15,ink,false)
+		label(page,"Mii, tenue ou animation",8,y-69,W-16,40,22,ink)
+		label(page,"QR Plaza, Switch 2, Wii U et 3DS",8,y-33,W-16,30,15,ink,false)
 		for i in 3:
 			action_row(["scan","gallery","file"][i],["Scanner un QR","QR en image","Ouvrir un fichier"][i],y+12+i*room*0.17,room*0.17-11,pick.bind(["camera","image","avatar"][i]))
 		return
@@ -1238,7 +1239,7 @@ func sharing():
 	if share_tab in [2,4]:
 		show_qr(d,share_tab==4)
 		return
-	var h=room*0.38
+	var h=room*0.35
 	var preview=glass(page,16,140,W-32,h,filter_by.bind(0))
 	preview.accessibility_name="Choisir dans la bibliothèque"
 	var portrait=stage(preview,0,2,W-32,h-50)
@@ -1250,6 +1251,7 @@ func sharing():
 			btn(page,["‹","›"][i],27 if i==0 else W-73,140+h/2-26,46,48,cycle_share.bind(-1 if i==0 else 1),card,ink,25)
 	var rows=[
 		["qr","QR Mii Plaza",select_share.bind(2)],
+		["gallery","QR d’animation",go.bind("QR animation")],
 		["handheld","QR Nintendo Switch 2",open_console.bind(true)],
 		["arcade","Convertir vers Wii U / 3DS",open_console.bind(false)],
 		["file","Fichier Mii Plaza",export_one.bind(1)],
@@ -1465,6 +1467,7 @@ func default_music():
 	toast("Musique par défaut rétablie")
 
 func received(kind,value):
+	if kind=="extra_animation": return modules["QR animation"].receive_code(self,value)
 	if kind=="extra_look":
 		var raw_look=Marshalls.base64_to_raw(value.trim_prefix("LOOK1:")).decompress_dynamic(2048,FileAccess.COMPRESSION_DEFLATE)
 		var look=D.Outfit.saved(JSON.parse_string(raw_look.get_string_from_utf8()))
@@ -1804,6 +1807,10 @@ func draw_controls():
 		"− Taille","+ Taille","Tourner","Étoiles "+("✓" if sticker else "–"),"3 s "+("✓" if timer_on else "–"),str(shot_size)+" px"]
 	var heading=SET_NAMES[scene_id] if photo_tab==1 else d.name
 	var frozen=cast[who].get("clip",-1)
+	if photo_tab==0 and cast[who].has("custom_pose"):
+		heading+=" · Pose personnalisée"
+		controls[4]="Rétablir"
+		controls[5]="Rétablir"
 	if photo_tab==0 and frozen>=0:
 		heading+=" · "+performance.Motion.NAMES[frozen]
 		controls[4]="Rétablir"
@@ -1836,8 +1843,8 @@ func draw_controls():
 func photo_action(id):
 	if taking: return
 	var p=cast[who]
-	if id in [4,5]: p.erase("custom_pose")
-	if id in [4,5] and p.get("clip",-1)>=0:
+	if id in [4,5] and (p.has("custom_pose") or p.get("clip",-1)>=0):
+		p.erase("custom_pose")
 		p.clip=-1
 		render_scene()
 		draw_controls()

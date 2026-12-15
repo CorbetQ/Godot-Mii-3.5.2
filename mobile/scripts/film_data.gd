@@ -19,6 +19,11 @@ static func project(input,count):
 		for field in FIELDS:
 			if not valid_id(raw.get(field),0,FIELDS[field]): return {}
 			shot[field]=int(raw[field])
+		for role in ["clip_track","reply_track"]:
+			if raw.has(role):
+				var data=preload("res://scripts/pose_track.gd").parse(raw[role])
+				if not data: return {}
+				shot[role]=data
 		cuts.append(shot)
 	return {"host":int(input.host),"guest":int(input.guest),"title":input.title.left(24),"cuts":cuts}
 

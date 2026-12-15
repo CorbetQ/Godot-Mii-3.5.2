@@ -2,6 +2,7 @@ extends "res://scripts/plaza_module.gd"
 # Preview and export sample the same timeline on a fixed clock.
 const Films=preload("res://scripts/film_data.gd")
 const Social=preload("res://scripts/neighbors.gd")
+const Track=preload("res://scripts/pose_track.gd")
 const FPS=15
 const SHOT=3
 const CAMERA=["Fixe","Travelling","Zoom"]
@@ -30,6 +31,26 @@ var play_button
 var cast_results
 var cast_page=0
 var cast_query=""
+var single={}
+var studio_id=1
+var custom_role=""
+var last_shot=-1
+
+func open_animation(app,track):
+	single=track.duplicate(true)
+	guest=-1
+	mode="single"
+	app.go("Cinéma")
+
+func length_seconds():
+	return single.duration if single else cuts.size()*SHOT
+
+func frames_total():
+	return length_seconds()*FPS
+
+func move_label(cut,role):
+	var t=cut.get(role+"_track")
+	return ("★ "+t.name if t else Motion.NAMES[cut[role]])+"   ›"
 
 func draw(app):
 	if playing: stop()
@@ -38,11 +59,13 @@ func draw(app):
 	if not Social.pair(ui.db,ui.selected,guest): guest=-1
 	match mode:
 		"projects": return projects()
+		"custom": return custom_moves()
 		"replace","erase": return confirm_slot()
 		"clip","reply": return gestures()
 		"host","guest": return casting()
-	row([person.name+"   ›",ui.db.people[guest].name+"   ›" if guest>=0 else "+   Inviter"],76,choose_cast)
-	var side=minf(w-32,h-486)
+	if single: title(single.name if single.name else "Mon animation",76,21)
+	else: row([person.name+"   ›",ui.db.people[guest].name+"   ›" if guest>=0 else "+   Inviter"],76,choose_cast)
+	var side=minf(w-32,h-(375 if single else 486))
 	vp=SubViewport.new()
 	vp.size=Vector2i(480,480)
 	vp.disable_3d=true
@@ -52,16 +75,26 @@ func draw(app):
 	output.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	output.texture=vp.get_texture()
 	background=-1
+	last_shot=-1
 	caption=ui.label(vp,"",10,406,460,62,24,ui.WHITE)
 	caption.add_theme_color_override("font_outline_color",Color("221a35"))
 	caption.add_theme_constant_override("outline_size",7)
 	var y=139+side
+	if single:
+		cursor=ui.panel(p,16,y,5,4,ui.RED,2)
+		button("Décor   ·   "+ui.SET_NAMES[studio_id]+"   ›",y+13,cycle_studio)
+		message=title("%d s   ·   480 × 480   ·   sans son"%single.duration,y+62,16)
+		play_button=button("Lecture",h-130,start.bind(0),false,16,(w-40)/2)
+		button("Exporter MP4",h-130,start.bind(1),true,(w+8)/2,(w-40)/2)
+		button("Retour à la pose",h-68,back)
+		sample(0)
+		return
 	row(["1    0–3 s","2    3–6 s","3    6–9 s"],y,select_cut,idx)
 	cursor=ui.panel(p,16,y+48,5,4,ui.RED,2)
 	var cut=cuts[idx]
 	ui.field(p,cut.text,"Dialogue de ce plan",16,y+62,w-32,func(v): cut.text=v; caption.text=v,30)
-	var moves=[Motion.NAMES[cut.clip]+"   ›"]
-	if guest>=0: moves.append(Motion.NAMES[cut.reply]+"   ›")
+	var moves=[move_label(cut,"clip")]
+	if guest>=0: moves.append(move_label(cut,"reply"))
 	row(moves,y+113,choose_move)
 	row([CAMERA[cut.camera]+"   ›","Décor · "+ui.SET_NAMES[cut.set_id]+"  ›"],y+169,change)
 	message=title("3 plans   ·   9 secondes   ·   sans son",y+222,14)
@@ -133,15 +166,39 @@ func pick(id):
 func choose_move(i):
 	show_mode(["clip","reply"][i])
 
+func cycle_studio():
+	studio_id=(studio_id+1)%(5 if ui.db.points>=5 else 4)
+	refresh()
+
 func gestures():
 	var d=person if mode=="clip" else ui.db.people[guest]
 	title("Plan %d    ·    %s"%[idx+1,d.name],82,22)
-	var step=(h-208)/8
+	var step=(h-262)/8
 	for i in Motion.NAMES.size():
-		button(Motion.NAMES[i],139+int(i/3)*step,set_move.bind(i),cuts[idx][mode]==i,16+i%3*(w-24)/3,(w-48)/3,step-10)
+		button(Motion.NAMES[i],139+int(i/3)*step,set_move.bind(i),not cuts[idx].has(mode+"_track") and cuts[idx][mode]==i,16+i%3*(w-24)/3,(w-48)/3,step-10)
+	button("Mes animations   ›",h-119,open_custom,true)
 	button("Retour au montage",h-64,back)
 
+func open_custom():
+	custom_role=mode
+	show_mode("custom")
+
+func custom_moves():
+	title("Une animation pour ce plan",80,21)
+	title("La durée sera adaptée aux 3 secondes du plan.",125,15)
+	var step=(h-259)/7
+	for i in 7:
+		var file=ui.db.get("pose_work",{}) if i==0 else ui.db.get("sequences",[])[i-1] if ui.db.has("sequences") else {}
+		var label="Brouillon" if i==0 else "Projet "+str(i)
+		button(label+"   ·   "+(file.name if file else "Libre"),172+i*step,apply_custom.bind(file),false,16,w-32,step-9).disabled=not file
+	button("Autres gestes",h-67,back)
+
+func apply_custom(file):
+	cuts[idx][custom_role+"_track"]=file.duplicate(true)
+	show_mode("edit")
+
 func set_move(i):
+	cuts[idx].erase(mode+"_track")
 	cuts[idx][mode]=i
 	show_mode("edit")
 
@@ -230,18 +287,29 @@ func build_set(id):
 	background=id
 
 func sample(n):
-	var cut=cuts[int(n/(SHOT*FPS))]
+	cursor.size.x=maxf(3,(w-32)*(n+1)/frames_total())
+	if single:
+		if background!=studio_id: build_set(studio_id)
+		Track.apply(scene.actors[0],Track.sample(single,Track.END*n/float(frames_total()-1)))
+		return
+	var shot=int(n/(SHOT*FPS))
+	var cut=cuts[shot]
 	var t=(n%(SHOT*FPS))/float(SHOT*FPS-1)
-	if background!=cut.set_id: build_set(cut.set_id)
-	scene.actors[0].motion.sample(cut.clip,t)
-	if guest>=0: scene.actors[1].motion.sample(cut.reply,t)
+	# Rebuild the rig between shots to restore the neutral skeleton and mask.
+	if last_shot!=shot:
+		build_set(cut.set_id)
+		last_shot=shot
+	for i in scene.actors.size():
+		var role=["clip","reply"][i]
+		var custom=cut.get(role+"_track")
+		if custom: Track.apply(scene.actors[i],Track.sample(custom,t*Track.END))
+		else: scene.actors[i].motion.sample(cut[role],t)
 	var zoom=0.48 if guest>=0 else 1.26
 	camera.size=4.2
 	if cut.camera==2: camera.size-=zoom*smoothstep(0,1,t)
 	if cut.camera==1: camera.size-=0.32 if guest>=0 else 0.72
 	camera.position.x=(0.16 if guest>=0 else 0.49)*(2*t-1) if cut.camera==1 else 0.0
 	caption.text=cut.text
-	cursor.size.x=maxf(3,(w-32)*(n+1)/(cuts.size()*SHOT*FPS))
 
 func start(i):
 	if playing:
@@ -262,12 +330,12 @@ func start(i):
 
 func export_frame(token):
 	sample(frame)
-	message.text="Encodage sur l’appareil   ·   %d %%"%int(100*frame/(cuts.size()*SHOT*FPS))
+	message.text="Encodage sur l’appareil   ·   %d %%"%int(100*frame/(frames_total()))
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	if token!=generation or not exporting: return
 	var bytes=vp.get_texture().get_image().save_jpg_to_buffer(0.94)
-	ui.native.movieframe(generation,frame,Marshalls.raw_to_base64(bytes),frame+1==cuts.size()*SHOT*FPS)
+	ui.native.movieframe(generation,frame,Marshalls.raw_to_base64(bytes),frame+1==frames_total())
 
 func receive(kind,value):
 	if not exporting or int(value)!=generation: return
@@ -285,13 +353,13 @@ func tick(dt):
 	if not playing or exporting: return
 	elapsed+=dt
 	frame=floori(elapsed*FPS)
-	if frame>=cuts.size()*SHOT*FPS:
+	if frame>=frames_total():
 		completed()
 		playing=false
 		refresh()
 	else:
 		sample(frame)
-		message.text="Lecture   ·   %.1f / 9 s"%elapsed
+		message.text="Lecture   ·   %.1f / %d s"%[elapsed,length_seconds()]
 
 func stop():
 	if exporting: ui.native.cancelmovie(generation)
@@ -306,11 +374,14 @@ func back():
 	if playing:
 		stop()
 		refresh()
+	elif mode=="single": ui.go("Poses")
+	elif mode=="custom": show_mode(custom_role)
 	elif mode=="edit": super.back()
 	elif mode in ["replace","erase"]: show_mode("projects")
 	else: show_mode("edit")
 
 func leave():
 	stop()
+	single={}
 	mode="edit"
 	guest=-1

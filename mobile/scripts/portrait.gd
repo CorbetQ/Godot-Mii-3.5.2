@@ -105,29 +105,45 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK):
 		mat.set_shader_parameter("mode",mode)
 		sprite.material=mat
 	mask.add_child(sprite)
-	if mode==1: lids.append([sprite,tex,sprite.scale.y,mat_glint(sprite)])
-	elif mode==2: lips=[sprite,tex,sprite.scale]
-	elif file.begins_with("Eyebrow_"): brows.append([sprite,sprite.position.y,sprite.rotation])
+	if mode==1: lids.append([sprite,tex,sprite.scale.y,mat_glint(sprite),sprite.position,sprite.rotation,sprite.scale.x])
+	elif mode==2: lips=[sprite,tex,sprite.scale,sprite.position.y]
+	elif file.begins_with("Eyebrow_"): brows.append([sprite,sprite.position.y,sprite.rotation,tex])
 
 func mat_glint(sprite):
 	return sprite.material.get_shader_parameter("glint")
 
 # Update the mask only on changed frames. Neutral restores the exact custom art.
-func expression(left,right,lift,slant,mouth,opening,closed=79):
+func expression(left,right,lift,slant,mouth,opening,closed=79,custom=null):
 	var state=[left,right,lift,slant,mouth,opening,closed]
+	if custom: state.append_array(custom.slice(10,13)+custom.slice(23,31))
 	if last_expression==state or lids.size()!=2 or brows.size()!=2 or not lips: return
 	last_expression=state
 	for i in 2:
 		var lid=lids[i]
+		var side=1 if i else -1
 		var amount=right if i else left
 		var shut=amount>=0.76
-		lid[0].texture=texture_for("Eye_%d"%closed) if shut else lid[1]
-		lid[0].scale.y=lid[2]*(0.78 if shut else 1.0-amount)
-		lid[0].material.set_shader_parameter("glint",Vector2(-1,-1) if shut else lid[3])
-		brows[i][0].position.y=brows[i][1]-lift
-		brows[i][0].rotation=brows[i][2]+slant*(-1 if i else 1)
+		var eye=custom[10+i] if custom else -1
+		var glint=lid[3]
+		if shut or eye>=0:
+			var file="Eye_%d"%(closed if shut else eye)
+			lid[0].texture=texture_for(file)
+			glint=Vector2(-1,-1)
+			if not shut and file in IRIS_CENTRES:
+				glint=(IRIS_CENTRES[file]+Vector2(side*8,-9))/Vector2(lid[0].texture.get_size())
+		else: lid[0].texture=lid[1]
+		lid[0].scale=Vector2(lid[6],lid[2]*(0.78 if shut else 1.0-amount))*(custom[27]*0.01 if custom else 1.0)
+		lid[0].rotation=lid[5]-(side*deg_to_rad(custom[28]) if custom else 0.0)
+		lid[0].position=lid[4]+(Vector2(side*custom[30],-custom[29]) if custom else Vector2.ZERO)
+		lid[0].material.set_shader_parameter("glint",glint)
+		var brow=brows[i]
+		brow[0].texture=texture_for("Eyebrow_%d"%custom[12]) if custom and custom[12]>=0 else brow[3]
+		brow[0].position.y=brow[1]-lift+(side*custom[23] if custom else 0)
+		brow[0].rotation=brow[2]-slant*side
 	lips[0].texture=lips[1] if mouth<0 else texture_for("Mouth_%d"%mouth)
-	lips[0].scale=lips[2]*Vector2(1.0,opening)
+	lips[0].scale=lips[2]*Vector2(custom[24]*0.01 if custom else 1.0,opening)
+	lips[0].position.y=lips[3]-(custom[25] if custom else 0)
+	lips[0].rotation=deg_to_rad(custom[26]) if custom else 0.0
 	mask.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 const C=preload("res://scripts/calibration.gd")

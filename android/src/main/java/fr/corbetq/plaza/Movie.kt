@@ -18,7 +18,8 @@ internal class Movie(val file: File, val token: Int) : AutoCloseable {
     private val rgb = IntArray(size * size)
 
     fun append(frame: Int, jpeg: ByteArray, last: Boolean) {
-        require(frame == next++ && frame in 0..134 && last == (frame == 134))
+        require(frame == next++ && frame in 0 until 180)
+        require(if (last) (frame + 1) % 15 == 0 else frame < 179)
         if (frame == 0) {
             val format = MediaFormat.createVideoFormat("video/avc", size, size).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
@@ -61,7 +62,7 @@ internal class Movie(val file: File, val token: Int) : AutoCloseable {
         codec.queueInputBuffer(index, 0, size * size * 3 / 2, frame * 1_000_000L / 15, 0)
         drain(false)
         if (last) {
-            codec.queueInputBuffer(input(), 0, 0, 9_000_000L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+            codec.queueInputBuffer(input(), 0, 0, (frame + 1) * 1_000_000L / 15, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
             drain(true)
             checkNotNull(mux).stop()
         }
