@@ -48,8 +48,14 @@ func verify_format():
 	full.frames=[]
 	for i in 48:
 		var pose=[]
-		for def in T.CHANNELS: pose.append(def[1+i%2])
+		for def in T.CHANNELS: pose.append(def[2-i%2])
 		full.frames.append(T.key(i*21,pose,i%5))
+	var extended=full.duplicate(true)
+	for f in extended.frames:
+		f.curve=5
+		f.ease=[58,41]
+	var largest=C.encode(extended)
+	check(largest.length()==C.MAX_LENGTH and C.decode(largest)==extended,"full size custom QR")
 	var code=C.encode(full)
 	check(code.length()<=C.MAX_LENGTH and C.decode(code)==full,"one QR at capacity")
 	check(not C.decode(code.left(-4)) and not C.decode("MP1:"+code),"invalid QR")

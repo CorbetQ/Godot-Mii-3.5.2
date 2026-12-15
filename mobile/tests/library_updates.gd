@@ -15,10 +15,10 @@ func check(ok,msg):
 		failures.append(msg)
 		printerr(msg)
 
-func release_sample():
-	var asset={"name":"MiiPlaza-1.10.0.apk","size":86000000,"state":"uploaded","digest":"sha256:"+"a".repeat(64),
-		"browser_download_url":Updates.REPO+"/releases/download/v1.10.0/MiiPlaza-1.10.0.apk"}
-	return {"tag_name":"v1.10.0","prerelease":false,"draft":false,"assets":[asset]}
+func release_sample(version="1.10.0"):
+	var asset={"name":"MiiPlaza-"+version+".apk","size":86000000,"state":"uploaded","digest":"sha256:"+"a".repeat(64),
+		"browser_download_url":Updates.REPO+"/releases/download/v"+version+"/MiiPlaza-"+version+".apk"}
+	return {"tag_name":"v"+version,"prerelease":false,"draft":false,"assets":[asset]}
 
 func check_versions():
 	var fixture=release_sample()
@@ -58,7 +58,8 @@ func run():
 	updater.complete(2,0,[],PackedByteArray())
 	check(updater.state=="failed","offline handling")
 	updater.state="checking"
-	updater.complete(0,200,[],JSON.stringify(release_sample()).to_utf8_buffer())
+	var next_version=str(Updates.parts(updater.current)[0]+1)+".0.0"
+	updater.complete(0,200,[],JSON.stringify(release_sample(next_version)).to_utf8_buffer())
 	check(updater.state=="available","received release")
 	for i in 12:
 		var avatar=app.demo(i%8)

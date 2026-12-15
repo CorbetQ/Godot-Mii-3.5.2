@@ -3,7 +3,7 @@ extends RefCounted
 const Options=preload("res://scripts/options.gd")
 const Store=preload("res://scripts/store.gd")
 const NAMES=["Rouge","Violet","Vert","Rose","Orange","Bleu","Or"]
-const PARENTS={"Retirer le morceau":"Son et musique","Réinitialisation":"Aide et infos","Guide des outils":"Aide et infos"}
+const PARENTS={"Performances":"Interface","Diagnostic":"Performances","Retirer le morceau":"Son et musique","Réinitialisation":"Aide et infos","Guide des outils":"Aide et infos"}
 var section=""
 var recovering=false
 var guide_tab=0
@@ -47,8 +47,8 @@ func prepare(app,previewing=false):
 	ui=app
 	opts=ui.db.settings
 	muted=ui.ink if opts.contrast else ("bec7d5" if ui.dark else "566175")
-	tint="ff8698" if ui.dark else "d31936"
-	soft="4a2937" if ui.dark else "ffebee"
+	tint=ui.tab_tint
+	soft=ui.muted_theme
 	w=minf(ui.W-36,528)
 	var available=ui.H-66-(76 if ui.W<=ui.H and not previewing else 0)
 	h=clampf(available-32,592,812)
@@ -68,6 +68,9 @@ func draw(app):
 	prepare(app)
 	match section:
 		"Son et musique": audio()
+		"Interface": ui.experience.show()
+		"Performances": ui.experience.render_settings()
+		"Diagnostic": ui.experience.diagnostics()
 		"Affichage": display()
 		"Accessibilité": access()
 		"Place et photos": plaza()
@@ -152,14 +155,15 @@ func hub():
 	quick(0,y,tile,"moon","Thème nocturne","dark")
 	quick((w+12)/2,y,tile,"body","Animations auto","motion")
 	y+=tile+gap
-	line("Préférences",y,20,false,3)
+	line("Préférences",y-6,19,false,3,155)
+	ui.btn(p,"Interface et rendu  ›",w-182,y-13,182,41,open.bind("Interface"),soft,tint,15,20)
 	y+=38+extra*0.04
 	var music="Musique %d %%"%opts.music_level if opts.music else "Musique coupée"
 	var fx="effets %d %%"%opts.sounds_level if opts.sounds else "effets coupés"
 	group(y,h-y,[
 		["music","Son et musique",music+" · "+fx,open.bind("Son et musique")],
 		["reading","Accessibilité","Texte, contraste et mouvement",open.bind("Accessibilité")],
-		["quality","Affichage","Qualité 3D · "+Options.QUALITY[opts.quality].to_lower()+"   ·   "+NAMES[Options.COLORS.find(ui.accent)],open.bind("Affichage")],
+		["quality","Affichage","Qualité 3D · "+Options.QUALITY[opts.quality].to_lower()+"   ·   "+(NAMES[Options.COLORS.find(ui.accent)] if ui.accent in Options.COLORS else ui.experience.THEMES[opts.theme]),open.bind("Affichage")],
 		["photo","Place et photos",("Ma Plaza" if opts.live else "Accueil")+" au démarrage · %d px"%opts.photo_size,open.bind("Place et photos")],
 		["file","Sauvegardes","%d Mii · Exporter ou restaurer"%ui.active().size(),open.bind("Sauvegardes")],
 		["brand","Aide et infos","Guide, confidentialité et réinitialisation",open.bind("Aide et infos")]])
@@ -405,6 +409,8 @@ func results():
 	var all=[]
 	for i in 4: all.append_array(catalogue(i))
 	all.append_array([
+		["quality","Performances","Rendu, fluidité et diagnostic",open.bind("Performances")],
+		["settings","Interface","Thème, vibrations et rotation",open.bind("Interface")],
 		["plus","Créer un Mii","Modèles, photo, import et fusion",ui.go.bind("Créer")],
 		["star","Favoris","Voir les Mii marqués d’une étoile",ui.filter_by.bind(1)],
 		["music","Son et musique","Volume et effets sonores",open.bind("Son et musique")],

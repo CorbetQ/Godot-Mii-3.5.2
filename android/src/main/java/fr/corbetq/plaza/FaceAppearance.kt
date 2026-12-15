@@ -31,6 +31,10 @@ internal class FaceAppearance(private val pixels:IntArray,private val g:FaceGeom
                 val silver=quantile(highlights,0.62f)
                 return mix(silver,0xfffcfbf7.toInt(),0.42f)
             }
+            val gold=samples.filter { lum(it)>134 && red(it)>blue(it)+32 && green(it)>blue(it)+18 && red(it)-green(it)<54 }
+            if(gold.size>samples.size*0.34f) return mix(quantile(gold,0.63f),base,0.21f)
+            if(chroma(base)<20 && lum(base) in 85..166 && chroma(bright)<28)
+                return mix(base,bright,0.48f)
             return mix(base,bright,0.16f)
         }
     }
@@ -74,6 +78,13 @@ internal class FaceAppearance(private val pixels:IntArray,private val g:FaceGeom
             val undo=min(detectorGain,1.38f).coerceAtLeast(1f)
             return rgb((red(tone)/undo).roundToInt(),(green(tone)/undo).roundToInt(),
                 (blue(tone)/undo).roundToInt())
+        }
+
+    val illumination:Float
+        get() {
+            val clipped=samples.count { it==0 || lum(it)<20 || lum(it)>238 }
+            val gap=abs(lum(quantile(left,0.6f))-lum(quantile(right,0.6f)))
+            return (1f-clipped/19f-gap/235f).coerceIn(0.08f,1f)
         }
 
     private data class Rim(val arcs:Int,val bottom:Int,val side:Int,val width:Float,val tint:Int)
@@ -129,6 +140,10 @@ internal class FaceAppearance(private val pixels:IntArray,private val g:FaceGeom
         return valid>260 && dark>valid*0.78f
     }
 
+    var rimSupport=0f
+        private set
+    var beardSupport=0f
+        private set
     fun glasses():Specs {
         val a=rim(33,133,-1,quantile(left,0.7f))
         val b=rim(263,362,1,quantile(right,0.7f))
@@ -143,7 +158,13 @@ internal class FaceAppearance(private val pixels:IntArray,private val g:FaceGeom
         val paired=a.arcs+b.arcs>=21 && min(a.arcs,b.arcs)>=6 && a.bottom+b.bottom>=6 &&
             (a.width+b.width>=0.33f || bridge)
         val thick=bridge && min(a.arcs,b.arcs)>=4 && a.arcs+b.arcs>=14 && a.bottom+b.bottom>=3
-        if(!paired && !thick) {
+        // A partly reflected frame can still have a continuous bridge and
+        // lower arcs on both sides. A dark brow by itself is insufficient.
+        val reflected=bridge && min(a.bottom,b.bottom)>=2 && max(a.arcs,b.arcs)>=8 &&
+            min(a.arcs,b.arcs)>=3 && a.side+b.side>=3
+        rimSupport=if(paired || thick || reflected) ((a.arcs+b.arcs)/30f).coerceAtMost(1f)
+            else (1f-(a.arcs+b.arcs)/20f).coerceIn(0.2f,0.94f)
+        if(!paired && !thick && !reflected) {
             if(bridge && tinted(33,133,quantile(left,0.7f)) && tinted(263,362,quantile(right,0.7f)))
                 return Specs(14,5)
             return Specs()
@@ -198,6 +219,14 @@ internal class FaceAppearance(private val pixels:IntArray,private val g:FaceGeom
             pale || upper.light>0.5f -> mix(shade,0xfffaf7ef.toInt(),0.58f)
             else -> shade
         }
-        return FacialHair(if(beard) 3 else 0,if(stache) 2 else 0,color)
+        val side1=coverage(base-0.09f*w,base+0.07f*w,0.046f,g.x(17)-0.335f*w)
+        val side2=coverage(base-0.09f*w,base+0.07f*w,0.046f,g.x(17)+0.335f*w)
+        val full=beard && min(side1.dark+side1.light,side2.dark+side2.light)>0.42f
+        val goatee=coverage(base+0.10f*(chin-base),base+0.74f*(chin-base),0.084f,g.x(17))
+        val tuft=!beard && goatee.dark>0.61f && lower.dark<0.42f
+        beardSupport=if(pale) (lower.light*2).coerceAtMost(1f) else
+            (abs(lower.dark-0.48f)*2f).coerceIn(0.18f,0.95f)
+        return FacialHair(when {full -> 5; beard -> 3; tuft -> 1; else -> 0},
+            if(stache) 2 else 0,if(tuft) goatee.color else color)
     }
 }

@@ -188,7 +188,7 @@ func build(d,side=512):
 		layer.position.y=offset
 		if d.flip: layer.scale.x=-1
 		if key=="Cap1": layer.material_override.set_shader_parameter("fabric",texture_for("Cap_%d"%d.hair))
-		if d.accessory>=4:
+		if d.accessory>=4 or d.outfit.hat:
 			var mat=ShaderMaterial.new()
 			mat.shader=preload("res://scripts/tucked.gdshader")
 			mat.set_shader_parameter("tint",layer.material_override.get_shader_parameter("tint"))

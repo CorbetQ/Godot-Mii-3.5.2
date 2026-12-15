@@ -83,6 +83,12 @@ static func restore(s):
 		if a.get("stats") is Dictionary:
 			for k in a.stats:
 				if typeof(a.stats[k]) in [TYPE_INT,TYPE_FLOAT]: d.stats[k]=int(a.stats[k])
+		var rack=[]
+		if a.get("closet") is Array:
+			for item in a.closet.slice(0,6):
+				var suit=D.Outfit.saved(item)
+				if suit: rack.append(suit)
+		if rack: d.closet=rack
 		j.people[i]=d
 	preload("res://scripts/neighbors.gd").migrate(j)
 	preload("res://scripts/pose_track.gd").restore(j)

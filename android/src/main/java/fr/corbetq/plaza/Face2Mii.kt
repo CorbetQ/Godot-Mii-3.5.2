@@ -165,7 +165,7 @@ internal class Face2Mii(private val context: Context) {
 
     private fun luma(c:Int)=(Color.red(c)*3+Color.green(c)*6+Color.blue(c))/10
     private fun median(colors:List<Int>):Int = if(colors.isEmpty()) 0 else colors.sortedBy { luma(it) }[colors.size/2]
-    private data class Hair(val color:Int,val style:String)
+    private data class Hair(val color:Int,val style:String,val support:Float)
 
     private fun hairMask(image:Bitmap,g:FaceGeometry):Hair {
         val mask=model(R.raw.hair_segmenter).use { infer(it,image,false,true).first() }
@@ -212,7 +212,8 @@ internal class Face2Mii(private val context: Context) {
             temples<unit*0.12f -> "quiff"
             else -> "classic"
         }
-        return Hair(tint,style)
+        val coverage=(valid/max(1f,unit*0.75f)).coerceIn(0f,1f)
+        return Hair(tint,style,coverage*(if(style=="bare") 0.72f else (colors.size/max(1f,unit*0.16f)).coerceIn(0.1f,1f)))
     }
 
     private fun describe(image:Bitmap,g:FaceGeometry,hair:Hair,gain:Float):String {
@@ -243,6 +244,15 @@ internal class Face2Mii(private val context: Context) {
         val specs=appearance.glasses()
         val facialHair=appearance.facialHair(hairColor)
         return JSONObject().apply {
+            val symmetry=(1f-abs(g.span(33,133)-g.span(263,362))/g.width*5f).coerceIn(0.2f,1f)
+            put("lightQuality",appearance.illumination)
+            put("hairQuality",hair.support)
+            put("eyeQuality",symmetry)
+            put("frameQuality",appearance.rimSupport)
+            put("beardQuality",appearance.beardSupport)
+            put("jawQuality",symmetry*appearance.illumination)
+            put("temple",g.span(127,356)/g.width)
+            put("chin",g.span(148,377)/g.width)
             put("skin",hex(skin))
             put("hair",hex(hairColor))
             put("hairStyle",hair.style)

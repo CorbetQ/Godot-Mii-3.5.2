@@ -8,7 +8,44 @@ import android.media.MediaMuxer
 import java.io.File
 
 /** Single worker, one in-flight frame. Never holds a sequence of uncompressed frames. */
-internal class Movie(val file: File, val token: Int) : AutoCloseable {
+internal interface ClipWriter: AutoCloseable {
+    val file: File
+    val token: Int
+    fun append(frame: Int, jpeg: ByteArray, last: Boolean)
+}
+
+internal class GifMovie(override val file: File, override val token: Int): ClipWriter {
+    private val writer=GifWriter(file.outputStream().buffered(),240)
+    private val rgb=IntArray(240*240)
+    private var next=0
+    override fun append(frame: Int, jpeg: ByteArray, last: Boolean) {
+        require(frame==next++ && frame in 0 until 180)
+        val options=BitmapFactory.Options().apply { inSampleSize=2 }
+        val bitmap=checkNotNull(BitmapFactory.decodeByteArray(jpeg,0,jpeg.size,options))
+        try {
+            require(bitmap.width==240 && bitmap.height==240)
+            bitmap.getPixels(rgb,0,240,0,0,240,240)
+            writer.frame(rgb,if(frame%3==1) 6 else 7)
+        } finally { bitmap.recycle() }
+    }
+    override fun close() = writer.close()
+}
+
+internal class Movie(override val file: File, override val token: Int, pcm: ByteArray) : ClipWriter {
+    private val audio=if(pcm.isEmpty()) null else FilmAudio.compress(pcm)
+    private var soundTrack=-1
+    private var soundPacket=0
+    private val audioInfo=MediaCodec.BufferInfo()
+
+    private fun soundUntil(writer: MediaMuxer, stamp: Long) {
+        val packets=audio?.packets ?: return
+        while(soundPacket<packets.size && packets[soundPacket].first<=stamp) {
+            val (time,bytes)=packets[soundPacket++]
+            audioInfo.set(0,bytes.size,time,MediaCodec.BUFFER_FLAG_KEY_FRAME)
+            writer.writeSampleData(soundTrack, java.nio.ByteBuffer.wrap(bytes), audioInfo)
+        }
+    }
+
     private val codec = MediaCodec.createEncoderByType("video/avc")
     private var mux: MediaMuxer? = null
     private var track = -1
@@ -17,7 +54,7 @@ internal class Movie(val file: File, val token: Int) : AutoCloseable {
     private val info = MediaCodec.BufferInfo()
     private val rgb = IntArray(size * size)
 
-    fun append(frame: Int, jpeg: ByteArray, last: Boolean) {
+    override fun append(frame: Int, jpeg: ByteArray, last: Boolean) {
         require(frame == next++ && frame in 0 until 180)
         require(if (last) (frame + 1) % 15 == 0 else frame < 179)
         if (frame == 0) {
@@ -64,6 +101,7 @@ internal class Movie(val file: File, val token: Int) : AutoCloseable {
         if (last) {
             codec.queueInputBuffer(input(), 0, 0, (frame + 1) * 1_000_000L / 15, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
             drain(true)
+            soundUntil(checkNotNull(mux),Long.MAX_VALUE)
             checkNotNull(mux).stop()
         }
     }
@@ -85,10 +123,12 @@ internal class Movie(val file: File, val token: Int) : AutoCloseable {
                 index == MediaCodec.INFO_TRY_AGAIN_LATER -> if (!finishing) return
                 index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     track = writer.addTrack(codec.outputFormat)
+                    if(audio!=null) soundTrack=writer.addTrack(audio.format)
                     writer.start()
                 }
                 index >= 0 -> {
                     if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                        soundUntil(writer, info.presentationTimeUs)
                         writer.writeSampleData(track, checkNotNull(codec.getOutputBuffer(index)), info)
                     }
                     codec.releaseOutputBuffer(index, false)

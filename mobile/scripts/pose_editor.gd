@@ -3,9 +3,9 @@ const Track=preload("res://scripts/pose_track.gd")
 const Library=preload("res://scripts/pose_library.gd")
 const Strip=preload("res://scripts/pose_strip.gd")
 const Backdrop=preload("res://scripts/pose_backdrop.gd")
-const BODY_TABS=["Bras","Jambes","Tête","Buste"]
+const BODY_TABS=["Bras","Jambes","Tête","Buste","Flexion"]
 const FACE_TABS=["Yeux","Sourcils","Bouche","Détails"]
-const BODY_SLIDERS=[[0,1,15,16],[2,3,17,18],[4,13,14,31],[19,20,21,31]]
+const BODY_SLIDERS=[[0,1,15,16],[2,3,17,18],[4,13,14,31],[19,20,21,31],[32,33,34,35]]
 const SPEEDS=[0.25,0.5,1.0,1.5,2.0]
 const HISTORY=35
 var track={}
@@ -42,6 +42,9 @@ var moving=false
 var moved=false
 var mouth_offset=false
 var body_stage
+var curve_points=[]
+var handles=false
+var held=-1
 
 static func apply_pose(a,values):
 	Track.apply(a,values)
@@ -66,6 +69,7 @@ func poses():
 		"projects": return projects()
 		"overwrite","erase": return confirm_project()
 		"tools": return more_tools()
+		"curve": return curve_editor()
 		"use": return use_pose()
 	undo_button=ui.btn(p,"↶",67,11,45,44,history.bind(false),"ad112a",ui.WHITE,26)
 	redo_button=ui.btn(p,"↷",w-113,11,45,44,history.bind(true),"ad112a",ui.WHITE,26)
@@ -98,6 +102,9 @@ func stage_preview(y,height):
 	if zoomed: body_stage.fit_portrait(rig)
 	body_stage.mouse_filter=Control.MOUSE_FILTER_STOP
 	body_stage.gui_input.connect(rotate_view)
+	if not zoomed:
+		ui.btn(box,"Tourner" if handles else "Articuler",9,height-51,100,42,toggle_handles,ui.RED if handles else ui.card,ui.WHITE if handles else ui.ink,14)
+		body_stage.draw.connect(draw_targets)
 	if ui.active().size()>1:
 		for i in 2:
 			ui.btn(box,["‹","›"][i],9+i*(box.size.x-60),height*0.5-22,42,44,choose.bind(i*2-1),ui.card,ui.ink,23)
@@ -105,7 +112,80 @@ func stage_preview(y,height):
 	ui.btn(box,"Corps" if zoomed else "Zoom",box.size.x-85,height-51,76,42,toggle_zoom,ui.card,ui.ink,14)
 	apply_pose(rig,pose)
 
+func toggle_handles():
+	handles=not handles
+	held=-1
+	yaw=0.0
+	refresh()
+
+func project(point):
+	return body_stage.vp.get_camera_3d().unproject_position(point)*body_stage.size/Vector2(body_stage.vp.size)
+
+func tip(index):
+	var node=rig.palms[index] if index<2 else rig.legs[index-2].get_child(0).get_child(-1)
+	return project(node.global_position)
+
+func draw_targets():
+	if not handles or playing: return
+	for i in 4:
+		var point=tip(i)
+		body_stage.draw_circle(point,10,Color.WHITE,true,-1,true)
+		body_stage.draw_circle(point,7,Color(ui.RED) if held==i else Color("158399"),true,-1,true)
+
+# Solve the planar two-link chain from the actual projected bind lengths.
+# The hip rotates about a common root, so its lateral offset matters too.
+func reach(index,target):
+	var arm=index<2
+	var i=index%2
+	var side=i*2-1
+	var limb=rig.arms[i] if arm else rig.legs[i]
+	var delta=target-project(limb.global_position)
+	var unit=limb.global_basis.get_scale()*body_stage.units
+	var offset=Vector2(0,0.224*unit.y)
+	var length=offset.y
+	if not arm:
+		var leg=limb.get_child(0)
+		var scale_px=leg.global_basis.get_scale()*body_stage.units
+		offset=Vector2(0.116*scale_px.x,-leg.position.y*unit.y-0.23*scale_px.y)
+		length=0.23*scale_px.y
+	var upper=offset.length()
+	var initial=atan2(offset.x,offset.y)
+	var fold=acos(clampf((delta.length_squared()-upper*upper-length*length)/(2*upper*length),-1,1))
+	var direction=atan2(delta.x*side,delta.y)
+	var limit=Track.CHANNELS[index]
+	var best=INF
+	for signum in [-1,1]:
+		var elbow=clampf(initial+signum*fold,deg_to_rad(-125),deg_to_rad(125))
+		var rest=offset+Vector2(sin(elbow),cos(elbow))*length
+		var root_angle=clampf(direction-atan2(rest.x,rest.y),deg_to_rad(limit[1]),deg_to_rad(limit[2]))
+		var cost=rest.rotated(-root_angle).distance_to(Vector2(delta.x*side,delta.y))
+		if cost<best:
+			best=cost
+			pose[index]=roundi(rad_to_deg(root_angle))
+			pose[index+32]=roundi(rad_to_deg(elbow))
+	pose[index+15]=0
+	apply_pose(rig,pose)
+	body_stage.queue_redraw()
+
 func rotate_view(e):
+	if handles and not zoomed:
+		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				pause()
+				if not can_add(): return
+				var distance=36.0
+				for i in 4:
+					var d=e.position.distance_to(tip(i))
+					if d<distance:
+						distance=d
+						held=i
+				if held>=0: remember()
+			elif held>=0:
+				store_pose(pose)
+				held=-1
+				flush()
+		if e is InputEventMouseMotion and held>=0: reach(held,e.position)
+		return
 	if e is InputEventMouseMotion and e.button_mask&MOUSE_BUTTON_MASK_LEFT:
 		yaw=wrapf(yaw+e.relative.x*0.014,-PI,PI)
 		rig.rotation.y=yaw
@@ -239,6 +319,7 @@ func show_at(value):
 	at=clampi(roundi(value),0,Track.END)
 	pose=Track.sample(track,at)
 	apply_pose(rig,pose)
+	if handles: body_stage.queue_redraw()
 	strip.at=at
 	strip.track=track
 	strip.queue_redraw()
@@ -384,6 +465,8 @@ func play_settings(i):
 		else:
 			var f=track.frames[Track.previous(track,at)]
 			f.curve=(f.curve+1)%Track.CURVES.size()
+			if f.curve==5: f.ease=[15,85]
+			else: f.erase("ease")
 		save_work()
 	draw_tools()
 
@@ -478,8 +561,53 @@ func more_tools():
 	button("Inverser le temps",424,reverse_track)
 	button("Fermer la boucle",481,tool.bind(1))
 	button("Nouvelle animation",538,tool.bind(2))
-	title("Tu peux annuler ces actions avec ↶.",h-135,15)
+	button("Courbe de la clé   ›",h-135,edit_curve)
 	button("Retour au montage",h-69,back,true)
+
+func edit_curve():
+	curve_points=track.frames[Track.previous(track,at)].get("ease",[15,85]).duplicate()
+	page_next("curve")
+
+func curve_editor():
+	title("Vitesse entre les clés",87,23)
+	var graph=ui.panel(p,22,153,w-44,h-529,ui.card,19)
+	graph.draw.connect(draw_curve.bind(graph))
+	var y=h-343
+	title("Ajuste les deux points de contrôle de la courbe.",y-14,15)
+	slider("Départ",y+41,curve_points[0],0,100,adjust_curve.bind(0,graph))
+	slider("Arrivée",y+106,curve_points[1],0,100,adjust_curve.bind(1,graph))
+	title("La courbe s’applique après la clé active.",h-180,15)
+	button("Appliquer la courbe",h-122,apply_curve,true)
+	button("Annuler",h-66,back)
+
+func adjust_curve(value,i,graph):
+	curve_points[i]=value
+	graph.queue_redraw()
+
+func draw_curve(graph):
+	var extent=graph.size-Vector2(48,48)
+	var origin=Vector2(24,graph.size.y-24)
+	for i in 5:
+		var tint=Color(Color(ui.ink),0.14)
+		var left=origin-Vector2(0,extent.y*i/4)
+		var bottom=origin+Vector2(extent.x*i/4,0)
+		graph.draw_line(left,left+Vector2(extent.x,0),tint,1)
+		graph.draw_line(bottom,bottom-Vector2(0,extent.y),tint,1)
+	var line=PackedVector2Array()
+	for i in 81: line.append(origin+extent*Vector2(i/80.0,-Track.bezier(i/80.0,curve_points)))
+	graph.draw_polyline(line,Color(ui.tab_tint),4,true)
+	for i in 2:
+		var control_point=origin+extent*Vector2((i+1)/3.0,-curve_points[i]*0.01)
+		graph.draw_line(line[i*80],control_point,Color(ui.ink),2,true)
+		graph.draw_circle(control_point,7,Color(ui.tab_tint),true,-1,true)
+
+func apply_curve():
+	remember()
+	var f=track.frames[Track.previous(track,at)]
+	f.curve=5
+	f.ease=curve_points.duplicate()
+	save_work()
+	page_next("")
 
 func copy_current():
 	clipboard=Track.rounded(pose)
@@ -494,7 +622,12 @@ func reverse_track():
 	frames.reverse()
 	for i in frames.size():
 		frames[i].at=1000-frames[i].at
-		if i+1<frames.size(): frames[i].curve=[0,1,3,2,4][frames[i+1].curve]
+		if i+1<frames.size():
+			frames[i].curve=[0,1,3,2,4,5][frames[i+1].curve]
+			if frames[i].curve==5:
+				var controls_next=frames[i+1].ease
+				frames[i].ease=[100-controls_next[1],100-controls_next[0]]
+			else: frames[i].erase("ease")
 	at=1000-at
 	save_work()
 	page_next("")

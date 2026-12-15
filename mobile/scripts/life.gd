@@ -62,6 +62,7 @@ var target_position
 var saved_position
 var saved_yaw
 var expanded=false
+var city
 var still_signature=[]
 var still_frames=0
 
@@ -119,6 +120,8 @@ func plaza():
 	lens.build(ui,box,decor)
 	walks=preload("res://scripts/walks.gd").new()
 	walks.setup(self,crowd.positions)
+	city=preload("res://scripts/town_life.gd").new()
+	city.build(self,box)
 	move(0)
 	var line=height+73
 	if expanded:
@@ -158,6 +161,7 @@ func landing():
 
 func back():
 	if ui.route=="Ma Plaza":
+		if is_instance_valid(city.map): return city.close_map()
 		if focused>=0: return release_camera()
 		if lens.active: return lens.toggle_view()
 		if expanded: return expand()
@@ -165,7 +169,7 @@ func back():
 	else: ui.hub.back("Ma Plaza")
 
 func spotlight(event):
-	if event is InputEventMouseButton and event.pressed and focused<0:
+	if event is InputEventMouseButton and event.pressed and focused<0 and not lens.active:
 		var id=crowd.pick(event.position,scene,decor.cam)
 		# At crowd scale, resolve a tap to the nearest projected centre.
 		# Tiny overlapping buttons would hide the residents behind them.
@@ -234,6 +238,8 @@ func unfocus():
 	for a in scene.actors: a.visible=true
 
 func leave():
+	if is_instance_valid(city) and city.dirty: ui.save()
+	city=null
 	lens=null
 	walks=null
 	crowd=null
@@ -243,6 +249,7 @@ func leave():
 
 func tick(dt):
 	if ui.route!="Ma Plaza": return
+	city.update(dt)
 	if not ui.db.settings.motion:
 		# A held arrow, new atlas or change of subject wakes the renderer.
 		var state=[focused,lens.active,lens.center,lens.distance,crowd.ready_count]
@@ -342,6 +349,7 @@ func move(dt):
 		# inside the viewport, with a finger-sized target in the close view.
 		var rect=Rect2(Vector2(head.x-size.x/2,head.y),size).intersection(Rect2(Vector2.ZERO,scene.size))
 		hit[i].visible=rect.has_area() and (people.size()<=10 or size.x>=40)
+		hit[i].mouse_filter=Control.MOUSE_FILTER_IGNORE if lens.active else Control.MOUSE_FILTER_STOP
 		if not hit[i].visible: continue
 		var minimum=Vector2.ONE*44
 		hit[i].size=rect.size.max(minimum).min(scene.size)

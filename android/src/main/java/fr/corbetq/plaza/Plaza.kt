@@ -29,6 +29,10 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     private var lastInsets=""
 
     @UsedByGodot
+    fun powersaver(): Boolean = activity?.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode==true
+
+
+    @UsedByGodot
     @Suppress("DEPRECATION")
     fun navigationtheme(dark: Boolean, background: String) {
         runOnUiThread {
@@ -52,6 +56,25 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                 window.navigationBarColor = android.graphics.Color.parseColor(background)
             }
         }
+    }
+
+    @UsedByGodot
+    fun feedback(strength:Int) {
+        runOnUiThread {
+            val view=activity?.window?.decorView ?: return@runOnUiThread
+            val h=if(strength==1) android.view.HapticFeedbackConstants.CLOCK_TICK else android.view.HapticFeedbackConstants.LONG_PRESS
+            view.performHapticFeedback(h)
+        }
+    }
+
+    @UsedByGodot
+    fun vulkanmode():Boolean = activity?.getSharedPreferences("renderer",0)?.getBoolean("once",false)==true
+
+    @UsedByGodot
+    fun tryvulkan(enable:Boolean):Boolean {
+        val a=activity ?: return false
+        if(enable && !a.packageManager.hasSystemFeature("android.hardware.vulkan.version",0x00401000)) return false
+        return a.getSharedPreferences("renderer",0).edit().putBoolean("once",enable).commit()
     }
 
     @UsedByGodot
@@ -100,7 +123,32 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         }.start()
     }
 
-    private var movie: Movie? = null
+    private var movie: ClipWriter? = null
+    private var gifNext=false
+    private var soundNext=ByteArray(0)
+
+    @UsedByGodot
+    fun movieoptions(gif: Boolean, pcm: String) {
+        worker.execute {
+            gifNext=gif
+            soundNext=if(gif || pcm.isEmpty()) ByteArray(0) else Base64.decode(pcm, Base64.NO_WRAP)
+        }
+    }
+
+    @UsedByGodot
+    fun filmsound(record: Boolean) {
+        val a=activity ?: return
+        a.runOnUiThread {
+            try {
+                val request=if(record) Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION)
+                    else Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        type="audio/*"
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                    }
+                a.startActivityForResult(request,if(record) 809 else 808)
+            } catch(_: Exception) { send("info","Dictaphone indisponible. Importe un enregistrement.") }
+        }
+    }
 
     @UsedByGodot
     fun cancelmovie(token: Int) {
@@ -117,7 +165,12 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
             try {
                 if (index == 0) {
                     movie?.close()
-                    movie = Movie(File(checkNotNull(activity).cacheDir, "plaza-film.mp4"), token)
+                    val dir=checkNotNull(activity).cacheDir
+                    val sound=soundNext
+                    soundNext=ByteArray(0)
+                    movie=if(gifNext) GifMovie(File(dir,"plaza-film.gif"),token)
+                        else Movie(File(dir,"plaza-film.mp4"),token,sound)
+                    gifNext=false
                 }
                 val session = checkNotNull(movie)
                 require(session.token == token)
@@ -127,7 +180,8 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                     val bytes = session.file.readBytes()
                     session.file.delete()
                     movie = null
-                    deliver("Plaza-film.mp4", "video/mp4", encode(bytes), "save")
+                    if(session is GifMovie) deliver("Plaza-film.gif","image/gif",encode(bytes),"save")
+                    else deliver("Plaza-film.mp4", "video/mp4", encode(bytes), "save")
                     send("extra_movie", token.toString())
                 } else send("extra_next", token.toString())
             } catch (_: Exception) {
@@ -331,6 +385,17 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     }
 
     override fun onMainActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
+        if(requestCode==808 || requestCode==809) {
+            if(resultCode!=Activity.RESULT_OK) return
+            val app=activity?.applicationContext ?: return
+            worker.execute {
+                try {
+                    val pcm=FilmAudio.read(app, checkNotNull(data?.data))
+                    send(if(requestCode==809) "extra_voice" else "extra_sound",encode(pcm))
+                } catch(_: Exception) { send("info","Audio illisible. Essaie un fichier MP3 ou M4A.") }
+            }
+            return
+        }
         if(requestCode==807) {
             if(resultCode==Activity.RESULT_OK) createPortrait(data?.getLongExtra("selection",0L) ?: 0L)
             else send("face_cancel")

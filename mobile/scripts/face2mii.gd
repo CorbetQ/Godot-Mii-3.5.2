@@ -16,9 +16,16 @@ var frozen=[]
 var compare
 var option=0
 var combining=false
+var details_open=false
+const METRICS=["lightQuality","hairQuality","eyeQuality","frameQuality","beardQuality","jawQuality"]
+const FEATURES=["Teint et lumière","Cheveux","Regard","Lunettes","Barbe et moustache","Contours et bouche"]
+const VOTES=["skin","hairStyle","eyeTilt","frameShape","beard","jaw"]
+var confidence=[]
 const GROUPS=[["skin","face","lines"],["hair","hair_color","brow_color"],["eye","eye_rot","eye_size","eye_tall","eye_gap","iris","brow","brow_y","brow_rot"],["glasses","frame","glass_size"],["stache","beard","beard_color"],["mouth","mouth_size","mouth_tall","nose","nose_size"]]
 
 func clear_session():
+	details_open=false
+	confidence.clear()
 	showing=false
 	reveal=null
 	block_photo=null
@@ -50,18 +57,42 @@ func variants(ui,input):
 			merged[k]=(float(vals[0])+vals[1])/2.0
 	for k in ["skin","hair","browColor","iris","beardColor"]:
 		var sum_color=Color(0,0,0,0)
-		var total=0
+		var total=0.0
 		for photo in samples:
 			if photo.has(k):
-				sum_color+=Color(photo[k])
-				total+=1
+				var weight=quality(photo,0 if k=="skin" else (4 if k=="beardColor" else (2 if k=="iris" else 1)))
+				sum_color+=Color(photo[k])*weight
+				total+=weight
 		if total: merged[k]=(sum_color/float(total)).to_html(false)
 	for k in ["glasses","hairStyle","beard","stache","frameShape"]:
 		var votes={}
 		for photo in samples:
-			if photo.has(k): votes[photo[k]]=votes.get(photo[k],0)+1
+			var group=1 if k=="hairStyle" else (3 if k in ["glasses","frameShape"] else 4)
+			if photo.has(k): votes[photo[k]]=votes.get(photo[k],0.0)+quality(photo,group)
 		for choice in votes:
 			if votes[choice]>votes.get(merged.get(k),0): merged[k]=choice
+	# Keep presence and shape from the same observation.
+	if merged.get("glasses",false):
+		var best=-1.0
+		for photo in samples:
+			var support=quality(photo,3)
+			if photo.get("glasses",false) and support>best:
+				best=support
+				for key in ["frameShape","frameSize","frameColor"]:
+					if key in photo: merged[key]=photo[key]
+	confidence.clear()
+	for i in 6:
+		var trust=0.0
+		var agreement=0.0
+		var key=VOTES[i]
+		for photo in samples:
+			trust+=quality(photo,i)
+			var value=photo.get(key)
+			var ref=merged.get(key)
+			if value==ref: agreement+=1
+			elif i==0: agreement+=clampf(1.0-absf(Color(value).get_luminance()-Color(ref).get_luminance())*3,0,1)
+			elif i in [2,5] and value!=null and ref!=null: agreement+=clampf(1.0-absf(value-ref)*5,0,1)
+		confidence.append((trust/samples.size())*(0.62+0.38*agreement/samples.size()))
 	var base=make_avatar(ui,merged)
 	var soft=base.duplicate(true)
 	soft.eye_tall=mini(6,base.eye_tall+1)
@@ -76,6 +107,34 @@ func variants(ui,input):
 	select_variant(0)
 	initial=result.duplicate(true)
 	compare=block_photo if block_photo else decode_preview(input.get("compare",""))
+
+static func quality(photo,i):
+	var value=photo.get(METRICS[i],0.62)
+	return clampf(value,0.08,1.0) if typeof(value) in [TYPE_FLOAT,TYPE_INT] else 0.5
+
+func details(ui,visible):
+	details_open=visible
+	ui.go("Face2Mii")
+
+func inspection(ui):
+	var w=ui.W
+	var h=ui.H
+	var p=ui.page
+	ui.label(p,"Fiabilité des indices",15,81,w-30,44,24,ui.ink)
+	ui.label(p,"Qualité des mesures sur %d photo(s)"%samples.size(),15,129,w-30,32,16,ui.ink,false)
+	var step=minf(85,(h-337)/6.0)
+	for i in 6:
+		var y=178+i*step
+		var value=confidence[i]
+		var status="Solide" if value>0.76 else ("Moyenne" if value>0.49 else "À vérifier")
+		ui.panel(p,18,y,w-36,step-7,ui.card,15,2)
+		ui.label(p,FEATURES[i],33,y+4,w-177,31,16,ui.ink,true,0)
+		ui.label(p,status,w-141,y+4,108,31,15,ui.ink,true,2)
+		ui.panel(p,34,y+step-26,w-68,7,ui.surface,4)
+		ui.panel(p,34,y+step-26,(w-68)*value,7,"149478" if value>0.76 else "d47b30",4)
+	ui.label(p,"Ces indices ne mesurent pas la ressemblance.",16,h-145,w-32,29,15,ui.ink,false)
+	ui.label(p,"Verrouille les traits réussis avant d’ajouter une photo.",16,h-116,w-32,29,15,ui.ink,false)
+	ui.btn(p,"Revenir au portrait",18,h-72,w-36,52,details.bind(ui,false),ui.accent,ui.WHITE)
 
 static func decode_preview(data):
 	if not data is String or data.is_empty(): return null
@@ -132,6 +191,7 @@ func release(ui):
 	waiting=false
 
 func leave(ui):
+	if details_open: return details(ui,false)
 	ui.go(origin,true)
 
 func pick(ui,camera=false):
@@ -175,6 +235,8 @@ func received(ui,kind,value):
 
 func finish_reveal(ui):
 	if ui.route!="Face2Mii" or busy: return
+	details_open=false
+	confidence.clear()
 	showing=false
 	reveal=null
 	block_photo=null
@@ -215,6 +277,9 @@ static func make_avatar(ui,v):
 	var d=ui.demo(4)
 	d.name="Mon Mii"
 	d.face=7 if v.ratio<1.17 else (9 if v.jaw<0.63 else (4 if v.ratio>1.36 else 1))
+	if v.get("chin") is float and v.get("temple") is float:
+		if v.chin<0.22 and v.jaw<0.69: d.face=9
+		elif v.temple>0.91 and v.jaw>0.79 and v.ratio>1.17: d.face=3
 	var style=v.get("hairStyle","")
 	if not style is String or not v.get("glasses",false) is bool: return {}
 	for key in ["frameShape","frameSize","beard","stache"]:
@@ -323,6 +388,7 @@ func keep_portrait(ui):
 	ui.go("Face2Mii")
 
 func draw(ui):
+	if details_open and confidence.size()==6: return inspection(ui)
 	if showing: return reveal_page(ui)
 	var w=ui.W
 	var h=ui.H
@@ -385,7 +451,8 @@ func draw(ui):
 		for i in 4:
 			var active=(palette=="lock") if i==3 else i==option
 			ui.btn(page,["Fidèle","Doux","Variante","Verrous"][i],x+step*i,bottom+196,step-6,43,choose.bind(ui,i),ui.accent if active else ui.card,ui.WHITE if active else ui.ink,14)
-		ui.btn(page,"+ Combiner une photo  ·  %d/5"%samples.size(),x,bottom+249,width,44,combine.bind(ui),ui.card,ui.ink,15)
+		ui.btn(page,"+ Combiner  ·  %d/5"%samples.size(),x,bottom+249,width*0.55,44,combine.bind(ui),ui.card,ui.ink,15).disabled=samples.size()>=5
+		ui.btn(page,"Fiabilité  ›",x+width*0.55+9,bottom+249,width*0.45-9,44,details.bind(ui,true),ui.card,ui.ink,15)
 		return
 	var privacy=ui.label(page,"La photo reste sur ton téléphone. Face2Mii n’en conserve aucune copie.",28,bottom+(202 if ready else 238),w-56,60,14,ui.ink,false)
 	privacy.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

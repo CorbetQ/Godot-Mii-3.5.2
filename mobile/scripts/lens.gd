@@ -1,4 +1,7 @@
 extends RefCounted
+var orbit=0.0
+var mode=0
+var tracked=0
 var active=false
 var amount=0.0
 var center=Vector2.ZERO
@@ -46,6 +49,8 @@ func draw_icon():
 
 func toggle_view():
 	active=not active
+	mode=0
+	orbit=0
 	if active:
 		center=Vector2(0,0.3)
 		eased_center=center
@@ -56,7 +61,8 @@ func toggle_view():
 	for b in controls: b.visible=active
 
 func nudge(i):
-	center+=directions[i]*distance*0.095
+	mode=0
+	center+=directions[i].rotated(-orbit)*distance*0.095
 
 func magnify(i):
 	distance=clampf(distance*(1.38 if i==0 else 0.72),5.4,maxf(19,bounds.y*1.6))
@@ -68,6 +74,13 @@ func frame(dt,life):
 	for b in speech: b.visible=false
 	if not enabled: return
 	if active:
+		if mode==1:
+			var pos=life.scene.actors[tracked].position if tracked<life.crowd.near_count else life.crowd.positions[tracked-life.crowd.near_count]
+			center=Vector2(pos.x,pos.z)
+		elif mode==2 and life.ui.db.settings.motion:
+			orbit=sin(life.clock*0.21)*0.77
+			center=Vector2(sin(life.clock*0.33)*bounds.x*0.61,lerpf(-3.9,bounds.y*0.72,0.5-0.5*cos(life.clock*0.24)))
+			distance=10.4+sin(life.clock*0.46)*2.1
 		for i in 4:
 			if arrows[i].button_pressed:
 				center+=directions[i]*distance*minf(0.1,dt)*0.86
@@ -83,7 +96,7 @@ func frame(dt,life):
 	eased_center=eased_center.lerp(center,approach)
 	eased_distance=lerpf(eased_distance,distance,approach)
 	var aim=Vector3(eased_center.x,1.08,eased_center.y)
-	var eye=aim+Vector3(0,0.43,0.903)*eased_distance
+	var eye=aim+Vector3(0,0.43,0.903).rotated(Vector3.UP,orbit)*eased_distance
 	life.frame_origin=life.frame_origin.lerp(eye,t)
 	life.frame_aim=life.frame_aim.lerp(aim,t)
 	if motion and life.ui.db.settings.blur and t>0 and t<1:

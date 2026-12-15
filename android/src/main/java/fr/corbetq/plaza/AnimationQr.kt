@@ -17,7 +17,7 @@ internal object AnimationQr {
     // Some repetitive animations produce false finder patterns. Try the
     // normal writer first, then alternate standard masks on a read failure.
     fun matrix(text: String): BitMatrix {
-        require(text.startsWith(PREFIX) && text.length <= 2322)
+        require(text.startsWith(PREFIX) && text.length <= 2706)
         val writer = QRCodeWriter()
         var backup: BitMatrix? = null
         val pixels = IntArray(EDGE * EDGE)

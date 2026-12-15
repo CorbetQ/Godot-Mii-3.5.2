@@ -95,6 +95,8 @@ func sample(id,t):
 			left=shoulders[0]-Vector3(0,0,0.018*breath)
 			right=shoulders[1]+Vector3(0,0,0.018*breath)
 			blink=smoothstep(next_blink,next_blink+0.072,t)*(1.0-smoothstep(next_blink+0.098,next_blink+0.205,t))
+			brow=0.65*sin(t*1.87)+0.4*sin(t*0.63)
+			tilt+=0.018*sin(t*0.43)
 			closed=79
 		0:
 			right=Vector3(0.64,0,2.07+0.37*sin(beat*4))

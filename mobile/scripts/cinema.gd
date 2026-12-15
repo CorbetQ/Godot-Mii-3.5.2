@@ -35,6 +35,12 @@ var single={}
 var studio_id=1
 var custom_role=""
 var last_shot=-1
+var audio=PackedByteArray()
+var speaker=0
+var monitor
+var envelope=[]
+var sound_gain=100
+var muted_music=false
 
 func open_animation(app,track):
 	single=track.duplicate(true)
@@ -58,6 +64,7 @@ func draw(app):
 	if not ui.db.has("films"): Films.restore(ui.db)
 	if not Social.pair(ui.db,ui.selected,guest): guest=-1
 	match mode:
+		"timeline": return timeline()
 		"projects": return projects()
 		"custom": return custom_moves()
 		"replace","erase": return confirm_slot()
@@ -83,7 +90,7 @@ func draw(app):
 	if single:
 		cursor=ui.panel(p,16,y,5,4,ui.RED,2)
 		button("Décor   ·   "+ui.SET_NAMES[studio_id]+"   ›",y+13,cycle_studio)
-		message=title("%d s   ·   480 × 480   ·   sans son"%single.duration,y+62,16)
+		message=button("Pistes   ·   Son et GIF   ›",y+64,show_mode.bind("timeline"))
 		play_button=button("Lecture",h-130,start.bind(0),false,16,(w-40)/2)
 		button("Exporter MP4",h-130,start.bind(1),true,(w+8)/2,(w-40)/2)
 		button("Retour à la pose",h-68,back)
@@ -97,12 +104,109 @@ func draw(app):
 	if guest>=0: moves.append(move_label(cut,"reply"))
 	row(moves,y+113,choose_move)
 	row([CAMERA[cut.camera]+"   ›","Décor · "+ui.SET_NAMES[cut.set_id]+"  ›"],y+169,change)
-	message=title("3 plans   ·   9 secondes   ·   sans son",y+222,14)
+	message=button("Pistes   ·   Son et GIF   ›",y+220,show_mode.bind("timeline"))
 	var step=(w-24)/3
 	button("Projets",h-67,show_mode.bind("projects"),false,16,step-8)
 	play_button=button("Lecture",h-67,start.bind(0),true,16+step,step-8)
 	button("Export MP4",h-67,start.bind(1),false,16+2*step,step-8)
 	sample(idx*SHOT*FPS+18)
+
+func timeline():
+	title("Pistes du montage",76,23)
+	var unit=(h-330.0)/8.0
+	if single:
+		title(single.name+"   ·   "+str(single.duration)+" s",130,18)
+		button("Décor   ·   "+ui.SET_NAMES[studio_id]+"   ›",183,cycle_studio)
+		title("Les clés se règlent dans Poses.",238,16)
+	else:
+		row(["0 – 3 s","3 – 6 s","6 – 9 s"],125,select_cut,idx)
+		var step=(w-24)/3
+		for i in 3:
+			var cut=cuts[i]
+			for j in 3:
+				var active=j==0 or j==1 and guest>=0
+				var caption_text=move_label(cut,["clip","reply"][j]) if active else ("+ Inviter" if j==1 else CAMERA[cut.camera])
+				var x=16+i*step
+				var y=176+j*unit
+				var b=button("",y,track_cell.bind(i,j),false,x,step-8,unit-5)
+				var who=person.name if j==0 else (ui.db.people[guest].name if guest>=0 else "Second rôle") if j==1 else "Caméra"
+				ui.label(b,who,3,1,b.size.x-6,21,13,ui.accent)
+				ui.label(b,caption_text,3,19,b.size.x-6,unit-25,15,ui.ink)
+				b.accessibility_name="Plan %d, %s, %s"%[i+1,who,caption_text]
+	var y=177+3*unit
+	title("Son   ·   "+("Aucune piste" if not audio else "%.1f s   ·   extrait local"%minf(length_seconds(),audio.size()/88200.0)),y,18)
+	row(["Importer","Dictaphone","Retirer"],y+43,audio_action)
+	if audio:
+		slider("Volume",y+96,sound_gain,0,150,volume)
+		title("Synchroniser la bouche",y+140,16)
+		var roles=["Personne",person.name]
+		if guest>=0 and not single: roles.append(ui.db.people[guest].name)
+		row(roles,y+182,set_speaker,speaker)
+	else:
+		title("L’audio reste ici jusqu’à la sortie du studio.",y+102,15)
+		title("Le GIF est muet. Le MP4 inclut la piste.",y+135,15)
+		button("Animations partagées   ·   QR   ›",y+182,ui.go.bind("QR animation"))
+	title("Durée   ·   %d s     /     GIF 240 × 240"%length_seconds(),h-158,15)
+	button("Exporter en GIF",h-114,export_gif,true)
+	button("Retour au montage",h-61,back)
+
+func track_cell(i,j):
+	idx=i
+	if j==1 and guest<0: choose_cast(1)
+	elif j==2: change(0)
+	else: choose_move(j)
+
+func volume(value):
+	sound_gain=value
+
+func set_speaker(i):
+	speaker=i
+	refresh()
+
+func audio_action(i):
+	if i==2:
+		audio.clear()
+		envelope.clear()
+		return set_speaker(0)
+	if not ui.native or not ui.native.has_method("filmsound"): return ui.toast("Import audio sur Android")
+	ui.native.filmsound(i==1)
+
+func sound_data():
+	if not audio: return PackedByteArray()
+	var samples=audio.slice(0,88200*length_seconds())
+	if sound_gain!=100:
+		for i in range(0,samples.size(),2):
+			samples.encode_s16(i,clampi(samples.decode_s16(i)*sound_gain/100,-32768,32767))
+	return samples
+
+func analyse_sound():
+	envelope.clear()
+	var stride=88200/FPS
+	for first in range(0,audio.size(),stride):
+		var power=0.0
+		for offset in range(first,mini(first+stride,audio.size()),8):
+			power+=pow(audio.decode_s16(offset)/32768.0,2.0)
+		var peak=clampf(sqrt(power*8/stride)*6.0,0.0,1.0)
+		if envelope: peak=maxf(peak,envelope[-1]*0.55)
+		envelope.append(peak)
+
+func speak(actor,i,n):
+	if i+1!=speaker: return
+	if n>=envelope.size() or envelope[n]<0.04:
+		if actor.motion.face.lips and actor.motion.face.last_expression.is_empty():
+			actor.motion.face.expression(0,0,0,0,-1,1.0)
+		return
+	var face=actor.motion.face
+	if not face.lips: return
+	face.lips[0].texture=face.texture_for("Mouth_2")
+	face.lips[0].scale=face.lips[2]*Vector2(1.0,0.38+1.25*envelope[n])
+	face.last_expression=[]
+	face.mask.render_target_update_mode=SubViewport.UPDATE_ONCE
+
+func export_gif():
+	if not ui.native: return ui.toast("Export GIF sur Android")
+	show_mode("single" if single else "edit")
+	start(2)
 
 func show_mode(next):
 	mode=next
@@ -291,6 +395,7 @@ func sample(n):
 	if single:
 		if background!=studio_id: build_set(studio_id)
 		Track.apply(scene.actors[0],Track.sample(single,Track.END*n/float(frames_total()-1)))
+		speak(scene.actors[0],0,n)
 		return
 	var shot=int(n/(SHOT*FPS))
 	var cut=cuts[shot]
@@ -304,6 +409,7 @@ func sample(n):
 		var custom=cut.get(role+"_track")
 		if custom: Track.apply(scene.actors[i],Track.sample(custom,t*Track.END))
 		else: scene.actors[i].motion.sample(cut[role],t)
+		speak(scene.actors[i],i,n)
 	var zoom=0.48 if guest>=0 else 1.26
 	camera.size=4.2
 	if cut.camera==2: camera.size-=zoom*smoothstep(0,1,t)
@@ -316,7 +422,20 @@ func start(i):
 		stop()
 		return refresh()
 	if i and not ui.native: return ui.toast("L’export MP4 nécessite Android")
-	exporting=i==1
+	exporting=i>0
+	if exporting and ui.native.has_method("movieoptions"):
+		ui.native.movieoptions(i==2,Marshalls.raw_to_base64(sound_data()) if audio and i==1 else "")
+	elif not exporting and audio:
+		monitor=AudioStreamPlayer.new()
+		var wav=AudioStreamWAV.new()
+		wav.format=AudioStreamWAV.FORMAT_16_BITS
+		wav.mix_rate=44100
+		wav.data=sound_data()
+		monitor.stream=wav
+		p.add_child(monitor)
+		muted_music=ui.soundtrack.playing
+		if muted_music: ui.soundtrack.stream_paused=true
+		monitor.play()
 	playing=true
 	frame=0
 	elapsed=0
@@ -338,6 +457,13 @@ func export_frame(token):
 	ui.native.movieframe(generation,frame,Marshalls.raw_to_base64(bytes),frame+1==frames_total())
 
 func receive(kind,value):
+	if kind in ["extra_voice","extra_sound"] and mode=="timeline":
+		var pcm=Marshalls.base64_to_raw(value)
+		if not pcm or pcm.size()%2 or pcm.size()>1058400: return ui.toast("Audio invalide")
+		audio=pcm
+		sound_gain=100
+		analyse_sound()
+		return set_speaker(1 if kind=="extra_voice" else 0)
 	if not exporting or int(value)!=generation: return
 	if kind=="extra_next":
 		frame+=1
@@ -361,19 +487,31 @@ func tick(dt):
 		sample(frame)
 		message.text="Lecture   ·   %.1f / %d s"%[elapsed,length_seconds()]
 
+func stop_audio():
+	if is_instance_valid(monitor):
+		monitor.stop()
+		monitor.queue_free()
+		monitor=null
+	if muted_music:
+		ui.soundtrack.stream_paused=false
+		muted_music=false
+
 func stop():
+	stop_audio()
 	if exporting: ui.native.cancelmovie(generation)
 	generation+=1
 	playing=false
 	exporting=false
 
 func completed():
+	stop_audio()
 	if guest>=0: Social.record(ui,ui.selected,guest,5)
 
 func back():
 	if playing:
 		stop()
 		refresh()
+	elif mode=="timeline": show_mode("single" if single else "edit")
 	elif mode=="single": ui.go("Poses")
 	elif mode=="custom": show_mode(custom_role)
 	elif mode=="edit": super.back()
@@ -382,6 +520,9 @@ func back():
 
 func leave():
 	stop()
+	audio.clear()
+	speaker=0
+	envelope.clear()
 	single={}
 	mode="edit"
 	guest=-1

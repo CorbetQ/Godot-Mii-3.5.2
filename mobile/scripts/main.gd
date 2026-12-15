@@ -9,7 +9,12 @@ const Regular=preload("res://art/Regular.ttf")
 const WHITE="ffffff"
 const BLUE="069fe1"
 const INK="222934"
-const RED="e41c36"
+var RED="e41c36"
+var muted_theme="ffe7eb"
+var tab_tint="bd142e"
+var experience=preload("res://scripts/experience.gd").new()
+var safe_area=Rect2()
+var split_layout=false
 var surface="f1f3f5"
 var contrast=false
 var reading=false
@@ -55,11 +60,13 @@ func _ready():
 	var saved=Store.load_db()
 	if saved: db=saved
 	selected=db.get("selected",-1)
+	experience.init(self)
 	add_child(soundtrack)
 	apply_preferences()
 	setup_modules()
 	if Engine.has_singleton("Plaza"):
 		native=Engine.get_singleton("Plaza")
+		experience.configure()
 		# Wait for the next Godot frame. A document picker can return before the GL surface resumes.
 		native.connect("received",received,CONNECT_DEFERRED)
 	add_child(updates)
@@ -71,6 +78,7 @@ func _ready():
 
 func setup_modules():
 	menu={"Créer":hub.create,"Outils":prefs.tools.bind(self),"Choisir un Mii":library,"Face2Mii":face_creator.draw.bind(self),"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
+	add_module(preload("res://scripts/style_room.gd").new(),["Style"])
 	add_module(preload("res://scripts/couture.gd").new(),["Couture"])
 	add_module(preload("res://scripts/animation_share.gd").new(),["QR animation"])
 	add_module(Creator.new(),["Fusion","Poses"])
@@ -110,6 +118,21 @@ func resize_ui(previous=Rect2()):
 		scale=Vector2.ONE*scale_ui
 		position=safe.get_center()-size*scale_ui*0.5
 		return
+	safe_area=safe
+	layout_for_route()
+	if page and not safe.is_equal_approx(previous): refresh_size.call_deferred()
+
+func layout_for_route():
+	var safe=safe_area
+	if not safe.has_area(): return
+	var landscape=safe.size.x>safe.size.y
+	var editor_wide=landscape and route in ["Atelier","Dressing","Studio photo","Arcade","Partie","Animations"]
+	split_layout=not editor_wide and safe.size.x/safe.size.y>0.88
+	if split_layout:
+		var factor=minf(safe.size.x/746.0,safe.size.y/766.0)
+		var width=clampf(safe.size.x/factor*0.54,432,570)
+		safe.position.x+=safe.size.x-width*factor
+		safe.size.x=width*factor
 	scale_ui=min(safe.size.x/432.0,safe.size.y/766.0)
 	if safe.size.x>safe.size.y: scale_ui=min(safe.size.x/780.0,safe.size.y/432.0)
 	scale=Vector2.ONE*scale_ui
@@ -117,7 +140,6 @@ func resize_ui(previous=Rect2()):
 	size=safe.size/scale_ui
 	W=size.x
 	H=size.y
-	if page and not safe.is_equal_approx(previous): refresh_size.call_deferred()
 
 func refresh_size():
 	if route=="Partie" and is_instance_valid(running_game) and running_game.playing: return
@@ -218,7 +240,7 @@ func btn(parent,txt,x,y,w,h,action,c=WHITE,fg=INK,fs=16,r=12):
 	b.pivot_offset=Vector2(w,h)/2
 	if db.settings.motion: b.button_down.connect(func(): b.scale=Vector2.ONE*0.96)
 	b.button_up.connect(func(): b.scale=Vector2.ONE)
-	b.pressed.connect(func(): tone(620); action.call())
+	b.pressed.connect(func(): experience.signal_press(txt,Color(c)==Color(accent)); action.call())
 	return place(parent,b,x,y,w,h)
 
 var thumb
@@ -247,7 +269,9 @@ func stage(parent,x,y,w,h):
 	var v=Stage.new()
 	parent.add_child(v)
 	v.position=Vector2(x,y)
-	return v.setup(w,h,[1.0,1.65,2.2][int(db.settings.quality)])
+	v.setup(w,h,[1.0,1.65,2.2][int(db.settings.quality)])
+	if db.settings.quality==2 and db.settings.smooth: v.vp.msaa_3d=Viewport.MSAA_4X
+	return v
 
 func go(dst,returning=false):
 	if is_instance_valid(hub.dialog): hub.close_dialog()
@@ -270,7 +294,9 @@ func go(dst,returning=false):
 	if route=="Partage" and dst!="Partage": clear_qr()
 	inbox_requested=false
 	route=dst
-	if OS.get_name()=="Android" and dst not in ["Atelier","Dressing","Studio photo","Arcade","Partie","Animations"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
+	if OS.get_name()=="Android" and not db.settings.rotate and dst not in ["Atelier","Dressing","Studio photo","Arcade","Partie","Animations"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
+	if not (dst=="Partie" and is_instance_valid(running_game)): layout_for_route()
+	RED=experience.BASE[db.settings.theme]
 	dark=db.settings.dark
 	contrast=db.settings.contrast
 	reading=db.settings.reading
@@ -288,7 +314,9 @@ func go(dst,returning=false):
 	var bottom=card if has_dock else canvas_color
 	RenderingServer.set_default_clear_color(Color(bottom))
 	if native: native.navigationtheme(dark,"#"+Color(bottom).to_html(false))
-	accent=RED if db.settings.accent in ["079fe3","069fe1"] else db.settings.accent
+	muted_theme=Color(card).lerp(Color(RED),0.23 if dark else 0.095).to_html(false)
+	tab_tint=Color(RED).lightened(0.61).to_html(false) if dark else Color(RED).darkened(0.13).to_html(false)
+	accent=RED if db.settings.accent in ["079fe3","069fe1","e41c36"] else db.settings.accent
 	if is_instance_valid(page):
 		remove_child(page)
 		page.queue_free()
@@ -296,6 +324,7 @@ func go(dst,returning=false):
 	page=place(self,Control.new(),0,0,W,H)
 	panel(page,0,0,W,H,canvas_color,0)
 	if position.y>0: panel(page,0,-position.y/scale_ui,W,position.y/scale_ui+1,RED,0)
+	if split_layout: experience.sidebar((position.x-safe_area.position.x)/scale_ui)
 	if dst=="Accueil": hub.home()
 	else:
 		panel(page,0,0,W,66,RED,0)
@@ -312,7 +341,9 @@ func go(dst,returning=false):
 			symbol(top_home,"home",9,8,27,RED)
 		if menu.has(dst): menu[dst].call()
 		if has_dock: hub.dock()
-	if not db.settings.motion: return
+	if not db.settings.motion or not db.settings.effects: return
+	page.position.y=8.0
+	page.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(page,"position:y",0.0,0.17)
 	page.modulate.a=0.28
 	page.create_tween().tween_property(page,"modulate:a",1.0,0.12)
 
@@ -335,7 +366,7 @@ func highlight(button):
 		button.add_theme_stylebox_override(state,s)
 
 func tab(parent,txt,x,y,w,h,action,on,vertical=false):
-	var b=btn(parent,txt,x,y,w,h,action,("562534" if dark else "ffe7eb") if on else card,("ffb7c3" if dark else "bd142e") if on else ink,14)
+	var b=btn(parent,txt,x,y,w,h,action,muted_theme if on else card,tab_tint if on else ink,14)
 	if on:
 		if vertical: panel(b,0,2,5,h-4,RED,3)
 		else: panel(b,(w-32)/2,h-5,32,3,RED,2)
@@ -628,7 +659,7 @@ func update_face():
 	view.clear()
 	var vh=view.size.y
 	var height_factor=0.82 if cat in [7,8] else 1.25
-	if a.accessory>=4: height_factor=0.77 if cat in [7,8] else 1.02
+	if a.accessory>=4 or a.outfit.hat: height_factor=0.77 if cat in [7,8] else 1.02
 	var h=vh*height_factor*zoom
 	var bottom=vh/2+h*(0.535 if cat in [7,8] else (0.735 if a.accessory>=4 else 0.69))
 	model=view.put(a,view.size.x/2,bottom,h,angle)
@@ -944,6 +975,7 @@ func commit_avatar(independent=false):
 	var draft_before=db.draft
 	if edit_id>=0:
 		for k in ["fav","group","trash","stats"]: d[k]=db.people[edit_id].get(k,{"fav":false,"group":"","trash":false,"stats":{}}[k])
+		if before.has("closet"): d.closet=before.closet
 		db.people[edit_id]=d
 	else:
 		if db.people.size()>=Store.LIMIT: return toast("Bibliothèque pleine · 2 000 Mii, corbeille comprise")
@@ -979,7 +1011,10 @@ func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false):
 	if full_body and dark:
 		paint(img,"portrait_light",0,0,img.size.x,img.size.y).show_behind_parent=true
 	var large=full_body and w>200
-	var code=hash([d,close,garment,full_body,large])
+	var visual=d.duplicate()
+	for k in ["name","stats","nick","group","trash","fav","closet","raw","birthday"]: visual.erase(k)
+	var code=JSON.stringify([visual,close,garment,full_body,large,db.settings.quality,db.settings.occlusion], "",true).sha256_text()
+	if full_body and not thumbs.has(code): experience.load_portrait(code)
 	if code in thumbs: img.texture=thumbs[code]
 	else:
 		load_queue.append([img,d.duplicate(true),code,close,garment,full_body,large])
@@ -1008,13 +1043,15 @@ func bake():
 					for arm in mannequin.arms: arm.visible=false
 			elif request[5]:
 				tmp.fit_full_body(tmp.put(request[1],60,120,120),6.0)
-			elif request[1].accessory>=4 and request[3]:
+			elif (request[1].accessory>=4 or request[1].outfit.hat) and request[3]:
 				tmp.put(request[1],60,179,156,0)
 			else:
 				tmp.put(request[1],60,205 if request[3] else 151,212 if request[3] else 144,0)
 			await RenderingServer.frame_post_draw
 			if thumbs.size()>120: thumbs.erase(thumbs.keys()[0])
-			thumbs[request[2]]=ImageTexture.create_from_image(tmp.texture.get_image())
+			var pixels=tmp.texture.get_image()
+			thumbs[request[2]]=ImageTexture.create_from_image(pixels)
+			if request[5]: experience.remember(request[2],pixels)
 		if is_instance_valid(request[0]): request[0].texture=thumbs[request[2]]
 	tmp.queue_free()
 	baking=false
@@ -1167,7 +1204,9 @@ func show_id(id):
 	if not db.people[id].trash:
 		db.selected=id
 		save()
+	var zoom_in=route=="Choisir un Mii" and picker_origin=="Ma Plaza"
 	go(picker_origin if route=="Choisir un Mii" else "Fiche")
+	if zoom_in: life.meet(0)
 
 func profile():
 	var d=db.people[selected]
@@ -1298,6 +1337,11 @@ func navigate_back():
 
 func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST: navigate_back()
+	if what==NOTIFICATION_OS_MEMORY_WARNING:
+		thumbs.clear()
+		preload("res://scripts/palette.gd").pool.clear()
+		preload("res://scripts/body.gd").cache.clear()
+		preload("res://scripts/portrait.gd").textures.clear()
 	if what==NOTIFICATION_APPLICATION_PAUSED and page:
 		if route=="Partie" and is_instance_valid(running_game): running_game.pause_game()
 		save()
@@ -1310,6 +1354,7 @@ func _input(event):
 	if is_instance_valid(hub.dialog): return
 	if event is InputEventMouseButton and not event.pressed and photo_moved:
 		photo_moved=false
+	if route=="Ma Plaza" and is_instance_valid(life.city): life.city.gesture(event)
 	if event is InputEventScreenTouch:
 		if event.pressed: touches[event.index]=event.position
 		else: touches.erase(event.index)
@@ -1778,6 +1823,10 @@ func backup():
 	deliver("Plaza-sauvegarde.json",raw,"application/json","save")
 
 func apply_preferences():
+	experience.configure()
+	RenderingServer.global_shader_parameter_set("contact_light",1.0 if db.settings.occlusion else 0.0)
+	if OS.get_name()=="Android":
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR if db.settings.rotate else DisplayServer.SCREEN_PORTRAIT)
 	timer_on=db.settings.timer
 	shot_size=db.settings.photo_size
 	soundtrack.volume_db=-10+volume_offset(db.settings.music_level)
@@ -2180,10 +2229,11 @@ func tone(f,music=false):
 	player.play()
 
 func _process(dt):
+	experience.adapt(dt)
 	if route in modules: modules[route].tick(dt)
 	if route=="Animations": performance.tick()
 	if soundtrack.enabled!=db.settings.music: soundtrack.set_enabled(db.settings.music)
-	if db.settings.music and not soundtrack.stream:
+	if db.settings.music and not soundtrack.stream and not (route=="Cinéma" and is_instance_valid(modules["Cinéma"].monitor)):
 		music_time-=dt
 		if music_time<=0:
 			tone([392,494,587,740,659,494,440,523,659,784,659,523,440,392,330,294][note%16],true)

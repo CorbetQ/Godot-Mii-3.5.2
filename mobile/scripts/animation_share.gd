@@ -11,6 +11,8 @@ var direct=false
 var slot=-1
 var control
 var incoming=false
+var shelf=0
+var archived=false
 
 func open(app,project):
 	direct=true
@@ -33,6 +35,7 @@ func draw(app):
 	if not app.db.has("sequences"): Track.restore(app.db)
 	match mode:
 		"list": library()
+		"archive": archive()
 		"preview": preview_animation()
 		"code": qr()
 		"select": destination()
@@ -55,7 +58,59 @@ func library():
 			ui.label(b,"›",b.size.x-33,cy-18,24,36,23,ui.ink)
 			b.accessibility_name=heading+" "+t.name
 		else: b.disabled=true
-	button("Ouvrir l’éditeur de poses",h-65,ui.go.bind("Poses"),true)
+	button("Poses",h-65,ui.go.bind("Poses"),false,16,(w-40)/2)
+	button("Reçues   ›",h-65,open_archive,true,(w+8)/2,(w-40)/2)
+
+func open_archive():
+	shelf=0
+	mode="archive"
+	refresh()
+
+func archive():
+	var collection=ui.db.get("received_clips",[])
+	title("Les animations de tes amis",81,22)
+	title("Tes 24 dernières animations acceptées par QR",125,15)
+	var step=(h-345)/6
+	if not collection:
+		title("Aucune animation reçue",h*0.42,19)
+	for i in 6:
+		var id=shelf*6+i
+		if id>=collection.size(): break
+		var project=collection[id]
+		var y=178+i*step
+		button(project.name+"   ·   "+str(project.duration)+" s",y,view_received.bind(id),false,16,w-91,step-9)
+		var b=button("",y,ask_remove.bind(id),false,w-68,52,step-9)
+		ui.symbol(b,"trash",13,(b.size.y-26)*0.5,26,ui.tab_tint)
+		b.accessibility_name="Retirer "+project.name
+	var count=maxi(1,ceili(collection.size()/6.0))
+	if count>1:
+		button("‹",h-157,scroll_archive.bind(-1),false,16,67).disabled=shelf==0
+		title("%d / %d"%[shelf+1,count],h-156,17)
+		button("›",h-157,scroll_archive.bind(1),false,w-83,67).disabled=shelf==count-1
+	button("Mes projets",h-83,back,false,16,(w-40)/2)
+	button("Recevoir un QR",h-83,ui.open_inbox,true,(w+8)/2,(w-40)/2)
+
+func scroll_archive(dir):
+	shelf+=dir
+	refresh()
+
+func view_received(id):
+	archived=true
+	incoming=true
+	mode="preview"
+	track=ui.db.received_clips[id].duplicate(true)
+	refresh()
+
+func ask_remove(id):
+	ui.hub.confirm("Retirer de la liste ?","Le projet enregistré restera disponible.","Retirer",remove_received.bind(id))
+
+func remove_received(id):
+	var old=ui.db.received_clips.pop_at(id)
+	if not Store.save(ui.db):
+		ui.db.received_clips.insert(id,old)
+		return ui.toast("Écriture impossible")
+	shelf=mini(shelf,maxi(0,ceili(ui.db.received_clips.size()/6.0)-1))
+	refresh()
 
 func select(i):
 	track=(ui.db.pose_work if i==0 else ui.db.sequences[i-1]).duplicate(true)
@@ -78,7 +133,7 @@ func preview_animation():
 	title("%d s   ·   %d clé%s   ·   "%[track.duration,track.frames.size(),"s" if track.frames.size()>1 else ""]+("Boucle" if track.loop else "Une fois"),h-257,16)
 	title("Seuls le titre, les gestes et les expressions voyagent.",h-201,15)
 	button("Enregistrer dans mes projets" if incoming else "Afficher le QR",h-132,proceed,true)
-	button("Refuser" if incoming else "Autre animation",h-69,back)
+	button("Retour" if archived else ("Refuser" if incoming else "Autre animation"),h-69,back)
 
 func toggle():
 	if clock>=1: clock=0.0
@@ -115,7 +170,7 @@ func qr():
 	else:
 		ui.symbol(p,"qr",w/2-40,154+side/2-59,80)
 		ui.label(p,"QR sur Android" if not ui.native else "Animation non valide",x,154+side/2+28,side,39,16,ui.INK)
-	title("Mii Plaza 1.3.12 ou plus récent",h-229,17)
+	title("Mii Plaza 2.0.0 ou plus récent",h-229,17)
 	title("Titre et animation uniquement. Aucun Mii inclus.",h-191,15)
 	row(["Enregistrer","Partager"],h-132,send,1)
 	p.get_child(-1).disabled=not valid
@@ -149,18 +204,35 @@ func confirm_save():
 
 func accept():
 	var old=ui.db.sequences[slot]
+	var previous=ui.db.get("received_clips",[])
+	var updated=previous.duplicate()
+	updated.erase(track)
+	updated.push_front(track.duplicate(true))
+	ui.db.received_clips=updated.slice(0,24)
 	ui.db.sequences[slot]=track.duplicate(true)
 	if not Store.save(ui.db):
 		ui.db.sequences[slot]=old
+		ui.db.received_clips=previous
 		return ui.toast("Écriture impossible")
-	ui.open_inbox()
+	if archived:
+		archived=false
+		incoming=false
+		open_archive()
+	else: ui.open_inbox()
 	ui.toast("Disponible dans Poses → Projets · %d"%(slot+1))
 
 func back():
 	match mode:
+		"archive": mode="list"
 		"replace": mode="select"
 		"select": mode="preview"
 		"preview":
+			if archived:
+				archived=false
+				incoming=false
+				playing=false
+				mode="archive"
+				return refresh()
 			if incoming: return ui.open_inbox()
 			mode="list"
 			playing=false
@@ -172,6 +244,7 @@ func back():
 	refresh()
 
 func leave():
+	archived=false
 	bytes.clear()
 	playing=false
 	mode="list"

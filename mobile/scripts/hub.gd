@@ -34,7 +34,14 @@ func tab(id):
 
 func dock():
 	var y=ui.H-76
-	var page=ui.page
+	var page=ui.place(ui.page,Control.new(),0,0,ui.W,ui.H)
+	page.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	if ui.db.settings.collapse:
+		var handle=ui.btn(page,"",ui.W/2-48,y,96,42,toggle_dock.bind(page),ui.card,ui.ink,14,20)
+		handle.accessibility_name="Masquer la navigation" if ui.experience.unfolded else "Afficher la navigation"
+		ui.panel(handle,27,18,42,5,ui.ink,3)
+		page.position.y=34 if not ui.experience.unfolded else -42
+		y+=42
 	ui.panel(page,0,y,ui.W,76,ui.card,0)
 	ui.panel(page,0,y,ui.W,1,"414853" if ui.dark else "d6dbe0",0)
 	var span=(ui.W-6)/5
@@ -44,9 +51,9 @@ func dock():
 		var start=3+i*span+[0,-extra,extra,0,0][i]
 		var b=ui.btn(page,"",start,y+4,width,68,tab.bind(i),"00000000")
 		var active=TABS[i]==ui.route
-		var tint=("ff8797" if ui.dark else ui.RED) if active else ui.ink
+		var tint=ui.tab_tint if active else ui.ink
 		if active and i!=2:
-			ui.panel(b,width/2-27,1,54,36,"572939" if ui.dark else "ffe8ed",18)
+			ui.panel(b,width/2-27,1,54,36,ui.muted_theme,18)
 		if i==2:
 			ui.panel(b,(width-48)/2,0,48,37,ui.RED,17)
 			ui.symbol(b,"plus",width/2-13,5,26,ui.WHITE)
@@ -55,6 +62,13 @@ func dock():
 		if active: ui.panel(b,width/2-11,62,22,3,tint,2)
 		ui.label(b,TABS[i],0,38,width,23,13,tint)
 		b.accessibility_name=TABS[i]+(", sélectionné" if active else "")
+
+func toggle_dock(page):
+	ui.experience.unfolded=not ui.experience.unfolded
+	var to=-42 if ui.experience.unfolded else 34
+	page.get_child(0).accessibility_name="Masquer la navigation" if ui.experience.unfolded else "Afficher la navigation"
+	if ui.db.settings.motion: page.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(page,"position:y",to,0.2)
+	else: page.position.y=to
 
 func home():
 	var w=ui.W
@@ -70,7 +84,7 @@ func home():
 	ui.symbol(page,"brand",18,16,42,ui.WHITE)
 	ui.label(page,"Mii Plaza",68,13,w-238,46,26,ui.WHITE,true,0)
 	var music=ui.db.settings.music
-	var song=ui.btn(page,"",w-151,15,45,44,ui.setting_home.bind("music"),"b7112b",ui.WHITE,16,22)
+	var song=ui.btn(page,"",w-151,15,45,44,ui.setting_home.bind("music"),Color(ui.RED).darkened(0.21).to_html(false),ui.WHITE,16,22)
 	song.accessibility_name="Couper la musique" if music else "Activer la musique"
 	ui.symbol(song,"music" if music else "muted",10,10,24,ui.WHITE)
 	var score=ui.btn(page,"",w-96,15,80,44,ui.go.bind("Arcade"),ui.WHITE,ui.INK,16,22)
@@ -80,13 +94,13 @@ func home():
 	var cy=(end+57)/2
 	var status="BROUILLON" if draft else ("MODÈLE" if first else "MON MII")
 	if not draft and not first and ui.active().size()>1:
-		ui.btn(page,"Changer de Mii  ›",23,cy-118,164,42,ui.choose_avatar,"b7112b",ui.WHITE,15,21)
+		ui.btn(page,"Changer de Mii  ›",23,cy-118,164,42,ui.choose_avatar,Color(ui.RED).darkened(0.21).to_html(false),ui.WHITE,15,21)
 	else:
 		ui.label(page,status,24,cy-101,w*0.42,30,15,ui.WHITE,true,0)
 	ui.label(page,person.name,22,cy-76,w*0.46,68,47,ui.WHITE,true,0)
 	var title="Reprendre  ›" if draft else ("Créer mon Mii" if first else "Modifier  ›")
 	ui.btn(page,title,23,cy+13,164,50,ui.go.bind("Créer") if first else ui.edit_featured,ui.WHITE,ui.INK,17,25)
-	ui.btn(page,"Animations",23,cy+72,164,45,ui.performance.open.bind(ui,person),"b7112b",ui.WHITE,16,22)
+	ui.btn(page,"Animations",23,cy+72,164,45,ui.performance.open.bind(ui,person),Color(ui.RED).darkened(0.21).to_html(false),ui.WHITE,16,22)
 	var vw=w*0.55
 	var vh=end-65
 	ui.view=ui.stage(page,w-vw,60,vw,vh)
@@ -112,8 +126,12 @@ func home():
 		var disc=minf(62,th*0.56)
 		var side=roundf(disc*0.66)
 		var top=(th-disc-32)*0.5
-		ui.panel(tile,(tw-disc)/2,top,disc,disc,"482936" if ui.dark else "ffebee",roundi(disc*0.5))
-		ui.symbol(tile,MARKS[i],(tw-side)/2,top+(disc-side)/2,side,"ff94a4" if ui.dark else ui.RED)
+		ui.panel(tile,(tw-disc)/2,top,disc,disc,ui.muted_theme,roundi(disc*0.5))
+		var mark=ui.symbol(tile,MARKS[i],(tw-side)/2,top+(disc-side)/2,side,ui.tab_tint)
+		if ui.db.settings.motion and ui.db.settings.effects:
+			mark.pivot_offset=Vector2.ONE*side/2
+			mark.scale=Vector2.ONE*0.77
+			mark.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(mark,"scale",Vector2.ONE,0.22).set_delay(i*0.028)
 		ui.label(tile,TILES[i],2,top+disc+3,tw-4,26,17,ui.ink)
 	dock()
 
@@ -125,7 +143,7 @@ func create():
 	var top=82.0
 	var draft=ui.db.draft
 	if draft:
-		var b=ui.btn(p,"",17,top,w-34,66,ui.edit_featured,"512333" if ui.dark else "ffebee")
+		var b=ui.btn(p,"",17,top,w-34,66,ui.edit_featured,ui.muted_theme)
 		ui.symbol(b,"editor",16,17,32,"ff8797" if ui.dark else ui.RED)
 		ui.label(b,"Reprendre le brouillon",61,7,w-137,26,17,ui.ink,true,0)
 		ui.label(b,draft.name,61,32,w-137,24,15,muted,false,0)
@@ -181,6 +199,10 @@ func confirm(title,detail,accept,action,cancel="Annuler",on_cancel=Callable(),re
 	var desc=ui.label(panel,detail,19,55,w-38,64,16,ui.ink,false)
 	desc.add_theme_font_size_override("font_size",16)
 	desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	if ui.db.settings.motion and ui.db.settings.effects:
+		panel.pivot_offset=panel.size/2
+		panel.scale=Vector2.ONE*0.94
+		panel.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(panel,"scale",Vector2.ONE,0.21)
 	var ok=ui.btn(panel,accept,18,129,w-36,49,answer.bind(action),ui.RED,ui.WHITE,16,15)
 	var no=ui.btn(panel,cancel,18,188,w-36,49,dismiss,ui.surface,ui.ink,16,15)
 	# Keep keyboard focus in the modal until an explicit decision.

@@ -1,10 +1,10 @@
 extends RefCounted
 const Track=preload("res://scripts/pose_track.gd")
 const PREFIX="ANIM1:"
-# 3 bytes + up to 96 UTF-8 bytes + 48 * (2+32) bytes + 6 check bytes.
+# 3 bytes + up to 96 UTF-8 bytes + 48 * (2+32+4+2) bytes + 6 check bytes.
 # Even 48 unrelated keys fit in one byte-mode QR. Sparse changes use a
 # channel bitmap so a typical animation needs only a small fraction of that.
-const MAX_LENGTH=2322
+const MAX_LENGTH=2706
 const ALL=0xffffffff
 
 static func digest(data):
@@ -30,10 +30,14 @@ static func encode(project):
 		if changed>=28: mask=ALL
 		var block=raw.size()
 		raw.resize(block+(2 if mask==ALL else 6))
-		raw.encode_u16(block,f.at|(f.curve<<10)|(32768 if mask==ALL else 0))
+		var hinges=f.v.slice(32)!=before.slice(32)
+		raw.encode_u16(block,f.at|(16384 if hinges else 0)|(f.curve<<10)|(32768 if mask==ALL else 0))
 		if mask!=ALL: raw.encode_u32(block+2,mask)
 		for k in 32:
 			if mask&(1<<k): raw.append(f.v[k]-Track.CHANNELS[k][1])
+		if hinges:
+			for k in range(32,36): raw.append(f.v[k]+125)
+		if f.curve==5: raw.append_array(PackedByteArray(f.ease))
 		before=f.v
 	raw.append_array(digest(raw))
 	return PREFIX+Marshalls.raw_to_base64(raw)
@@ -73,5 +77,14 @@ static func decode(code):
 				if pos>=size: return {}
 				pose[k]=Track.CHANNELS[k][1]+raw[pos]
 				pos+=1
-		project.frames.append(Track.key(header&1023,pose,(header>>10)&31))
+		if header&16384:
+			if pos+4>size: return {}
+			for k in 4: pose[32+k]=raw[pos+k]-125
+			pos+=4
+		var f=Track.key(header&1023,pose,(header>>10)&15)
+		if f.curve==5:
+			if pos+2>size: return {}
+			f.ease=[raw[pos],raw[pos+1]]
+			pos+=2
+		project.frames.append(f)
 	return Track.parse(project) if pos==size else {}

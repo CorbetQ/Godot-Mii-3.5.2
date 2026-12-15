@@ -20,6 +20,7 @@ var emoji=[]
 var random=RandomNumberGenerator.new()
 var elapsed=0.0
 var grid={}
+var circles={}
 var meetings=0
 var live_count=0
 var life_width
@@ -33,7 +34,17 @@ func setup(life,positions):
 	life_width=life.decor.radius-1.6
 	life_depth=life.decor.length_z-2.2
 	random.randomize()
+	var ids={}
+	for i in life.people.size(): ids[life.Social.index_of(life.ui.db,life.people[i])]=i
 	for i in life.people.size():
+		var d=life.people[i]
+		var favorite=5
+		for key in d.get("stats",{}):
+			if not str(key).begins_with("friend_"): continue
+			var other=int(str(key).trim_prefix("friend_"))
+			if other in ids and ids[other]!=i and d.stats[key]>favorite:
+				favorite=d.stats[key]
+				circles[i]=ids[other]
 		var at=life.SPOTS[i] if i<5 else positions[i-5]
 		pos.append(at)
 		prev.append(at)
@@ -59,6 +70,11 @@ func clear(at):
 	return true
 
 func destination(i):
+	if circles.has(i) and circles[i]<live_count and random.randf()<0.45:
+		var near=pos[circles[i]]+Vector3.RIGHT.rotated(Vector3.UP,random.randf()*TAU)*1.8
+		if clear(near) and clear(near.lerp(pos[i],0.5)):
+			goal[i]=near
+			return
 	var r=2.1+energy[i]*4.3
 	for attempt in 8:
 		var angle=random.randf()*TAU
@@ -123,7 +139,8 @@ func step(count):
 		if partner>=0 and random.randf()<0.025+0.14*sociable[i]:
 			chat(i,partner)
 			continue
-		var desired=(heading+steer).limit_length()*(0.62+0.73*energy[i])
+		var rushing=energy[i]>0.54 and pos[i].distance_to(goal[i])>2.65
+		var desired=(heading+steer).limit_length()*(0.62+0.73*energy[i])*(1.55 if rushing else 1.0)
 		velocity[i]=velocity[i].lerp(desired,0.54)
 		var next=pos[i]+velocity[i]*STEP
 		if clear(next) and velocity[i].length()>0.09:
@@ -151,6 +168,7 @@ func advance(dt,scene,crowd):
 			if pairs[i]>=0: yaw=signf(pos[pairs[i]].x-pos[i].x)*0.96
 			a.rotation.y=lerp_angle(a.rotation.y,yaw,minf(1,dt*6))
 			a.position=at
+			a.motion.speed=clampf(velocity[i].length()*1.23,0.76,2.1) if clips[i]==10 else 1.0
 			if a.motion.clip!=clips[i]:
 				if clips[i]<0: a.motion.clip=-1
 				else: a.motion.play(clips[i],true)

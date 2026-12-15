@@ -6,7 +6,7 @@ import org.junit.Test
 
 class AnimationQrTest {
     @Test fun smallAndFullSizeCodes() {
-        for (text in listOf("ANIM1:AAAAAAAAAAAAAAAAAAAA", "ANIM1:" + "a8E+".repeat(579))) {
+        for (text in listOf("ANIM1:AAAAAAAAAAAAAAAAAAAA", "ANIM1:" + "a8E+".repeat(675))) {
             val bits = AnimationQr.matrix(text)
             val pixels = IntArray(bits.width * bits.height) {
                 if (bits[it % bits.width,it / bits.width]) 0xff172332.toInt() else -1
@@ -17,5 +17,5 @@ class AnimationQrTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun invalidLength() { AnimationQr.matrix("ANIM1:" + "a".repeat(2317)) }
+    fun invalidLength() { AnimationQr.matrix("ANIM1:" + "a".repeat(2701)) }
 }

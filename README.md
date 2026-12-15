@@ -2,17 +2,32 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.4.0](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.4.0)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.0](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.0)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
-Studio Rouge propose 24 animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
+De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/1.4.0.md) · [Audit de l’interface et du rendu 3D](docs/1.4.0/README.md)
+[Notes de version](docs/releases/2.0.0.md) · [Guide illustré de la 2.0.0](docs/2.0.0/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.4.0.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.0.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 2.0.0 · Une place vivante et un studio d’animation
+
+<p>
+  <img src="docs/2.0.0/quartier.png" width="216" alt="Ma Plaza au coucher du soleil, avec des pétales">
+  <img src="docs/2.0.0/vestiaire.png" width="216" alt="Chapeau, nœud et veste en jean dans Style +">
+  <img src="docs/2.0.0/articulations.png" width="216" alt="Manipulation directe des quatre membres dans Poses">
+  <img src="docs/2.0.0/montage.png" width="216" alt="Deux rôles, une caméra et un enregistrement dans Cinéma">
+</p>
+
+Dans **Ma Plaza → Ville**, lance une visite guidée ou choisis un lieu. **Dressing → Style +** permet de superposer des pièces, de choisir les matières et de dessiner directement sur le torse. Pour ajuster la ressemblance dans **Face2Mii**, combine jusqu’à cinq photos et compare trois propositions.
+
+Ouvre **Poses → Articuler** pour animer les mains et les pieds. Les projets se partagent par QR. Dans **Cinéma**, fais jouer deux Mii, synchronise la bouche de l’un d’eux avec un enregistrement et exporte en MP4 ou en GIF. L’audio est temporaire, pense à exporter avant de quitter le studio.
+
+Les thèmes, la rotation, les retours haptiques, le cache et le diagnostic se trouvent dans **Réglages → Interface et rendu**. [Découvrir les sept volets et les limites de cette version](docs/2.0.0/README.md).
 
 ## 1.4.0 · Studio Rouge et rendu 3D
 
@@ -354,7 +369,7 @@ XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script te
 XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/wardrobe.gd
 ```
 
-La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les 24 animations. La suite `journeys` vérifie le parcours de création, la corbeille, le choix du Mii à partager, les 35 raccourcis et la pause en jeu. La suite `vision` vérifie les réglages de lecture, les sept accents, les champs de saisie et le réveil de la place au repos. La suite `arrivals` vérifie le saut, la confirmation, les doublons, les deux issues de Face2Mii, les annulations et le mode sans animations automatiques. Les suites contrôlent les proportions en mouvement, les contours des sourcils et de la barbe, les filtres de la bibliothèque et la lecture des métadonnées de mise à jour. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
+La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les 24 animations. La suite `journeys` vérifie le parcours de création, la corbeille, le choix du Mii à partager, les 37 raccourcis et la pause en jeu. La suite `vision` vérifie les réglages de lecture, les sept accents, les champs de saisie et le réveil de la place au repos. La suite `arrivals` vérifie le saut, la confirmation, les doublons, les deux issues de Face2Mii, les annulations et le mode sans animations automatiques. Les suites contrôlent les proportions en mouvement, les contours des sourcils et de la barbe, les filtres de la bibliothèque et la lecture des métadonnées de mise à jour. La suite `evolution` vérifie les réglages, la caméra, les tenues, l’animation, le son, Face2Mii et le paysage. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
 
 Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les tests Kotlin reproduisent leurs données binaires, relisent les deux variantes de QR générées et contrôlent les erreurs de lecture. Un vecteur de test de 144 octets produit avec `OunceMiiExtraData` vérifie également l’extension Switch 2, ses couleurs et le rejet des données altérées. Les tests Godot vérifient les conversions et la navigation dans Partage.
 

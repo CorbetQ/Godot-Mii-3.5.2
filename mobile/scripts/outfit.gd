@@ -40,7 +40,8 @@ static func pattern(index):
 	return art+"0".repeat(24)
 
 const DYES=["top","trim","pants","feet","ink1","ink2","ink3","ink4"]
-const DEFAULT={"collar":0,"sleeve":0,"cut":0,"shoe":0,"top":"","trim":"ffffff","pants":"414959","feet":"2a3446",
+const PARTS={"layer":2,"neck":3,"bag":2,"hat":3,"weave":3,"lift":2}
+const DEFAULT={"layer":0,"neck":0,"bag":0,"hat":0,"weave":0,"lift":0,"outer":"36539e","lace":"","sole":"","collar":0,"sleeve":0,"cut":0,"shoe":0,"top":"","trim":"ffffff","pants":"414959","feet":"2a3446",
 	"ink1":"ffffff","ink2":"ffcd39","ink3":"f04b59","ink4":"243458","art":""}
 
 static func parse(value):
@@ -49,7 +50,10 @@ static func parse(value):
 	for k in value:
 		if k not in DEFAULT: return {}
 		var v=value[k]
-		if k in ["collar","sleeve"]:
+		if k in PARTS:
+			if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or v<0 or v>PARTS[k] or int(v)!=v: return {}
+			out[k]=int(v)
+		elif k in ["collar","sleeve"]:
 			if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or v<0 or v>2 or int(v)!=v: return {}
 			out[k]=int(v)
 		elif k in ["cut","shoe"]:
@@ -61,7 +65,7 @@ static func parse(value):
 			for digit in v:
 				if digit not in "01234": return {}
 			out[k]=v
-		elif k=="top" and v=="": continue
+		elif k in ["top","lace","sole"] and v=="": continue
 		elif v.length()==6 and Color.html_is_valid(v) and not v.begins_with("#"): out[k]=v.to_lower()
 		else: return {}
 	return out
@@ -103,13 +107,14 @@ static func stamp(body,d):
 	for i in SIDE+1:
 		var u=i/float(SIDE)
 		var x=(u-0.5)*0.322
-		var z=(0.209 if d.shirt==10 else 0.193)*sqrt(1.0-pow(x/0.268,2))
+		var z=(0.228 if d.outfit.layer else (0.209 if d.shirt==10 else 0.193))*sqrt(1.0-pow(x/0.268,2))
 		for j in 2:
 			surface.set_uv(Vector2(u,j))
 			surface.add_vertex(Vector3(x,0.841-j*0.322,z))
 		if i:
 			var v=i*2
 			for q in [v-2,v,v+1,v+1,v-1,v-2]: surface.add_index(q)
+	badge.name="Print"
 	badge.mesh=surface.commit()
 	var mat=StandardMaterial3D.new()
 	mat.albedo_texture=ImageTexture.create_from_image(image)
