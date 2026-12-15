@@ -5,6 +5,7 @@ uniform vec4 upper : source_color;
 uniform int mode;
 uniform bool greyscale=false;
 uniform bool shine=false;
+uniform bool hide_lipstick=false;
 uniform bool island_eye=false;
 uniform sampler2D reflection : repeat_disable;
 uniform vec2 glint = vec2(-1.0);
@@ -33,7 +34,14 @@ void fragment() {
 	}else if(mode==1) {
 		rgb*=1.0+(UV.y-0.55)*p.b*0.36;
 	}else if(mode==2) {
-		rgb*=1.0+0.062*(p.r-p.g)*(1.0-p.b);
+		if (hide_lipstick) {
+			// Remove only the two paint channels. Retain the ink, the
+			// opening and the teeth, including their antialiased edges.
+			p.a*=1.0-clamp(p.r+p.g,0.0,1.0)*(1.0-p.b);
+			rgb=vec3(p.b);
+		} else {
+			rgb*=1.0+0.062*(p.r-p.g)*(1.0-p.b);
+		}
 	}
 	COLOR=vec4(rgb,greyscale ? p.r : p.a);
 }

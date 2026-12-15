@@ -23,6 +23,7 @@ var grid
 var pending_redraw=false
 
 var quick_entry=false
+var island_only=false
 var pages=[0,0,0,0,0]
 var saved_mode=false
 var deleting=false
@@ -34,14 +35,16 @@ var zoom_button
 var foot
 var badge
 
-func start(app,quick=false):
+func start(app,quick=false,island=false):
 	ui=app
+	island_only=island
 	quick_entry=quick
 	avatar=ui.a.duplicate(true)
 	stack.clear()
 	redo.clear()
 	pages=[int(avatar.shirt/6),int(avatar.outfit.cut/6),int(avatar.outfit.shoe/6),0,0]
 	section=4 if quick else 0
+	if island_only: sync_pages()
 	dye=""
 	angle=0.0
 	brush="1"
@@ -109,6 +112,10 @@ func undo(forward):
 	draw()
 
 func sync_pages():
+	if island_only:
+		for i in 5:
+			pages[i]=int(maxi(0,avatar.outfit[Clothes.KEYS[i]]-(0 if i==4 else 1))/6)
+		return
 	pages[0]=int(avatar.shirt/6)
 	pages[1]=int(avatar.outfit.cut/6)
 	pages[2]=int(avatar.outfit.shoe/6)
@@ -120,7 +127,7 @@ func enter_tab(index):
 	deleting=false
 	if saved_mode: pages[4]=0
 	saved_mode=false
-	close=section==3
+	close=section==3 and not island_only
 	if close: angle=0
 	refresh()
 	draw()
@@ -162,10 +169,11 @@ func build():
 		undo_buttons.append(ui.btn(page,["↶","↷"][i],vw-60,82+i*55,47,47,undo.bind(i==1),ui.card,ui.ink,25,24))
 	zoom_button=ui.btn(page,"Zoom",12,82,73,47,toggle_zoom,ui.card,ui.ink,15,23)
 	ui.btn(page,"Tourner",12,137,73,47,turn,ui.card,ui.ink,14,23)
-	ui.btn(page,"Style +",vw-85,192,73,45,ui.go.bind("Style"),ui.accent,ui.WHITE,15,22)
-	ui.btn(page,"Couture",12,192,73,45,ui.go.bind("Couture"),ui.card,ui.ink,14,22)
-	if vh>=232:
-		ui.btn(page,"Île  ›",vw-85,244,73,43,ui.modules.Style.open_collection,ui.accent if avatar.outfit.island_top else ui.card,ui.WHITE if avatar.outfit.island_top else ui.ink,15,22).accessibility_name="Collection Île"
+	if not island_only:
+		ui.btn(page,"Style +",vw-85,192,73,45,ui.go.bind("Style"),ui.accent,ui.WHITE,15,22)
+		ui.btn(page,"Couture",12,192,73,45,ui.go.bind("Couture"),ui.card,ui.ink,14,22)
+		if vh>=232:
+			ui.btn(page,"Île  ›",vw-85,244,73,43,ui.modules.Style.open_collection,ui.accent if avatar.outfit.island_top else ui.card,ui.WHITE if avatar.outfit.island_top else ui.ink,15,22).accessibility_name="Collection Île"
 	badge=ui.btn(page,"Surprise",w-107,11,92,44,shuffle,ui.card,ui.ink,14)
 	pane=ui.place(page,Control.new(),split,top,w-split,h-top-67)
 	ui.btn(page,"Annuler",14,h-59,w*0.32,48,cancel,ui.card,ui.ink,16)
@@ -200,11 +208,14 @@ func refresh():
 		h=vh*[2.42,2.54,3.8,2.57,1.58][section]/ratio
 		bottom=vh/2+h*[0.335,0.136,0.065,0.328,0.23][section]*ratio
 	actor=preview.put(avatar,preview.size.x/2,bottom,h,angle)
-	if not close and (avatar.outfit.hat or avatar.outfit.model):
+	if not close and (island_only or avatar.outfit.hat or avatar.outfit.model):
 		preview.fit_full_body(actor,18)
 	if not close and ui.db.settings.motion: actor.animate()
 
 func configure(d,id):
+	if island_only:
+		Clothes.select(d.outfit,section,id)
+		return
 	Clothes.reset(d.outfit)
 	match section:
 		0: d.shirt=id
@@ -235,10 +246,14 @@ func pick(id):
 func shuffle():
 	if prompt!="": return
 	remember()
-	Clothes.reset(avatar.outfit)
-	avatar.shirt=randi()%Wear.TOPS.size()
-	avatar.outfit.cut=randi()%Wear.BOTTOMS.size()
-	avatar.outfit.shoe=randi()%Wear.SHOES.size()
+	if island_only:
+		for slot in [1,2,0]:
+			Clothes.select(avatar.outfit,slot,randi_range(1,Clothes.TITLES[slot].size()))
+	else:
+		Clothes.reset(avatar.outfit)
+		avatar.shirt=randi()%Wear.TOPS.size()
+		avatar.outfit.cut=randi()%Wear.BOTTOMS.size()
+		avatar.outfit.shoe=randi()%Wear.SHOES.size()
 	for k in ["top","trim","pants","feet"]: avatar.outfit[k]=COLORS.pick_random()
 	sync_pages()
 	refresh()
@@ -310,6 +325,7 @@ func draw():
 	if patterns:
 		stamps(w,h)
 		return
+	if island_only: return draw_island(w,h)
 	var rail=section!=3 and h>=328
 	var offset_y=7 if not rail else 47
 	if rail:
@@ -390,6 +406,50 @@ func draw():
 			var b=ui.btn(pane,"",start+width*i,y,width-6,45,open_dye.bind(k),ui.card,ui.ink,14,14)
 			ui.panel(b,8,9,27,27,color_for(k),14,2,2)
 			ui.label(b,"Couleur" if not i else "Détails",35,0,width-44,45,14,ui.ink)
+
+func draw_island(w,h):
+	var dx=(w-20)/5.0
+	for i in 5:
+		ui.tab(pane,["Hauts","Bas","Pieds","Tenues","Motifs"][i],13+i*dx,6,dx-6,43,enter_tab.bind(i),i==section)
+	var patterns_tab=section==4
+	var count=18 if patterns_tab else Clothes.TITLES[section].size()
+	var total=ceili(count/6.0)
+	var first=pages[section]*6
+	var tw=(w-20)/3
+	var th=(h-116)/2
+	for i in 6:
+		var n=first+i
+		if n>=count: break
+		var id=n if patterns_tab else n+1
+		var text=("Uni" if not id else "Motif %02d"%id) if patterns_tab else Clothes.TITLES[section][n]
+		var b=ui.glass(pane,13+(i%3)*tw,56+int(i/3)*th,tw-6,th-6,pick.bind(id))
+		b.accessibility_name=text
+		var d=avatar.duplicate(true)
+		configure(d,id)
+		d.pose=0
+		d.weight=64
+		d.height=64
+		ui.thumbnail(b,d,tw-6,th-29,false,[0,1,2,4,0][section])
+		ui.label(b,text,2,th-29,tw-10,21,13,ui.ink)
+		if d.outfit==avatar.outfit: ui.highlight(b)
+	var y=h-54
+	if total>1:
+		ui.btn(pane,"‹",13,y,44,44,page_by.bind(-1,total),ui.card,ui.ink,23)
+		ui.label(pane,"%d / %d"%[pages[section]+1,total],60,y,57,44,15,ui.ink)
+		ui.btn(pane,"›",120,y,44,44,page_by.bind(1,total),ui.card,ui.ink,23)
+	if patterns_tab:
+		ui.label(pane,"Pour la tenue classique",172,y,w-185,44,14,ui.ink)
+	elif section==3:
+		ui.btn(pane,"Reprendre mes pièces",172,y,w-185,44,resume_pieces,ui.card,ui.ink,14).disabled=not avatar.outfit.island_suit
+	else:
+		var k=["top","pants","feet"][section]
+		var b=ui.btn(pane,"Couleur",172,y,w-185,44,open_dye.bind(k),ui.card,ui.ink,15)
+		ui.panel(b,9,9,26,26,color_for(k),13,1,1)
+
+func resume_pieces():
+	remember()
+	avatar.outfit.island_suit=0
+	enter_tab(0)
 
 func color_for(k):
 	return Wear.top(avatar) if k=="top" else Color(avatar.outfit[k])

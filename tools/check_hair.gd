@@ -37,10 +37,10 @@ func run():
 		for pin in range(1,H.POINTS.size()):
 			if not H.has_pin(back+1,pin): continue
 			H.select(d,"island_back",back+1)
-			H.select(d,"hair_pin",pin)
 			for style in H.catalog().Parts.size():
 				if not H.has_part(style+1,pin): continue
 				H.select(d,"hair_part",style+1)
+				H.select(d,"hair_pin",pin)
 				if d.hair_pin!=pin or d.island_back!=back+1: problems.append(["anchor",pin,style])
 				for hat in [false,true]:
 					d.flip=int(hat)

@@ -362,6 +362,10 @@ func symbol(parent,id,x,y,side,tint=""):
 	icon.mouse_filter=MOUSE_FILTER_IGNORE
 	return place(parent,icon,x,y,side,side)
 
+func switch_icon(b,x,y,on):
+	panel(b,x,y,46,26,accent if on else ("65738b" if dark else "6e7c92"),13)
+	panel(b,x+(23 if on else 3),y+3,20,20,WHITE,10,1)
+
 func highlight(button):
 	button.accessibility_description="Sélectionné"
 	for state in ["normal","hover","pressed","hover_pressed"]:
@@ -382,6 +386,7 @@ func edit_featured():
 	if db.draft:
 		if a!=db.draft or edit_id!=int(db.get("draft_index",-1)):
 			a=db.draft.duplicate(true)
+			begin_editor(1)
 			edit_id=int(db.get("draft_index",-1))
 			if edit_id>=db.people.size(): edit_id=-1
 			history.clear()
@@ -429,6 +434,23 @@ func glass(parent,x,y,w,h,callback,r=12):
 func demo(i):
 	var d=D.fresh([1,6,4,2,0,5,3,7][i%8])
 	classic(d,i)
+	return d
+
+# Only new creations opt into the new collection. Existing and imported
+# portraits keep every underlying console trait until that part is edited.
+func starter(i):
+	var d=demo(i)
+	d.island_face=d.face+1
+	d.island_eye=d.eye+1
+	d.island_brow=d.brow+1
+	d.island_nose=d.nose+1
+	d.island_mouth=d.mouth+1
+	d.glasses3d=d.glasses
+	d.glasses=0
+	d.makeup=0
+	d.legacy_hair=IslandHair.catalog().AllLegacy.find(float(d.hair))+1
+	if not d.legacy_hair: d.island_hair=1
+	preload("res://scripts/island_clothes.gd").select(d.outfit,0,1)
 	return d
 
 func active():
@@ -481,26 +503,26 @@ func classic(d,i=4):
 
 const Store=preload("res://scripts/store.gd")
 const CATS=["Visage","Cheveux","Sourcils","Yeux","Nez","Bouche","Détails","Corps","Profil"]
-const GROUPS=[["face","lines","makeup"],["hair","flip"],["brow","brow_size","brow_tall","brow_gap","brow_rot","brow_y"],["eye","eye_size","eye_tall","eye_gap","eye_rot","eye_y"],["nose","nose_size","nose_y"],["mouth","mouth_size","mouth_tall","mouth_y"],["glasses","glass_size","glass_y","beard","stache","stache_size","stache_y","mole","mole_size","mole_x","mole_y"],["height","weight","shirt","accessory","pose","mood"],["personality"]]
+const EditorCatalog=preload("res://scripts/editor_catalog.gd")
+const Island=preload("res://scripts/island.gd")
 const IslandHair=preload("res://scripts/island_hair.gd")
 const REAR_VIEW=["island_back","hair_pin","hair_part"]
 const FEATURES={
-"island_hair":["Coupes",IslandHair.SHAVED,"MiiHairAll"],"legacy_hair":["Rétro",129,"MiiHairAllLegacy"],
+"island_hair":["Modernes",IslandHair.SHAVED,"MiiHairAll"],"legacy_hair":["Rétro",129,"MiiHairAllLegacy"],
 "island_front":["Franges",83,"MiiHairFront"],"island_back":["Nuques",58,"MiiHairBack"],
-"hair_pin":["Attaches",12,"MiiHairBack"],"hair_part":["Styles",25,"MiiHairParts"],
+"hair_pin":["Position",12,"MiiHairBack"],"hair_part":["Attaches",25,"MiiHairParts"],
 "island_face":["Formes",16,"MiiHead"],"wrinkle_up":["Front",8,"WrinkleUpper"],"wrinkle_low":["Joues",14,"WrinkleLower"],"blush3d":["Fard",10,"MakeLower"],
 "island_eye":["Yeux",80,"Eye"],"lash":["Cils",6,"EyelashUpper"],"lid":["Plis",4,"EyelidUpper"],"sparkle":["Reflets",9,"Highlight"],
-"island_brow":["Formes",42,"Eyebrow"],"island_nose":["Nez",31,"MiiNose"],"island_mouth":["Bouche",63,"Mouth"],
+"island_brow":["Formes",42,"Eyebrow"],"island_nose":["Nez",31,"MiiNose"],"island_mouth":["Bouche",55,"Mouth"],
 "island_stache":["Moustache",15,"Mustache"],"stubble3d":["Duvet",14,"BeardShort"],
-"fringe":["Frange",5,["Sans","Effilée","Rideau","Vague","Droite","Boucles"]],
-"back_hair":["Arrière",5,["Sans","Longue","Couettes","Macarons","Tresses","Queue"]],
 "hair_tone":["Nuances",5,["Unie","Pointes","Frange","Moitié","Racines","Nuque"]],
-"ears":["Oreilles",5,["Origine","Classiques","Rondes","Pointues","Carrées","Perles"]],
-"island_beard":["Barbe +",13,"IslandBeard"],
+"ears":["Oreilles",4,["Sans","Classiques","Rondes","Pointues","Carrées"]],
+"island_beard":["Barbe",13,"IslandBeard"],
 "glasses3d":["Lunettes",19,"IslandFrames"],
 "glass_tint":["Verres",3,["Clairs","Fumés","Soleil","Opaques"]],
-"face":["Forme",11,"Faceline"],"lines":["Traits",11,"Faceline"],"makeup":["Maquillage",11,"FaceMake"],
-"hair":["Coupe",131,"Hair1"],"flip":["Miroir",1],"eye":["Yeux",79,"Eye"],"brow":["Sourcils",27,"Eyebrow"],"nose":["Nez",17,"Noseline"],"mouth":["Bouche",51,"Mouth"],"glasses":["Lunettes",19,"Glass"],"beard":["Barbe",5],"stache":["Moustache",5,"Mustache"],"mole":["Grain",1],"height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",11,D.Outfit.TOPS],"accessory":["Accessoires",5,["Aucun","Bijoux","Casque","Nœud","Casquette","Bonnet"]],"pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
+"flip":["Miroir",1,["Normal","Inversé"]],"mole":["Grain",1,["Sans","Avec"]],
+"height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",11],
+"pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
 const LIMITS={"size":["Taille",8],"tall":["Étirement",6],"gap":["Écart",12],"rot":["Rotation",11],"y":["Hauteur",18],"x":["Position",16]}
 const PALETTES={"tips":D.HAIR,"skin":D.SKIN,"hair_color":D.HAIR,"iris":D.EYES,"brow_color":D.HAIR,"lip":D.LIPS,"frame":D.HAIR,"beard_color":D.HAIR,"color":D.COLORS}
 var a={}
@@ -508,31 +530,25 @@ var history=[]
 var future=[]
 var locked=[]
 const TABS=[
-	["face","lines","makeup","ears","more"], ["hair","fringe","back_hair","hair_tone","flip"], ["brow","more"], ["eye","more"], ["nose","more"], ["mouth","more"],
-	["glasses","beard","stache","mole","more"], ["height","shirt","accessory","pose","mood"], ["personality"]]
-const ISLAND_TABS={
-	1:IslandHair.KEYS,
-	0:["island_face","wrinkle_up","wrinkle_low","blush3d","classic"],
-	2:["island_brow","classic"],3:["island_eye","lash","lid","sparkle","classic"],
-	4:["island_nose","classic"],5:["island_mouth","island_stache","classic"],
-	6:["glasses3d","glass_tint","island_beard","stubble3d","classic"]}
-const REPLACEMENTS={"face":"island_face","eye":"island_eye","brow":"island_brow","nose":"island_nose","stache":"island_stache","mouth":"island_mouth"}
+	["island_face","ears","blush3d","wrinkle_up","wrinkle_low"], ["island_hair","legacy_hair"],
+	["island_brow"], ["island_eye","lash","lid","sparkle"], ["island_nose"],
+	["island_mouth","island_stache"], ["glasses3d","glass_tint","island_beard","stubble3d","mole"],
+	["height","pose","mood"], ["personality"]]
 const ADJUST={
 	"island_eye":["eye_size","eye_tall","eye_gap","eye_rot","eye_y"],
 	"island_brow":["brow_size","brow_tall","brow_gap","brow_rot","brow_y"],
 	"island_nose":["nose_size","nose_y"],"island_mouth":["mouth_size","mouth_tall","mouth_y"],
-	"island_stache":["stache_size","stache_y"],
-	"glasses3d":["glass_size","glass_y"],
-	"eye":["eye_size","eye_tall","eye_gap","eye_rot","eye_y"],
-	"brow":["brow_size","brow_tall","brow_gap","brow_rot","brow_y"],
-	"nose":["nose_size","nose_y"],"mouth":["mouth_size","mouth_tall","mouth_y"],
-	"glasses":["glass_size","glass_y"],"stache":["stache_size","stache_y"],
+	"island_stache":["stache_size","stache_y"],"glasses3d":["glass_size","glass_y"],
 	"mole":["mole_size","mole_x","mole_y"],"height":["height","weight"]}
+var last_feature={}
+var hair_tabs={}
+var last_page={}
+var preview_turn
 var detail_mode=""
 var prior_mode=""
 var color_page=0
 var cat=3
-var key="eye"
+var key="island_eye"
 var offset=0
 var angle=0.0
 var zoom=1.0
@@ -584,12 +600,13 @@ func field(parent,txt,hint,x,y,w,action,n=24):
 
 func reset_avatar():
 	remember()
-	a=demo(4)
+	a=starter(4)
+	begin_editor(cat)
 	a.name="Mon Mii"
 	draft()
 	angle=0
 	zoom=1
-	offset=int(min(a[key],limit(key)[1])/6)*6
+	offset=EditorCatalog.page_of(self,key)
 	go("Atelier")
 
 func protect_draft(action):
@@ -610,11 +627,12 @@ func start_creation(initial_name="Mon Mii",generated={},target=-1):
 func new_avatar(initial_name="Mon Mii",generated={},target=-1):
 	detail_mode=""
 	cat=3 if generated.is_empty() else 1
-	key=GROUPS[cat][0]
+	key=TABS[cat][0]
 	edit_id=target
-	a=demo(4) if generated.is_empty() else generated.duplicate(true)
+	a=starter(4) if generated.is_empty() else generated.duplicate(true)
 	a.name=initial_name
-	offset=int(min(a[key],limit(key)[1])/6)*6
+	begin_editor(cat)
+	offset=EditorCatalog.page_of(self,key)
 	history.clear()
 	future.clear()
 	zoom=1
@@ -623,20 +641,25 @@ func new_avatar(initial_name="Mon Mii",generated={},target=-1):
 	draft()
 
 func editor():
+	typing_key=""
 	var rotate_button=btn(page,"",67,12,42,42,turn_screen,card,ink,18)
 	rotate_button.accessibility_name="Pivoter"
 	symbol(rotate_button,"rotate",7,7,28,ink)
 	if a.is_empty():
-		a=db.draft.duplicate(true) if db.draft else demo(4)
+		a=db.draft.duplicate(true) if db.draft else starter(4)
+		begin_editor(1 if db.draft else 3)
 		edit_id=int(db.get("draft_index",-1)) if db.draft else -1
 		if edit_id>=db.people.size(): edit_id=-1
-	offset=int(min(a[key],limit(key)[1])/6)*6
+	offset=last_page.get(key,EditorCatalog.page_of(self,key))
 	var wide=W>H
 	var left=W*0.425 if wide else 0
 	var rail=96 if wide else 0
 	var right=W-left
 	var top=70 if wide else H*0.495
 	var avail=H-top-67
+	if wide and detail_mode=="adjust" and avail<305:
+		# Give the five rows 40 logical pixels on a short landscape screen.
+		avail=H-top-57
 	var vw=left-rail if wide else W
 	var vh=H-139 if wide else top-130
 	var start=70 if wide else 119
@@ -660,39 +683,51 @@ func editor():
 	redo_btn=btn(page,"↷",rail+vw-52,start+58,42,42,undo.bind(true),card,ink,23)
 	sync_history()
 	var y=start+vh-47
+	var profile=btn(page,"Profil",rail+9,y,75,42,change_cat.bind(8),RED if cat==8 else card,WHITE if cat==8 else ink,15)
+	profile.accessibility_name="Modifier le prénom et le profil"
+	var lock=btn(page,"Verrouillé" if cat in locked else "Verrouiller",rail+vw-109,y,100,42,toggle_lock,RED if cat in locked else card,WHITE if cat in locked else ink,14)
+	lock.accessibility_name=("Déverrouiller " if cat in locked else "Verrouiller ")+CATS[cat]+" pour le mode aléatoire"
+	preview_turn=null
 	if cat==1:
-		var island=key in IslandHair.KEYS
-		btn(page,"Plaza" if island else "Île +",rail+9,y,84,42,switch_hair,accent,WHITE,16)
-	else:
-		btn(page,"Profil",rail+9,y,75,42,change_cat.bind(8),RED if cat==8 else card,WHITE if cat==8 else ink,15)
-	btn(page,"Verrouillé" if cat in locked else "Verrouiller",rail+vw-111,y,102,42,toggle_lock,RED if cat in locked else card,WHITE if cat in locked else ink,14)
+		preview_turn=btn(page,"Face" if cos(angle)<0 else "Dos",rail+9,start+107,42,42,turn_preview,card,ink,13)
+		preview_turn.accessibility_name="Tourner le Mii"
 	if cat==7:
 		btn(page,"Animer",rail+vw-84,start+108,75,42,performance.open.bind(self,a),card,ink,14)
 	picker=place(page,Control.new(),left,top,right,avail)
 	draw_picker()
 	btn(page,"Réinitialiser",12,H-59,W*0.28,47,hub.confirm.bind("Réinitialiser le Mii ?","Le modèle de départ remplacera tes modifications dans l’Atelier.","Réinitialiser le Mii",reset_avatar),card,ink,13)
-	btn(page,"Dressing",20+W*0.28,H-59,W*0.26,47,closet.start.bind(self),card,ink,16)
+	btn(page,"Dressing",20+W*0.28,H-59,W*0.26,47,open_island_closet,card,ink,16)
 	btn(page,"Enregistrer",28+W*0.54,H-59,W*0.46-40,47,commit_avatar,accent,WHITE,17)
 
-func switch_hair():
-	var target="hair"
-	if key not in IslandHair.KEYS:
-		target="island_hair"
-		for k in IslandHair.KEYS:
-			if a[k]:
-				target=k
-				break
-	if key in REAR_VIEW: angle=0
-	detail_mode=""
-	key=target
-	go("Atelier")
+func open_island_closet():
+	closet.start(self,false,true)
 
-func change_cat(i):
-	if key in REAR_VIEW: angle=0
+func turn_preview():
+	angle=0.0 if cos(angle)<0 else PI-0.18
+	model.rotation.y=angle
+	preview_turn.text="Face" if cos(angle)<0 else "Dos"
+
+func begin_editor(i):
+	last_feature.clear()
+	hair_tabs.clear()
+	last_page.clear()
+	locked.clear()
 	detail_mode=""
 	cat=i
-	key=GROUPS[i][0]
-	offset=int(min(a[key],limit(key)[1])/6)*6
+	key=EditorCatalog.initial(self,i)
+	offset=EditorCatalog.page_of(self,key)
+	angle=0.0
+	zoom=1.0
+
+func change_cat(i):
+	last_feature[cat]=key
+	if cat==1: hair_tabs[EditorCatalog.section(key)]=key
+	if key in REAR_VIEW or cat==1: angle=0
+	detail_mode=""
+	cat=i
+	key=last_feature.get(i,EditorCatalog.initial(self,i))
+	if key in REAR_VIEW: angle=PI-0.18
+	offset=last_page.get(key,EditorCatalog.page_of(self,key))
 	go("Atelier")
 
 func toggle_lock():
@@ -713,10 +748,11 @@ func update_face():
 	if a.accessory>=4 or a.outfit.hat or a.outfit.model: height_factor=0.77 if cat in [7,8] else 1.02
 	var h=vh*height_factor*zoom
 	var bottom=vh/2+h*(0.535 if cat in [7,8] else (0.735 if a.accessory>=4 else 0.69))
-	model=view.put(a,view.size.x/2,bottom,h,angle)
+	var displayed=EditorCatalog.preview(self,a)
+	model=view.put(displayed,view.size.x/2,bottom,h,angle)
 	if (a.outfit.hat>=4 or a.outfit.model or a.back_hair or a.ears or a.island_face or IslandHair.active(a)) and zoom==1.0:
 		if cat in [7,8]: view.fit_full_body(model,12)
-		else: view.fit_portrait(model)
+		else: view.fit_portrait(model,cat==1)
 	if cat in [7,8] and db.settings.motion: model.animate()
 
 func limit(k):
@@ -729,7 +765,7 @@ func limit(k):
 	return LIMITS[k.get_slice("_",1)]
 
 func palette_key():
-	if key=="hair_tone": return "tips"
+	if key=="hair_tone" and a.hair_tone: return "tips"
 	if key=="island_stache": return "beard_color"
 	if key.begins_with("glass"): return "frame"
 	return ["skin","hair_color","brow_color","iris","skin","lip","beard_color","color","color"][cat]
@@ -752,125 +788,37 @@ func draw_picker():
 	if detail_mode=="colors":
 		colors_panel(w,h)
 		return
-	var spec=limit(key)
-	var tabs=TABS[cat].duplicate()
-	if key in ISLAND_TABS.get(cat,[]): tabs=ISLAND_TABS[cat].duplicate()
-	if key in ADJUST and cat!=7 and cat!=6 and key!="island_eye": tabs.append("adjust")
-	var opts=spec[2] if spec.size()==3 else null
-	var gh=h-117
-	var bottom=h-56
-	var side_tabs=opts is String and detail_mode!="adjust"
-	var step=(w-28)/tabs.size()
-	var compact=side_tabs and gh+5<42*tabs.size()
-	if side_tabs:
-		# Tall tab lists occupy the first row too. Keep the profile link
-		# above the thumbnail column, clear of the page controls.
-		var name_x=126 if compact else 12
-		var name_width=w-181-name_x
-		if name_width>=42:
-			var name_tag=btn(picker,"",name_x,4,name_width,43,change_cat.bind(8),"00000000")
-			symbol(name_tag,"editor",4,10,23,ink)
-			if name_width>=74:
-				label(name_tag,a.name if a.name else "Prénom",35,0,name_width-38,43,19,ink,true,0)
-			name_tag.accessibility_name="Modifier le prénom et le profil"
-		var total=ceili((spec[1]+1)/6.0)
-		if total>1:
-			btn(picker,"‹",w-171,4,43,42,shift_page.bind(-6),card,ink,23)
-			label(picker,"%d / %d"%[int(offset/6)+1,total],w-127,4,68,42,14,ink)
-			btn(picker,"›",w-59,4,43,42,shift_page.bind(6),card,ink,23)
-		else:
-			label(picker,spec[0],w-171,4,154,42,15,ink,false,2)
-	for i in tabs.size():
-		var item=tabs[i]
-		var title={"more":"Île +","classic":"Plaza","adjust":"Ajuster","accessory":"Access.","height":"Corps","mood":"Humeur"}.get(item,"")
-		if not title: title=limit(item)[0]
-		var active_tab=(item=="adjust" if detail_mode=="adjust" and cat!=6 else item==key)
-		var action=toggle_adjust if item=="adjust" else set_feature.bind(item)
-		if side_tabs:
-			var top=4 if compact else 53
-			var stride=minf((gh+58-top)/tabs.size(),68)
-			tab(picker,title,10,top+i*stride,108,stride-2,action,active_tab,true)
-		else:
-			tab(picker,title,16+i*step,7,step-4,40,action,active_tab)
-	if detail_mode=="adjust" or key=="height":
-		adjustments(w,h)
-		palette(bottom,w,6)
-		return
-	if opts is String:
-		var cols=2 if W<H else 3
-		var rows=ceil(min(6,spec[1]+1)/float(cols))
-		var tw=(w-136)/cols
-		var th=(gh+4)/rows
-		for j in 6:
-			var id=j+offset
-			if id>spec[1]: break
-			var x=126+tw*(j%cols)
-			var y=54+th*int(j/cols)
-			var b=glass(picker,x,y,tw-7,th-6,choose.bind(key,id),12)
-			var island_mode=key in ISLAND_TABS.get(cat,[])
-			b.accessibility_name=spec[0]+" "+("Plaza" if id==0 else str(id)) if island_mode else spec[0]+" "+str(id+1)
-			if key=="hair_pin":
-				var title=IslandHair.TITLES[id]
-				b.accessibility_name="Attache "+title
-				label(b,title,0,th-26,tw-14,18,12,ink,false,2)
-			elif key=="island_hair" and id==IslandHair.SHAVED:
-				b.accessibility_name="Crâne rasé"
-				label(b,"Rasé",0,th-26,tw-14,18,12,ink,false,2)
-			elif key=="hair_part" and id==0:
-				b.accessibility_name="Sans attache"
-				label(b,"Libre",0,th-26,tw-14,18,12,ink,false,2)
-			elif id==0 and island_mode:
-				label(b,"Plaza",0,th-26,tw-14,18,12,ink,false,2)
-			elif key in IslandHair.KEYS:
-				label(b,str(id),0,th-26,tw-14,18,12,ink,false,2)
-			var d=a.duplicate(true)
-			apply_option(d,key,id)
-			# Show the actual style in each tile, even under a hat.
-			if key in ["hair_pin","hair_part"] and IslandHair.covered(d):
-				d.outfit.hat=0
-				d.accessory=0
-			thumbnail(b,d,tw-7,th-6,true,-1,false,key in REAR_VIEW)
-			var picked=id==a[key]
-			if cat==1 and IslandHair.active(a) and (key=="hair" or (id==0 and key not in ["hair_pin","hair_part"])): picked=false
-			if picked:
-				highlight(b)
-				panel(b,6,6,23,23,RED,12)
-				label(b,"✓",6,6,23,23,16,WHITE)
-	else:
-		if not opts:
-			opts=["Non","Oui"] if spec[1]==1 else ["Aucune","1","2","3","4","5"]
-		var cols=3 if opts.size()>4 else 2
-		var rows=ceil(opts.size()/float(cols))
-		var tw=(w-30)/cols
-		var th=(gh+4)/rows
-		for i in opts.size():
-			var selected_option=i==a[key]
-			var tile=btn(picker,"",18+tw*(i%cols),55+int(i/cols)*th,tw-6,th-6,choose.bind(key,i),card,ink)
-			if selected_option: highlight(tile)
-			var d=a.duplicate(true)
-			apply_option(d,key,i)
-			var txt=opts[i]
-			if i==0 and a.has("meme_id") and key in ["pose","mood"]: txt="Mème"
-			if key=="accessory" and i==3 and db.points<10: txt+=" ★"
-			var tight=th<84
-			thumbnail(tile,d,tw*(0.46 if tight else 1.0)-6,th-(6 if tight else 30),key not in ["pose","shirt"])
-			label(tile,txt,tw*0.43 if tight else 0,0 if tight else th-32,tw*(0.57 if tight else 1.0)-7,th-6 if tight else 23,12 if tight else 14,ink)
-	palette(bottom,w,6)
+	EditorCatalog.draw(self,w,h)
 
 func toggle_adjust():
 	detail_mode="" if detail_mode=="adjust" else "adjust"
-	draw_picker()
+	if W>H: go("Atelier")
+	else: draw_picker()
+
+func reset_adjustments():
+	var changed=false
+	var defaults=D.fresh()
+	for k in ADJUST[key]:
+		if a[k]==defaults[k]: continue
+		if not changed: remember()
+		a[k]=defaults[k]
+		changed=true
+	if changed:
+		draft()
+		update_face()
+		draw_picker()
 
 func adjustments(w,h):
 	var fields=ADJUST[key]
-	var step=min(60.0,(h-113)/fields.size())
-	var y=52+(h-113-step*fields.size())/2
+	var top=49
+	var step=minf(60.0,(h-top-56)/fields.size())
+	var y=top+(h-top-56-step*fields.size())/2
 	for k in fields:
 		var spec=limit(k)
 		var cy=y+step/2
 		label(picker,spec[0],19,cy-16,88,32,14,ink,true,0)
 		var number=label(picker,str(a[k]),106,cy-16,34,32,14,ink)
-		var sz=min(44,step-1)
+		var sz=clampf(step-2,40,44)
 		btn(picker,"−",143,cy-sz/2,40,sz,choose.bind(k,max(0,a[k]-1)),card,ink,19,11).accessibility_name="Diminuer · "+spec[0]
 		btn(picker,"+",w-59,cy-sz/2,40,sz,choose.bind(k,min(spec[1],a[k]+1)),card,ink,19,11).accessibility_name="Augmenter · "+spec[0]
 		var slider=HSlider.new()
@@ -913,8 +861,16 @@ const QUICK_COLORS={
 	"color":[0,1,2,3,4,5,6,7,8,9,10,11]}
 func palette(y,w,cols):
 	var k=palette_key()
-	var adjust=(cat==6 or key=="island_eye") and key in ADJUST
+	if k=="lip" and Island.lipstick_hidden(a):
+		var main_width=w-34-(106 if detail_mode!="adjust" else 0)
+		var button=btn(picker,"Retrouver ma couleur",17,y,main_width,42,choose.bind("hide_lipstick",0),card,ink,15)
+		panel(button,12,10,22,22,D.color(a,k,PALETTES[k]),11,1,1)
+		button.accessibility_description="Réafficher le rouge à lèvres de ce Mii"
+		if detail_mode!="adjust": btn(picker,"Ajuster",w-115,y,98,42,toggle_adjust,card,ink,15)
+		return
+	var adjust=key in ADJUST and key!="height" and detail_mode!="adjust"
 	var available=w-(168 if adjust else 119)
+	cols=mini(cols,int(available/44))
 	var step=available/cols
 	var quick=QUICK_COLORS.get(k,[8,1,2,3,4,7])
 	for i in min(quick.size(),12 if cat==8 else cols):
@@ -925,7 +881,7 @@ func palette(y,w,cols):
 	b.text="Plus " if adjust else "Plus   "
 	panel(b,5,9,22,22,D.color(a,k,PALETTES[k]),11,1,1)
 	if adjust:
-		btn(picker,"Modèles" if detail_mode=="adjust" else "Ajuster",x+70,y,68,40,toggle_adjust,surface,ink,13,13)
+		btn(picker,"Ajuster",x+70,y,68,40,toggle_adjust,surface,ink,13,13)
 
 func open_colors():
 	prior_mode=detail_mode
@@ -947,6 +903,7 @@ func colors_panel(w,h):
 	btn(picker,"‹ Retour",17,8,90,40,close_colors,card,ink,15,12)
 	label(picker,"Nuancier",109,7,w-218,42,18,ink)
 	var color=ColorPickerButton.new()
+	color.accessibility_name="Personnaliser la couleur"
 	color.color=D.color(a,k,PALETTES[k])
 	color.edit_alpha=false
 	color.picker_created.connect(func(): color.get_picker().color_modes_visible=false)
@@ -970,25 +927,32 @@ func colors_panel(w,h):
 	else:
 		label(picker,"Touche la couleur en haut pour la personnaliser",15,h-52,w-30,41,14,ink)
 
-func shift_page(dir):
-	offset=posmod(offset+dir,int(ceil((limit(key)[1]+1)/6.0))*6)
+func page_to(first):
+	offset=first
+	last_page[key]=offset
+	detail_mode=""
 	draw_picker()
 
+func shift_page(dir):
+	page_to(posmod(offset+dir,EditorCatalog.pages(self,key)*6))
+
 func set_feature(k):
-	if k=="more": k=ISLAND_TABS[cat][0]
-	if k=="classic": k=TABS[cat][0]
 	if k=="shirt":
-		closet.start(self)
+		open_island_closet()
 		return
 	detail_mode=""
 	var turn=(key in REAR_VIEW)!=(k in REAR_VIEW)
 	key=k
+	last_feature[cat]=key
+	if cat==1: hair_tabs[EditorCatalog.section(key)]=key
 	if turn:
 		angle=PI-0.18 if key in REAR_VIEW else 0
-		update_face()
-	offset=int(min(a[k],limit(k)[1])/6)*6
+		if is_instance_valid(preview_turn): preview_turn.text="Face" if cos(angle)<0 else "Dos"
+	if turn or cat in [3,5]: update_face()
+	offset=last_page.get(k,EditorCatalog.page_of(self,k))
 	draw_picker()
 
+var typing_key=""
 var undo_btn
 var redo_btn
 func sync_history():
@@ -998,6 +962,7 @@ func sync_history():
 	for button in [undo_btn,redo_btn]: button.modulate.a=0.46 if button.disabled else 1.0
 
 func remember():
+	typing_key=""
 	history.append(a.duplicate(true))
 	if history.size()>60: history.pop_front()
 	future.clear()
@@ -1009,6 +974,9 @@ func draft():
 	save()
 
 func write_text(value,k):
+	if value==a[k]: return
+	if typing_key!=k: remember()
+	typing_key=k
 	a[k]=value
 	draft()
 
@@ -1016,41 +984,47 @@ func apply_option(d,k,v):
 	if k in IslandHair.KEYS:
 		IslandHair.select(d,k,v)
 		return
-	if k in ["hair","fringe","back_hair"]: IslandHair.reset(d)
+	if k=="hide_lipstick":
+		d.island_mouth=Island.mouth_shape(d.island_mouth)
+	elif k=="island_mouth" and d.island_mouth>55:
+		d.hide_lipstick=1
 	d[k]=v
-	if k in REPLACEMENTS: d[REPLACEMENTS[k]]=0
-	if k in ["island_eye","island_mouth","lash","sparkle","lid"]: d.mood=0
 	match k:
-		"beard":
-			d.island_beard=0
-			d.stubble3d=0
-		"stubble3d":
-			d.beard=0
-			d.island_beard=0
-		"island_beard":
-			d.beard=0
-			d.stubble3d=0
-		"glasses": d.glasses3d=0
+		"island_stache": d.stache=0
+		"island_beard","stubble3d": d.beard=0
 		"glasses3d": d.glasses=0
 		"glass_tint":
-			if not d.glasses3d: d.glasses3d=maxi(d.glasses,1)
-			d.glasses=0
+			if d.glasses and not d.glasses3d:
+				d.glasses3d=d.glasses
+				d.glasses=0
+
+func resume_cut():
+	var cut=IslandHair.cut_id(a)
+	if not cut: return
+	var target="legacy_hair" if cut>IslandHair.SHAVED else "island_hair"
+	choose(target,cut-IslandHair.SHAVED if target=="legacy_hair" else cut)
+	last_page.erase(target)
+	set_feature(target)
+
+func resume_composition():
+	if not a.island_front and not a.island_back: return
+	choose("island_front",maxi(a.island_front,1))
+	last_page.erase("island_front")
+	set_feature("island_front")
 
 func choose(k,v):
-	if k=="accessory" and v==3 and db.points<10:
-		toast("Gagne 10 étoiles pour débloquer le nœud")
-		return
+	var next=a.duplicate(true)
+	apply_option(next,k,v)
+	if k=="tips" and not next.hair_tone: next.hair_tone=1
+	next.custom.erase(k)
+	if next==a: return
 	remember()
 	var old_pin=a.hair_pin
-	apply_option(a,k,v)
-	if k in ["hair_pin","hair_part"] and IslandHair.hidden_tie(a):
+	a=next
+	if k in ["hair_pin","hair_part","island_front","island_back"] and IslandHair.hidden_tie(a):
 		toast("Attache masquée par le chapeau")
-	elif k=="island_back" and old_pin and not a.hair_pin:
-		toast("Cette nuque se porte sans attache")
 	elif k=="hair_part" and old_pin and old_pin!=a.hair_pin and a.hair_pin:
 		toast("Position adaptée · "+IslandHair.TITLES[a.hair_pin])
-	if k=="tips" and not a.hair_tone: a.hair_tone=1
-	a.custom.erase(k)
 	draft()
 	update_face()
 	draw_picker()
@@ -1059,14 +1033,20 @@ func shuffle_avatar():
 	remember()
 	for i in 9:
 		if i in locked: continue
-		for k in GROUPS[i]:
-			if k in ["face","hair","eye","brow","nose","mouth","shirt","pose","height","weight","personality"]:
-				apply_option(a,k,randi_range(0,limit(k)[1]))
-		var color=["skin","hair_color","brow_color","iris","","lip","frame","color",""][i]
+		var field_key=["island_face","island_hair","island_brow","island_eye","island_nose","island_mouth","","height","personality"][i]
+		if i==1 and IslandHair.composed(a):
+			for k in ["island_front","island_back"]: apply_option(a,k,randi_range(1,limit(k)[1]))
+		elif field_key:
+			apply_option(a,field_key,randi_range(1 if i<6 else 0,limit(field_key)[1]))
+		if i==7:
+			a.pose=randi_range(0,3)
+			a.weight=randi_range(0,127)
+		var color=["skin","hair_color","brow_color","iris","","lip","beard_color","color",""][i]
 		if color!="":
 			a[color]=randi()%(8 if color in ["hair_color","brow_color"] else PALETTES[color].size())
 			a.custom.erase(color)
 	draft()
+	last_page.clear()
 	update_face()
 	set_feature(key)
 	if db.settings.motion: model.animate().play(18)
@@ -1077,6 +1057,7 @@ func undo(reverse):
 	if before.is_empty(): return
 	after.append(a)
 	a=before.pop_back()
+	last_page.clear()
 	draft()
 	go("Atelier")
 
@@ -1127,22 +1108,26 @@ func commit_avatar(independent=false):
 		var tile=shelf.get_child(slot)
 		celebrate(tile,tile.size*0.5,tile.size.x*0.43)
 
-func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false,rear=false):
+const FeaturePreview=preload("res://scripts/feature_preview.gd")
+func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false,rear=false,feature=""):
 	var img=TextureRect.new()
 	img.mouse_filter=MOUSE_FILTER_IGNORE
 	img.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	place(parent,img,2,2,w-4,h-4)
+	if feature: FeaturePreview.decorate(img)
 	if full_body and dark:
 		paint(img,"portrait_light",0,0,img.size.x,img.size.y).show_behind_parent=true
 	var large=full_body and w>200
 	var visual=d.duplicate()
 	for k in ["name","stats","nick","group","trash","fav","closet","raw","birthday"]: visual.erase(k)
-	var code=JSON.stringify(["ile-v2",visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion], "",true).sha256_text()
+	var aspect=1.0
+	if feature and feature!="hair_pin": aspect=snappedf(clampf(img.size.x/img.size.y,1,1.5),0.05)
+	var code=JSON.stringify(["ile-v4",feature,aspect,visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion], "",true).sha256_text()
 	if full_body and not thumbs.has(code): experience.load_portrait(code)
 	if code in thumbs: img.texture=thumbs[code]
 	else:
-		load_queue.append([img,d.duplicate(true),code,close,garment,full_body,large,rear])
+		load_queue.append([img,d.duplicate(true),code,close,garment,full_body,large,rear,feature,aspect])
 		if not baking: bake.call_deferred()
 
 func bake():
@@ -1159,10 +1144,23 @@ func bake():
 			tmp.clear()
 			tmp.vp.size=normal_size*2 if request[6] else normal_size
 			var garment=request[4]
-			if garment>=0:
+			var feature=request[8]
+			tmp.mask_side=512 if feature and feature not in FeaturePreview.HAIR else 256
+			if feature:
+				tmp.vp.size=Vector2i(roundi(normal_size.x*request[9]),normal_size.y)
+				FeaturePreview.render(tmp,request[1],feature,request[7])
+			elif garment>=0:
 				var pixels=[253,472,518,253,213][garment]
 				var bottom=[138,124,96,138,113][garment]
-				var mannequin=tmp.put(request[1],60,bottom,pixels,-0.38 if garment==2 else 0,true)
+				var separate=garment in [0,1,2] and request[1].outfit.island_top and not request[1].outfit.island_suit
+				if separate:
+					pixels=[213,365,620][garment]
+					bottom=[114,114,84][garment]
+				var mannequin=tmp.put(request[1],60,bottom,pixels,(-0.66 if separate else -0.38) if garment==2 else 0.0,true)
+				if separate:
+					var prefix=["ClothTops","ClothBottoms","ClothShoes"][garment]
+					for part in mannequin.get_node("Island").get_children():
+						part.visible=part.name.begins_with(prefix)
 				mannequin.find_child("Neck",true,false).visible=false
 				if garment==1 or garment==2:
 					for arm in mannequin.arms: arm.visible=false
@@ -1177,6 +1175,9 @@ func bake():
 			await RenderingServer.frame_post_draw
 			if thumbs.size()>120: thumbs.erase(thumbs.keys()[0])
 			var pixels=tmp.texture.get_image()
+			if garment in [0,1,2] and request[1].outfit.island_top and not request[1].outfit.island_suit:
+				var crop=pixels.get_used_rect().grow(6).intersection(Rect2i(Vector2i.ZERO,pixels.get_size()))
+				if crop.has_area(): pixels=pixels.get_region(crop)
 			thumbs[request[2]]=ImageTexture.create_from_image(pixels)
 			if request[5]: experience.remember(request[2],pixels)
 		if is_instance_valid(request[0]): request[0].texture=thumbs[request[2]]
@@ -1282,7 +1283,7 @@ func fill_shelf():
 	var th=minf(181.0,available/3.0)
 	for j in min(per,count-lib_page*per):
 		var id=-1-j if demos else library_ids[lib_page*per+j]
-		var d=demo(j) if demos else db.people[id]
+		var d=starter(j) if demos else db.people[id]
 		var single=count==1 and query.is_empty()
 		var width=tw-7
 		var height=th-9
@@ -1324,7 +1325,7 @@ func shift_lib(delta):
 
 func show_id(id):
 	if id<0:
-		var model=demo(-1-id)
+		var model=starter(-1-id)
 		start_creation(model.name,model)
 		return
 	selected=id
@@ -1391,6 +1392,7 @@ func profile_action(i):
 
 func edit_profile(copy):
 	a=db.people[selected].duplicate(true)
+	begin_editor(1)
 	edit_id=-1 if copy else selected
 	if copy:
 		a=Store.valid_avatar(a)
@@ -1444,6 +1446,7 @@ func navigate_back():
 		"Dressing": closet.back()
 		"Atelier":
 			if detail_mode=="colors": close_colors()
+			elif detail_mode=="pages": page_to(offset)
 			elif detail_mode=="adjust": toggle_adjust()
 			else:
 				hub.back()
@@ -1497,6 +1500,7 @@ func _input(event):
 		if route=="Atelier" and view.get_rect().has_point(p):
 			angle+=event.relative.x/scale_ui*0.018
 			model.rotation.y=angle
+			if is_instance_valid(preview_turn): preview_turn.text="Face" if cos(angle)<0 else "Dos"
 
 var pending={}
 var qr_bytes=PackedByteArray()

@@ -205,5 +205,14 @@ static func complexion(mat,d,low):
 		mat.set_shader_parameter("make_top",upper)
 		mat.set_shader_parameter("makeup3d",face_tex(("MakeUpper%02d"%(d.blush3d-8)) if upper else ("MakeLower%02d"%(d.blush3d-1))))
 
+# Previous versions offered the eight unpainted textures as separate
+# shapes. Treat them as the same shape with the switch on, without
+# rewriting saved avatars when they are opened or shared.
+static func mouth_shape(id):
+	return NO_LIP[id-56]+1 if id>55 else id
+
+static func lipstick_hidden(d):
+	return d.hide_lipstick==1 or d.island_mouth>55
+
 static func mouths(id):
 	return "Mouth%03d"%(id-1) if id<=55 else "Mouth%03d_NoLip"%NO_LIP[id-56]

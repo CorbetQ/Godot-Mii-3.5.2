@@ -184,7 +184,7 @@ func create():
 	var row=minf((ui.H-76-top-62-3*stride)/2,179)
 	var tw=(w-26)/4
 	for i in 8:
-		var d=ui.demo(i)
+		var d=ui.starter(i)
 		var b=ui.glass(p,17+(i%4)*tw,top+41+int(i/4)*row,tw-8,row-9,ui.show_id.bind(-1-i),15)
 		ui.thumbnail(b,d,tw-8,row-46,false,-1,true)
 		ui.label(b,d.name,2,row-42,tw-12,30,15,ui.ink)

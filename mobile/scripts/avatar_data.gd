@@ -13,11 +13,11 @@ const COLORS=C.FAVORITE
 const EYES=C.COMMON
 const LIPS=C.COMMON
 # Optional Plaza controls. The 88-byte console schema stays unchanged.
-const EXTRAS={"island_hair":0,"legacy_hair":0,"island_front":0,"island_back":0,"hair_pin":0,"hair_part":0,
+const EXTRAS={"hide_lipstick":0,"saved_cut":0,"island_hair":0,"legacy_hair":0,"island_front":0,"island_back":0,"hair_pin":0,"hair_part":0,
 	"fringe":0,"back_hair":0,"hair_tone":0,"tips":35,"ears":0,"island_beard":0,"glasses3d":0,"glass_tint":0,
 	"island_face":0,"island_nose":0,"island_eye":0,"island_brow":0,"island_mouth":0,"island_stache":0,
 	"wrinkle_up":0,"wrinkle_low":0,"stubble3d":0,"blush3d":0,"lash":0,"lid":0,"sparkle":0}
-const EXTRA_LIMITS={"island_hair":116,"legacy_hair":129,"island_front":83,"island_back":58,"hair_pin":12,"hair_part":25,
+const EXTRA_LIMITS={"hide_lipstick":1,"saved_cut":245,"island_hair":116,"legacy_hair":129,"island_front":83,"island_back":58,"hair_pin":12,"hair_part":25,
 	"tips":99,"island_beard":13,"glasses3d":19,"glass_tint":3,
 	"island_face":16,"island_nose":31,"island_eye":80,"island_brow":42,"island_mouth":63,"island_stache":15,
 	"wrinkle_up":8,"wrinkle_low":14,"stubble3d":14,"blush3d":10,"lash":6,"lid":4,"sparkle":9}

@@ -6,6 +6,7 @@ const D=preload("res://scripts/avatar_data.gd")
 const BUNDLE="res://portraits/"
 static var meshes={}
 static var textures={}
+var hide_lipstick=false
 var mask
 var lids=[]
 var brows=[]
@@ -91,8 +92,20 @@ const IRIS_CENTRES={
 	"Eye_25":Vector2(103,67),"Eye_32":Vector2(97,69),
 }
 
+# Eight closed-mouth styles have no separate ink under the lip colour.
+# Use their authored outlines for both old and new portraits and for poses.
+func mouth_texture(id,custom_file=""):
+	if hide_lipstick:
+		if custom_file and custom_file.ends_with("_NoLip"): return Island.face_tex(custom_file)
+		var index=int(custom_file.substr(5,3)) if custom_file else id
+		if index in Island.NO_LIP:
+			return Island.face_tex("Mouth%03d_NoLip"%index)
+	return Island.face_tex(custom_file) if custom_file else texture_for("Mouth_%d"%id)
+
 func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK,custom_file="",sparkle=0):
-	var tex=Island.face_tex(custom_file) if custom_file else texture_for(file)
+	var tex
+	if mode==2: tex=mouth_texture(int(file.get_slice("_",1)),custom_file)
+	else: tex=Island.face_tex(custom_file) if custom_file else texture_for(file)
 	if not tex: return
 	var sprite=Sprite2D.new()
 	sprite.texture=tex
@@ -116,6 +129,7 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK,cu
 			mat.set_shader_parameter("reflection",Island.face_tex("Highlight%02d"%(sparkle-1)))
 			mat.set_shader_parameter("shine",true)
 		mat.set_shader_parameter("tint",color)
+		if mode==2: mat.set_shader_parameter("hide_lipstick",hide_lipstick)
 		mat.set_shader_parameter("upper",upper)
 		mat.set_shader_parameter("mode",mode)
 		sprite.material=mat
@@ -181,7 +195,7 @@ func expression(left,right,lift,slant,mouth,opening,closed=79,custom=null):
 		if brow[4]: brow[0].material.set_shader_parameter("greyscale",not custom or custom[12]<0)
 		brow[0].position.y=brow[1]-lift+(side*custom[23] if custom else 0)
 		brow[0].rotation=brow[2]-slant*side
-	lips[0].texture=lips[1] if mouth<0 else texture_for("Mouth_%d"%mouth)
+	lips[0].texture=lips[1] if mouth<0 else mouth_texture(mouth)
 	lips[0].scale=lips[2]*Vector2(custom[24]*0.01 if custom else 1.0,opening)
 	lips[0].position.y=lips[3]-(custom[25] if custom else 0)
 	lips[0].rotation=deg_to_rad(custom[26]) if custom else 0.0
@@ -207,6 +221,7 @@ static func lenses(id):
 	return textures[key]
 
 func build(d,side=512):
+	hide_lipstick=Island.lipstick_hidden(d)
 	var skin=D.color(d,"skin",D.SKIN)
 	var hair=D.color(d,"hair_color",D.HAIR)
 	var beard=D.color(d,"beard_color",D.HAIR)

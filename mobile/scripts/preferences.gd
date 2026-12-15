@@ -111,15 +111,11 @@ func group(y,height,rows):
 		if i: ui.panel(p,71,at,w-91,1,"414858" if ui.dark else "e5e8ee",0)
 		entry(at,step,item[0],item[1],item[2],item[3])
 
-func switch_icon(b,x,y,on):
-	ui.panel(b,x,y,46,26,ui.accent if on else ("65738b" if ui.dark else "6e7c92"),13)
-	ui.panel(b,x+(23 if on else 3),y+3,20,20,ui.WHITE,10,1)
-
 func quick(x,y,height,id,title,key):
 	var width=(w-12)/2
 	var b=ui.btn(p,"",x,y,width,height,ui.setting.bind(key),ui.card,ui.ink,16,18)
 	ui.symbol(b,id,16,15,30,tint if opts[key] else muted)
-	switch_icon(b,width-62,17,opts[key])
+	ui.switch_icon(b,width-62,17,opts[key])
 	ui.label(b,title,16,height-41,width-28,30,17,ui.ink,true,0)
 	b.accessibility_name=title+(", activé" if opts[key] else ", désactivé")
 
@@ -127,7 +123,7 @@ func toggle(y,height,title,description,key,enabled=true):
 	var b=ui.btn(p,"",0,y,w,height,ui.setting.bind(key),ui.card,ui.ink,16,16)
 	ui.label(b,title,17,height/2-28,w-101,30,17,ui.ink,true,0)
 	ui.label(b,description,17,height/2-1,w-96,26,14,muted,false,0)
-	switch_icon(b,w-64,height/2-13,enabled and opts[key])
+	ui.switch_icon(b,w-64,height/2-13,enabled and opts[key])
 	b.accessibility_name=title+(", activé" if enabled and opts[key] else ", désactivé")+", "+description
 	b.disabled=not enabled
 	if not enabled: b.modulate.a=0.72
@@ -262,7 +258,7 @@ func volume(y,height,title,key,id):
 	header.add_child(mark)
 	var refresh=func():
 		for n in mark.get_children(): n.queue_free()
-		switch_icon(mark,w-66,19,opts[key])
+		ui.switch_icon(mark,w-66,19,opts[key])
 		value.text=("%d %%"%bar.value) if opts[key] else "Coupé"
 		header.accessibility_name=title+", "+value.text
 	refresh.call()

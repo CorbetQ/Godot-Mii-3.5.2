@@ -2,21 +2,35 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.0.5](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.5)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.6](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.6)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.5.md) · [Catalogue du salon Île](docs/2.0.5/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.0.6.md) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-2.0.5.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.6.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
-Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps de Plaza accepte aussi les vêtements de la collection Île.
+La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## 2.0.6 · Atelier Île et aperçus en gros plan
+
+Dans **Atelier → Bouche**, active **Masquer le rouge à lèvres**. Le choix reste associé à ton Mii. Touche **Retrouver ma couleur** pour rétablir sa teinte.
+
+Dans **Atelier → Cheveux**, sélectionne une coiffure dans **Coupes** ou crée la tienne dans **Composer**. Choisis d’abord le modèle d’attache, puis sa position. **Ma coupe** et **Reprendre** permettent de comparer les deux versions sans perdre tes réglages. Touche le numéro de page pour aller directement à une série.
+
+<p>
+  <img src="docs/2.0.6/edition.png" width="216" alt="Gros plan sur chaque œil dans la grille">
+  <img src="docs/2.0.6/zoom_clear.png" width="216" alt="Masquer le rouge à lèvres dans la catégorie Bouche">
+  <img src="docs/2.0.6/attaches.png" width="216" alt="Grille des positions de l’attache">
+</p>
+
+[Voir les changements avant et après et le détail des tests](docs/2.0.6/README.md)
 
 ## 2.0.5 · Salon Île et tenue Sport
 
-Ouvre **Atelier → Cheveux → Île +**. Choisis une coupe complète ou assemble une frange et une nuque. Dans **Attaches**, place une queue de cheval ou des couettes, puis choisis leur forme dans **Styles**. Le Mii pivote pour te montrer sa nuque. Dans **Dressing → Île → Tenues**, essaie la tenue Sport.
+Dans cette ancienne version, ouvre **Atelier → Cheveux → Île +**. Choisis une coupe complète ou assemble une frange et une nuque. Dans **Attaches**, place une queue de cheval ou des couettes, puis choisis leur forme dans **Styles**. Le Mii pivote pour te montrer sa nuque. Dans **Dressing → Île → Tenues**, essaie la tenue Sport.
 
 <p>
   <img src="docs/2.0.5/salon.png" width="216" alt="Coupes du salon Île">
@@ -28,7 +42,7 @@ Ouvre **Atelier → Cheveux → Île +**. Choisis une coupe complète ou assembl
 
 ## 2.0.4 · Collection Île
 
-Dans **Atelier → Visage → Île +**, choisis une nouvelle forme de tête. Retrouve les options Île dans les catégories du visage pour personnaliser le regard, le nez, la bouche, la barbe et les lunettes. Dans **Dressing → Île**, compose une tenue parmi 47 pièces et costumes. Les accessoires de **Style +** se portent avec les deux collections.
+Dans la version 2.0.4, depuis **Atelier → Visage → Île +**, choisis une nouvelle forme de tête. Retrouve les options Île dans les catégories du visage pour personnaliser le regard, le nez, la bouche, la barbe et les lunettes. Dans **Dressing → Île**, compose une tenue parmi 47 pièces et costumes. Les accessoires de **Style +** se portent avec les deux collections.
 
 <p>
   <img src="docs/2.0.4/formes.png" width="216" alt="Formes de tête">

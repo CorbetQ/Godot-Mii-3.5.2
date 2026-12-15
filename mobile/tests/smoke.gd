@@ -41,11 +41,11 @@ func run():
 	check(app.view.actors.size()==1,"Studio Rouge featured Mii")
 	for actor in app.view.actors:
 		check_portrait(actor,"home")
-	check(app.limit("hair")[1]==131 and app.limit("eye")[1]==79,"full catalog")
+	check(app.limit("island_hair")[1]==116 and app.limit("legacy_hair")[1]==129 and app.limit("island_eye")[1]==80,"full catalog")
 	await grab("accueil")
 	var starters={}
 	for i in 8:
-		var starter=app.demo(i)
+		var starter=app.starter(i)
 		check(app.Portrait.has_face(starter),"starter face "+str(i))
 		var encoded=app.D.char_bytes(starter)
 		var decoded=app.D.parse_char(encoded)
@@ -55,7 +55,7 @@ func run():
 	app.go("Bibliothèque")
 	await grab("modeles-mii")
 	app.show_id(-8)
-	check(app.a==app.demo(7),"last starter selectable")
+	check(app.a==app.starter(7),"last starter selectable")
 	app.db.people=[]
 	app.db.points=0
 	app.new_avatar()
@@ -80,7 +80,7 @@ func run():
 	check(app.detail_mode=="adjust","return from palette")
 	app.undo(false)
 	app.change_cat(7)
-	app.set_feature("accessory")
+	app.set_feature("pose")
 	app.angle=-0.43
 	app.choose("accessory",4)
 	check(app.Store.decode(app.Store.encode(app.a)).accessory==4,"cap in Plaza")
@@ -91,14 +91,14 @@ func run():
 	app.choose("accessory",0)
 	app.change_cat(1)
 	await grab("coiffures")
-	app.choose("hair",11)
+	app.choose("island_hair",11)
 	app.undo(false)
-	check(app.a.hair!=11,"undo")
+	check(app.a.island_hair!=11,"undo")
 	app.undo(true)
-	check(app.a.hair==11,"redo")
+	check(app.a.island_hair==11,"redo")
 	app.toggle_lock()
 	app.shuffle_avatar()
-	check(app.a.hair==11,"lock")
+	check(app.a.island_hair==11,"lock")
 	app.a.name="Élodie"
 	app.commit_avatar()
 	await settle()

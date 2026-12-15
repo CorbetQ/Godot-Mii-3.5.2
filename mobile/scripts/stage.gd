@@ -69,8 +69,10 @@ func clear():
 func fit_full_body(actor,padding):
 	_fit(actor,actor,size-Vector2.ONE*padding*2,0)
 
-func fit_portrait(actor):
-	_fit(actor,actor.head,size*Vector2(0.94,0.82),size.y*0.046)
+func fit_portrait(actor,side_controls=false):
+	var area=size*Vector2(0.94,0.82)
+	if side_controls: area.x=minf(area.x,maxf(size.x*0.61,size.x-110.0))
+	_fit(actor,actor.head,area,size.y*0.046)
 
 func _fit(actor,subject,area,offset_y):
 	var bounds=Rect2()

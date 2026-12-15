@@ -198,7 +198,7 @@ func speak(actor,i,n):
 		return
 	var face=actor.motion.face
 	if not face.lips: return
-	face.lips[0].texture=face.texture_for("Mouth_2")
+	face.lips[0].texture=face.mouth_texture(2)
 	face.lips[0].scale=face.lips[2]*Vector2(1.0,0.38+1.25*envelope[n])
 	face.last_expression=[]
 	face.mask.render_target_update_mode=SubViewport.UPDATE_ONCE
