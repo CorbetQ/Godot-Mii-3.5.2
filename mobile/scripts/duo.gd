@@ -45,12 +45,12 @@ func draw(app):
 
 func back():
 	match ui.route:
-		"Défis": ui.go("Collection")
+		"Défis": ui.hub.back("Collection")
 		"Souvenirs": ui.go("Entre amis" if from_visit else "Journal")
 		"Entre amis":
 			if link_page: ui.go("Voisins")
-			else: ui.go(source)
-		_: ui.go(source)
+			else: ui.go(source,true)
+		_: ui.go(source,true)
 
 func clear_list():
 	for n in results.get_children():
@@ -84,10 +84,10 @@ func paging(parent,y,count):
 func fill_list():
 	clear_list()
 	var rows=[]
-	var q=term.to_lower().strip_edges()
+	var q=ui.prefs.fold(term.strip_edges())
 	for id in Social.neighbors(ui.db,ui.selected):
 		var d=ui.db.people[id]
-		if q!="" and not q in (d.name+" "+d.group+" "+d.nick).to_lower(): continue
+		if q!="" and not q in ui.prefs.fold(d.name+" "+d.group+" "+d.nick): continue
 		rows.append([id,ui.life.affinity_for(ui,ui.selected,id)])
 	rows.sort_custom(func(a,b): return a[1]>b[1] if a[1]!=b[1] else a[0]<b[0])
 	if rows.is_empty():

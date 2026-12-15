@@ -1,0 +1,186 @@
+extends RefCounted
+
+# A tab always has the same location, label and action. Deep tools have a
+# separate return path so that Back restores the list or profile of origin.
+const TABS=["Accueil","Bibliothèque","Créer","Partage","Réglages"]
+const ICONS=["home","library","plus","share","settings"]
+const TILES=["Atelier","Dressing","Studio photo","Ma Plaza","Arcade","Tous les outils"]
+const MARKS=["editor","closet","photo","brand","arcade","search"]
+var ui
+var trail=[]
+var dialog
+var dismiss
+var restore_focus
+
+func change_page(dst):
+	var src=ui.route
+	if dst==src: return
+	if dst=="Accueil": trail.clear()
+	elif dst in trail: trail.resize(trail.find(dst))
+	elif src=="Collection" and dst=="Défis":
+		trail.append(src)
+	elif src in ["Outils","Créer","Ma Plaza","Fiche","Bibliothèque"] or (src=="Réglages" and (ui.prefs.section=="Guide des outils" or dst in ["Outils","Ma Plaza","Studio photo","Mises à jour"])):
+		trail.append(src)
+
+func back(fallback="Accueil"):
+	ui.go(trail.back() if trail else fallback,true)
+
+func tab(id):
+	trail.clear()
+	if id==1: return ui.filter_by(0)
+	if id==4: ui.prefs.section=""
+	if id==3 and ui.route=="Partage": return ui.select_share(0)
+	ui.go(TABS[id])
+
+func dock():
+	var y=ui.H-76
+	var page=ui.page
+	ui.panel(page,0,y,ui.W,76,ui.card,0)
+	ui.panel(page,0,y,ui.W,1,"414853" if ui.dark else "d6dbe0",0)
+	var span=(ui.W-6)/5
+	for i in 5:
+		var b=ui.btn(page,"",3+i*span,y+4,span,68,tab.bind(i),"00000000")
+		var active=TABS[i]==ui.route
+		var tint=("ff8797" if ui.dark else ui.RED) if active else ui.ink
+		if i==2:
+			ui.panel(b,(span-48)/2,0,48,37,ui.RED,17)
+			ui.symbol(b,"plus",span/2-13,5,26,ui.WHITE)
+		else:
+			ui.symbol(b,ICONS[i],span/2-14,6,28,tint)
+		if active: ui.panel(b,span/2-18,-4,36,3,tint,1)
+		ui.label(b,TABS[i],0,38,span,23,13,tint)
+		b.accessibility_name=TABS[i]+(", sélectionné" if active else "")
+
+func home():
+	var w=ui.W
+	var h=ui.H
+	var page=ui.page
+	var end=minf(h*0.45,464)
+	ui.panel(page,0,0,w,h-76,"16191f" if ui.dark else "f3f5f8",0)
+	var draft=not ui.db.draft.is_empty()
+	var person=ui.db.draft if draft else ui.current()
+	var first=not draft and ui.selected<0
+	ui.panel(page,0,-28,w,end+28,ui.RED,28)
+	ui.symbol(page,"brand",18,16,42,ui.WHITE)
+	ui.label(page,"Mii Plaza",68,13,w-238,46,26,ui.WHITE,true,0)
+	var music=ui.db.settings.music
+	var song=ui.btn(page,"",w-151,15,45,44,ui.setting_home.bind("music"),"b7112b",ui.WHITE,16,22)
+	song.accessibility_name="Couper la musique" if music else "Activer la musique"
+	ui.symbol(song,"music" if music else "muted",10,10,24,ui.WHITE)
+	var score=ui.btn(page,"",w-96,15,80,44,ui.go.bind("Arcade"),ui.WHITE,ui.INK,16,22)
+	ui.symbol(score,"star",10,10,24,ui.RED)
+	ui.label(score,ui.db.points,35,0,39,44,16,ui.INK)
+	score.accessibility_name="Arcade, %d étoiles"%ui.db.points
+	var cy=(end+57)/2
+	var status="BROUILLON" if draft else ("MODÈLE" if first else "MON MII")
+	if not draft and not first and ui.active().size()>1:
+		ui.btn(page,"Changer de Mii  ›",23,cy-118,164,42,ui.choose_avatar,"b7112b",ui.WHITE,15,21)
+	else:
+		ui.label(page,status,24,cy-101,w*0.42,30,15,ui.WHITE,true,0)
+	ui.label(page,person.name,22,cy-76,w*0.46,68,47,ui.WHITE,true,0)
+	var title="Reprendre  ›" if draft else ("Créer mon Mii" if first else "Modifier  ›")
+	ui.btn(page,title,23,cy+13,164,50,ui.go.bind("Créer") if first else ui.edit_featured,ui.WHITE,ui.INK,17,25)
+	ui.btn(page,"Animations",23,cy+72,164,45,ui.performance.open.bind(ui,person),"b7112b",ui.WHITE,16,22)
+	var vw=w*0.55
+	var vh=end-65
+	ui.view=ui.stage(page,w-vw,60,vw,vh)
+	var size_px=minf(vh*0.90,vw*1.38)
+	var y=vh*0.94
+	var sh=ui.paint(page,"shadow",w-vw*0.5-size_px*0.24,60+y-size_px*0.045,size_px*0.48,size_px*0.095)
+	page.move_child(sh,ui.view.get_index())
+	var host=ui.view.put(person,vw/2,y,size_px,-0.09)
+	ui.view.fit_full_body(host,vh*0.06)
+	if ui.db.settings.motion:
+		host.animate()
+		var hit=ui.btn(page,"",w-vw+20,66,vw-20,vh-10,ui.react.bind(host),"00000000")
+		hit.accessibility_name="Faire réagir le Mii"
+	var gap=12.0
+	var tw=(w-48)/2
+	var th=(h-76-end-36-gap*2)/3
+	var actions=[ui.edit_featured,ui.open_dressing,ui.go.bind("Studio photo"),ui.go.bind("Ma Plaza"),ui.go.bind("Arcade"),ui.go.bind("Outils")]
+	for i in 6:
+		var tile=ui.btn(page,"",18+(tw+gap)*(i%2),end+18+(th+gap)*int(i/2),tw,th,actions[i],ui.card,ui.ink,16,18)
+		tile.accessibility_name=TILES[i]
+		for state in ["normal","hover","pressed"]:
+			var skin=tile.get_theme_stylebox(state)
+			skin.shadow_size=0
+			skin.set_border_width_all(0)
+			if state=="pressed": skin.bg_color=Color("3c4353" if ui.dark else "ffe2e7")
+		var side=minf(54,th*0.49)
+		var top=(th-side-28)*0.5
+		ui.symbol(tile,MARKS[i],(tw-side)/2,top,side)
+		ui.label(tile,TILES[i],2,top+side+2,tw-4,24,16,ui.ink)
+	dock()
+
+func create():
+	var p=ui.page
+	var w=ui.W
+	var room=ui.H-76-82
+	var muted="bec7d5" if ui.dark else "566175"
+	var top=82.0
+	var draft=ui.db.draft
+	if draft:
+		var b=ui.btn(p,"",17,top,w-34,66,ui.edit_featured,"512333" if ui.dark else "ffebee")
+		ui.symbol(b,"editor",16,17,32,"ff8797" if ui.dark else ui.RED)
+		ui.label(b,"Reprendre le brouillon",61,7,w-137,26,17,ui.ink,true,0)
+		ui.label(b,draft.name,61,32,w-137,24,15,muted,false,0)
+		ui.label(b,"›",w-80,6,35,54,30,ui.ink)
+		top+=78
+	ui.label(p,"Partir d’un modèle",19,top,w-40,33,21,ui.ink,true,0)
+	var stride=clampf(room*0.122,72,93)
+	var row=minf((ui.H-76-top-62-3*stride)/2,179)
+	var tw=(w-26)/4
+	for i in 8:
+		var d=ui.demo(i)
+		var b=ui.glass(p,17+(i%4)*tw,top+41+int(i/4)*row,tw-8,row-9,ui.show_id.bind(-1-i),15)
+		ui.thumbnail(b,d,tw-8,row-46,false,-1,true)
+		ui.label(b,d.name,2,row-42,tw-12,30,15,ui.ink)
+		b.accessibility_name="Créer à partir de "+d.name
+	top+=51+row*2
+	var actions=[
+		["scan","Face2Mii","Prendre une photo ou ouvrir la galerie",ui.face_creator.start.bind(ui)],
+		["receive","Importer un Mii","Scanner un QR ou choisir un fichier",ui.open_inbox],
+		["face","Fusionner deux Mii","Mélanger leurs traits dans l’Atelier",ui.go.bind("Fusion")]]
+	for i in actions.size():
+		var entry=actions[i]
+		var height=stride-8
+		var b=ui.glass(p,17,top+stride*i,w-34,height,entry[3],16)
+		ui.symbol(b,entry[0],17,height/2-15,30,"ff8797" if ui.dark else ui.RED)
+		ui.label(b,entry[1],61,height/2-26,w-134,28,17,ui.ink,true,0)
+		ui.label(b,entry[2],61,height/2,w-134,25,14,muted,false,0)
+		ui.label(b,"›",w-80,0,35,height,30,muted)
+
+func close_dialog():
+	if not is_instance_valid(dialog): return
+	dialog.queue_free()
+	dialog=null
+	dismiss=Callable()
+	if is_instance_valid(restore_focus) and restore_focus.is_inside_tree(): restore_focus.grab_focus()
+
+func answer(action):
+	close_dialog()
+	if action.is_valid(): action.call()
+
+func confirm(title,detail,accept,action,cancel="Annuler",on_cancel=Callable(),resume=false):
+	close_dialog()
+	if is_instance_valid(ui.toast_node): ui.toast_node.queue_free()
+	restore_focus=ui.get_viewport().gui_get_focus_owner()
+	if restore_focus: restore_focus.release_focus()
+	var shade=ColorRect.new()
+	shade.color=Color("08132199")
+	dialog=ui.place(ui.page,shade,0,0,ui.W,ui.H)
+	dismiss=answer.bind(on_cancel)
+	var w=minf(ui.W-40,414.0)
+	var panel=ui.panel(dialog,(ui.W-w)/2,(ui.H-257)/2,w,257,ui.card,22,6)
+	ui.label(panel,title,12,16,w-24,38,21,ui.ink)
+	var desc=ui.label(panel,detail,19,55,w-38,64,16,ui.ink,false)
+	desc.add_theme_font_size_override("font_size",16)
+	desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var ok=ui.btn(panel,accept,18,129,w-36,49,answer.bind(action),ui.RED,ui.WHITE,16,15)
+	var no=ui.btn(panel,cancel,18,188,w-36,49,dismiss,ui.surface,ui.ink,16,15)
+	# Keep keyboard focus in the modal until an explicit decision.
+	for pair in [[no,ok],[ok,no]]:
+		for dir in ["focus_next","focus_previous","focus_neighbor_top","focus_neighbor_bottom","focus_neighbor_left","focus_neighbor_right"]:
+			pair[0].set(dir,pair[0].get_path_to(pair[1]))
+	if resume: dismiss=answer.bind(action)
+	if OS.get_name()!="Android": (ok if resume else no).grab_focus()

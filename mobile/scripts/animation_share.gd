@@ -168,7 +168,7 @@ func back():
 			if direct: return ui.go("Poses")
 			mode="preview"
 			bytes.clear()
-		_: return ui.go("Partage")
+		_: return ui.hub.back("Partage")
 	refresh()
 
 func leave():

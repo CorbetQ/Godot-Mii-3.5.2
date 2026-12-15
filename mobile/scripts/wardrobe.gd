@@ -65,7 +65,8 @@ func finish(apply):
 	avatar={}
 	stack.clear()
 	redo.clear()
-	ui.go("Accueil" if quick_entry and not apply else "Atelier")
+	if quick_entry and not apply: ui.hub.back()
+	else: ui.go("Atelier")
 	if changed: ui.toast("Tenue appliquée · Pense à enregistrer ton Mii")
 
 func back():
@@ -89,6 +90,8 @@ func remember():
 	sync_buttons()
 
 func sync_buttons():
+	# Sewing also updates the history while the fitting controls are off screen.
+	if ui.route!="Dressing": return
 	for i in 2:
 		var b=undo_buttons[i]
 		b.disabled=(stack if i==0 else redo).is_empty() or prompt!=""

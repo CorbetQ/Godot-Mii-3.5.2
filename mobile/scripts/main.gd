@@ -12,7 +12,8 @@ const INK="222934"
 const RED="e41c36"
 var surface="f1f3f5"
 var canvas_color="fcfcfd"
-const ITEMS=["Atelier","Bibliothèque","Partage","Studio photo","Arcade","Ma Plaza"]
+var hub=preload("res://scripts/hub.gd").new()
+var running_game
 const PART_ICONS=["face","hair","brows","eyes","nose","mouth","glasses","body"]
 var page
 var view
@@ -48,8 +49,10 @@ func add_module(module,routes):
 		menu[dst]=module.draw.bind(self)
 
 func _ready():
+	hub.ui=self
 	var saved=Store.load_db()
 	if saved: db=saved
+	selected=db.get("selected",-1)
 	add_child(soundtrack)
 	apply_preferences()
 	setup_modules()
@@ -65,7 +68,7 @@ func _ready():
 	if OS.get_environment("PLAZA_SHOT")!="": shots()
 
 func setup_modules():
-	menu={"Face2Mii":face_creator.draw.bind(self),"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
+	menu={"Créer":hub.create,"Outils":prefs.tools.bind(self),"Choisir un Mii":library,"Face2Mii":face_creator.draw.bind(self),"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
 	add_module(preload("res://scripts/couture.gd").new(),["Couture"])
 	add_module(preload("res://scripts/animation_share.gd").new(),["QR animation"])
 	add_module(Creator.new(),["Fusion","Poses"])
@@ -99,6 +102,12 @@ func resize_ui(previous=Rect2()):
 	if OS.get_name()=="Android":
 		safe=safe.intersection(Rect2(DisplayServer.get_display_safe_area()))
 		safe=content_rect(s,safe,insets,DisplayServer.get_display_cutouts())
+	if route=="Partie" and is_instance_valid(running_game) and running_game.playing:
+		# A changed inset or window size must not rebuild a live round.
+		scale_ui=minf(safe.size.x/W,safe.size.y/H)
+		scale=Vector2.ONE*scale_ui
+		position=safe.get_center()-size*scale_ui*0.5
+		return
 	scale_ui=min(safe.size.x/432.0,safe.size.y/766.0)
 	if safe.size.x>safe.size.y: scale_ui=min(safe.size.x/780.0,safe.size.y/432.0)
 	scale=Vector2.ONE*scale_ui
@@ -109,6 +118,7 @@ func resize_ui(previous=Rect2()):
 	if page and not safe.is_equal_approx(previous): refresh_size.call_deferred()
 
 func refresh_size():
+	if route=="Partie" and is_instance_valid(running_game) and running_game.playing: return
 	go(route)
 
 func place(parent,node,x,y,w,h):
@@ -215,8 +225,15 @@ func stage(parent,x,y,w,h):
 	v.position=Vector2(x,y)
 	return v.setup(w,h,[1.0,1.65,2.2][int(db.settings.quality)])
 
-func go(dst):
-	if dst=="Réglages" and route not in ["Réglages","Importation"]: prefs.section=""
+func go(dst,returning=false):
+	if is_instance_valid(hub.dialog): hub.close_dialog()
+	if route=="Partie" and is_instance_valid(running_game):
+		running_game=null
+		resize_ui(Rect2(position,size*scale_ui))
+	if dst=="Réglages" and route not in ["Réglages","Importation","Outils"] and not returning: prefs.section=""
+	if dst=="Outils" and route=="Accueil": prefs.reset_guide()
+	if route=="Choisir un Mii" and dst!=route: restore_filters()
+	hub.change_page(dst)
 	if route=="Importation" and dst!=route:
 		pending={}
 		import_qr=false
@@ -237,7 +254,7 @@ func go(dst):
 	surface="303744" if dark else "f1f3f5"
 	# Extend the dock colour behind Android's gesture area. Keep all touch
 	# targets inside the safe rectangle, even on edge-to-edge displays.
-	var has_dock=W<=H and dst in ["Accueil","Bibliothèque","Partage","Réglages","Arcade"]
+	var has_dock=W<=H and (dst in hub.TABS or dst=="Arcade")
 	var bottom=card if has_dock else canvas_color
 	RenderingServer.set_default_clear_color(Color(bottom))
 	if native: native.navigationtheme(dark,has_dock)
@@ -249,19 +266,22 @@ func go(dst):
 	page=place(self,Control.new(),0,0,W,H)
 	panel(page,0,0,W,H,canvas_color,0)
 	if position.y>0: panel(page,0,-position.y/scale_ui,W,position.y/scale_ui+1,RED,0)
-	if dst=="Accueil": home()
+	if dst=="Accueil": hub.home()
 	else:
 		panel(page,0,0,W,66,RED,0)
 		btn(page,"‹",14,11,45,44,navigate_back,WHITE,INK,30).accessibility_name="Retour"
 		var heading=Games.NAMES[game_id] if dst=="Partie" else dst
 		if dst=="Réglages" and prefs.section: heading=prefs.section
+		if dst=="Créer": heading="Créer un Mii"
+		if dst=="Outils": heading="Tous les outils"
+		if dst=="Atelier": heading="Atelier · "+CATS[cat]
 		label(page,heading,110,5,W-220,56,24,WHITE)
-		if dst in ["Bibliothèque","Partage","Réglages","Fiche","Importation","Mises à jour"]:
+		if dst in ["Créer","Outils","Bibliothèque","Partage","Réglages","Fiche","Importation","Mises à jour"]:
 			var top_home=btn(page,"",W-60,11,45,44,go.bind("Accueil"),WHITE)
 			top_home.accessibility_name="Accueil"
 			symbol(top_home,"home",9,8,27,RED)
 		if menu.has(dst): menu[dst].call()
-		if dst in ["Bibliothèque","Partage","Réglages","Arcade"] and W<=H: dock(false)
+		if has_dock: hub.dock()
 	if not db.settings.motion: return
 	page.modulate.a=0.28
 	page.create_tween().tween_property(page,"modulate:a",1.0,0.12)
@@ -293,7 +313,7 @@ func tab(parent,txt,x,y,w,h,action,on,vertical=false):
 
 func edit_featured():
 	if db.draft:
-		if a!=db.draft:
+		if a!=db.draft or edit_id!=int(db.get("draft_index",-1)):
 			a=db.draft.duplicate(true)
 			edit_id=int(db.get("draft_index",-1))
 			if edit_id>=db.people.size(): edit_id=-1
@@ -306,72 +326,6 @@ func edit_featured():
 	else:
 		new_avatar(demo(4).name)
 
-func dock(is_home):
-	var names=["Créer","Favoris","Dressing","Musique","Réglages"] if is_home else ["Place","Atelier","Dressing","Photo","Réglages"]
-	var icons=["plus","star","closet","music","settings"] if is_home else ["home","editor","closet","photo","settings"]
-	var actions=[face_creator.start.bind(self),filter_by.bind(1),open_dressing,setting_home.bind("music"),go.bind("Réglages")] if is_home else [go.bind("Accueil"),edit_featured,open_dressing,go.bind("Studio photo"),go.bind("Réglages")]
-	if route=="Réglages": actions[4]=prefs.open.bind("")
-	var y=H-76
-	panel(page,0,y,W,76,card,0)
-	panel(page,0,y,W,1,"414853" if dark else "d6dbe0",0)
-	var span=(W-12)/5
-	for i in 5:
-		var b=btn(page,"",6+i*span,y+4,span,68,actions[i],"00000000")
-		var active_tab=names[i]==route
-		var tint=("ff8797" if dark else RED) if active_tab else ink
-		if is_home and i==3:
-			b.accessibility_name="Couper la musique" if db.settings.music else "Activer la musique"
-			if not db.settings.music: icons[i]="muted"
-		symbol(b,icons[i],span/2-14,6,28,tint)
-		if active_tab: panel(b,span/2-18,-4,36,3,tint,1)
-		label(b,names[i],0,37,span,23,13,tint)
-
-func home():
-	var end=min(H*0.453,470.0)
-	panel(page,0,0,W,H-76,"16191f" if dark else "f3f5f8",0)
-	var d=db.draft if db.draft else current()
-	panel(page,0,-28,W,end+28,RED,28)
-	var logo=btn(page,"",16,15,45,45,filter_by.bind(0),"00000000")
-	logo.accessibility_name="Bibliothèque"
-	symbol(logo,"brand",0,0,45,WHITE)
-	label(page,"Mii Plaza",71,11,210,49,26,WHITE,true,0)
-	var score=btn(page,"",W-99,16,82,43,go.bind("Arcade"),WHITE)
-	symbol(score,"star",10,8,27,RED)
-	label(score,db.points,41,0,35,43,16,INK)
-	var cy=(end+57)/2
-	label(page,"BROUILLON" if db.draft else "MON MII",25,cy-90,W*0.42,30,17,WHITE,true,0)
-	label(page,d.name,23,cy-62,W*0.45,69,49,WHITE,true,0)
-	btn(page,"Reprendre  ›" if db.draft else "Modifier  ›",24,cy+24,148,49,edit_featured,WHITE,INK,17,24)
-	var vw=W*0.55
-	var vh=end-65
-	view=stage(page,W-vw,60,vw,vh)
-	var size_px=min(vh*0.90,vw*1.38)
-	var y=(vh+size_px)/2
-	var sh=paint(page,"shadow",W-vw*0.5-size_px*0.24,60+y-size_px*0.045,size_px*0.48,size_px*0.095)
-	page.move_child(sh,view.get_index())
-	var host=view.put(d,vw/2,y,size_px,-0.09)
-	if db.settings.motion:
-		host.animate()
-		var hit=btn(page,"",W-vw+20,66,vw-20,vh-10,react.bind(host),"00000000")
-		hit.accessibility_name="Faire réagir le Mii"
-	btn(page,"Animations",24,cy+82,148,44,performance.open.bind(self,d),"b7122b",WHITE,16,22)
-	var gap=14.0
-	var tw=(W-52)/2
-	var th=(H-76-end-44-gap*2)/3
-	var actions=[edit_featured,filter_by.bind(0),go.bind("Partage"),go.bind("Studio photo"),go.bind("Arcade"),go.bind("Ma Plaza")]
-	for i in 6:
-		var tile=btn(page,"",19+(tw+gap)*(i%2),end+22+(th+gap)*int(i/2),tw,th,actions[i],card,ink,16,19)
-		for state in ["normal","hover","pressed"]:
-			var skin=tile.get_theme_stylebox(state)
-			skin.shadow_size=0
-			skin.set_border_width_all(0)
-			if state=="pressed": skin.bg_color=Color("3c4353" if dark else "ffe2e7")
-		var side=minf(58,th*0.53)
-		var top=(th-side-27)*0.5
-		symbol(tile,["editor","library","share","photo","arcade","brand"][i],(tw-side)/2,top,side)
-		label(tile,ITEMS[i],2,top+side+2,tw-4,24,16,ink)
-	dock(true)
-
 func react(host):
 	var animator=host.animate()
 	animator.play(reaction%animator.NAMES.size())
@@ -379,13 +333,14 @@ func react(host):
 
 func open_tool(dst):
 	if dst=="Couture":
+		modules.Couture.direct=true
 		open_dressing()
 		go("Couture")
 	elif dst=="Face2Mii": face_creator.start(self)
 	else: go(dst)
 
 func open_dressing():
-	if a.is_empty() or not db.draft or db.draft!=a:
+	if a.is_empty() or not db.draft or db.draft!=a or edit_id!=int(db.get("draft_index",-1)):
 		a=db.draft.duplicate(true) if db.draft else current().duplicate(true)
 		edit_id=int(db.get("draft_index",-1)) if db.draft else selected
 		if edit_id>=db.people.size(): edit_id=-1
@@ -539,11 +494,26 @@ func reset_avatar():
 	offset=int(min(a[key],limit(key)[1])/6)*6
 	go("Atelier")
 
-func new_avatar(initial_name="Mon Mii",generated={}):
+func protect_draft(action):
+	if not db.draft: return action.call()
+	hub.confirm("Un brouillon est en cours","Le brouillon de "+db.draft.name+" sera remplacé. Pour le garder, annule et enregistre-le dans l’Atelier.","Remplacer le brouillon",replace_draft.bind(action))
+
+func replace_draft(action):
+	var before=db.draft
+	db.draft={}
+	if not Store.save(db):
+		db.draft=before
+		return toast("Espace insuffisant · Brouillon conservé")
+	action.call()
+
+func start_creation(initial_name="Mon Mii",generated={},target=-1):
+	protect_draft(new_avatar.bind(initial_name,generated,target))
+
+func new_avatar(initial_name="Mon Mii",generated={},target=-1):
 	detail_mode=""
 	cat=3 if generated.is_empty() else 1
 	key=GROUPS[cat][0]
-	edit_id=-1
+	edit_id=target
 	a=demo(4) if generated.is_empty() else generated.duplicate(true)
 	a.name=initial_name
 	offset=int(min(a[key],limit(key)[1])/6)*6
@@ -552,6 +522,7 @@ func new_avatar(initial_name="Mon Mii",generated={}):
 	zoom=1
 	angle=0
 	go("Atelier")
+	draft()
 
 func editor():
 	var rotate_button=btn(page,"",67,12,42,42,turn_screen,card,ink,18)
@@ -591,12 +562,12 @@ func editor():
 	sync_history()
 	var y=start+vh-47
 	btn(page,"Profil",rail+9,y,75,42,change_cat.bind(8),RED if cat==8 else card,WHITE if cat==8 else ink,15)
-	btn(page,"Fixé" if cat in locked else "Fixer",rail+vw-80,y,71,42,toggle_lock,RED if cat in locked else card,WHITE if cat in locked else ink,14)
+	btn(page,"Verrouillé" if cat in locked else "Verrouiller",rail+vw-111,y,102,42,toggle_lock,RED if cat in locked else card,WHITE if cat in locked else ink,14)
 	if cat==7:
 		btn(page,"Animer",rail+vw-84,start+108,75,42,performance.open.bind(self,a),card,ink,14)
 	picker=place(page,Control.new(),left,top,right,avail)
 	draw_picker()
-	btn(page,"Réinitialiser",12,H-59,W*0.28,47,reset_avatar,card,ink,13)
+	btn(page,"Réinitialiser",12,H-59,W*0.28,47,hub.confirm.bind("Réinitialiser le Mii ?","Le modèle de départ remplacera tes modifications dans l’Atelier.","Réinitialiser le Mii",reset_avatar),card,ink,13)
 	btn(page,"Dressing",20+W*0.28,H-59,W*0.26,47,closet.start.bind(self),card,ink,16)
 	btn(page,"Enregistrer",28+W*0.54,H-59,W*0.46-40,47,commit_avatar,accent,WHITE,17)
 
@@ -611,6 +582,7 @@ func toggle_lock():
 	if cat in locked: locked.erase(cat)
 	else: locked.append(cat)
 	go("Atelier")
+	toast("Cette catégorie ne changera plus en mode aléatoire" if cat in locked else "Catégorie déverrouillée")
 
 func zoom_by(delta):
 	zoom=clampf(zoom+delta,0.6,2.1)
@@ -668,7 +640,11 @@ func draw_picker():
 	var step=(w-28)/tabs.size()
 	var compact=side_tabs and gh+5<42*tabs.size()
 	if side_tabs:
-		if not compact: label(picker,a.name,18,4,w-198,44,21,ink,true,0)
+		if not compact:
+			var name_tag=btn(picker,"",12,4,w-193,43,change_cat.bind(8),"00000000")
+			symbol(name_tag,"editor",4,10,23,ink)
+			label(name_tag,a.name if a.name else "Prénom",35,0,w-231,43,19,ink,true,0)
+			name_tag.accessibility_name="Modifier le prénom et le profil"
 		var total=ceili((spec[1]+1)/6.0)
 		if total>1:
 			btn(picker,"‹",w-171,4,43,42,shift_page.bind(-6),card,ink,23)
@@ -907,7 +883,7 @@ func undo(reverse):
 	draft()
 	go("Atelier")
 
-func commit_avatar():
+func commit_avatar(independent=false):
 	if a.name.strip_edges()=="":
 		change_cat(8)
 		toast("Ajoute un prénom")
@@ -932,8 +908,11 @@ func commit_avatar():
 		if db.people.size()>=Store.LIMIT: return toast("Bibliothèque pleine · 2 000 Mii, corbeille comprise")
 		d.merge({"fav":false,"group":"","trash":false,"stats":{}})
 		db.people.append(d)
-	db.draft={}
+	var previous_selection=db.get("selected",-1)
+	db.selected=edit_id if edit_id>=0 else db.people.size()-1
+	if not independent: db.draft={}
 	if not Store.save(db):
+		db.selected=previous_selection
 		if edit_id>=0: db.people[edit_id]=before
 		else: db.people.pop_back()
 		db.draft=draft_before
@@ -1006,32 +985,59 @@ var shelf
 var group_filter=""
 var library_ids=[]
 var sort_alpha=false
+var old_filters=[]
+var picker_origin="Partage"
+
+func choose_avatar():
+	picker_origin=route
+	if active().is_empty(): return go("Créer")
+	old_filters=[filter_id,search,lib_page,group_filter,sort_alpha]
+	filter_id=0
+	search=""
+	lib_page=0
+	group_filter=""
+	go("Choisir un Mii")
+
+func restore_filters():
+	if not old_filters: return
+	filter_id=old_filters[0]
+	search=old_filters[1]
+	lib_page=old_filters[2]
+	group_filter=old_filters[3]
+	sort_alpha=old_filters[4]
+	old_filters=[]
+
 func library():
+	var picking=route=="Choisir un Mii"
 	var query=field(page,search,"Rechercher un Mii",15,76,W-140,func(t): search=t; lib_page=0; fill_shelf())
 	query.clear_button_enabled=true
-	btn(page,"A → Z" if not sort_alpha else "Récents",W-117,75,102,43,func(): sort_alpha=not sort_alpha; lib_page=0; go("Bibliothèque"),card,ink,14)
-	for i in 4:
-		tab(page,filters[i],14+i*(W-25)/4,128,(W-25)/4-4,41,filter_by.bind(i),filter_id==i)
-	shelf=place(page,Control.new(),0,178,W,H-320)
+	btn(page,"Tri · A → Z" if sort_alpha else "Tri · Récents",W-117,75,102,43,func(): sort_alpha=not sort_alpha; lib_page=0; go(route),card,ink,14)
+	var tabs=3 if picking else 4
+	for i in tabs:
+		tab(page,filters[i],14+i*(W-25)/tabs,128,(W-25)/tabs-4,41,filter_by.bind(i),filter_id==i)
+	shelf=place(page,Control.new(),0,178,W,H-(246 if picking else 320))
 	fill_shelf()
+	if picking:
+		btn(page,"Annuler",17,H-61,W-34,47,go.bind(picker_origin),card,ink)
+		return
 	var bw=(W-46)/3
-	btn(page,"+  Créer",15,H-136,bw,48,new_avatar,accent,WHITE,16)
+	btn(page,"Modèles",15,H-136,bw,48,go.bind("Créer"),card,ink,16)
 	btn(page,"Face2Mii",23+bw,H-136,bw,48,face_creator.start.bind(self),card,ink,16)
-	btn(page,"Importer",31+2*bw,H-136,bw,48,open_inbox,card,ink,16)
+	btn(page,"Importer",31+2*bw,H-136,bw,48,open_inbox,accent,WHITE,16)
 
 func filter_by(i):
 	search=""
 	filter_id=i
 	lib_page=0
 	group_filter=""
-	go("Bibliothèque")
+	go(route if route=="Choisir un Mii" else "Bibliothèque")
 
 func fill_shelf():
 	for child in shelf.get_children():
 		shelf.remove_child(child)
 		child.queue_free()
 	library_ids=[]
-	var query=search.strip_edges().to_lower()
+	var query=prefs.fold(search.strip_edges())
 	var groups=[]
 	for i in db.people.size():
 		var d=db.people[i]
@@ -1041,7 +1047,7 @@ func fill_shelf():
 			if d.group=="": continue
 			if not d.group in groups: groups.append(d.group)
 			if group_filter!="" and d.group!=group_filter: continue
-		if query.is_empty() or query in (d.name+" "+d.nick+" "+d.group).to_lower(): library_ids.append(i)
+		if query.is_empty() or query in prefs.fold(d.name+" "+d.nick+" "+d.group): library_ids.append(i)
 	library_ids.reverse()
 	if sort_alpha: library_ids.sort_custom(func(i,j): return db.people[i].name.naturalnocasecmp_to(db.people[j].name)<0)
 	var empty=library_ids.is_empty()
@@ -1059,6 +1065,8 @@ func fill_shelf():
 		label(shelf,"Aucun résultat" if query else ["Bibliothèque vide","Aucun favori","Aucune collection","Corbeille vide"][filter_id],0,81,W,46,21,ink)
 		label(shelf,"Essaie un autre nom." if query else hints[filter_id],10,128,W-20,44,15,ink,false)
 		if query: btn(shelf,"Effacer la recherche",W/2-118,188,236,48,clear_search,card,ink)
+		elif filter_id in [1,2]: btn(shelf,"Voir tous les Mii",W/2-118,188,236,48,filter_by.bind(0),accent,WHITE)
+		elif not filter_id: btn(shelf,"Ouvrir la corbeille",W/2-118,188,236,48,filter_by.bind(3),card,ink)
 		return
 	var per=9
 	var count=8 if demos else library_ids.size()
@@ -1080,6 +1088,10 @@ func fill_shelf():
 			x=(W-width)/2
 			y=top+maxf(0,(available-height)*0.42)
 		var b=glass(shelf,x,y,width,height,show_id.bind(id),18 if single else 12)
+		b.accessibility_name=d.name+(", favori" if d.get("fav",false) else "")
+		if route=="Choisir un Mii" and selected==id:
+			highlight(b)
+			b.accessibility_name+=", sélectionné"
 		var caption=44 if single else 32
 		thumbnail(b,d,width,height-caption-5,false,-1,true)
 		label(b,d.name,4,height-caption-6,width-8,caption,20 if single else 15,ink)
@@ -1087,14 +1099,14 @@ func fill_shelf():
 			var side=28 if single else 19
 			symbol(b,"star",8,7,side)
 	if count>per:
-		btn(shelf,"‹",51,shelf.size.y-47,63,43,shift_lib.bind(-1),card,ink,24)
-		label(shelf,"%d / %d"%[lib_page+1,ceil(count/float(per))],125,shelf.size.y-47,W-250,43,15,ink)
-		btn(shelf,"›",W-114,shelf.size.y-47,63,43,shift_lib.bind(1),card,ink,24)
+		btn(shelf,"‹",30,shelf.size.y-47,63,43,shift_lib.bind(-1),card,ink,24).disabled=lib_page==0
+		label(shelf,"%d – %d sur %d Mii"%[lib_page*per+1,mini(count,(lib_page+1)*per),count],98,shelf.size.y-47,W-196,43,15,ink)
+		btn(shelf,"›",W-93,shelf.size.y-47,63,43,shift_lib.bind(1),card,ink,24).disabled=(lib_page+1)*per>=count
 
 func clear_search():
 	search=""
 	lib_page=0
-	go("Bibliothèque")
+	go(route)
 
 func cycle_group(groups):
 	group_filter=groups[(groups.find(group_filter)+1)%groups.size()]
@@ -1106,19 +1118,20 @@ func shift_lib(delta):
 
 func show_id(id):
 	if id<0:
-		a=demo(-1-id)
-		edit_id=-1
-		history.clear()
-		future.clear()
-		go("Atelier")
-	else:
-		selected=id
-		go("Fiche")
+		var model=demo(-1-id)
+		start_creation(model.name,model)
+		return
+	selected=id
+	if not db.people[id].trash:
+		db.selected=id
+		save()
+	go(picker_origin if route=="Choisir un Mii" else "Fiche")
 
 func profile():
 	var d=db.people[selected]
 	view=stage(page,0,66,W,H*0.36)
 	var subject=view.put(d,W/2,H*0.351,H*0.33,0)
+	view.fit_full_body(subject,H*0.016)
 	if db.settings.motion: subject.animate()
 	var y=67+H*0.36
 	label(page,d.name,10,y,W-20,36,23,ink)
@@ -1128,27 +1141,30 @@ func profile():
 	for k in Games.NAMES:
 		if k in d.stats: stats.append(k+" "+str(d.stats[k]))
 	label(page,"  ·  ".join(stats) if stats else "Aucun record",9,y+115,W-18,30,13,ink)
-	var actions=["Modifier","Dupliquer","Retirer des favoris" if d.fav else "Ajouter aux favoris","Partager","Photo","Corbeille"] if not d.trash else ["Restaurer"]
+	if d.trash:
+		label(page,"Ce Mii est dans la corbeille.",12,y+168,W-24,36,17,ink)
+		btn(page,"Restaurer ce Mii",18,H-77,W-36,53,profile_action.bind(5),accent,WHITE,17)
+		return
+	var resume=db.draft and db.get("draft_index",-1)==selected
+	var actions=["Reprendre" if resume else "Modifier","Dupliquer","Retirer des favoris" if d.fav else "Ajouter aux favoris","Partager","Studio photo","Corbeille"]
+	var icons=["editor","plus","star","share","photo","trash"]
+	var step=clampf((H-104-y-152)/3,54,71)
 	for i in actions.size():
-		btn(page,actions[i],18+i%2*(W-27)/2,y+152+int(i/2)*56,(W-27)/2-8,46,profile_action.bind(i),card,ink,15)
-	btn(page,"Bibliothèque",W/2-111,H-62,222,48,go.bind("Bibliothèque"),accent,WHITE)
+		var width=(W-46)/2
+		var b=btn(page,"",18+i%2*(width+10),y+152+int(i/2)*step,width,step-7,profile_action.bind(i),card,ink,15)
+		var tint=("ff93a1" if dark else "bd142e") if i==5 or (i==2 and d.fav) else ink
+		symbol(b,icons[i],12,(step-29)/2,22,tint)
+		label(b,actions[i],40,0,width-48,step-7,15,tint)
+		b.accessibility_name=actions[i]
+	btn(page,"Retour à la bibliothèque",18,H-72,W-36,52,go.bind("Bibliothèque"),accent,WHITE)
 
 func profile_action(i):
 	var d=db.people[selected]
 	if d.trash: i=5
 	match i:
 		0,1:
-			a=d.duplicate(true)
-			edit_id=selected if i==0 else -1
-			if i==1:
-				a=Store.valid_avatar(a)
-				a.name=a.name.left(17)+" copie"
-				a.raw=""
-			history.clear()
-			future.clear()
-			angle=0
-			zoom=1
-			go("Atelier")
+			if i==0 and db.draft and db.get("draft_index",-1)==selected: return edit_featured()
+			protect_draft(edit_profile.bind(i==1))
 		2:
 			d.fav=not d.fav
 			save()
@@ -1160,40 +1176,94 @@ func profile_action(i):
 			cast.clear()
 			go("Studio photo")
 		5:
-			d.trash=not d.trash
-			save()
-			selected=-1
-			filter_by(0)
+			if d.trash: return move_to_trash()
+			hub.confirm("Mettre à la corbeille ?","Tu pourras retrouver "+d.name+" dans Bibliothèque › Corbeille et le restaurer.","Mettre à la corbeille",move_to_trash)
+
+func edit_profile(copy):
+	a=db.people[selected].duplicate(true)
+	edit_id=-1 if copy else selected
+	if copy:
+		a=Store.valid_avatar(a)
+		a.name=a.name.left(17)+" copie"
+		a.raw=""
+	history.clear()
+	future.clear()
+	angle=0
+	zoom=1
+	detail_mode=""
+	go("Atelier")
+	if copy: draft()
+
+func move_to_trash():
+	var d=db.people[selected]
+	d.trash=not d.trash
+	var previous=db.get("selected",-1)
+	var old_index=db.get("draft_index",-1)
+	# Editing a retired profile must never save into the hidden trash.
+	if d.trash and old_index==selected: db.draft_index=-1
+	if not d.trash: db.selected=selected
+	elif previous==selected: db.selected=-1
+	if not Store.save(db):
+		d.trash=not d.trash
+		db.selected=previous
+		db.draft_index=old_index
+		return toast("Impossible d’enregistrer ce changement")
+	if d.trash and edit_id==selected: edit_id=-1
+	selected=db.selected
+	if d.trash: go("Bibliothèque")
+	else: filter_by(0)
+	toast("Mii dans la corbeille" if d.trash else "Mii restauré")
 
 func navigate_back():
+	if is_instance_valid(hub.dialog): return hub.dismiss.call()
+	var focus=get_viewport().gui_get_focus_owner()
+	if focus is LineEdit and focus.has_focus():
+		focus.release_focus()
+		DisplayServer.virtual_keyboard_hide()
+		return
 	if route in modules: return modules[route].back()
 	match route:
+		"Choisir un Mii": go(picker_origin)
+		"Outils":
+			if prefs.guide_term: prefs.clear_term()
+			else: hub.back()
 		"Face2Mii": face_creator.leave(self)
-		"Mises à jour": go("Réglages")
+		"Mises à jour": hub.back("Réglages")
 		"Réglages": prefs.back()
-		"Animations": go(performance.origin)
+		"Animations": go(performance.origin,true)
 		"Dressing": closet.back()
 		"Atelier":
 			if detail_mode=="colors": close_colors()
 			elif detail_mode=="adjust": toggle_adjust()
-			else: go("Accueil")
+			else:
+				hub.back()
+				if db.draft: toast("Brouillon conservé · Reprends-le dans l’Atelier")
 		"Fiche": go("Bibliothèque")
 		"Partage":
 			if share_tab==5 and link.step>=0: link.turn(self,link.step-1)
 			elif share_tab==5: select_share(0)
 			elif share_tab==4: select_share(5 if console_tab else 3)
 			elif share_tab in [2,3]: select_share(0)
-			else: go("Accueil")
-		"Partie": go("Arcade")
+			else: hub.back()
+		"Partie":
+			if is_instance_valid(running_game) and running_game.playing: running_game.pause_game()
+			else: go("Arcade")
 		"Importation": go("Réglages" if pending.has("people") else "Partage")
 		"Accueil": get_tree().quit()
-		_: go("Accueil")
+		_: hub.back()
 
 func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST: navigate_back()
-	if what==NOTIFICATION_APPLICATION_PAUSED and page: save()
+	if what==NOTIFICATION_APPLICATION_PAUSED and page:
+		if route=="Partie" and is_instance_valid(running_game): running_game.pause_game()
+		save()
 
 func _input(event):
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE and route!="Accueil":
+		get_viewport().set_input_as_handled()
+		navigate_back()
+		return
+	if is_instance_valid(hub.dialog): return
 	if event is InputEventMouseButton and not event.pressed and photo_moved:
 		photo_moved=false
 	if event is InputEventScreenTouch:
@@ -1230,6 +1300,8 @@ func cycle_share(delta):
 		if not db.people[i].trash: ids.append(i)
 	if ids.is_empty(): return
 	selected=ids[posmod(ids.find(selected)+delta,ids.size())]
+	db.selected=selected
+	save()
 	if share_tab==5: console_gender=ConsoleMii.gender(current())
 	go("Partage")
 
@@ -1285,12 +1357,17 @@ func sharing():
 		show_qr(d,share_tab==4)
 		return
 	var h=room*0.35
-	var preview=glass(page,16,140,W-32,h,filter_by.bind(0))
-	preview.accessibility_name="Choisir dans la bibliothèque"
+	var preview=glass(page,16,140,W-32,h,choose_avatar)
 	var portrait=stage(preview,0,2,W-32,h-50)
 	var host=portrait.put(d,(W-32)/2,h-55,h-62,-0.10)
+	portrait.fit_full_body(host,8)
 	if db.settings.motion: host.animate()
-	label(preview,d.name,10,h-48,W-52,37,20,ink)
+	var choosing=selected>=0
+	var change="Changer de Mii" if choosing else "Créer mon Mii"
+	preview.accessibility_name=d.name+", "+change
+	label(preview,d.name if choosing else "Modèle · "+d.name,16,h-49,W-211,38,19,ink,true,0)
+	panel(preview,W-196,h-49,149,36,"562534" if dark else "ffe7eb",18)
+	label(preview,change+"  ›",W-196,h-49,149,36,15,"ffb7c3" if dark else "bd142e")
 	if active().size()>1:
 		for i in 2:
 			btn(page,["‹","›"][i],27 if i==0 else W-73,140+h/2-26,46,48,cycle_share.bind(-1 if i==0 else 1),card,ink,25)
@@ -1601,7 +1678,7 @@ func accept_import():
 	if route!="Importation" or pending.is_empty() or pending.has("people"): return
 	a=pending.duplicate(true)
 	edit_id=-1
-	commit_avatar()
+	commit_avatar(true)
 
 func restore_db():
 	if route!="Importation" or not pending.has("people"): return
@@ -1610,7 +1687,8 @@ func restore_db():
 	pending={}
 	apply_preferences()
 	# Drop every reference to the old roster and its slot indices.
-	selected=-1
+	selected=db.get("selected",-1)
+	hub.trail.clear()
 	cast.clear()
 	who=0
 	next_person=0
@@ -2027,9 +2105,9 @@ func difficulty(i):
 	go("Partie")
 
 func play():
-	var game=Games.new()
-	page.add_child(game)
-	game.open(self,game_id,level)
+	running_game=Games.new()
+	page.add_child(running_game)
+	running_game.open(self,game_id,level)
 
 var sounds={}
 func tone(f,music=false):

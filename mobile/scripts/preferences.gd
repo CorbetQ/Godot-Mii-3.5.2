@@ -7,6 +7,20 @@ const PARENTS={"Retirer le morceau":"Son et musique","Réinitialisation":"Aide e
 var section=""
 var recovering=false
 var guide_tab=0
+var guide_term=""
+var guide_page=0
+var guide_holder
+const TERMS={
+	"Partage":"exporter qr code wii u 3ds nintendo switch 2 console convertir fichier charinfo envoyer",
+	"Recevoir":"importer scan image qr photo fichier tenue","Face2Mii":"selfie visage appareil photo galerie",
+	"Ma Plaza":"place 3d zoom loupe village","Poses":"expression visage mains animation images cles",
+	"Studio photo":"image galerie decor filtre png retardateur","Cinéma":"film mp4 video camera",
+	"Arcade":"mini jeux guess the meme course echo musical bulles memoire pile",
+	"Dressing":"habit vetement look motif","Collection":"boutique etoiles acheter tenue",
+	"Bibliothèque":"corbeille restaurer collection groupes","Atelier":"modifier creer editer prenom coiffure",
+	"Sauvegardes":"fichier restaurer exporter donnees json copie","QR d’animation":"animer envoyer code",
+	"PlazaPass":"amis partager reseau local wifi","Console2Mii":"photo ecran wii switch"
+}
 var ui
 var p
 var w
@@ -18,10 +32,13 @@ var soft
 var opts
 
 func open(target):
+	if target=="Guide des outils": reset_guide()
 	section=target
 	ui.go("Réglages")
 
 func back():
+	if section=="Guide des outils" and guide_term: return clear_term()
+	if ui.hub.trail and ui.hub.trail.back()=="Outils": return ui.hub.back()
 	if section: open(PARENTS.get(section,""))
 	else: ui.go("Accueil")
 
@@ -325,22 +342,103 @@ func about():
 	line("quotidienne se règle dans « Mises à jour ».",y+189,16,true)
 	action("Réinitialiser les préférences",h-52,open.bind("Réinitialisation"))
 
+func reset_guide():
+	guide_term=""
+	guide_tab=0
+	guide_page=0
+
+func tools(app):
+	prepare(app,true)
+	guide()
+
 func show_tab(i):
+	if ui.route=="Réglages": section="Guide des outils"
 	guide_tab=i
-	open("Guide des outils")
+	clear_term()
+
+func clear_term():
+	guide_term=""
+	guide_page=0
+	ui.go(ui.route)
 
 func guide():
-	# Share the Plaza catalogue and entry points, including dressing setup.
-	var span=(w+6)/ui.life.TABS.size()
-	for i in ui.life.TABS.size():
-		ui.tab(p,ui.life.TABS[i],i*span,0,span-6,46,show_tab.bind(i),i==guide_tab)
+	var field=ui.field(p,guide_term,"Chercher un outil, une action…",0,0,w,search_guide,48)
+	field.accessibility_name="Rechercher un outil"
+	field.clear_button_enabled=true
+	guide_holder=ui.place(p,Control.new(),0,53,w,h-53)
+	draw_results()
+
+func search_guide(text):
+	guide_term=text
+	guide_page=0
+	draw_results()
+
+func shift_results(step):
+	guide_page+=step
+	draw_results()
+
+static func fold(text):
+	var result=text.to_lower()
+	var letters="àâäçéèêëîïôöùûü’-"
+	for i in letters.length(): result=result.replace(letters[i],"aaaceeeeiioouuu  "[i])
+	return result
+
+func results():
+	var all=[]
+	for i in 4: all.append_array(catalogue(i))
+	all.append_array([
+		["plus","Créer un Mii","Modèles, photo, import et fusion",ui.go.bind("Créer")],
+		["star","Favoris","Voir les Mii marqués d’une étoile",ui.filter_by.bind(1)],
+		["music","Son et musique","Volume et effets sonores",open.bind("Son et musique")],
+		["quality","Affichage","Qualité 3D, couleur et flou",open.bind("Affichage")],
+		["photo","Place et photos","Démarrage, retardateur, résolution",open.bind("Place et photos")],
+		["settings","Mises à jour","Version de l’application",ui.go.bind("Mises à jour")],
+		["moon","Réglages","Thème nocturne et animations auto",open.bind("")]])
+	var words=Array(fold(guide_term).split(" ",false))
+	var found=[]
+	for item in all:
+		var tags=fold(item[1]+" "+item[2]+" "+TERMS.get(item[1],""))
+		if words.all(func(word): return word in tags): found.append(item)
+	return found
+
+func draw_results():
+	for n in guide_holder.get_children():
+		guide_holder.remove_child(n)
+		n.queue_free()
+	var parent=p
+	p=guide_holder
+	var height=p.size.y
+	if guide_term.strip_edges().is_empty():
+		var span=(w+6)/ui.life.TABS.size()
+		for i in ui.life.TABS.size():
+			ui.tab(p,ui.life.TABS[i],i*span,0,span-6,43,show_tab.bind(i),i==guide_tab)
+		group(55,height-55,catalogue(guide_tab))
+	else:
+		var found=results()
+		var count=found.size()
+		if not count:
+			line("Aucun outil trouvé",94,22,false,0,w,1)
+			line("Essaie « photo », « QR » ou « musique ».",138,16,true,0,w,1)
+			action("Effacer la recherche",195,clear_term)
+		else:
+			var paged=count>6
+			var visible=found.slice(guide_page*6,guide_page*6+6)
+			line("%d résultat%s"%[count,"s" if count>1 else ""],1,17)
+			group(40,minf(visible.size()*82.0,height-(97 if paged else 40)),visible)
+			if paged:
+				ui.btn(p,"‹",0,height-47,66,46,shift_results.bind(-1),ui.card,ui.ink,24).disabled=guide_page==0
+				line("%d / %d"%[guide_page+1,ceili(count/6.0)],height-39,16,false,70,w-140,1)
+				ui.btn(p,"›",w-66,height-47,66,46,shift_results.bind(1),ui.card,ui.ink,24).disabled=(guide_page+1)*6>=count
+	p=parent
+
+func catalogue(index):
 	var rows=[]
-	match guide_tab:
+	match index:
 		0:
 			rows=[
 				["library","Bibliothèque","Retrouver ses Mii et ses favoris",ui.filter_by.bind(0)],
 				["brand","Ma Plaza","Explorer la place en 3D",ui.go.bind("Ma Plaza")],
-				["face","Voisins","Organiser une rencontre",ui.duo.browse.bind(ui,"Ma Plaza")]]
+				["face","Voisins","Organiser une rencontre",ui.duo.browse.bind(ui,ui.route)]]
 		1:
 			rows=[
 				["editor","Atelier","Retoucher le Mii ou le brouillon",ui.edit_featured],
@@ -355,9 +453,9 @@ func guide():
 				["receive","Recevoir","Scanner un QR ou ouvrir un fichier",ui.open_inbox],
 				["qr","QR d’animation","Partager un projet ou un brouillon",ui.go.bind("QR animation")],
 				["file","Sauvegardes","Exporter ou restaurer la bibliothèque",open.bind("Sauvegardes")]]
-	for item in ui.life.LINKS[guide_tab]:
+	for item in ui.life.LINKS[index]:
 		rows.append([item[0],item[1],item[2],ui.open_tool.bind(item[1])])
-	group(62,h-62,rows)
+	return rows
 
 func confirm():
 	var reset=section=="Réinitialisation"

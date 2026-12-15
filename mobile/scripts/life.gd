@@ -151,8 +151,8 @@ func back():
 		if focused>=0: return release_camera()
 		if lens.active: return lens.toggle_view()
 		if expanded: return expand()
-		ui.go("Accueil")
-	else: ui.go("Ma Plaza")
+		ui.hub.back()
+	else: ui.hub.back("Ma Plaza")
 
 func spotlight(event):
 	if event is InputEventMouseButton and event.pressed and focused<0:
@@ -449,8 +449,7 @@ func set_shop(i):
 func buy(id,d):
 	var key="item"+str(id)
 	if ui.db.scores.get(key)==1:
-		ui.new_avatar(d.name,d)
-		ui.edit_id=ui.selected
+		ui.start_creation(d.name,d,ui.selected)
 		return
 	if balance()<3: return ui.toast("Il faut 3 étoiles disponibles")
 	ui.db.scores[key]=1

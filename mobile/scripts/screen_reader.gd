@@ -122,7 +122,7 @@ func reset_source():
 	refresh()
 
 func finish(i):
-	if i: ui.new_avatar("Mon Mii",draft)
+	if i: ui.start_creation("Mon Mii",draft)
 	else:
 		draft=ui.demo(4)
 		reset_source()

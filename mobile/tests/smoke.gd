@@ -112,6 +112,8 @@ func run():
 	check(app.db.people.size()==2,"duplicate")
 	app.show_id(1)
 	app.profile_action(5)
+	check(app.active().size()==2,"trash confirmation required")
+	app.move_to_trash()
 	check(app.active().size()==1,"trash")
 	app.show_id(1)
 	app.profile_action(5)

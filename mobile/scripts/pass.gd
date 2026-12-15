@@ -96,7 +96,7 @@ func accept():
 	ui.db.levels.append_array(incoming.levels)
 	ui.a=d.duplicate(true)
 	ui.edit_id=-1
-	ui.commit_avatar()
+	ui.commit_avatar(true)
 	if ui.edit_id<0: ui.db.levels.resize(before)
 
 func cancel():
@@ -104,7 +104,7 @@ func cancel():
 	refresh()
 
 func back():
-	if state=="home": ui.go("Ma Plaza")
+	if state=="home": ui.hub.back("Ma Plaza")
 	else: cancel()
 
 func leave():

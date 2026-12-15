@@ -61,6 +61,8 @@ static func restore(s):
 	j.points=int(j.points)
 	j.levels=load("res://scripts/memes.gd").validate(j.get("levels",[]))
 	j.draft_index=clampi(int(j.draft_index),-1,j.people.size()-1) if typeof(j.get("draft_index")) in [TYPE_INT,TYPE_FLOAT] else -1
+	var choice=j.get("selected",-1)
+	j.selected=int(choice) if typeof(choice) in [TYPE_INT,TYPE_FLOAT] and choice>=0 and choice<j.people.size() and choice==int(choice) else -1
 	j.draft=valid_avatar(j.get("draft"))
 	var looks=j.get("looks",[])
 	if not looks is Array or looks.size()>D.Outfit.MAX_SAVED: return {}

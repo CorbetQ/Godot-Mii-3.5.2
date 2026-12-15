@@ -190,5 +190,5 @@ func leave():
 
 func back():
 	editing=-1
-	if state=="home": ui.go("Ma Plaza")
+	if state=="home": ui.hub.back("Ma Plaza")
 	else: set_state("home")

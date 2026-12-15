@@ -244,7 +244,7 @@ func reset():
 
 func back():
 	if ui.route=="Mii Party" and state!="menu": reset()
-	else: ui.go("Ma Plaza")
+	else: ui.hub.back("Ma Plaza")
 
 func leave():
 	team.clear()

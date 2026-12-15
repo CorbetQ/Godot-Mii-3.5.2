@@ -45,7 +45,10 @@ func run():
 	ui.db.points=18
 	ui.go("Accueil")
 	await process_frame
-	await click(Vector2(312,ui.H-146))
+	for tile in ui.page.find_children("*","Button",true,false):
+		if tile.accessibility_name=="Ma Plaza":
+			await click(tile.get_global_rect().get_center())
+			break
 	check(ui.route=="Ma Plaza","home tile")
 	var life=ui.life
 	await shot("plaza")

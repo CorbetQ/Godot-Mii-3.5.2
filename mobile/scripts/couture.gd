@@ -1,5 +1,6 @@
 extends "res://scripts/plaza_module.gd"
 var code=false
+var direct=false
 var look={}
 var incoming=false
 
@@ -31,7 +32,7 @@ func draw(app):
 	row(["Original","Contrasté","Montant"],h-243,alter.bind("collar"),avatar.outfit.collar)
 	row(["Image → motif","QR de la tenue"],h-174,action)
 	title("Motif de 12 × 12 pixels, quatre couleurs",h-125,14)
-	button("Retour au dressing",h-69,back,true)
+	button("Retour au dressing",h-69,ui.go.bind("Dressing"),true)
 
 func accept():
 	if look in ui.db.looks: return ui.toast("Tenue déjà enregistrée")
@@ -42,9 +43,14 @@ func accept():
 	ui.toast("Ajoutée dans Mes tenues")
 
 func back():
+	if code: return toggle()
+	# From the tool finder, a pristine fitting can close immediately.
+	# Edited clothes still go through the Dressing to apply or cancel.
+	if direct and not incoming and ui.closet.avatar==ui.a: return ui.closet.finish(false)
 	ui.go("Partage" if incoming else "Dressing")
 
 func leave():
+	direct=false
 	code=false
 	incoming=false
 	look={}

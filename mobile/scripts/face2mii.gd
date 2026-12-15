@@ -132,7 +132,7 @@ func release(ui):
 	waiting=false
 
 func leave(ui):
-	ui.go(origin)
+	ui.go(origin,true)
 
 func pick(ui,camera=false):
 	if busy or waiting: return
@@ -260,6 +260,9 @@ static func make_avatar(ui,v):
 	return ui.Store.valid_avatar(d)
 
 func edit(ui):
+	if result: ui.protect_draft(accept_portrait.bind(ui))
+
+func accept_portrait(ui):
 	clear_session()
 	if not result: return
 	ui.new_avatar(result.name,result)
@@ -376,7 +379,7 @@ func draw(ui):
 	if ready:
 		ui.btn(page,"Galerie",x+row+12,bottom+137,row,50,pick.bind(ui),ui.card,ui.ink).disabled=busy
 	else:
-		ui.btn(page,"Créer sans photo",x,bottom+192,width,45,ui.new_avatar,ui.canvas_color,ui.ink,16).disabled=busy
+		ui.btn(page,"Créer sans photo",x,bottom+192,width,45,ui.start_creation,ui.canvas_color,ui.ink,16).disabled=busy
 	if controls and candidates:
 		var step=(width+6)/4
 		for i in 4:

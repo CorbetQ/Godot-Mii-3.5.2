@@ -112,4 +112,4 @@ func need_person():
 func tick(_dt): pass
 func leave(): pass
 func receive(_kind,_value): pass
-func back(): ui.go("Ma Plaza")
+func back(): ui.hub.back("Ma Plaza")

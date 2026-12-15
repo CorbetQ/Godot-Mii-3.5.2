@@ -16,6 +16,8 @@ var points=0
 var goal=0
 var seconds=0.0
 var playing=false
+var paused=false
+var pause_button
 var timer_label
 var score_label
 var pool=[]
@@ -97,6 +99,7 @@ func begin():
 	goal=[[3,5,7],[3,4,6],[8,12,16],[5,10,40],[3,5,7],[5,8,12]][game][level]
 	points=0
 	playing=true
+	pause_button=ui.btn(root,"Pause",w-99,11,84,44,pause_game,ui.WHITE,ui.INK,16)
 	match game:
 		0: guess_round()
 		1: memory()
@@ -109,8 +112,30 @@ func begin():
 		4: echo_game()
 		5: precision()
 
+# Keep delayed turns on the playfield's clock, including the memory
+# mismatch and the notes in Écho musical. A pause must freeze both.
+func wait_turn(duration):
+	var timer=Timer.new()
+	timer.one_shot=true
+	field.add_child(timer)
+	timer.start(duration)
+	timer.timeout.connect(timer.queue_free)
+	return timer.timeout
+
+func pause_game():
+	if not playing or paused: return
+	paused=true
+	field.process_mode=Node.PROCESS_MODE_DISABLED
+	var status="%s · %d sur %d"%[NAMES[game],points,goal]
+	if game!=3: status+=" · %d s restantes"%ceili(seconds)
+	ui.hub.confirm("Partie en pause",status,"Reprendre",resume_game,"Quitter la partie",ui.go.bind("Arcade"),true)
+
+func resume_game():
+	paused=false
+	field.process_mode=Node.PROCESS_MODE_INHERIT
+
 func _process(delta):
-	if not playing or game==3: return
+	if not playing or paused or game==3: return
 	if game==4 and locked: return
 	seconds-=delta
 	timer_label.text="%d s"%max(0,ceil(seconds))
@@ -173,7 +198,7 @@ func flip(i):
 	if cards[i].id==cards[flipped].id: points+=1
 	else:
 		locked=true
-		await get_tree().create_timer(0.7).timeout
+		await wait_turn(0.7)
 		if not playing: return
 		for j in [i,flipped]:
 			cards[j].face.hide()
@@ -190,7 +215,7 @@ func race():
 	if ui.db.settings.motion: player.animate()
 
 func _input(e):
-	if playing and game==2 and (e is InputEventMouseButton or e is InputEventMouseMotion):
+	if playing and not paused and game==2 and (e is InputEventMouseButton or e is InputEventMouseMotion):
 		var pos=field.get_local_mouse_position()
 		if pos.y>=0:
 			px=clampf(pos.x,24,field.size.x-24)
@@ -222,6 +247,7 @@ func advance(dt):
 func finish(won):
 	if not playing: return
 	playing=false
+	pause_button.queue_free()
 	var stars=(level+1)*5 if won else 0
 	var score=points*100+max(0,int(seconds))*int(won)
 	ui.db.points+=stars
@@ -341,12 +367,12 @@ func echo_round(extend=true):
 	cursor=0
 	if extend: sequence.append(randi()%4)
 	prompt.text="Regarde et écoute"
-	await get_tree().create_timer(0.52).timeout
+	await wait_turn(0.52)
 	for k in sequence:
 		if not playing or not is_inside_tree(): return
 		pulse(k)
 		prompt.text="♪  "+pads[k].text
-		await get_tree().create_timer([0.75,0.61,0.48][level]).timeout
+		await wait_turn([0.75,0.61,0.48][level])
 	prompt.text="À toi !"
 	locked=false
 
@@ -394,5 +420,5 @@ func hit():
 		seconds-=2
 		ui.tone(200)
 	locked=true
-	await get_tree().create_timer(0.25).timeout
+	await wait_turn(0.25)
 	locked=false

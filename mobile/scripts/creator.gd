@@ -41,7 +41,7 @@ func mix_action(i):
 	if i==0:
 		roll=randi()
 		refresh()
-	else: ui.new_avatar("Fusion",blend(roster[parents[0]],roster[parents[1]],ratio,roll))
+	else: ui.start_creation("Fusion",blend(roster[parents[0]],roster[parents[1]],ratio,roll))
 
 func swap(i):
 	parents[i]=(parents[i]+1)%roster.size()

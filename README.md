@@ -2,17 +2,31 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.13](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.13)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.14](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.14)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose 24 animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.13.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.14.md) · [Audit ergonomique et captures avant / après](docs/1.3.14/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.13.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.14.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.14 · Se repérer dans Mii Plaza
+
+Pour ton premier Mii, touche **Créer**, puis choisis un modèle, une photo avec **Face2Mii**, un import ou une fusion. Dans l’Atelier, touche le prénom pour le modifier, puis **Enregistrer**. Tu retrouveras ton Mii dans la bibliothèque.
+
+L’accueil donne accès à **Tous les outils**. La recherche couvre 34 destinations. Essaie « vidéo » pour le Cinéma, « vêtement » pour le Dressing ou « QR » pour les échanges. Le bouton Retour retrouve ta recherche.
+
+<p>
+  <img src="docs/1.3.14/mes-mii.png" width="216" alt="Accueil avec plusieurs Mii et sélection du personnage">
+  <img src="docs/1.3.14/creer.png" width="216" alt="Huit modèles et trois autres façons de créer un Mii">
+  <img src="docs/1.3.14/recherche-qr.png" width="216" alt="Recherche des fonctions de partage par QR">
+</p>
+
+[Lire l’audit et voir les parcours testés](docs/1.3.14/README.md) · [Consulter le premier audit](docs/ergonomie/README.md)
 
 ## 1.3.13 · Réglages et restauration de la bibliothèque
 
@@ -139,7 +153,7 @@ Avant d’ouvrir l’Atelier, touche **Teint** pour choisir une nuance et **Coul
 
 ## 1.3.3 · Appareil photo et photos de groupe
 
-Ouvre **Créer** ou **Bibliothèque → Face2Mii**. Choisis **Prendre une photo** pour utiliser le viseur et passer de la caméra avant à la caméra arrière. **Choisir une photo** ouvre les images locales sans demander l’accès à la caméra.
+Ouvre **Créer → Face2Mii** ou **Bibliothèque → Face2Mii**. Choisis **Prendre une photo** pour utiliser le viseur et passer de la caméra avant à la caméra arrière. **Choisir une photo** ouvre les images locales sans demander l’accès à la caméra.
 
 Sur une photo de groupe, touche le visage souhaité. Si le cadre manque, touche le nez pour chercher à cet endroit. Vérifie la sélection en vert puis appuie sur **Créer mon Mii**. Tu peux corriger les lunettes et la coiffure sur l’aperçu avant de terminer dans l’Atelier.
 
@@ -168,7 +182,7 @@ La 1.3.1 corrige le redimensionnement à l’ouverture des portraits et des imag
 
 ## 1.3.0 · Face2Mii et trois nouveaux jeux
 
-**Créer → Choisir une photo** ou **Bibliothèque → Face2Mii** permet de partir d’un portrait sur ton téléphone. Un portrait de face, bien éclairé, facilite la détection. Les modèles embarqués repèrent le visage et ses points de référence. L’application estime les proportions, le sourire, la coiffure et les couleurs pour proposer un Mii. Ouvre **Retoucher dans l’Atelier** pour ajuster les traits et enregistrer le résultat. Tu peux aussi choisir **Créer sans photo**.
+**Créer → Face2Mii → Choisir une photo** ou **Bibliothèque → Face2Mii** permet de partir d’un portrait sur ton téléphone. Un portrait de face, bien éclairé, facilite la détection. Les modèles embarqués repèrent le visage et ses points de référence. L’application estime les proportions, le sourire, la coiffure et les couleurs pour proposer un Mii. Ouvre **Retoucher dans l’Atelier** pour ajuster les traits et enregistrer le résultat. Tu peux aussi choisir **Créer sans photo**.
 
 L’analyse fonctionne dès la première utilisation en mode avion. Le traitement se fait en mémoire, sans téléverser la photo ni en garder une copie. Les couleurs dépendent de la lumière et la coupe proposée reste approximative.
 
@@ -222,7 +236,7 @@ La barbe, les sourcils et la moustache utilisent désormais une seule fois la tr
 
 ## Studio Rouge · 1.2.0
 
-La place affiche le Mii sélectionné ou le brouillon en cours. **Modifier** ouvre sa fiche dans l’atelier. **Créer** commence un nouveau Mii. La barre du bas donne aussi accès aux favoris, au dressing, à la musique et aux réglages. Le thème nocturne se trouve dans **Réglages**.
+La place affiche le Mii sélectionné ou le brouillon en cours. **Modifier** ouvre sa fiche dans l’atelier. **Créer** commence un nouveau Mii. Depuis la 1.3.14, les favoris se trouvent dans **Bibliothèque**. Le dressing et la musique restent accessibles sur l’accueil. Le thème nocturne se trouve dans **Réglages**.
 
 <p>
 <img src="docs/rouge/accueil.png" width="31%" alt="La place Studio Rouge">
@@ -277,19 +291,21 @@ Choisir **Décors** pour passer de la plage au parc, aux toits de la ville, au s
 
 ## Musique
 
-Dans **Réglages → Son et musique → Importer une musique**, choisir un fichier MP3 ou Ogg Vorbis de 32 Mio maximum. Le morceau joue en boucle. Utiliser **Musique** sur la place pour mettre en pause ou reprendre, ou **Revenir à la musique par défaut** dans cette rubrique pour retirer la copie importée et revenir au morceau intégré. Le fichier d’origine reste intact. La musique personnelle reste sur cet appareil et ne figure ni dans les QR ni dans la sauvegarde de la bibliothèque.
+Dans **Réglages → Son et musique → Importer une musique**, choisir un fichier MP3 ou Ogg Vorbis de 32 Mio maximum. Le morceau joue en boucle. Utiliser la note de musique en haut de l’accueil pour mettre en pause ou reprendre, ou **Revenir à la musique par défaut** dans cette rubrique pour retirer la copie importée et revenir au morceau intégré. Le fichier d’origine reste intact. La musique personnelle reste sur cet appareil et ne figure ni dans les QR ni dans la sauvegarde de la bibliothèque.
 
 La version publique du code joue la mélodie Plaza quand aucun morceau n’est fourni. Pour une compilation locale avec un morceau par défaut, placer le MP3 dans `mobile/art/default.mp3` avant l’import Godot. Le MP3 et son fichier d’import sont ignorés par Git. Une première installation active la musique et une mise à jour conserve le réglage de l’utilisateur.
 
 ## Mode d’emploi
 
-* Dans **Atelier**, glisser sur le visage pour tourner, pincer pour zoomer ou utiliser les boutons + et −. Les flèches près du numéro de page parcourent les modèles par groupes de six. **Ajuster** regroupe les curseurs disponibles pour le trait choisi. Les boutons + et − de chaque ligne modifient la valeur d’un cran. En paysage, les catégories passent à gauche. **Fixer** exclut une catégorie de la création aléatoire. Le profil contient le prénom, le surnom, la personnalité et l’anniversaire facultatif.
+* **Accueil**, **Bibliothèque**, **Créer**, **Partage** et **Réglages** gardent leur place en bas des écrans principaux. La note de musique est à côté des étoiles.
+* Quand un brouillon existe, **Reprendre** le rouvre. Avant de le remplacer par une nouvelle création, enregistre-le dans l’Atelier pour le garder. Les imports de Mii par QR, fichier ou PlazaPass sont indépendants du brouillon.
+* Dans **Atelier**, glisser sur le visage pour tourner, pincer pour zoomer ou utiliser les boutons + et −. Les flèches près du numéro de page parcourent les modèles par groupes de six. **Ajuster** regroupe les curseurs disponibles pour le trait choisi. Les boutons + et − de chaque ligne modifient la valeur d’un cran. En paysage, les catégories passent à gauche. **Verrouiller** exclut une catégorie de la création aléatoire. Le profil contient le prénom, le surnom, la personnalité et l’anniversaire facultatif.
 * Ouvrir **Plus** pour voir toutes les teintes ou toucher la couleur en haut à droite du nuancier pour en créer une. Les yeux, les cheveux, les sourcils, les lèvres, les lunettes et la pilosité proposent chacun 100 teintes. Les indices sont conservés dans le fichier CharInfo. Les palettes suivent les indices du script Godot d’origine.
 * Dans l’onglet du corps, choisir **Tenue** pour ouvrir le dressing ou **Access.** pour essayer une casquette ou un bonnet. Le couvre-chef reprend la couleur du haut.
-* Dans **Bibliothèque**, toucher un modèle pour en faire une copie. La fiche de chaque avatar enregistré permet de modifier, dupliquer, nommer une collection, ajouter aux favoris, partager ou mettre à la corbeille. Sélectionner **Corbeille** pour restaurer.
-* Dans **Partage → Envoyer**, choisir un avatar par sa fiche ou passer de l’un à l’autre avec les flèches. **Recevoir** donne accès au scanner, aux images QR et aux fichiers. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Pour une console, utiliser **QR Nintendo Switch 2** ou **Convertir vers Wii U / 3DS**. Les QR Mii standards sont pris en charge en lecture et en écriture. La caméra est facultative.
+* Dans **Bibliothèque**, ouvrir **Modèles** pour créer un nouveau Mii. La fiche de chaque avatar enregistré permet de modifier, dupliquer, nommer une collection, ajouter aux favoris, partager ou mettre à la corbeille. Sélectionner **Corbeille** pour restaurer.
+* Dans **Partage → Envoyer**, toucher **Changer de Mii** pour rechercher un avatar ou parcourir les Mii avec les flèches. **Recevoir** donne accès au scanner, aux images QR et aux fichiers. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Pour une console, utiliser **QR Nintendo Switch 2** ou **Convertir vers Wii U / 3DS**. Les QR Mii standards sont pris en charge en lecture et en écriture. La caméra est facultative.
 * Dans **Studio photo**, changer de sujet avec son nom et changer d’avatar avec les flèches. Faire glisser le sujet actif sur la scène. Composer une photo avec un à huit personnages, des poses, cinq décors, un fond transparent, du texte, des cadres et des étoiles. Les PNG mesurent 1080 ou 2160 pixels de côté. Android 8 et 9 utilisent le sélecteur de fichiers, les versions plus récentes enregistrent dans Images/Mii Plaza.
-* Dans **Arcade**, reconnaître les mèmes, rejouer les notes, viser le centre, retrouver le portrait, retourner les paires ou guider son personnage vers les bulles bleues. Les niveaux facile, normal et expert donnent respectivement 5, 10 et 15 étoiles par victoire. L’espace, le nœud et le thème or se débloquent à 5, 10 et 20 étoiles.
+* Dans **Arcade**, utiliser **Pause** ou **Retour** pendant une manche pour la suspendre. Les six jeux proposent de reconnaître les mèmes, rejouer les notes, viser le centre, retrouver le portrait, retourner les paires ou guider son personnage vers les bulles bleues. Les niveaux facile, normal et expert donnent respectivement 5, 10 et 15 étoiles par victoire. L’espace, le nœud et le thème or se débloquent à 5, 10 et 20 étoiles.
 * Dans **Réglages → Sauvegardes**, exporter la bibliothèque avant une désinstallation. Le fichier JSON contient aussi les tenues mémorisées, les records, les préférences et le brouillon. Une restauration remplace les données locales après confirmation.
 
 La disposition en paysage et l’accès aux réglages s’inspirent du [Piip Maker de PocketPass](https://github.com/Hinoaaaaaf212/pocketpass-release) et du [Studio Mii de la Wii U](https://www.nintendo.co.jp/support/manual/wiiu/hardware/miistudio/pdf/manual_haaj.pdf). Le code de cet atelier et les nouveaux accessoires ont été créés pour Plaza.
@@ -324,7 +340,7 @@ XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script te
 XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/wardrobe.gd
 ```
 
-La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les 24 animations. La suite `arrivals` vérifie le saut, la confirmation, les doublons, les deux issues de Face2Mii, les annulations et le mode sans animations automatiques. Les suites contrôlent les proportions en mouvement, les contours des sourcils et de la barbe, les filtres de la bibliothèque et la lecture des métadonnées de mise à jour. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
+La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les 24 animations. La suite `journeys` vérifie le parcours de création, la corbeille, le choix du Mii à partager, les 34 raccourcis et la pause en jeu. La suite `arrivals` vérifie le saut, la confirmation, les doublons, les deux issues de Face2Mii, les annulations et le mode sans animations automatiques. Les suites contrôlent les proportions en mouvement, les contours des sourcils et de la barbe, les filtres de la bibliothèque et la lecture des métadonnées de mise à jour. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
 
 Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les tests Kotlin reproduisent leurs données binaires, relisent les deux variantes de QR générées et contrôlent les erreurs de lecture. Un vecteur de test de 144 octets produit avec `OunceMiiExtraData` vérifie également l’extension Switch 2, ses couleurs et le rejet des données altérées. Les tests Godot vérifient les conversions et la navigation dans Partage.
 
