@@ -1,9 +1,17 @@
 extends "res://scripts/plaza_module.gd"
 const OPTIONS={
-	"layer":["Sans veste","Ouverte","Fermée"],"neck":["Aucun","Écharpe","Bijou","Nœud"],
-	"bag":["Sans sac","À dos","Sacoche"],"hat":["Sans chapeau","Canotier","Béret","Ourson"],
+	"layer":["Sans veste","Ouverte","Fermée"],
 	"weave":["Coton","Jean","Laine","Cuir"],"lift":["Fine","Épaisse","Plateforme"]}
 const COLORS=["202632","fff8ea","cf3145","f39350","fbc753","3d9b73","4bc5c6","3467ae","9d70cb","b47758"]
+const Pieces=preload("res://scripts/adornments.gd")
+const Local=preload("res://scripts/local_piece.gd")
+const SLOTS=["hat","neck","bag"]
+const LABELS=["Tête","Cou","Dos"]
+const DYES=["242338","fff5da","de385a","fa9550","ffc534","259776","23b7c8","3566d6","9759c3","f59ac5"]
+const DYE_NAMES=["Encre","Crème","Framboise","Orange","Miel","Menthe","Turquoise","Bleu","Violet","Rose"]
+var category=0
+var shelf=0
+var edging=false
 var look
 var actor
 var index=0
@@ -27,10 +35,26 @@ func draw(app):
 	scene.mouse_filter=Control.MOUSE_FILTER_STOP
 	scene.gui_input.connect(gesture)
 	var y=h-375
+	if index==5: return show_collection(y)
+	if index==4: return accessories(y)
 	row(["Couches","Matières","Peindre","Armoire"],y,section,index)
 	if index==0:
-		for i in 4: selection(["layer","neck","bag","hat"][i],y+55+55*i)
-		title("Glisse sur le Mii pour le faire pivoter",h-105,15)
+		if look.outfit.island_top: button("Collection Île   ·   Changer de tenue",y+56,open_collection)
+		else: selection("layer",y+56)
+		for i in 3:
+			var key=SLOTS[i]
+			var label=Data.Outfit.ACCESSORIES[key][look.outfit[key]]
+			var b=button("",y+110+i*51,open_rack.bind(i),false,16,w-32,45)
+			b.accessibility_name=LABELS[i]+", "+label
+			ui.panel(b,14,14,17,17,Pieces.dye(look.outfit,key).to_html(false),9,0,1)
+			ui.label(b,LABELS[i],43,0,70,45,16,ui.ink,true,0)
+			ui.label(b,label+"    ›",120,0,w-172,45,16,ui.ink,false,2)
+		button("Collection Île   ›",y+264,open_collection,true,16,(w-40)/2,43)
+		button("Mon objet 3D   ›" if look.outfit.model else "Importer un GLB",y+264,open_rack.bind(3),false,(w+8)/2,(w-40)/2,43)
+	elif index in [1,2] and look.outfit.island_top:
+		title("Cette tenue utilise ses propres textures.",y+85,17)
+		button("Choisir un imprimé",y+146,open_collection.bind(4),true)
+		button("Reprendre la tenue Plaza",y+208,classic_clothes)
 	elif index==1:
 		selection("weave",y+58)
 		title("Épaisseur de la semelle",y+108,15)
@@ -102,7 +126,7 @@ func set_ink(i):
 	refresh()
 
 func gesture(e):
-	if index!=2:
+	if index!=2 or look.outfit.island_top:
 		if e is InputEventMouseMotion and e.button_mask&1:
 			turning=wrapf(turning+e.relative.x*0.014,-PI,PI)
 			actor.rotation.y=turning
@@ -158,10 +182,211 @@ func commit(items):
 	refresh()
 
 func back():
-	ui.go("Dressing")
+	if index==4:
+		turning=0.0
+		section(0)
+	else: ui.go("Dressing")
 
 func leave():
 	index=0
+	category=0
+	shelf=0
+	edging=false
 	turning=0.0
 	look=null
 	rack=null
+
+func open_rack(id):
+	category=id
+	edging=false
+	shelf=int(look.outfit[SLOTS[id]]/4) if id<3 else 0
+	turning=PI if id==2 or (id==3 and look.outfit.anchor==2) else 0.0
+	section(4)
+
+func reverse_view():
+	turning=0.0 if cos(turning)<0 else PI
+	refresh()
+
+func accessories(y):
+	var o=look.outfit
+	var spin=button("Face" if cos(turning)<0 else "Dos",90,reverse_view,false,w-94,66,42)
+	spin.accessibility_name="Voir le Mii de face" if cos(turning)<0 else "Voir le Mii de dos"
+	button("Annuler",90,revert,false,26,81,42).disabled=ui.closet.stack.is_empty()
+	row(LABELS+["Perso"],y,open_rack,category)
+	if category==3: custom_piece(y)
+	else:
+		var key=SLOTS[category]
+		var names=Data.Outfit.ACCESSORIES[key]
+		var pages=ceili(names.size()/4.0)
+		title(["Coiffes","Tour de cou","Sacs et ailes"][category]+"    ·    %d / %d"%[shelf+1,pages],y+51,17)
+		for i in 2:
+			var b=button(["‹","›"][i],y+52,flip_page.bind(2*i-1,pages),false,16 if i==0 else w-62,46,42)
+			b.accessibility_name="Précédents" if i==0 else "Suivants"
+		var span=(w-24)/4
+		for i in 4:
+			var id=shelf*4+i
+			var b=button("",y+102,alter.bind(id,key),false,16+span*i,span-8,94)
+			b.accessibility_name=names[id]
+			if id==o[key]:
+				ui.highlight(b)
+				b.accessibility_description="Sélectionné"
+			if id==0: ui.label(b,"×",0,1,b.size.x,64,32,ui.ink)
+			else:
+				var mini_view=ui.stage(b,4,4,b.size.x-8,60)
+				var pivot=Node3D.new()
+				mini_view.vp.add_child(pivot)
+				var sample=o.duplicate()
+				sample[key]=id
+				Pieces.attach(actor,pivot,sample,key)
+				pivot.rotation=Vector3(0.13,PI-0.18 if key=="bag" and id!=2 else -0.19,0)
+				mini_view.fit_full_body(pivot,4)
+				mini_view.vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+			ui.label(b,names[id],1,63,b.size.x-2,28,14,ui.ink)
+		row(["Couleur","Détails","Auto"],y+205,select_dye,int(edging))
+		var pitch=(w-16)/10.0
+		for i in 10:
+			var c=DYES[i]
+			var check=o[("edge" if edging else key)+"_dye"]==c
+			var b=ui.btn(p,"✓" if check else "",8+i*pitch,y+262,pitch-1,42,apply_dye.bind(c),c,ui.legible_on(c),19,20)
+			b.accessibility_name=DYE_NAMES[i]
+			if check: b.accessibility_description="Sélectionné"
+	button("Style +",h-62,back,false,16,(w-40)/2)
+	button("Dressing",h-62,ui.go.bind("Dressing"),true,(w+8)/2,(w-40)/2)
+
+func flip_page(delta,pages):
+	shelf=posmod(shelf+delta,pages)
+	refresh()
+
+func select_dye(id):
+	if id==2: return apply_dye("")
+	edging=id==1
+	refresh()
+
+func apply_dye(c):
+	ui.closet.remember()
+	look.outfit[("edge" if edging else SLOTS[category])+"_dye"]=c
+	refresh()
+
+func custom_piece(y):
+	var o=look.outfit
+	if not o.model:
+		title("Ton propre accessoire",y+74,21)
+		title("GLB statique  ·  5 Mo  ·  20 000 triangles maximum",y+117,15)
+		title("Couleurs unies ou textures PNG intégrées",y+147,14)
+		button("Importer un fichier .glb",y+197,ui.pick.bind("extra_piece"),true,32,w-64,51)
+		if DirAccess.dir_exists_absolute(Local.DIR) and DirAccess.get_files_at(Local.DIR).size():
+			button("Nettoyer les objets inutilisés",y+260,clean_prompt,false,32,w-64,43)
+		else: title("Le modèle reste sur cet appareil.",y+258,14)
+		return
+	row(["Sur la tête","Devant","Au dos"],y+54,anchor_piece,o.anchor)
+	for i in 4:
+		var name=Data.Outfit.LOCAL[i+2]
+		var offset=[25,-50,-50,-180][i]
+		var control=slider(["Taille (%)","Hauteur","Profondeur","Rotation (°)"][i],y+101+i*40,o[name]+offset,offset,Data.Outfit.PARTS[name]+offset,change_offset.bind(name,offset))
+		control.drag_started.connect(ui.closet.remember)
+		control.drag_ended.connect(func(changed):
+			if changed: refresh())
+	if Local.exists(o.model):
+		button("Remplacer",y+264,ui.pick.bind("extra_piece"),false,16,(w-40)/2,42)
+	else: button("Réimporter",y+264,ui.pick.bind("extra_piece"),true,16,(w-40)/2,42)
+	button("Retirer",y+264,remove_piece,false,(w+8)/2,(w-40)/2,42)
+
+func receive(kind,value):
+	if kind!="extra_piece" or index!=4 or category!=3: return
+	var id=Local.install(Marshalls.base64_to_raw(value))
+	if id.is_empty(): return ui.toast("GLB incompatible ou trop volumineux")
+	ui.closet.remember()
+	look.outfit.model=id
+	refresh()
+
+func change_offset(value,key,offset):
+	adjust_piece(value-offset,key)
+
+func adjust_piece(value,key):
+	look.outfit[key]=value
+	Local.fit(actor,look.outfit)
+	scene.fit_full_body(actor,13)
+
+func anchor_piece(id):
+	ui.closet.remember()
+	look.outfit.anchor=id
+	turning=PI if id==2 else 0.0
+	refresh()
+
+func remove_piece():
+	ui.closet.remember()
+	for key in Data.Outfit.LOCAL: look.outfit[key]=Data.Outfit.DEFAULT[key]
+	refresh()
+
+
+func clean_prompt():
+	ui.hub.confirm("Nettoyer les objets ?","Seules les copies locales sans tenue associée seront effacées. Tes fichiers d’origine sont conservés.","Nettoyer",clean_storage)
+
+func clean_storage():
+	# Protect the library, saved looks, draft and active fitting history.
+	var keep=JSON.stringify([ui.db,ui.a,ui.history,ui.future,look,ui.closet.stack,ui.closet.redo])
+	if FileAccess.file_exists(Store.RECOVERY): keep+=FileAccess.get_file_as_string(Store.RECOVERY)
+	var removed=Local.clean(keep)
+	refresh()
+	ui.toast("Objets supprimés · "+str(removed) if removed else "Aucun objet inutilisé")
+
+const Clothes=preload("res://scripts/island_clothes.gd")
+var island_slot=0
+var island_page=0
+
+func open_collection(slot=0):
+	island_slot=slot
+	var current=ui.closet.avatar.outfit[Clothes.KEYS[slot]]
+	island_page=maxi(0,current-(0 if slot==4 else 1))/6
+	index=5
+	ui.go("Style")
+
+func show_collection(y):
+	var o=look.outfit
+	var prints=island_slot==4
+	var count=18 if prints else Clothes.STYLES[island_slot].size()
+	var pages=ceili(count/6.0)
+	var spin=button("Face" if cos(turning)<0 else "Dos",90,reverse_view,false,w-94,66,42)
+	spin.accessibility_name="Changer de côté"
+	button("Annuler",90,revert,false,26,81,42).disabled=ui.closet.stack.is_empty()
+	row(["Hauts","Bas","Pieds","Tenues","Motifs"],y,open_collection,island_slot)
+	title(Clothes.CATEGORIES[island_slot]+"    ·    %d / %d"%[island_page+1,pages],y+53,17)
+	for i in 2:
+		var b=button(["‹","›"][i],y+52,collection_page.bind(2*i-1,pages),false,16 if i==0 else w-62,46,42)
+		b.accessibility_name="Précédents" if i==0 else "Suivants"
+		b.disabled=pages==1
+	var span=(w-24)/3
+	for i in 6:
+		var n=island_page*6+i
+		if n>=count: break
+		var id=n if prints else n+1
+		var label=("Uni" if id==0 else "Motif %02d"%id) if prints else Clothes.TITLES[island_slot][n]
+		var b=button("",y+101+int(i/3)*86,choose_cloth.bind(id),false,16+span*(i%3),span-8,80)
+		b.accessibility_name=label
+		var d=look.duplicate(true)
+		Clothes.select(d.outfit,island_slot,id)
+		if d.outfit==o:
+			ui.highlight(b)
+			b.accessibility_description="Sélectionné"
+		d.pose=0
+		d.weight=64
+		d.height=64
+		ui.thumbnail(b,d,b.size.x,57,false,[0,1,2,4,0][island_slot])
+		ui.label(b,label,2,54,b.size.x-4,24,13,ui.ink)
+	title("Les motifs habillent la tenue classique." if prints else "Choisis une pièce pour l’essayer.",y+267,14)
+	button("Tenue Plaza",h-62,classic_clothes,false,16,(w-40)/2).disabled=not o.island_top
+	button("Dressing",h-62,back,true,(w+8)/2,(w-40)/2)
+
+func collection_page(delta,count):
+	island_page=posmod(island_page+delta,count)
+	refresh()
+
+func choose_cloth(id):
+	ui.closet.remember()
+	Clothes.select(look.outfit,island_slot,id)
+	refresh()
+
+func classic_clothes():
+	ui.closet.remember()
+	Clothes.reset(look.outfit)
+	refresh()

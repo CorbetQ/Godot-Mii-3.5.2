@@ -92,6 +92,11 @@ jobs:
           BUILD_TOOLS_VERSION: 35.0.0
         run: |
           echo "$DIGEST  MiiPlaza-$VERSION.apk" | diff - "signed/v$VERSION/SHA256SUMS"
+          apk="signed/v$VERSION/MiiPlaza-$VERSION.apk"
+          if [[ ! -f "$apk" ]]; then
+            export LC_ALL=C
+            cat "$apk".part-[0-9][0-9][0-9] > "$apk"
+          fi
           ./android/verify-public.sh "signed/v$VERSION"
       - name: Publier la version stable et ses deux pièces jointes
         env:

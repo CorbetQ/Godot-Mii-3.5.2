@@ -24,7 +24,13 @@ const LOOKS=[
 	["Matcha",11,7,6,"7eb685","224a50","f6eed5","224a50"],
 	["Pop",9,5,7,"5441aa","ffbf28","f06186","5441aa"],
 	["Minuit",8,0,0,"173357","ecf4fd","172339","172339"],
-	["Verger",7,4,10,"fff0de","84b442","84b442","ffc32c"]]
+	["Verger",7,4,10,"fff0de","84b442","84b442","ffc32c"],
+	["Aurore",0,5,9,"e2c6ff","fff5d5","7151a6","fff6d8",8,0,3,"edaf45","9077eb"],
+	["Reportage",1,6,8,"f9edda","213352","384a47","825236",6,4,5,"ffa925","407873"],
+	["Orbite",10,3,11,"e0ebf9","ff9c32","253e65","45618e",5,0,7,"784833","2979be"],
+	["Clochette",5,2,4,"ffe9ca","f8fff8","3c8273","f28ca4",9,7,4,"ff809e","fcf5e1"],
+	["Félin",6,1,1,"ec7892","ffe4e6","3c3051","88497e",4,5,0,"462960","86549c"],
+	["Prestige",8,0,0,"273453","c62947","1e2644","151d37",11,3,0,"212442","402551"]]
 const MAX_SAVED=12
 const PATTERNS=[
 	["Cœur","00000000","01100110","13311331","13133331","13333331","01333310","00133100","00011000"],
@@ -40,8 +46,15 @@ static func pattern(index):
 	return art+"0".repeat(24)
 
 const DYES=["top","trim","pants","feet","ink1","ink2","ink3","ink4"]
-const PARTS={"layer":2,"neck":3,"bag":2,"hat":3,"weave":3,"lift":2}
-const DEFAULT={"layer":0,"neck":0,"bag":0,"hat":0,"weave":0,"lift":0,"outer":"36539e","lace":"","sole":"","collar":0,"sleeve":0,"cut":0,"shoe":0,"top":"","trim":"ffffff","pants":"414959","feet":"2a3446",
+const ACCESSORIES={
+	"hat":["Sans","Canotier","Béret","Ourson","Félin","Aviateur","Bob","Ruban","Couronne","Fleurs","Lapin","Magicien"],
+	"neck":["Sans","Écharpe","Bijou","Nœud","Photo","Casque","Cravate","Marin"],
+	"bag":["Sans","À dos","Sacoche","Papillon","Plumes","Rando","Abeille","Réacteur"]}
+const PARTS={"island_top":24,"island_bottom":5,"island_shoes":11,"island_suit":7,"island_print":17,"layer":2,"neck":7,"bag":7,"hat":11,"weave":3,"lift":2,"anchor":2,"size3d":150,"rise3d":100,"depth3d":100,"turn3d":360}
+const LOCAL=["model","anchor","size3d","rise3d","depth3d","turn3d"]
+const DEFAULT={"island_top":0,"island_bottom":0,"island_shoes":0,"island_suit":0,"island_print":0,
+	"hat_dye":"","neck_dye":"","bag_dye":"","edge_dye":"","model":"","anchor":0,"size3d":75,"rise3d":50,"depth3d":50,"turn3d":180,
+	"layer":0,"neck":0,"bag":0,"hat":0,"weave":0,"lift":0,"outer":"36539e","lace":"","sole":"","collar":0,"sleeve":0,"cut":0,"shoe":0,"top":"","trim":"ffffff","pants":"414959","feet":"2a3446",
 	"ink1":"ffffff","ink2":"ffcd39","ink3":"f04b59","ink4":"243458","art":""}
 
 static func parse(value):
@@ -60,14 +73,19 @@ static func parse(value):
 			if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or v<0 or v>=(BOTTOMS.size() if k=="cut" else SHOES.size()) or int(v)!=v: return {}
 			out[k]=int(v)
 		elif not v is String: return {}
+		elif k=="model":
+			if v!="" and (v.length()!=64 or not v.is_valid_hex_number(false) or v.begins_with("+") or v.begins_with("-")): return {}
+			out[k]=v.to_lower()
 		elif k=="art":
 			if v!="" and v.length()!=SIDE*SIDE: return {}
 			for digit in v:
 				if digit not in "01234": return {}
 			out[k]=v
-		elif k in ["top","lace","sole"] and v=="": continue
+		elif (k in ["top","lace","sole"] or k.ends_with("_dye")) and v=="": continue
 		elif v.length()==6 and Color.html_is_valid(v) and not v.begins_with("#"): out[k]=v.to_lower()
 		else: return {}
+	if out.island_top or out.island_bottom or out.island_shoes or out.island_suit or out.island_print:
+		if not (out.island_top and out.island_shoes and out.island_bottom): return {}
 	return out
 
 static func top(d):
@@ -80,6 +98,24 @@ static func look(d,index):
 	d.outfit.cut=row[2]
 	d.outfit.shoe=row[3]
 	for i in 4: d.outfit[DYES[i]]=row[4+i]
+
+	if row.size()>8:
+		for i in 3: d.outfit[["hat","neck","bag"][i]]=row[8+i]
+		d.outfit.hat_dye=row[11]
+		d.outfit.bag_dye=row[12]
+		d.outfit.neck_dye=""
+		d.outfit.edge_dye=""
+
+# Personal mesh files stay on this device. Omit unused additions so old
+# readers can still accept an ordinary look created with legacy pieces.
+static func portable(outfit):
+	var result=outfit.duplicate()
+	for k in LOCAL: result.erase(k)
+	for k in PARTS:
+		if k.begins_with("island_") and not result[k]: result.erase(k)
+	for k in ["hat_dye","neck_dye","bag_dye","edge_dye"]:
+		if not result[k]: result.erase(k)
+	return result
 
 static func snapshot(d):
 	var outfit=d.outfit.duplicate()

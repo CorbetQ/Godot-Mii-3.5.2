@@ -15,6 +15,10 @@ func _initialize():
 		var path="assets/portraits/"+file
 		if entries.count(path)!=1 or not Portrait.matches(file,apk.read_file(path)):
 			failures.append(file)
+	for group in ["island","face"]:
+		var file="art/collection/"+group+".pack"
+		var bytes=FileAccess.get_file_as_bytes("res://"+file)
+		if bytes.is_empty() or apk.read_file("assets/"+file)!=bytes: failures.append(file)
 	apk.close()
 	print("APK portraits verified: ",Portrait.Catalog.HASHES.size()-failures.size()," / ",Portrait.Catalog.HASHES.size())
 	if failures: printerr("Missing or altered portraits: ",failures.slice(0,5))

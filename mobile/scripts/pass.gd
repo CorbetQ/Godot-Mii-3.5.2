@@ -53,6 +53,7 @@ func payload():
 	avatar.raw=""
 	avatar.nick=""
 	avatar.birthday=""
+	avatar.outfit=Data.Outfit.portable(avatar.outfit)
 	return JSON.stringify({"avatar":avatar,"points":ui.db.points,"levels":ui.db.get("levels",[]) if include_levels else []})
 
 func start(ticket):

@@ -13,6 +13,7 @@ static func valid_avatar(value):
 			d.outfit=D.Outfit.parse(value.get(k,{}))
 			if d.outfit.is_empty(): return {}
 			continue
+		if k in D.EXTRAS and not k in value: continue
 		if not k in value: return {}
 		var v=value[k]
 		if d[k] is int:
@@ -24,8 +25,10 @@ static func valid_avatar(value):
 		elif k=="custom":
 			if not v is Dictionary: return {}
 			for color in v:
-				if color not in ["hair_color","brow_color","skin","iris","lip","frame","beard_color","color"] or not v[color] is String or not Color.html_is_valid(v[color]): return {}
+				if color not in ["hair_color","tips","brow_color","skin","iris","lip","frame","beard_color","color"] or not v[color] is String or not Color.html_is_valid(v[color]): return {}
 				d.custom[color]=v[color]
+	for k in D.EXTRAS:
+		if d[k]>D.EXTRA_LIMITS.get(k,5): return {}
 	for i in D.KEYS.size():
 		if d[D.KEYS[i]]>D.MAX_VALUES[i]: return {}
 	for pair in [["color",11],["pose",3],["mood",4],["shirt",D.Outfit.TOPS.size()-1],["accessory",5],["personality",5],["height",127],["weight",127],["face",11],["hair",131],["eye",79],["brow",27],["mouth",51],["glasses",19],["skin",9]]:
@@ -42,6 +45,9 @@ static func encode(d):
 	var a=valid_avatar(d)
 	if not a: return ""
 	a.raw=""
+	for k in D.EXTRAS:
+		if a[k]==D.EXTRAS[k]: a.erase(k)
+	a.outfit=D.Outfit.portable(a.outfit)
 	return JSON.stringify({"version":1,"avatar":a})
 
 static func decode(s):

@@ -4,6 +4,14 @@ render_mode cull_disabled, ambient_light_disabled;
 #include "fibre.gdshaderinc"
 uniform vec4 tint : source_color;
 uniform bool beard=false;
+uniform int blend_style=0;
+uniform vec4 accent : source_color;
+uniform bool fringe_piece=false;
+uniform bool shorten=false;
+uniform bool layered=false;
+uniform sampler2D shade_map : hint_default_white;
+uniform sampler2D glint_map : hint_default_black;
+uniform sampler2D detail_map : hint_default_white;
 uniform sampler2D flecks : repeat_enable, filter_linear_mipmap;
 varying vec3 direction;
 varying float grain;
@@ -18,6 +26,11 @@ void vertex() {
 	local=VERTEX;
 	direction=NORMAL;
 	guide=mat3(MODELVIEW_MATRIX)*TANGENT;
+	if(shorten){
+		float fringe=smoothstep(12.,24.,local.z)*smoothstep(25.,37.,local.y)*(1.-smoothstep(38.,55.,local.y));
+		VERTEX.y+=5.5*fringe;
+		VERTEX.z-=1.4*fringe;
+	}
 	VERTEX=under_hat(VERTEX);
 }
 
@@ -31,9 +44,23 @@ void fragment() {
 	float roots=mix(0.82,1.0,smoothstep(0.5,1.0,COLOR.a));
 	float pale=smoothstep(0.65,1.0,max(tint.r,max(tint.g,tint.b)));
 	vec3 dye=tint.rgb;
+	if(blend_style>0) {
+		float mask=0.0;
+		if(blend_style==1) mask=1.0-smoothstep(12.,51.,local.y);
+		if(blend_style==2) mask=fringe_piece ? 1.0 : smoothstep(13.,29.,local.z);
+		if(blend_style==3) mask=smoothstep(-1.,1.,local.x);
+		if(blend_style==4) mask=smoothstep(39.,63.,local.y);
+		if(blend_style==5) mask=1.0-smoothstep(-27.,-10.,local.z);
+		dye=mix(dye,accent.rgb,mask);
+		pale=smoothstep(0.65,1.0,max(dye.r,max(dye.g,dye.b)));
+	}
 	grain=0.0;
 	if(beard) {
-		dye=fibre_tint(dye,comb(local),0.60);
+		dye=fibre_tint(dye,comb(local*(layered ? 100.0 : 1.0)),0.60);
+		if(layered) {
+			float strength=texture(shade_map,UV).r*0.12+texture(detail_map,UV).r*0.08;
+			dye=dye*(0.84+strength)+texture(glint_map,UV).r*0.035;
+		}
 	}else{
 		// Isotropic grain in bind space. Mipmaps approach neutral grey in
 		// miniatures. No clock or screen-space noise when the head turns.

@@ -3,8 +3,45 @@ extends SceneTree
 const P=preload("res://scripts/portrait.gd")
 const D=preload("res://scripts/avatar_data.gd")
 
+const Island=preload("res://scripts/island.gd")
+const Clothes=preload("res://scripts/island_clothes.gd")
+
+func collection(errors):
+	var counts={}
+	for group in ["island","face"]:
+		var archive=Island.archive(group)
+		if not archive:
+			errors.append(group)
+			continue
+		var loaded=[0,0]
+		for file in archive.get_files():
+			var key=file.get_basename().get_file()
+			if file.ends_with(".geo"):
+				var mesh=Island.mesh(key,group)
+				if not mesh or not mesh.get_surface_count() or not mesh.get_aabb().is_finite(): errors.append(file)
+				loaded[0]+=1
+			elif file.ends_with(".png"):
+				var tex=Island.texture(key,file.begins_with("lo/"),group)
+				if not tex or not tex.get_width(): errors.append(file)
+				loaded[1]+=1
+		counts[group]=loaded
+	for slot in Clothes.STYLES.size():
+		for id in Clothes.STYLES[slot].size():
+			var key=Clothes.style_name(slot,id+1)
+			var m=Island.mesh(key)
+			if not m or not m.surface_get_format(0)&Mesh.ARRAY_FORMAT_BONES: errors.append(key)
+	for i in 16:
+		var head=Island.mesh("MiiHead%02d"%i,"face")
+		if not head or not head.surface_get_format(0)&Mesh.ARRAY_FORMAT_TEX_UV2: errors.append(["head",i])
+	for i in 19:
+		var glasses=Island.mesh("MiiGlass%02d"%i)
+		if not glasses or glasses.get_surface_count()!=3: errors.append(["glasses",i])
+	if counts!={"island":[83,286],"face":[87,504]}: errors.append(counts)
+	print("Collection ",counts)
+
 func _initialize():
 	var errors=[]
+	collection(errors)
 	var meshes=0
 	var textures=0
 	for file in P.Catalog.HASHES:

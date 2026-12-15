@@ -10,7 +10,10 @@ var mask
 var lids=[]
 var brows=[]
 var lips
+var lashes=[[],[]]
 var last_expression=[]
+const Island=preload("res://scripts/island.gd")
+const Parts=preload("res://scripts/hair_parts.gd")
 const Palette=preload("res://scripts/palette.gd")
 
 static func read(file):
@@ -54,6 +57,7 @@ static func texture_for(file):
 	var im=Image.new()
 	if im.load_png_from_buffer(raw)!=OK: return null
 	textures[file]=ImageTexture.create_from_image(im)
+	if file.begins_with("Eye_"): textures[file].set_meta("eye_rect",Rect2(im.get_used_rect()))
 	return textures[file]
 
 func part(file,color,tex=null,tucked=false):
@@ -86,8 +90,8 @@ const IRIS_CENTRES={
 	"Eye_25":Vector2(103,67),"Eye_32":Vector2(97,69),
 }
 
-func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK):
-	var tex=texture_for(file)
+func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK,custom_file="",sparkle=0):
+	var tex=Island.face_tex(custom_file) if custom_file else texture_for(file)
 	if not tex: return
 	var sprite=Sprite2D.new()
 	sprite.texture=tex
@@ -105,6 +109,11 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK):
 		if file in IRIS_CENTRES:
 			var glint=IRIS_CENTRES[file]+Vector2(8 if flip else -8,-9)
 			mat.set_shader_parameter("glint",glint/Vector2(tex.get_size()))
+		if mode in [3,4] and custom_file: mat.set_shader_parameter("greyscale",true)
+		if mode==1 and custom_file: mat.set_shader_parameter("island_eye",true)
+		if mode==1 and sparkle:
+			mat.set_shader_parameter("reflection",Island.face_tex("Highlight%02d"%(sparkle-1)))
+			mat.set_shader_parameter("shine",true)
 		mat.set_shader_parameter("tint",color)
 		mat.set_shader_parameter("upper",upper)
 		mat.set_shader_parameter("mode",mode)
@@ -112,7 +121,31 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK):
 	mask.add_child(sprite)
 	if mode==1: lids.append([sprite,tex,sprite.scale.y,mat_glint(sprite),sprite.position,sprite.rotation,sprite.scale.x])
 	elif mode==2: lips=[sprite,tex,sprite.scale,sprite.position.y]
-	elif file.begins_with("Eyebrow_"): brows.append([sprite,sprite.position.y,sprite.rotation,tex])
+	elif file.begins_with("Eyebrow_"): brows.append([sprite,sprite.position.y,sprite.rotation,tex,custom_file!=""])
+	return sprite
+
+func eye_detail(parent,i,key,id,color):
+	# The pupil-only styles have a lot of empty space towards the temple.
+	# Measure the visible ink before upload, then inherit the eye transform.
+	var rect=parent.texture.get_meta("eye_rect")
+	var centre=rect.get_center()-parent.texture.get_size()*0.5
+	centre.x*=-i
+	var upper=key.ends_with("Upper")
+	var lash=key.begins_with("Eyelash")
+	var size=clampf(rect.size.x/115.0,0.55,1.05)
+	var distance=rect.size.y*0.5+size*(24 if lash else 12)
+	var sprite=Sprite2D.new()
+	sprite.texture=Island.face_tex(key+"%02d"%id)
+	sprite.position=centre+Vector2(0,-distance if upper else distance)
+	sprite.flip_h=i>0
+	sprite.flip_v=lash and not upper
+	sprite.scale=Vector2.ONE*size
+	var mat=ShaderMaterial.new()
+	mat.shader=preload("res://scripts/island_feature.gdshader")
+	mat.set_shader_parameter("tint",color)
+	sprite.material=mat
+	parent.add_child(sprite)
+	lashes[(i+1)/2].append(sprite)
 
 func mat_glint(sprite):
 	return sprite.material.get_shader_parameter("glint")
@@ -129,6 +162,7 @@ func expression(left,right,lift,slant,mouth,opening,closed=79,custom=null):
 		var amount=right if i else left
 		var shut=amount>=0.76
 		var eye=custom[10+i] if custom else -1
+		for detail in lashes[i]: detail.visible=amount<0.45 and eye<0
 		var glint=lid[3]
 		if shut or eye>=0:
 			var file="Eye_%d"%(closed if shut else eye)
@@ -143,6 +177,7 @@ func expression(left,right,lift,slant,mouth,opening,closed=79,custom=null):
 		lid[0].material.set_shader_parameter("glint",glint)
 		var brow=brows[i]
 		brow[0].texture=texture_for("Eyebrow_%d"%custom[12]) if custom and custom[12]>=0 else brow[3]
+		if brow[4]: brow[0].material.set_shader_parameter("greyscale",not custom or custom[12]<0)
 		brow[0].position.y=brow[1]-lift+(side*custom[23] if custom else 0)
 		brow[0].rotation=brow[2]-slant*side
 	lips[0].texture=lips[1] if mouth<0 else texture_for("Mouth_%d"%mouth)
@@ -174,9 +209,10 @@ func build(d,side=512):
 	var skin=D.color(d,"skin",D.SKIN)
 	var hair=D.color(d,"hair_color",D.HAIR)
 	var beard=D.color(d,"beard_color",D.HAIR)
-	var offset=HEAD_OFFSET[int(d.face)]
-	var face=part("Faceline_%d"%d.face,skin)
-	if face and (d.lines or d.makeup or d.beard>=4):
+	var offset=Island.HEAD_HEIGHT[d.island_face-1] if d.island_face else HEAD_OFFSET[int(d.face)]
+	var head_key="MiiHead%02d"%(d.island_face-1)
+	var face=Island.face_part(self,head_key,null) if d.island_face else part("Faceline_%d"%d.face,skin)
+	if face and (d.island_face or d.wrinkle_up or d.wrinkle_low or d.stubble3d or d.blush3d or d.lines or d.makeup or d.beard>=4):
 		var complexion=ShaderMaterial.new()
 		complexion.shader=preload("res://scripts/complexion.gdshader")
 		complexion.set_shader_parameter("skin",skin)
@@ -188,13 +224,17 @@ func build(d,side=512):
 		complexion.set_shader_parameter("blush",texture_for("FaceMake_%d"%d.makeup))
 		complexion.set_shader_parameter("marks",texture_for("Faceline_%d"%d.lines))
 		complexion.set_shader_parameter("stubble",texture_for("Beard_%d"%max(0,d.beard-3)))
+		Island.complexion(complexion,d,side<=256)
 		face.material_override=complexion
+	var tucked=d.accessory>=4 if not d.outfit.hat else d.outfit.hat in [1,2,3,4,5,6,11]
 	for key in ["Hair1","Forehead1","Cap1"]:
-		var layer=part(key+"_%d"%d.hair,skin if key=="Forehead1" else (D.Outfit.top(d) if key=="Cap1" else hair),null,d.accessory>=4 or d.outfit.hat!=0)
+		var layer=part(key+"_%d"%d.hair,skin if key=="Forehead1" else (D.Outfit.top(d) if key=="Cap1" else hair),null,tucked)
 		if not layer: continue
 		layer.position.y=offset
 		if d.flip: layer.scale.x=-1
+		if key=="Hair1" and (d.hair_tone or d.fringe): layer.material_override=Parts.tint(d,hair,tucked,false,true)
 		if key=="Cap1": layer.material_override.set_shader_parameter("fabric",texture_for("Cap_%d"%d.hair))
+	Parts.build(self,d,hair,skin,offset,tucked)
 	mask=SubViewport.new()
 	mask.size=Vector2i(side,side)
 	mask.size_2d_override=Vector2i(512,512)
@@ -203,24 +243,28 @@ func build(d,side=512):
 	mask.disable_3d=true
 	mask.render_target_update_mode=SubViewport.UPDATE_ONCE
 	add_child(mask)
-	var surface=part("Mask_%d"%d.face,Color.WHITE,mask.get_texture())
+	var surface=Island.face_part(self,head_key+"Mask",Island.decal_material(mask.get_texture(),Color.WHITE)) if d.island_face else part("Mask_%d"%d.face,Color.WHITE,mask.get_texture())
 	if surface:
 		# Transparent viewports already multiply colour by coverage.
 		surface.material_override.blend_mode=BaseMaterial3D.BLEND_MODE_PREMULT_ALPHA
 		surface.material_override.render_priority=1
 	draw_mask(d,beard)
-	if d.beard>0 and d.beard<4:
+	if d.island_beard: Island.chin(self,d.island_beard,beard,offset,side<=256,d.island_face)
+	elif d.beard>0 and d.beard<4:
 		var chin=part("Beard_%d"%d.beard,beard)
 		if chin: chin.position.y=-offset
-	var ns=0.4+0.17*d.nose_size
-	var nose=part("Nose_%d"%d.nose,skin)
-	var outline=part("Noseline_%d"%d.nose,Color("422520"),texture_for("Noseline_%d"%d.nose))
-	for obj in [nose,outline]:
-		if obj:
-			obj.position=Vector3(0,offset+36.5-1.5*d.nose_y,26)
-			obj.scale=Vector3.ONE*ns
-	if outline: outline.material_override.render_priority=2
-	if d.glasses:
+	if d.island_nose: Island.nose(self,d,skin,offset,side<=256)
+	else:
+		var ns=0.4+0.17*d.nose_size
+		var nose=part("Nose_%d"%d.nose,skin)
+		var outline=part("Noseline_%d"%d.nose,Color("422520"),texture_for("Noseline_%d"%d.nose))
+		for obj in [nose,outline]:
+			if obj:
+				obj.position=Vector3(0,offset+36.5-1.5*d.nose_y,26)
+				obj.scale=Vector3.ONE*ns
+		if outline: outline.material_override.render_priority=2
+	if d.glasses3d: Island.glasses(self,d,D.color(d,"frame",D.HAIR),offset,side<=256)
+	elif d.glasses:
 		var glass=part("Glass_0",D.color(d,"frame",D.HAIR),lenses(d.glasses))
 		if glass:
 			glass.position=Vector3(0,offset+46.0-1.5*d.glass_y,27.5)
@@ -246,15 +290,25 @@ func draw_mask(d,beard):
 		if d.mood==1 or (d.mood==4 and i>0): id=60
 		var eye=Vector2(256+i*(d.eye_gap*7.1169-1),147.61+8.60875*d.eye_y)
 		eye+=Vector2(i*76*ex,0).rotated(-i*eye_angle)
-		decal("Eye_%d"%id,eye.x,eye.y,ex,ey,D.color(d,"iris",D.EYES),i>0,-i*eye_angle,1)
+		var eye_sprite=decal("Eye_%d"%id,eye.x,eye.y,ex,ey,D.color(d,"iris",D.EYES),i>0,-i*eye_angle,1,Color.BLACK,"Eye%03d"%(d.island_eye-1) if d.island_eye and id==d.eye else "",d.sparkle)
+		if eye_sprite and id==d.eye:
+			if d.lash:
+				var upper=d.lash<6
+				eye_detail(eye_sprite,i,"EyelashUpper" if upper else "EyelashLower",d.lash-1 if upper else 0,Color("291b18"))
+			if d.lid:
+				var upper=d.lid<=2
+				eye_detail(eye_sprite,i,"EyelidUpper" if upper else "EyelidLower",(d.lid-1)%2,Color("6d3d3099"))
 		var brow=Vector2(256+i*d.brow_gap*7.1169,132.4+8.60875*d.brow_y)
 		brow+=Vector2(i*72*bx,0).rotated(-i*brow_angle)
-		decal("Eyebrow_%d"%d.brow,brow.x,brow.y,bx,by,D.color(d,"brow_color",D.HAIR),i>0,-i*brow_angle)
-		if d.stache:
+		decal("Eyebrow_%d"%d.brow,brow.x,brow.y,bx,by,D.color(d,"brow_color",D.HAIR),i>0,-i*brow_angle,3,Color.BLACK,"Eyebrow%02d"%(d.island_brow-1) if d.island_brow else "")
+		if d.island_stache:
+			var s=(1+d.stache_size*0.4)*0.148
+			decal("Mustache_1",256+i*128*s,254.11+8.60875*d.stache_y,s,s,beard,i>0,0,4,Color.BLACK,"Mustache%02d"%(d.island_stache-1))
+		elif d.stache:
 			var s=(1+d.stache_size*0.4)*4.5/16.0
 			decal("Mustache_%d"%d.stache,256+i*64*s,254.11+8.60875*d.stache_y,s,s,beard,i>0)
 	var mw=(1+d.mouth_size*0.4)*6.1875/24.0
-	decal("Mouth_%d"%([d.mouth,22,2,23,d.mouth][int(d.mood)]),256,234.07+8.60875*d.mouth_y,mw,mw*(0.64+d.mouth_tall*0.12),D.color(d,"lip",D.LIPS),false,0,2,D.upper_lip(d))
+	decal("Mouth_%d"%([d.mouth,22,2,23,d.mouth][int(d.mood)]),256,234.07+8.60875*d.mouth_y,mw,mw*(0.64+d.mouth_tall*0.12),D.color(d,"lip",D.LIPS),false,0,2,D.upper_lip(d),Island.mouths(d.island_mouth) if d.island_mouth and d.mood in [0,4] else "")
 	if d.mole:
 		var ms=(2+d.mole_size*0.4)/16.0
-		decal("Mole_1",142.13+14.234*d.mole_x,143.68+8.60875*d.mole_y,ms,ms,Color.BLACK)
+		decal("Mole_1",142.13+14.234*d.mole_x,143.68+8.60875*d.mole_y,ms,ms,Color.BLACK,false,0,4,Color.BLACK,"Mole01" if d.island_face else "")

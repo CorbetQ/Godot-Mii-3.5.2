@@ -14,15 +14,31 @@ git fetch origin refs/heads/android-downloads
 base=$(git rev-parse FETCH_HEAD)
 if git cat-file -e "$base:$tag" 2>/dev/null; then
     git show "$base:$tag/SHA256SUMS" | cmp - "$folder/SHA256SUMS"
-    git show "$base:$tag/$apk" | cmp - "$folder/$apk"
+    if git cat-file -e "$base:$tag/$apk" 2>/dev/null; then
+        git show "$base:$tag/$apk" | cmp - "$folder/$apk"
+    else
+        git ls-tree --name-only "$base:$tag" | grep -F "$apk.part-" | LC_ALL=C sort |
+            while IFS= read -r part; do git show "$base:$tag/$part"; done | cmp - "$folder/$apk"
+    fi
     revision=$base
 else
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     export GIT_INDEX_FILE="$tmp/index"
     git read-tree "$base"
-    for file in "$apk" SHA256SUMS; do
-        blob=$(git hash-object -w --no-filters "$folder/$file")
+    # GitHub limits individual Git objects to 100 MiB. Keep large APKs in
+    # ordered 64 MiB pieces on the staging branch only. Actions checks the
+    # digest and Android signature of the reassembled file before publishing.
+    files=("$folder/SHA256SUMS")
+    if (( $(stat -c %s "$folder/$apk") >= 104857600 )); then
+        split -b 64M -d -a 3 "$folder/$apk" "$tmp/$apk.part-"
+        files+=("$tmp/$apk".part-*)
+    else
+        files+=("$folder/$apk")
+    fi
+    for path in "${files[@]}"; do
+        file=$(basename "$path")
+        blob=$(git hash-object -w --no-filters "$path")
         git update-index --add --cacheinfo "100644,$blob,$tag/$file"
     done
     revision=$(git commit-tree "$(git write-tree)" -p "$base" -m "Stage signed Mii Plaza $version public build for Actions")

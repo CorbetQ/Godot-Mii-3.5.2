@@ -3,15 +3,24 @@ shader_type canvas_item;
 uniform vec4 tint : source_color;
 uniform vec4 upper : source_color;
 uniform int mode;
+uniform bool greyscale=false;
+uniform bool shine=false;
+uniform bool island_eye=false;
+uniform sampler2D reflection : repeat_disable;
 uniform vec2 glint = vec2(-1.0);
 void fragment() {
 	vec4 p = texture(TEXTURE, UV);
 	// The eyes store sclera in green and iris in blue. Mouths use
 	// red for the lower lip, green for the upper lip and blue for teeth.
 	vec3 rgb = mode == 1
-		? mix(mix(vec3(0.,1.,1.) * p.r, vec3(1.), p.g), tint.rgb, p.b)
+		? mix(mix((island_eye ? vec3(0.35,0.19,0.14) : vec3(0.,1.,1.)) * p.r, vec3(1.), p.g), tint.rgb, p.b)
 		: mix(mix(tint.rgb * p.r, upper.rgb, p.g), vec3(1.), p.b);
-	if (mode == 1 && glint.x > 0.0) {
+	if (mode==1 && shine) {
+		vec2 spot=(UV-vec2(0.58,0.44))*4.+0.5;
+		float gleam=texture(reflection,spot).r;
+		rgb=mix(rgb,vec3(1.),gleam*p.a);
+	}
+	if (mode == 1 && !shine && glint.x > 0.0) {
 		vec2 local = (UV - glint) / TEXTURE_PIXEL_SIZE;
 		float sparkle = 1.0 - smoothstep(4.0,7.0,length(local));
 		rgb = mix(rgb, vec3(1.,0.975,0.93), p.a*sparkle*0.88);
@@ -26,5 +35,5 @@ void fragment() {
 	}else if(mode==2) {
 		rgb*=1.0+0.062*(p.r-p.g)*(1.0-p.b);
 	}
-	COLOR=vec4(rgb,p.a);
+	COLOR=vec4(rgb,greyscale ? p.r : p.a);
 }

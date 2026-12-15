@@ -11,12 +11,14 @@ func draw(app):
 		var model=person.duplicate(true)
 		model.merge(look,true)
 		preview(model,84,h-313)
-		title("Tenue reçue   ·   "+Data.Outfit.TOPS[look.shirt],h-218,19)
+		title("Tenue reçue   ·   "+("Collection Île" if look.outfit.island_top else Data.Outfit.TOPS[look.shirt]),h-218,19)
 		button("Ajouter à mes tenues",h-146,accept,true)
 		button("Annuler",h-79,back)
 		return
 	if code and ui.native:
-		var packed=JSON.stringify(Data.Outfit.snapshot(avatar)).to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE)
+		var shared=Data.Outfit.snapshot(avatar)
+		shared.outfit=Data.Outfit.portable(shared.outfit)
+		var packed=JSON.stringify(shared).to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE)
 		var png=ui.native.makeqr("LOOK1:"+Marshalls.raw_to_base64(packed))
 		var image=Image.new()
 		if image.load_png_from_buffer(Marshalls.base64_to_raw(png))==OK:
@@ -24,6 +26,12 @@ func draw(app):
 			title("Dans Partage, choisis Lire un QR.",h-219)
 			button("Enregistrer le QR",h-146,ui.deliver.bind("Tenue.png",image.save_png_to_buffer(),"image/png","save"),true)
 		button("Retour à la couture",h-78,toggle)
+		return
+	if avatar.outfit.island_top:
+		preview(avatar,86,h-350)
+		title("Collection Île",h-239,20)
+		row(["Imprimés","QR de la tenue"],h-174,action)
+		button("Retour au dressing",h-69,ui.go.bind("Dressing"),true)
 		return
 	preview(avatar,86,h-475)
 	title("Manches",h-378,17)
@@ -61,6 +69,7 @@ func toggle():
 
 func action(i):
 	if i: toggle()
+	elif ui.closet.avatar.outfit.island_top: ui.modules.Style.open_collection(4)
 	else: ui.pick("extra_fabric")
 
 func alter(value,k):

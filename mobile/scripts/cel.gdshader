@@ -6,6 +6,10 @@ uniform vec4 tint : source_color;
 uniform sampler2D tile : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ink : source_color, filter_nearest, repeat_disable;
 uniform bool printed=false;
+uniform bool nose_detail=false;
+uniform sampler2D height_map : hint_default_white;
+uniform sampler2D shade_map : hint_default_black;
+uniform sampler2D highlight_map : hint_default_black;
 uniform bool torso=false;
 uniform sampler2D fabric : source_color, hint_default_white;
 // IDs match Palette.Finish. Cotton and denim share the same height scale.
@@ -61,6 +65,11 @@ void fragment() {
 		slope=surface_detail(pores,local*(head ? 0.058 : 3.0),direction,data)*0.084;
 		base=complexion_tone(base,data.x,head ? cheeks(local) : 0.0);
 		ROUGHNESS=data.y;
+		if(nose_detail){
+			float h=texture(height_map,UV).a;
+			base*=0.97+0.03*h-0.09*texture(shade_map,UV).r;
+			base+=0.038*texture(highlight_map,UV).r;
+		}
 	}else if(finish==METAL) {
 		ROUGHNESS=0.30;
 	}else{

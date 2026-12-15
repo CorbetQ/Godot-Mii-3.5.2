@@ -9,6 +9,14 @@ uniform sampler2D blush : source_color, repeat_disable;
 uniform sampler2D marks : source_color, repeat_disable;
 uniform sampler2D stubble : source_color, repeat_disable;
 uniform bool has_beard=false;
+uniform bool new_head=false;
+uniform bool make_top=false;
+uniform sampler2D face_map : hint_normal, filter_linear_mipmap;
+uniform sampler2D wrinkle_up : hint_default_black, repeat_disable;
+uniform sampler2D wrinkle_low : hint_default_black, repeat_disable;
+uniform sampler2D stubble3d : hint_default_black, repeat_disable;
+uniform sampler2D makeup3d : hint_default_black, repeat_disable;
+float coverage(vec3 c){return max(c.r,max(c.g,c.b));}
 varying vec3 local;
 varying vec3 direction;
 void vertex() {
@@ -26,6 +34,13 @@ void fragment() {
 	vec3 rgb=complexion_tone(skin.rgb,data.x,cheeks(local));
 	rgb=mix(mix(rgb,a.rgb,a.a),b.rgb,b.a);
 	vec3 slope=grain*0.084;
+	if(new_head) slope.xy+=(texture(face_map,UV2).rg*2.-1.)*0.21;
+	vec2 high=vec2(p.x,p.y*2.);
+	vec2 low=vec2(p.x,p.y*2.-1.);
+	vec3 rouge=texture(makeup3d,make_top ? high : low).rgb;
+	rgb=mix(rgb,vec3(0.94,0.24,0.21),0.35*coverage(rouge));
+	rgb*=1.-0.37*(coverage(texture(wrinkle_up,high).rgb)+coverage(texture(wrinkle_low,low).rgb));
+	rgb=mix(rgb,beard.rgb,coverage(texture(stubble3d,p).rgb));
 	velvet=0.0;
 	if(has_beard) {
 		// Single coverage. Beard RGB already includes the alpha mask.

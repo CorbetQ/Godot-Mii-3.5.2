@@ -44,7 +44,7 @@ func put(d,x,y,pixels,angle=0.0,garment_only=false):
 
 # Temporary crowd models must not change the fixed actor and hit-test order.
 func make_actor(d,x,y,pixels,angle=0.0,garment_only=false):
-	var a=Puppet.new().build(d)
+	var a=Puppet.new().build(d,mask_side<=256)
 	vp.add_child(a)
 	a.scale=Vector3.ONE*pixels/(units*2.59)
 	a.position=Vector3((x-size.x/2)/units,(size.y/2-y)/units,y/units)
@@ -77,7 +77,7 @@ func _fit(actor,subject,area,offset_y):
 	for part in subject.find_children("*","MeshInstance3D",true,false):
 		if not part.is_visible_in_tree() or not part.mesh: continue
 		# The facial decal extends well outside the visible face.
-		if subject==actor.head and part.material_override is StandardMaterial3D and part.material_override.albedo_texture is ViewportTexture: continue
+		if subject!=actor and part.material_override is StandardMaterial3D and part.material_override.albedo_texture is ViewportTexture: continue
 		var box=part.global_transform*part.get_aabb()
 		var rect=Rect2(box.position.x,box.position.y,box.size.x,box.size.y)
 		bounds=bounds.merge(rect) if bounds.has_area() else rect

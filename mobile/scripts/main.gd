@@ -483,18 +483,40 @@ const Store=preload("res://scripts/store.gd")
 const CATS=["Visage","Cheveux","Sourcils","Yeux","Nez","Bouche","Détails","Corps","Profil"]
 const GROUPS=[["face","lines","makeup"],["hair","flip"],["brow","brow_size","brow_tall","brow_gap","brow_rot","brow_y"],["eye","eye_size","eye_tall","eye_gap","eye_rot","eye_y"],["nose","nose_size","nose_y"],["mouth","mouth_size","mouth_tall","mouth_y"],["glasses","glass_size","glass_y","beard","stache","stache_size","stache_y","mole","mole_size","mole_x","mole_y"],["height","weight","shirt","accessory","pose","mood"],["personality"]]
 const FEATURES={
+"island_face":["Formes",16,"MiiHead"],"wrinkle_up":["Front",8,"WrinkleUpper"],"wrinkle_low":["Joues",14,"WrinkleLower"],"blush3d":["Fard",10,"MakeLower"],
+"island_eye":["Yeux",80,"Eye"],"lash":["Cils",6,"EyelashUpper"],"lid":["Plis",4,"EyelidUpper"],"sparkle":["Reflets",9,"Highlight"],
+"island_brow":["Formes",42,"Eyebrow"],"island_nose":["Nez",31,"MiiNose"],"island_mouth":["Bouche",63,"Mouth"],
+"island_stache":["Moustache",15,"Mustache"],"stubble3d":["Duvet",14,"BeardShort"],
+"fringe":["Frange",5,["Sans","Effilée","Rideau","Vague","Droite","Boucles"]],
+"back_hair":["Arrière",5,["Sans","Longue","Couettes","Macarons","Tresses","Queue"]],
+"hair_tone":["Nuances",5,["Unie","Pointes","Frange","Moitié","Racines","Nuque"]],
+"ears":["Oreilles",5,["Origine","Classiques","Rondes","Pointues","Carrées","Perles"]],
+"island_beard":["Barbe +",13,"IslandBeard"],
+"glasses3d":["Lunettes",19,"IslandFrames"],
+"glass_tint":["Verres",3,["Clairs","Fumés","Soleil","Opaques"]],
 "face":["Forme",11,"Faceline"],"lines":["Traits",11,"Faceline"],"makeup":["Maquillage",11,"FaceMake"],
 "hair":["Coupe",131,"Hair1"],"flip":["Miroir",1],"eye":["Yeux",79,"Eye"],"brow":["Sourcils",27,"Eyebrow"],"nose":["Nez",17,"Noseline"],"mouth":["Bouche",51,"Mouth"],"glasses":["Lunettes",19,"Glass"],"beard":["Barbe",5],"stache":["Moustache",5,"Mustache"],"mole":["Grain",1],"height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",11,D.Outfit.TOPS],"accessory":["Accessoires",5,["Aucun","Bijoux","Casque","Nœud","Casquette","Bonnet"]],"pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
 const LIMITS={"size":["Taille",8],"tall":["Étirement",6],"gap":["Écart",12],"rot":["Rotation",11],"y":["Hauteur",18],"x":["Position",16]}
-const PALETTES={"skin":D.SKIN,"hair_color":D.HAIR,"iris":D.EYES,"brow_color":D.HAIR,"lip":D.LIPS,"frame":D.HAIR,"beard_color":D.HAIR,"color":D.COLORS}
+const PALETTES={"tips":D.HAIR,"skin":D.SKIN,"hair_color":D.HAIR,"iris":D.EYES,"brow_color":D.HAIR,"lip":D.LIPS,"frame":D.HAIR,"beard_color":D.HAIR,"color":D.COLORS}
 var a={}
 var history=[]
 var future=[]
 var locked=[]
 const TABS=[
-	["face","lines","makeup"], ["hair","flip"], ["brow"], ["eye"], ["nose"], ["mouth"],
-	["glasses","beard","stache","mole"], ["height","shirt","accessory","pose","mood"], ["personality"]]
+	["face","lines","makeup","ears","more"], ["hair","fringe","back_hair","hair_tone","flip"], ["brow","more"], ["eye","more"], ["nose","more"], ["mouth","more"],
+	["glasses","beard","stache","mole","more"], ["height","shirt","accessory","pose","mood"], ["personality"]]
+const ISLAND_TABS={
+	0:["island_face","wrinkle_up","wrinkle_low","blush3d","classic"],
+	2:["island_brow","classic"],3:["island_eye","lash","lid","sparkle","classic"],
+	4:["island_nose","classic"],5:["island_mouth","island_stache","classic"],
+	6:["glasses3d","glass_tint","island_beard","stubble3d","classic"]}
+const REPLACEMENTS={"face":"island_face","eye":"island_eye","brow":"island_brow","nose":"island_nose","stache":"island_stache","mouth":"island_mouth"}
 const ADJUST={
+	"island_eye":["eye_size","eye_tall","eye_gap","eye_rot","eye_y"],
+	"island_brow":["brow_size","brow_tall","brow_gap","brow_rot","brow_y"],
+	"island_nose":["nose_size","nose_y"],"island_mouth":["mouth_size","mouth_tall","mouth_y"],
+	"island_stache":["stache_size","stache_y"],
+	"glasses3d":["glass_size","glass_y"],
 	"eye":["eye_size","eye_tall","eye_gap","eye_rot","eye_y"],
 	"brow":["brow_size","brow_tall","brow_gap","brow_rot","brow_y"],
 	"nose":["nose_size","nose_y"],"mouth":["mouth_size","mouth_tall","mouth_y"],
@@ -664,10 +686,13 @@ func update_face():
 	view.clear()
 	var vh=view.size.y
 	var height_factor=0.82 if cat in [7,8] else 1.25
-	if a.accessory>=4 or a.outfit.hat: height_factor=0.77 if cat in [7,8] else 1.02
+	if a.accessory>=4 or a.outfit.hat or a.outfit.model: height_factor=0.77 if cat in [7,8] else 1.02
 	var h=vh*height_factor*zoom
 	var bottom=vh/2+h*(0.535 if cat in [7,8] else (0.735 if a.accessory>=4 else 0.69))
 	model=view.put(a,view.size.x/2,bottom,h,angle)
+	if (a.outfit.hat>=4 or a.outfit.model or a.back_hair or a.ears or a.island_face) and zoom==1.0:
+		if cat in [7,8]: view.fit_full_body(model,12)
+		else: view.fit_portrait(model)
 	if cat in [7,8] and db.settings.motion: model.animate()
 
 func limit(k):
@@ -680,6 +705,8 @@ func limit(k):
 	return LIMITS[k.get_slice("_",1)]
 
 func palette_key():
+	if key=="hair_tone": return "tips"
+	if key=="island_stache": return "beard_color"
 	if key.begins_with("glass"): return "frame"
 	return ["skin","hair_color","brow_color","iris","skin","lip","beard_color","color","color"][cat]
 
@@ -703,7 +730,8 @@ func draw_picker():
 		return
 	var spec=limit(key)
 	var tabs=TABS[cat].duplicate()
-	if key in ADJUST and cat!=7 and cat!=6: tabs.append("adjust")
+	if key in ISLAND_TABS.get(cat,[]): tabs=ISLAND_TABS[cat].duplicate()
+	if key in ADJUST and cat!=7 and cat!=6 and key!="island_eye": tabs.append("adjust")
 	var opts=spec[2] if spec.size()==3 else null
 	var gh=h-117
 	var bottom=h-56
@@ -711,10 +739,15 @@ func draw_picker():
 	var step=(w-28)/tabs.size()
 	var compact=side_tabs and gh+5<42*tabs.size()
 	if side_tabs:
-		if not compact:
-			var name_tag=btn(picker,"",12,4,w-193,43,change_cat.bind(8),"00000000")
+		# Tall tab lists occupy the first row too. Keep the profile link
+		# above the thumbnail column, clear of the page controls.
+		var name_x=126 if compact else 12
+		var name_width=w-181-name_x
+		if name_width>=42:
+			var name_tag=btn(picker,"",name_x,4,name_width,43,change_cat.bind(8),"00000000")
 			symbol(name_tag,"editor",4,10,23,ink)
-			label(name_tag,a.name if a.name else "Prénom",35,0,w-231,43,19,ink,true,0)
+			if name_width>=74:
+				label(name_tag,a.name if a.name else "Prénom",35,0,name_width-38,43,19,ink,true,0)
 			name_tag.accessibility_name="Modifier le prénom et le profil"
 		var total=ceili((spec[1]+1)/6.0)
 		if total>1:
@@ -725,7 +758,7 @@ func draw_picker():
 			label(picker,spec[0],w-171,4,154,42,15,ink,false,2)
 	for i in tabs.size():
 		var item=tabs[i]
-		var title={"adjust":"Ajuster","accessory":"Access.","height":"Corps","mood":"Humeur"}.get(item,"")
+		var title={"more":"Île +","classic":"Plaza","adjust":"Ajuster","accessory":"Access.","height":"Corps","mood":"Humeur"}.get(item,"")
 		if not title: title=limit(item)[0]
 		var active_tab=(item=="adjust" if detail_mode=="adjust" and cat!=6 else item==key)
 		var action=toggle_adjust if item=="adjust" else set_feature.bind(item)
@@ -750,9 +783,12 @@ func draw_picker():
 			var x=126+tw*(j%cols)
 			var y=54+th*int(j/cols)
 			var b=glass(picker,x,y,tw-7,th-6,choose.bind(key,id),12)
-			b.accessibility_name=spec[0]+" "+str(id+1)
+			var island_mode=key in ISLAND_TABS.get(cat,[])
+			b.accessibility_name=spec[0]+" "+("Plaza" if id==0 else str(id)) if island_mode else spec[0]+" "+str(id+1)
+			if id==0 and island_mode:
+				label(b,"Plaza",0,th-26,tw-14,18,12,ink,false,2)
 			var d=a.duplicate(true)
-			d[key]=id
+			apply_option(d,key,id)
 			thumbnail(b,d,tw-7,th-6,true)
 			if id==a[key]:
 				highlight(b)
@@ -770,7 +806,7 @@ func draw_picker():
 			var tile=btn(picker,"",18+tw*(i%cols),55+int(i/cols)*th,tw-6,th-6,choose.bind(key,i),card,ink)
 			if selected_option: highlight(tile)
 			var d=a.duplicate(true)
-			d[key]=i
+			apply_option(d,key,i)
 			var txt=opts[i]
 			if i==0 and a.has("meme_id") and key in ["pose","mood"]: txt="Mème"
 			if key=="accessory" and i==3 and db.points<10: txt+=" ★"
@@ -822,19 +858,20 @@ func finish_slider(_changed):
 func swatch(k,i,x,y,w,h):
 	var c=D.tone(i,PALETTES[k],k)
 	var b=btn(picker,"",x,y,w,h,choose.bind(k,i),c,WHITE,15,min(16,h/2))
-	var part={"skin":"Peau","hair_color":"Cheveux","brow_color":"Sourcils","iris":"Yeux","lip":"Lèvres","frame":"Lunettes","beard_color":"Barbe","color":"Tenue"}.get(k,"Couleur")
+	var part={"tips":"Deuxième couleur","skin":"Peau","hair_color":"Cheveux","brow_color":"Sourcils","iris":"Yeux","lip":"Lèvres","frame":"Lunettes","beard_color":"Barbe","color":"Tenue"}.get(k,"Couleur")
 	b.accessibility_name=part+", teinte "+str(i+1)
 	if a[k]==i and not a.custom.has(k):
 		b.accessibility_description="Sélectionnée"
 		label(b,"✓",0,0,w,h,19,legible_on(c))
 
 const QUICK_COLORS={
+	"tips":[8,7,35,43,51,60],
 	"iris":[8,9,10,11,12,13], "lip":[1,19,20,21,22,23],
 	"frame":[8,14,15,16,17,18], "skin":[0,1,2,3,4,5],
 	"color":[0,1,2,3,4,5,6,7,8,9,10,11]}
 func palette(y,w,cols):
 	var k=palette_key()
-	var adjust=cat==6 and key in ADJUST
+	var adjust=(cat==6 or key=="island_eye") and key in ADJUST
 	var available=w-(168 if adjust else 119)
 	var step=available/cols
 	var quick=QUICK_COLORS.get(k,[8,1,2,3,4,7])
@@ -872,7 +909,10 @@ func colors_panel(w,h):
 	color.edit_alpha=false
 	color.picker_created.connect(func(): color.get_picker().color_modes_visible=false)
 	color.pressed.connect(remember)
-	color.color_changed.connect(func(c): a.custom[k]=c.to_html(false); update_face())
+	color.color_changed.connect(func(c):
+		if k=="tips" and not a.hair_tone: a.hair_tone=1
+		a.custom[k]=c.to_html(false)
+		update_face())
 	color.popup_closed.connect(func(): draft(); draw_picker())
 	place(picker,color,w-98,8,80,40)
 	var cols=6 if count==12 else 5
@@ -893,6 +933,8 @@ func shift_page(dir):
 	draw_picker()
 
 func set_feature(k):
+	if k=="more": k=ISLAND_TABS[cat][0]
+	if k=="classic": k=TABS[cat][0]
 	if k=="shirt":
 		closet.start(self)
 		return
@@ -924,12 +966,33 @@ func write_text(value,k):
 	a[k]=value
 	draft()
 
+func apply_option(d,k,v):
+	d[k]=v
+	if k in REPLACEMENTS: d[REPLACEMENTS[k]]=0
+	if k in ["island_eye","island_mouth","lash","sparkle","lid"]: d.mood=0
+	match k:
+		"beard":
+			d.island_beard=0
+			d.stubble3d=0
+		"stubble3d":
+			d.beard=0
+			d.island_beard=0
+		"island_beard":
+			d.beard=0
+			d.stubble3d=0
+		"glasses": d.glasses3d=0
+		"glasses3d": d.glasses=0
+		"glass_tint":
+			if not d.glasses3d: d.glasses3d=maxi(d.glasses,1)
+			d.glasses=0
+
 func choose(k,v):
 	if k=="accessory" and v==3 and db.points<10:
 		toast("Gagne 10 étoiles pour débloquer le nœud")
 		return
 	remember()
-	a[k]=v
+	apply_option(a,k,v)
+	if k=="tips" and not a.hair_tone: a.hair_tone=1
 	a.custom.erase(k)
 	draft()
 	update_face()
@@ -1048,6 +1111,8 @@ func bake():
 					for arm in mannequin.arms: arm.visible=false
 			elif request[5]:
 				tmp.fit_full_body(tmp.put(request[1],60,120,120),6.0)
+			elif (request[1].outfit.hat>=4 or request[1].outfit.model or request[1].back_hair or request[1].ears or request[1].island_face) and request[3]:
+				tmp.fit_portrait(tmp.put(request[1],60,120,120))
 			elif (request[1].accessory>=4 or request[1].outfit.hat) and request[3]:
 				tmp.put(request[1],60,179,156,0)
 			else:
@@ -1663,6 +1728,7 @@ func pick(kind):
 	f.access=FileDialog.ACCESS_FILESYSTEM
 	f.file_mode=FileDialog.FILE_MODE_OPEN_FILE
 	f.use_native_dialog=true
+	if kind=="extra_piece": f.filters=PackedStringArray(["*.glb ; Modèle 3D GLB"])
 	f.file_selected.connect(func(path):
 		var stream=FileAccess.open(path,FileAccess.READ)
 		if stream and stream.get_length()<=(Store.MAX_BYTES if kind=="backup" else 5000000): received(kind,Marshalls.raw_to_base64(stream.get_buffer(stream.get_length())))

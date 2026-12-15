@@ -62,6 +62,7 @@ func setup(view,list,motion):
 static func data_keys(d):
 	var keys=[]
 	for k in Stage.Puppet.Data.KEYS: keys.append(d[k])
+	for k in Stage.Puppet.Data.EXTRAS: keys.append(d[k])
 	return keys
 
 func add_batch():

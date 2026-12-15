@@ -1,4 +1,5 @@
 extends RefCounted
+const Clothes=preload("res://scripts/island_clothes.gd")
 const Wear=preload("res://scripts/outfit.gd")
 const Grid=preload("res://scripts/pixel_grid.gd")
 const TABS=["Hauts","Bas","Chaussures","Motif","Looks"]
@@ -163,6 +164,8 @@ func build():
 	ui.btn(page,"Tourner",12,137,73,47,turn,ui.card,ui.ink,14,23)
 	ui.btn(page,"Style +",vw-85,192,73,45,ui.go.bind("Style"),ui.accent,ui.WHITE,15,22)
 	ui.btn(page,"Couture",12,192,73,45,ui.go.bind("Couture"),ui.card,ui.ink,14,22)
+	if vh>=232:
+		ui.btn(page,"Île  ›",vw-85,244,73,43,ui.modules.Style.open_collection,ui.accent if avatar.outfit.island_top else ui.card,ui.WHITE if avatar.outfit.island_top else ui.ink,15,22).accessibility_name="Collection Île"
 	badge=ui.btn(page,"Surprise",w-107,11,92,44,shuffle,ui.card,ui.ink,14)
 	pane=ui.place(page,Control.new(),split,top,w-split,h-top-67)
 	ui.btn(page,"Annuler",14,h-59,w*0.32,48,cancel,ui.card,ui.ink,16)
@@ -197,9 +200,12 @@ func refresh():
 		h=vh*[2.42,2.54,3.8,2.57,1.58][section]/ratio
 		bottom=vh/2+h*[0.335,0.136,0.065,0.328,0.23][section]*ratio
 	actor=preview.put(avatar,preview.size.x/2,bottom,h,angle)
+	if not close and (avatar.outfit.hat or avatar.outfit.model):
+		preview.fit_full_body(actor,18)
 	if not close and ui.db.settings.motion: actor.animate()
 
 func configure(d,id):
+	Clothes.reset(d.outfit)
 	match section:
 		0: d.shirt=id
 		1: d.outfit.cut=id
@@ -229,6 +235,7 @@ func pick(id):
 func shuffle():
 	if prompt!="": return
 	remember()
+	Clothes.reset(avatar.outfit)
 	avatar.shirt=randi()%Wear.TOPS.size()
 	avatar.outfit.cut=randi()%Wear.BOTTOMS.size()
 	avatar.outfit.shoe=randi()%Wear.SHOES.size()
@@ -317,6 +324,10 @@ func draw():
 		else:
 			ui.tab(pane,TABS[i],16+i*step+inset[i],8,step-4+inset[i+1]-inset[i],44,enter_tab.bind(i),i==section)
 	if section==3:
+		if avatar.outfit.island_top:
+			ui.label(pane,"Motifs de la collection Île",12,h*0.36,w-24,42,18,ui.ink)
+			ui.btn(pane,"Choisir un imprimé",24,h*0.36+55,w-48,46,ui.modules.Style.open_collection.bind(4),ui.accent,ui.WHITE)
+			return
 		painter(w,h)
 		return
 	var names=ui.db.looks if saved_mode else [Wear.TOPS,Wear.BOTTOMS,Wear.SHOES,[],Wear.LOOKS][section]
@@ -339,7 +350,10 @@ func draw():
 		var b=ui.glass(pane,first+(i%cols)*tw,y0+int(i/cols)*th,tw-7,th-6,pick.bind(id),15)
 		if selected: ui.highlight(b)
 		var title=("Tenue %d"%(id+1) if saved_mode else names[id][0]) if section==4 else names[id]
-		if th<90:
+		if section==4 and (d.outfit.hat or d.outfit.model):
+			ui.thumbnail(b,d,tw-7,th-29,false,-1,true)
+			ui.label(b,title,0,th-32,tw-7,23,14,ui.ink)
+		elif th<90:
 			ui.thumbnail(b,d,tw*0.43,th-6,false,section)
 			ui.label(b,title,tw*0.44,0,tw*0.56-9,th-6,13,ui.ink)
 		else:
@@ -386,6 +400,7 @@ func open_dye(k):
 
 func change_color(value):
 	remember()
+	if dye in ["top","pants","feet"]: avatar.outfit.island_print=0
 	avatar.outfit[dye]=value
 	dye=""
 	refresh()
@@ -398,6 +413,7 @@ func close_custom():
 
 func custom_color(c):
 	if dye=="": return
+	if dye in ["top","pants","feet"]: avatar.outfit.island_print=0
 	avatar.outfit[dye]=c.to_html(false)
 	request_refresh()
 

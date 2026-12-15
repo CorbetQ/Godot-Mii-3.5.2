@@ -54,7 +54,8 @@ func ball(parent,p,s,c,roll=0.0,finish=Palette.Finish.COTTON):
 	m.rotation.z=roll
 	return m
 
-func build(d):
+var joint_angles=[0.0,0.0,0.0,0.0]
+func build(d,low=false):
 	var skin=Data.color(d,"skin",Data.SKIN)
 	var shirt=Data.Outfit.top(d)
 	var h=stature(d.height)
@@ -69,6 +70,10 @@ func build(d):
 	preload("res://scripts/body.gd").make(self,body,d,skin,shirt)
 	add_child(head)
 	sync_joints()
+	if d.outfit.island_top:
+		var clothes=preload("res://scripts/island_clothes.gd").new()
+		add_child(clothes)
+		clothes.fit(self,d,skin,low)
 	head.position.y=1.79+body.scale.y*(chest.position.y+0.49*torso_length-1.032)
 	head.scale=Vector3.ONE*0.935
 	if d.has("meme_id") and d.pose==0:
@@ -76,21 +81,13 @@ func build(d):
 	return self
 
 func dress(d):
-	if d.outfit.hat:
-		var tint=Color(d.outfit.outer)
-		var brim=preload("res://scripts/body.gd")
-		var hat=Node3D.new()
-		head.add_child(hat)
-		hat.position.y=-0.03
-		hat.scale=Vector3(1.04,1.1,1.13)
-		brim.form(hat,[[0.31,0.718,0.762,0],[0.39,0.72,0.76,0],[0.76,0.548,0.579,0],[0.86,0.419,0.49,0],[0.897,0.003,0.003,0]],tint)
-		var r=[0,0.915,0.765,0.703][d.outfit.hat]
-		ball(hat,Vector3(0,0.337,0),Vector3(r,0.061,r*1.04),tint)
-		brim.band(hat,0.412,0.091,0.697,0.74,Color(d.outfit.trim))
-		if d.outfit.hat==2: ball(hat,Vector3(-0.334,0.844,0),Vector3(0.54,0.151,0.47),tint)
-		if d.outfit.hat==3:
-			for side in [-1,1]: ball(hat,Vector3(0.458*side,0.732,0),Vector3.ONE*0.205,tint)
-		return
+	var jersey=chest.get_node("Jersey")
+	var extras=preload("res://scripts/adornments.gd")
+	if d.outfit.neck: extras.attach(self,jersey,d.outfit,"neck")
+	if d.outfit.bag: extras.attach(self,jersey,d.outfit,"bag")
+	if d.outfit.hat: extras.attach(self,head,d.outfit,"hat")
+	if d.outfit.model: preload("res://scripts/local_piece.gd").attach(self,d.outfit)
+	if d.outfit.hat: return
 	if not d.accessory: return
 	var tint=Data.Outfit.top(d)
 	var mount=Node3D.new()
@@ -111,6 +108,7 @@ func dress(d):
 # never allocates a unique material for an unarticulated limb.
 var bindings={}
 func flex(index,angle):
+	joint_angles[index]=angle
 	if angle==0.0 and not bindings.has(index): return
 	if not bindings.has(index):
 		var limb=arms[index] if index<2 else legs[index-2].get_child(0)

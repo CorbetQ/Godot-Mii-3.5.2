@@ -12,6 +12,13 @@ const SKIN=C.SKIN
 const COLORS=C.FAVORITE
 const EYES=C.COMMON
 const LIPS=C.COMMON
+# Optional Plaza controls. The 88-byte console schema stays unchanged.
+const EXTRAS={"fringe":0,"back_hair":0,"hair_tone":0,"tips":35,"ears":0,"island_beard":0,"glasses3d":0,"glass_tint":0,
+	"island_face":0,"island_nose":0,"island_eye":0,"island_brow":0,"island_mouth":0,"island_stache":0,
+	"wrinkle_up":0,"wrinkle_low":0,"stubble3d":0,"blush3d":0,"lash":0,"lid":0,"sparkle":0}
+const EXTRA_LIMITS={"tips":99,"island_beard":13,"glasses3d":19,"glass_tint":3,
+	"island_face":16,"island_nose":31,"island_eye":80,"island_brow":42,"island_mouth":63,"island_stache":15,
+	"wrinkle_up":8,"wrinkle_low":14,"stubble3d":14,"blush3d":10,"lash":6,"lid":4,"sparkle":9}
 const POSES = ["Debout","Coucou","Victoire","Danse"]
 const MOODS = ["Sourire","Joie","Surprise","Sérieux","Clin d’œil"]
 const PERSONALITIES = ["Rêveur","Énergique","Curieux","Sociable","Calme","Farceur"]
@@ -19,6 +26,7 @@ const PERSONALITIES = ["Rêveur","Énergique","Curieux","Sociable","Calme","Farc
 static func fresh(n=0):
 	var d = {"name":["Léo","Zoé","Sacha","Maya","Noé","Lina","Tom","Aya"][n%8],"nick":"","birthday":"","mood":0,"pose":0,"shirt":0,"accessory":0,"personality":n%6,"color":[5,7,3,1,8,0,4,2][n%8],"height":64,"weight":64,"custom":{},"raw":""}
 	d.outfit=Outfit.DEFAULT.duplicate()
+	d.merge(EXTRAS)
 	for i in KEYS.size(): d[KEYS[i]]=DEFAULTS[i]
 	d.iris=8
 	d.lip=1

@@ -51,6 +51,15 @@ static func console_name(text):
 static func convert(source,switch2=false):
 	var d=source.duplicate(true)
 	d.name=console_name(source.name)
+	if d.glasses3d: d.glasses=d.glasses3d
+	for key in ["face","nose","eye","mouth","stache","brow"]:
+		var id=d["island_"+key]
+		if not id: continue
+		var limit=D.MAX_VALUES[D.KEYS.find(key)]
+		if key=="mouth" and id>55: id=1+[0,1,4,5,7,11,27,29][id-56]
+		if key=="stache": d.stache=mini(id,5)
+		elif id<=limit+1: d[key]=id-1
+	if d.stubble3d: d.beard=4
 	for key in SLOTS: d[key]=nearest(source,key,switch2)
 	for key in SHAPES:
 		if switch2 and key=="glasses": continue
@@ -66,6 +75,8 @@ static func convert(source,switch2=false):
 	d.eye_size=mini(7,d.eye_size)
 	d.brow_y=maxi(3,d.brow_y)
 	d.stache_y=mini(16,d.stache_y)
+	if d.island_beard: d.beard=[1,2,3,3,3,3,3,3,1,2,1,2,3][d.island_beard-1]
+	d.merge(D.EXTRAS,true)
 	d.custom={}
 	d.raw=""
 	d.erase("meme_id")

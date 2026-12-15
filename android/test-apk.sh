@@ -8,9 +8,9 @@ apk="${1:-build/outputs/apk/release/MiiPlaza-release-unsigned.apk}"
 test_dir=$(mktemp -d)
 trap 'rm -rf "$test_dir"' EXIT
 unzip -qo "$apk" 'assets/*' -d "$test_dir"
-(cd "$test_dir/assets" && zip -qr ../project.zip .)
+(cd "$test_dir/assets" && zip -n .pack -qr ../project.zip .)
 export PLAZA_TEST=1
-for suite in music wardrobe smoke touch layout photos silhouettes library_updates plaza130 plaza139 arrivals friends keyframes preferences journeys vision evolution materials plaza_lod guide; do
+for suite in music wardrobe smoke touch layout photos silhouettes library_updates plaza130 plaza139 arrivals friends keyframes preferences journeys vision evolution materials plaza_lod accessories guide; do
     XDG_DATA_HOME="$test_dir/$suite" timeout 180 "$engine" --audio-driver Dummy \
         --resolution 432x768 --main-pack "$test_dir/project.zip" --script "$PWD/../mobile/tests/$suite.gd"
 done

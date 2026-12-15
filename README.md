@@ -2,17 +2,29 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.0.3](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.3)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.4](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.4)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.3.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.0.4.md) · [Guide de la collection Île](docs/2.0.4/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-2.0.3.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.4.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
-Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps de Plaza accepte aussi les vêtements de la collection Île.
+
+## 2.0.4 · Collection Île
+
+Dans **Atelier → Visage → Île +**, choisis une nouvelle forme de tête. Retrouve les options Île dans les catégories du visage pour personnaliser le regard, le nez, la bouche, la barbe et les lunettes. Dans **Dressing → Île**, compose une tenue parmi 47 pièces et costumes. Les accessoires de **Style +** se portent avec les deux collections.
+
+<p>
+  <img src="docs/2.0.4/formes.png" width="216" alt="Formes de tête">
+  <img src="docs/2.0.4/verres.png" width="216" alt="Teinte des lunettes">
+  <img src="docs/2.0.4/imprimes.png" width="216" alt="Imprimés de la collection Île">
+</p>
+
+[Exemples, guide des échanges et inventaire des neuf archives](docs/2.0.4/README.md)
 
 ## 2.0.3 · Cinq consoles et une loupe plus nette
 
