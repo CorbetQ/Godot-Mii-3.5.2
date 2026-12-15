@@ -5,7 +5,7 @@ extends RefCounted
 const COLORS=["e41c36","775bd4","079777","ce557e","cf6228","375680","a17c35"]
 const QUALITY=["Éco","Normal","Élevé"]
 const DEFAULTS={
-	"dark":false,"motion":true,"music":true,"sounds":true,"quality":1,"accent":"e41c36",
+	"contrast":false,"reading":false,"dark":false,"motion":true,"music":true,"sounds":true,"quality":1,"accent":"e41c36",
 	"music_level":80,"sounds_level":80,"live":false,"blur":true,"photo_size":1080,"timer":false
 }
 

@@ -151,7 +151,7 @@ func build():
 	var top=70 if wide else h*0.465
 	var vw=split if wide else w
 	var vh=h-137 if wide else top-74
-	ui.panel(page,14,75,vw-28,vh-12,ui.surface,17)
+	ui.paint(page,"portrait_stage",14,75,vw-28,vh-12)
 	foot=ui.paint(page,"shadow",vw/2-70,68+vh-34,140,24)
 	preview=ui.stage(page,0,68,vw,vh)
 	var drag=ui.place(page,Control.new(),0,68,vw,vh)
@@ -190,7 +190,7 @@ func refresh():
 	foot.visible=not close
 	var vh=preview.size.y
 	var ratio=ui.Stage.Puppet.height_ratio(avatar.height)
-	var h=(vh-24)*(0.88 if avatar.accessory>=4 else 0.94)/(1.0+(ratio-1.0)*0.49)
+	var h=(vh-24)*(0.86 if avatar.accessory>=4 else 0.90)/(1.0+(ratio-1.0)*0.49)
 	var bottom=vh-21
 	if close:
 		h=vh*[2.42,2.54,3.8,2.57,1.58][section]/ratio

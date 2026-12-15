@@ -39,16 +39,21 @@ func dock():
 	ui.panel(page,0,y,ui.W,1,"414853" if ui.dark else "d6dbe0",0)
 	var span=(ui.W-6)/5
 	for i in 5:
-		var b=ui.btn(page,"",3+i*span,y+4,span,68,tab.bind(i),"00000000")
+		var extra=8.0
+		var width=span+extra*2 if i==1 else (span-extra if i in [0,2] else span)
+		var start=3+i*span+[0,-extra,extra,0,0][i]
+		var b=ui.btn(page,"",start,y+4,width,68,tab.bind(i),"00000000")
 		var active=TABS[i]==ui.route
 		var tint=("ff8797" if ui.dark else ui.RED) if active else ui.ink
+		if active and i!=2:
+			ui.panel(b,width/2-27,1,54,36,"572939" if ui.dark else "ffe8ed",18)
 		if i==2:
-			ui.panel(b,(span-48)/2,0,48,37,ui.RED,17)
-			ui.symbol(b,"plus",span/2-13,5,26,ui.WHITE)
+			ui.panel(b,(width-48)/2,0,48,37,ui.RED,17)
+			ui.symbol(b,"plus",width/2-13,5,26,ui.WHITE)
 		else:
-			ui.symbol(b,ICONS[i],span/2-14,6,28,tint)
-		if active: ui.panel(b,span/2-18,-4,36,3,tint,1)
-		ui.label(b,TABS[i],0,38,span,23,13,tint)
+			ui.symbol(b,ICONS[i],width/2-14,6,28,tint)
+		if active: ui.panel(b,width/2-11,62,22,3,tint,2)
+		ui.label(b,TABS[i],0,38,width,23,13,tint)
 		b.accessibility_name=TABS[i]+(", sélectionné" if active else "")
 
 func home():
@@ -56,11 +61,12 @@ func home():
 	var h=ui.H
 	var page=ui.page
 	var end=minf(h*0.45,464)
-	ui.panel(page,0,0,w,h-76,"16191f" if ui.dark else "f3f5f8",0)
+	ui.panel(page,0,0,w,h-76,ui.canvas_color,0)
 	var draft=not ui.db.draft.is_empty()
 	var person=ui.db.draft if draft else ui.current()
 	var first=not draft and ui.selected<0
 	ui.panel(page,0,-28,w,end+28,ui.RED,28)
+	ui.paint(page,"spotlight",0,0,w,end).clip_contents=true
 	ui.symbol(page,"brand",18,16,42,ui.WHITE)
 	ui.label(page,"Mii Plaza",68,13,w-238,46,26,ui.WHITE,true,0)
 	var music=ui.db.settings.music
@@ -86,14 +92,13 @@ func home():
 	ui.view=ui.stage(page,w-vw,60,vw,vh)
 	var size_px=minf(vh*0.90,vw*1.38)
 	var y=vh*0.94
-	var sh=ui.paint(page,"shadow",w-vw*0.5-size_px*0.24,60+y-size_px*0.045,size_px*0.48,size_px*0.095)
-	page.move_child(sh,ui.view.get_index())
 	var host=ui.view.put(person,vw/2,y,size_px,-0.09)
 	ui.view.fit_full_body(host,vh*0.06)
 	if ui.db.settings.motion:
 		host.animate()
 		var hit=ui.btn(page,"",w-vw+20,66,vw-20,vh-10,ui.react.bind(host),"00000000")
 		hit.accessibility_name="Faire réagir le Mii"
+	else: ui.freeze_preview(ui.view.vp)
 	var gap=12.0
 	var tw=(w-48)/2
 	var th=(h-76-end-36-gap*2)/3
@@ -103,13 +108,13 @@ func home():
 		tile.accessibility_name=TILES[i]
 		for state in ["normal","hover","pressed"]:
 			var skin=tile.get_theme_stylebox(state)
-			skin.shadow_size=0
-			skin.set_border_width_all(0)
 			if state=="pressed": skin.bg_color=Color("3c4353" if ui.dark else "ffe2e7")
-		var side=minf(54,th*0.49)
-		var top=(th-side-28)*0.5
-		ui.symbol(tile,MARKS[i],(tw-side)/2,top,side)
-		ui.label(tile,TILES[i],2,top+side+2,tw-4,24,16,ui.ink)
+		var disc=minf(62,th*0.56)
+		var side=roundf(disc*0.66)
+		var top=(th-disc-32)*0.5
+		ui.panel(tile,(tw-disc)/2,top,disc,disc,"482936" if ui.dark else "ffebee",roundi(disc*0.5))
+		ui.symbol(tile,MARKS[i],(tw-side)/2,top+(disc-side)/2,side,"ff94a4" if ui.dark else ui.RED)
+		ui.label(tile,TILES[i],2,top+disc+3,tw-4,26,17,ui.ink)
 	dock()
 
 func create():

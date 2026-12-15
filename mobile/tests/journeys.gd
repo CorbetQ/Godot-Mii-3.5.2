@@ -170,7 +170,7 @@ func navigation():
 func directory():
 	ui.go("Outils")
 	var rows=ui.prefs.results()
-	check(rows.size()==34,"tool directory")
+	check(rows.size()==35,"tool directory")
 	for entry in rows:
 		var title=entry[1]
 		ui.go("Accueil")

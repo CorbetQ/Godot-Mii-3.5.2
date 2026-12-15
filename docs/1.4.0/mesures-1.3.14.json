@@ -1,0 +1,164 @@
+{
+  "Arcade": {
+    "controls": 13,
+    "labels_under_15": 11,
+    "small": 0,
+    "unnamed": 0
+  },
+  "Bibliothèque": {
+    "controls": 21,
+    "labels_under_15": 5,
+    "small": 0,
+    "unnamed": 1
+  },
+  "Créer": {
+    "controls": 18,
+    "labels_under_15": 8,
+    "small": 0,
+    "unnamed": 0
+  },
+  "Fiche": {
+    "controls": 10,
+    "labels_under_15": 1,
+    "small": 0,
+    "unnamed": 1
+  },
+  "Ma Plaza": {
+    "controls": 20,
+    "labels_under_15": 4,
+    "small": 0,
+    "unnamed": 0
+  },
+  "Outils": {
+    "controls": 14,
+    "labels_under_15": 7,
+    "small": 0,
+    "unnamed": 0
+  },
+  "Partage": {
+    "controls": 19,
+    "labels_under_15": 5,
+    "small": 0,
+    "unnamed": 0
+  },
+  "Réglages": {
+    "controls": 15,
+    "labels_under_15": 10,
+    "small": 0,
+    "unnamed": 0
+  },
+  "Studio photo": {
+    "controls": 16,
+    "labels_under_15": 7,
+    "small": 0,
+    "unnamed": 1
+  },
+  "city": {
+    "controls": 20,
+    "labels_under_15": 4,
+    "small": 5,
+    "unnamed": 0
+  },
+  "editor": {
+    "controls": 38,
+    "labels_under_15": 1,
+    "small": 0,
+    "unnamed": 0
+  },
+  "home": {
+    "controls": 16,
+    "labels_under_15": 5,
+    "small": 0,
+    "unnamed": 0
+  },
+  "idle": {
+    "draws": 23,
+    "instances": 0,
+    "mask_px": 262144,
+    "materials_singles": 22,
+    "median_ms": 27.327,
+    "p95_ms": 36.021,
+    "size": "(392, 561)",
+    "triangles_instanced": 0,
+    "triangles_singles": 7699
+  },
+  "live": {
+    "draws": 23,
+    "instances": 0,
+    "mask_px": 262144,
+    "materials_singles": 22,
+    "median_ms": 41.149,
+    "p95_ms": 50.23,
+    "size": "(392, 561)",
+    "triangles_instanced": 0,
+    "triangles_singles": 7699
+  },
+  "models3": {
+    "draws": 103,
+    "instances": 0,
+    "mask_px": 786432,
+    "materials_singles": 69,
+    "median_ms": 114.424,
+    "p95_ms": 137.699,
+    "size": "(1320, 891)",
+    "triangles_instanced": 0,
+    "triangles_singles": 45792
+  },
+  "moving500": {
+    "draws": 223,
+    "instances": 13305,
+    "mask_px": 1310720,
+    "materials_singles": 114,
+    "median_ms": 338.763,
+    "p95_ms": 420.267,
+    "size": "(712, 630)",
+    "triangles_instanced": 1713492,
+    "triangles_singles": 43149
+  },
+  "night": {
+    "controls": 16,
+    "labels_under_15": 5,
+    "small": 0,
+    "unnamed": 0
+  },
+  "outfit": {
+    "controls": 24,
+    "labels_under_15": 7,
+    "small": 0,
+    "unnamed": 0
+  },
+  "square5": {
+    "draws": 265,
+    "instances": 4082,
+    "mask_px": 1310720,
+    "materials_singles": 114,
+    "median_ms": 652.064,
+    "p95_ms": 723.258,
+    "size": "(712, 630)",
+    "triangles_instanced": 388632,
+    "triangles_singles": 43149
+  },
+  "square500": {
+    "draws": 223,
+    "instances": 13305,
+    "mask_px": 1310720,
+    "materials_singles": 114,
+    "median_ms": 365.905,
+    "p95_ms": 535.136,
+    "size": "(712, 630)",
+    "triangles_instanced": 1713492,
+    "triangles_singles": 43149
+  },
+  "welcome": {
+    "controls": 15,
+    "labels_under_15": 5,
+    "small": 0,
+    "unnamed": 0
+  },
+  "zoom": {
+    "controls": 15,
+    "labels_under_15": 4,
+    "small": 0,
+    "unnamed": 1
+  }
+}

@@ -4,6 +4,7 @@ const Portrait=preload("res://scripts/portrait.gd")
 var vp=SubViewport.new()
 var actors=[]
 var units=100.0
+var mask_side=512
 
 func setup(w,h,ratio=2.0):
 	size=Vector2(w,h)
@@ -47,7 +48,7 @@ func put(d,x,y,pixels,angle=0.0,garment_only=false):
 		a.head.add_child(face)
 		face.scale=Vector3.ONE*0.021
 		face.position.y=-0.59
-		face.build(d)
+		face.build(d,mask_side)
 		a.dress(d)
 	actors.append(a)
 	return a

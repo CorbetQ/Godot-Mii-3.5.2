@@ -29,7 +29,7 @@ func shot(screen):
 	if small: failures.append([screen,"small buttons",small])
 	print(screen," targets ",small,"/",total)
 func check_symbols():
-	for id in ["arcade", "body", "brand", "brows", "closet", "editor", "eyes", "face", "file", "gallery", "glasses", "hair", "handheld", "home", "library", "moon", "mouth", "music", "muted", "nose", "photo", "plus", "qr", "quality", "receive", "rotate", "scan", "settings", "share", "sound", "star"]:
+	for id in ["arcade", "body", "brand", "brows", "closet", "editor", "eyes", "face", "file", "gallery", "glasses", "hair", "handheld", "home", "library", "moon", "mouth", "music", "muted", "nose", "photo", "plus", "qr", "quality", "reading", "receive", "rotate", "scan", "settings", "share", "sound", "star"]:
 		var mask=load("res://art/rouge/"+id+".svg")
 		if not mask or mask.get_width()!=256 or not mask.get_image().has_mipmaps():
 			failures.append(["icon import",id])

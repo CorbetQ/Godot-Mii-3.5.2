@@ -64,7 +64,8 @@ func part(file,color,tex=null):
 	var m
 	if not tex:
 		var skin=file.begins_with("Faceline_") or file.begins_with("Forehead") or file.begins_with("Nose_")
-		m=Palette.paint(color,float(skin),1.0 if file.begins_with("Hair") else 0.0)
+		var cap=file.begins_with("Cap")
+		m=Palette.paint(color,float(skin),1.0 if file.begins_with("Hair") else 0.0,4 if cap else 0,cap)
 	else:
 		m=StandardMaterial3D.new()
 		m.albedo_color=color
@@ -165,7 +166,7 @@ static func lenses(id):
 		textures[key]=ImageTexture.create_from_image(pair)
 	return textures[key]
 
-func build(d):
+func build(d,side=512):
 	var skin=D.color(d,"skin",D.SKIN)
 	var hair=D.color(d,"hair_color",D.HAIR)
 	var beard=D.color(d,"beard_color",D.HAIR)
@@ -195,7 +196,9 @@ func build(d):
 			mat.set_shader_parameter("sheen",float(key=="Hair1"))
 			layer.material_override=mat
 	mask=SubViewport.new()
-	mask.size=Vector2i(512,512)
+	mask.size=Vector2i(side,side)
+	mask.size_2d_override=Vector2i(512,512)
+	mask.size_2d_override_stretch=true
 	mask.transparent_bg=true
 	mask.disable_3d=true
 	mask.render_target_update_mode=SubViewport.UPDATE_ONCE

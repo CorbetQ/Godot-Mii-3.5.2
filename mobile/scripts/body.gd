@@ -2,12 +2,12 @@ extends RefCounted
 # Elliptical sections around a vertical axis. Each ring defines height,
 # half-width, depth and the forward offset of its center.
 static var cache={}
-static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0):
+static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0,finish=1):
 	var key=hash([profile,pleats])
 	if not cache.has(key):
 		var st=SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var count=64 if pleats>0 else 32
+		var count=64 if pleats>0 else (24 if profile.size()>5 else 20)
 		for k in profile.size():
 			var ring=profile[k]
 			for i in count:
@@ -24,25 +24,25 @@ static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0):
 	item.mesh=cache[key]
 	parent.add_child(item)
 	item.position=Vector3(x,y,z)
-	item.material_override=preload("res://scripts/palette.gd").paint(color)
+	item.material_override=preload("res://scripts/palette.gd").paint(color,float(finish==0),0.62 if finish==3 else 0.0,finish)
 	return item
 
 # The shirt, trousers and sleeves have independent fitting spaces.
 # Keep the original print and trim coordinates in the shirt's local space.
 const TOP=[
 	[0.443,0.001,0.001,0],[0.445,0.226,0.164,0],[0.451,0.244,0.175,0],
-	[0.465,0.247,0.177,0],[0.53,0.241,0.174,0],[0.65,0.227,0.167,0],
+	[0.465,0.247,0.177,0],[0.487,0.244,0.176,0],[0.51,0.238,0.173,0],[0.54,0.242,0.176,0],[0.63,0.23,0.169,0],
 	[0.76,0.214,0.159,0],[0.85,0.205,0.152,0],[0.89,0.199,0.149,0],
 	[0.926,0.184,0.144,0],[0.953,0.159,0.132,0],[0.978,0.122,0.109,0],
 	[0.99,0.086,0.088,0],[0.99,0.001,0.001,0]]
 const SLEEVE=[
 	[-0.4,0.061,0.065,0.032],[-0.393,0.074,0.078,0.032],[-0.35,0.074,0.078,0.026],
-	[-0.225,0.071,0.078,0.008],[-0.128,0.074,0.081,0.001],[-0.03,0.079,0.086,0],
+	[-0.321,0.077,0.078,0.024],[-0.267,0.072,0.077,0.015],[-0.236,0.074,0.080,0.011],[-0.215,0.070,0.076,0.008],[-0.128,0.074,0.081,0.001],[-0.03,0.079,0.086,0],
 	[0.004,0.078,0.084,0],[0.031,0.069,0.075,0],[0.055,0.046,0.05,0],
 	[0.066,0.001,0.001,0]]
 const SHOE=[
 	[0.014,0.108,0.158,0.04],[0.028,0.12,0.18,0.04],[0.054,0.12,0.181,0.04],
-	[0.073,0.116,0.175,0.038],[0.089,0.11,0.154,0.025],[0.11,0.102,0.127,0.006],
+	[0.063,0.119,0.18,0.04],[0.073,0.116,0.175,0.038],[0.089,0.11,0.154,0.025],[0.11,0.102,0.127,0.006],
 	[0.129,0.096,0.109,0],[0.13,0.001,0.001,0]]
 const SOLE=[[0,0.001,0.001,0.04],[0.002,0.112,0.169,0.04],[0.009,0.121,0.183,0.04],
 	[0.021,0.121,0.183,0.04],[0.03,0.117,0.176,0.04],[0.032,0.001,0.001,0.04]]
@@ -58,7 +58,7 @@ static func legs(actor,body,d,skin,pants,trim):
 		var x=i*0.111
 		if skirt or cut in [1,4,9]:
 			form(leg,[[0.095,0.068,0.079,0],[0.172,0.075,0.086,0],[0.217,0.081,0.091,-0.004],
-				[0.272,0.077,0.089,0.006],[0.322,0.088,0.096,0],[0.392,0.094,0.11,0]],skin,x)
+				[0.272,0.077,0.089,0.006],[0.322,0.088,0.096,0],[0.392,0.094,0.11,0]],skin,x,0,0,0,0)
 			if not skirt:
 				var hem=0.354 if cut==9 else (0.32 if cut==1 else 0.235)
 				form(leg,[[hem,0.08,0.095,0],[hem,0.116,0.127,0],[0.42,0.119,0.14,0],[0.51,0.1,0.11,0]],pants,x)
@@ -103,7 +103,7 @@ static func shoes(actor,d,feet,trim):
 		shoe.scale=Vector3(0.94,0.90/actor.leg_length,1.0)
 		shoe.rotation.y=i*0.07
 		var sole=feet.darkened(0.12) if kind==0 else (Color("343343") if kind in [2,4,6,8,9] else trim)
-		form(shoe,SHOE,feet)
+		form(shoe,SHOE,feet,0,0,0,0,3)
 		form(shoe,SOLE,sole).scale.y=1.48 if kind in [7,11] else (0.73 if kind==9 else 1.0)
 		if kind in [2,4,8,10]:
 			var h={2:0.287,4:0.193,8:0.221,10:0.337}[kind]
@@ -139,7 +139,7 @@ static func arms(actor,d,skin,shirt,trim):
 		actor.arms.append(arm)
 		if d.outfit.sleeve==1 or (d.outfit.sleeve==0 and d.shirt in [2,5,7,9]):
 			form(arm,[[-0.42,0.056,0.062,0.036],[-0.342,0.064,0.068,0.028],
-				[-0.275,0.069,0.072,0.022],[-0.208,0.067,0.071,0.023],[-0.178,0.06,0.063,0.023]],skin)
+				[-0.275,0.069,0.072,0.022],[-0.208,0.067,0.071,0.023],[-0.178,0.06,0.063,0.023]],skin,0,0,0,0,0)
 			form(arm,SLEEVE,shirt).scale=Vector3(1.05,0.51,1.05)
 			# Turn the hem inwards so there is no gap around the forearm.
 			form(arm,[[-0.214,0.056,0.06,0.033],[-0.214,0.081,0.086,0.033],
@@ -154,7 +154,7 @@ static func arms(actor,d,skin,shirt,trim):
 				band(arm,-0.379,0.034,0.128,0.144,trim,0,0.025)
 		# Rounded palm set into the cuff, including when posing.
 		var radius=0.082*sqrt(width/0.88)
-		actor.palms.append(actor.ball(arm,Vector3(0,-0.448,0.032),Vector3.ONE*radius/arm.scale,skin))
+		actor.palms.append(actor.ball(arm,Vector3(0,-0.448,0.032),Vector3.ONE*radius/arm.scale,skin,0.0,1.0))
 
 static func make(actor,rig,d,skin,shirt):
 	var trim=Color(d.outfit.trim)
@@ -180,9 +180,9 @@ static func make(actor,rig,d,skin,shirt):
 	actor.chest.add_child(body)
 	body.scale.y=0.895
 	body.position.y=-0.398
-	form(body,TOP,shirt)
-	form(body,[[0.952,0.17,0.145,0],[0.969,0.151,0.137,0],[0.992,0.112,0.107,0],[0.995,0.09,0.09,0]],trim if d.shirt>=4 else shirt.darkened(0.16))
-	form(body,[[0.985,0.082,0.083,0],[1.14,0.082,0.083,0]],skin).name="Neck"
+	form(body,TOP,shirt,0,0,0,0,2)
+	form(body,[[0.94,0.176,0.144,0],[0.952,0.17,0.145,0],[0.969,0.151,0.137,0],[0.992,0.112,0.107,0],[0.995,0.09,0.09,0]],trim if d.shirt>=4 else shirt.darkened(0.16))
+	form(body,[[0.985,0.082,0.083,0],[1.14,0.082,0.083,0]],skin,0,0,0,0,0).name="Neck"
 	if d.outfit.collar: band(body,0.995,0.042 if d.outfit.collar==1 else 0.146,0.144,0.129,trim)
 	var decorated=d.outfit.art!=""
 	match int(d.shirt):

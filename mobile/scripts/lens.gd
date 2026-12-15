@@ -86,7 +86,7 @@ func frame(dt,life):
 	var eye=aim+Vector3(0,0.43,0.903)*eased_distance
 	life.frame_origin=life.frame_origin.lerp(eye,t)
 	life.frame_aim=life.frame_aim.lerp(aim,t)
-	if motion and t>0 and t<1:
+	if motion and life.ui.db.settings.blur and t>0 and t<1:
 		life.scene.material=life.blur
 		life.blur.set_shader_parameter("focus",Vector2(0.5,0.5))
 		life.blur.set_shader_parameter("pan",Vector2.ZERO)

@@ -11,6 +11,8 @@ const BLUE="069fe1"
 const INK="222934"
 const RED="e41c36"
 var surface="f1f3f5"
+var contrast=false
+var reading=false
 var canvas_color="fcfcfd"
 var hub=preload("res://scripts/hub.gd").new()
 var running_game
@@ -149,6 +151,24 @@ func panel(parent,x,y,w,h,c=WHITE,r=20,shadow=0,border=0):
 	n.add_theme_stylebox_override("panel",style(c,r,shadow,border))
 	return place(parent,n,x,y,w,h)
 
+func legible_on(color,preferred=WHITE):
+	var luminance=Color(color).srgb_to_linear().get_luminance()
+	var fg=Color(preferred).srgb_to_linear().get_luminance()
+	if (maxf(fg,luminance)+0.05)/(minf(fg,luminance)+0.05)>=4.5: return Color(preferred)
+	return Color.BLACK if luminance>0.179 else Color.WHITE
+
+func type_size(fs,height):
+	if fs>=13 and fs<=21 and height>=22:
+		return maxi(fs,mini(maxi(fs,15)+(2 if reading else 0),int(height*0.78)))
+	return fs
+
+func focus_ring(radius,background):
+	var ring=style("00000000",radius)
+	ring.set_border_width_all(3)
+	ring.border_color=legible_on(background,"004dc6" if not dark else "ffcf52")
+	ring.draw_center=false
+	return ring
+
 func label(parent,txt,x,y,w,h,fs=16,c=INK,bold=true,align=1):
 	var l=Label.new()
 	l.text=str(txt)
@@ -159,6 +179,7 @@ func label(parent,txt,x,y,w,h,fs=16,c=INK,bold=true,align=1):
 	l.clip_text=true
 	l.add_theme_font_override("font",Bold if bold else Regular)
 	var font=Bold if bold else Regular
+	fs=type_size(fs,h)
 	while fs>13 and font.get_string_size(l.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w: fs-=1
 	l.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.add_theme_font_size_override("font_size",fs)
@@ -167,24 +188,27 @@ func label(parent,txt,x,y,w,h,fs=16,c=INK,bold=true,align=1):
 
 func btn(parent,txt,x,y,w,h,action,c=WHITE,fg=INK,fs=16,r=12):
 	var b=Button.new()
-	b.focus_mode=FOCUS_ALL if OS.get_name()!="Android" else FOCUS_NONE
+	b.focus_mode=FOCUS_ALL
 	b.accessibility_name={"↶":"Annuler la modification","↷":"Rétablir la modification","‹":"Précédent","›":"Suivant","−":"Diminuer","+":"Augmenter"}.get(txt,txt)
 	b.text=txt
 	b.clip_text=true
 	b.add_theme_font_override("font",Bold)
+	fs=type_size(fs,h)
 	while fs>13 and Bold.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w-4: fs-=1
 	b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.add_theme_font_size_override("font_size",fs)
-	for state in ["normal","hover","pressed","focus","disabled"]:
+	for state in ["normal","hover","pressed","hover_pressed","focus","disabled"]:
 		var bg=Color(c)
 		var front=Color(fg)
-		if bg.a>0.95 and front==Color.WHITE and bg.srgb_to_linear().get_luminance()>0.18:
-			front=Color("152f3e")
-		var s=style(bg.darkened(0.08) if state=="pressed" else bg,r,2 if state!="pressed" and bg.a>0 else 0,1 if bg==Color(card) else 0)
+		var fill=bg.darkened(0.08) if state.ends_with("pressed") else bg
+		if fill.a>0.95: front=legible_on(fill,fg)
+		var s=style(fill,r,3 if not state.ends_with("pressed") and bg.a>0 else 0,1 if bg==Color(card) else 0)
+		if contrast and bg in [Color(card),Color(surface)]:
+			s.set_border_width_all(2)
+			s.border_color=Color("c4d2e6" if dark else "53627a")
 		if state=="disabled": front.a=0.63
 		if state=="focus":
-			s.set_border_width_all(3)
-			s.border_color=Color("13c4d2")
+			s=focus_ring(r,bg if bg.a>0.95 else Color(card))
 		s.content_margin_left=1
 		s.content_margin_right=1
 		s.content_margin_top=1
@@ -192,7 +216,7 @@ func btn(parent,txt,x,y,w,h,action,c=WHITE,fg=INK,fs=16,r=12):
 		b.add_theme_stylebox_override(state,s)
 		b.add_theme_color_override("font_"+("color" if state=="normal" else state+"_color"),front)
 	b.pivot_offset=Vector2(w,h)/2
-	b.button_down.connect(func(): b.scale=Vector2.ONE*0.95)
+	if db.settings.motion: b.button_down.connect(func(): b.scale=Vector2.ONE*0.96)
 	b.button_up.connect(func(): b.scale=Vector2.ONE)
 	b.pressed.connect(func(): tone(620); action.call())
 	return place(parent,b,x,y,w,h)
@@ -248,16 +272,22 @@ func go(dst,returning=false):
 	route=dst
 	if OS.get_name()=="Android" and dst not in ["Atelier","Dressing","Studio photo","Arcade","Partie","Animations"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	dark=db.settings.dark
+	contrast=db.settings.contrast
+	reading=db.settings.reading
 	ink="f7f8fb" if dark else INK
 	card="242934" if dark else WHITE
-	canvas_color="16191f" if dark else "fcfcfd"
+	canvas_color="131822" if dark else "f3f6fa"
 	surface="303744" if dark else "f1f3f5"
+	if contrast:
+		ink=WHITE if dark else "060b13"
+		canvas_color="02050c" if dark else "e9eef5"
+		card="141b26" if dark else WHITE
 	# Extend the dock colour behind Android's gesture area. Keep all touch
 	# targets inside the safe rectangle, even on edge-to-edge displays.
 	var has_dock=W<=H and (dst in hub.TABS or dst=="Arcade")
 	var bottom=card if has_dock else canvas_color
 	RenderingServer.set_default_clear_color(Color(bottom))
-	if native: native.navigationtheme(dark,has_dock)
+	if native: native.navigationtheme(dark,"#"+Color(bottom).to_html(false))
 	accent=RED if db.settings.accent in ["079fe3","069fe1"] else db.settings.accent
 	if is_instance_valid(page):
 		remove_child(page)
@@ -297,9 +327,10 @@ func symbol(parent,id,x,y,side,tint=""):
 	return place(parent,icon,x,y,side,side)
 
 func highlight(button):
-	for state in ["normal","hover","focus","pressed"]:
+	button.accessibility_description="Sélectionné"
+	for state in ["normal","hover","pressed","hover_pressed"]:
 		var s=button.get_theme_stylebox(state).duplicate()
-		s.border_color=Color("13c4d2")
+		s.border_color=Color("ff8c9d" if dark else "cb0f2c")
 		s.set_border_width_all(3)
 		button.add_theme_stylebox_override(state,s)
 
@@ -471,15 +502,18 @@ func field(parent,txt,hint,x,y,w,action,n=24):
 	var e=LineEdit.new()
 	e.text=txt
 	e.placeholder_text=hint
+	e.accessibility_name=hint
 	e.max_length=n
 	e.add_theme_font_override("font",Regular)
-	e.add_theme_font_size_override("font_size",16)
+	e.add_theme_font_size_override("font_size",18 if reading else 16)
 	e.add_theme_color_override("font_color",Color(ink))
-	e.add_theme_color_override("font_placeholder_color",Color("82929d"))
+	e.add_theme_color_override("font_placeholder_color",Color(ink if contrast else ("bfcde0" if dark else "566377")))
 	e.add_theme_color_override("caret_color",Color(accent))
 	var bg=style(card,12,2,1)
 	bg.content_margin_left=11
+	if contrast: bg.border_color=Color(ink)
 	e.add_theme_stylebox_override("normal",bg)
+	e.add_theme_stylebox_override("focus",focus_ring(12,card))
 	e.text_changed.connect(action)
 	e.text_submitted.connect(func(_value): e.release_focus())
 	return place(parent,e,x,y,w,41)
@@ -542,10 +576,11 @@ func editor():
 	var vw=left-rail if wide else W
 	var vh=H-139 if wide else top-130
 	var start=70 if wide else 119
-	panel(page,rail+13,start+4,vw-26,vh-9,surface,16)
+	paint(page,"portrait_stage",rail+13,start+4,vw-26,vh-9)
 	view=stage(page,rail,start,vw,vh)
-	var sh=paint(page,"shadow",rail+vw/2-67,start+vh-30,134,28)
-	page.move_child(sh,view.get_index())
+	if cat in [7,8]:
+		var sh=paint(page,"shadow",rail+vw/2-67,start+vh-34,134,28)
+		page.move_child(sh,view.get_index())
 	update_face()
 	btn(page,"Aléatoire",W-109,11,96,44,shuffle_avatar,card,ink,14)
 	for i in 8:
@@ -592,7 +627,7 @@ func update_face():
 	if not is_instance_valid(view): return
 	view.clear()
 	var vh=view.size.y
-	var height_factor=0.82 if cat in [7,8] else 1.33
+	var height_factor=0.82 if cat in [7,8] else 1.25
 	if a.accessory>=4: height_factor=0.77 if cat in [7,8] else 1.02
 	var h=vh*height_factor*zoom
 	var bottom=vh/2+h*(0.535 if cat in [7,8] else (0.735 if a.accessory>=4 else 0.69))
@@ -683,7 +718,10 @@ func draw_picker():
 			var d=a.duplicate(true)
 			d[key]=id
 			thumbnail(b,d,tw-7,th-6,true)
-			if id==a[key]: highlight(b)
+			if id==a[key]:
+				highlight(b)
+				panel(b,6,6,23,23,RED,12)
+				label(b,"✓",6,6,23,23,16,WHITE)
 	else:
 		if not opts:
 			opts=["Non","Oui"] if spec[1]==1 else ["Aucune","1","2","3","4","5"]
@@ -719,9 +757,10 @@ func adjustments(w,h):
 		label(picker,spec[0],19,cy-16,88,32,14,ink,true,0)
 		var number=label(picker,str(a[k]),106,cy-16,34,32,14,ink)
 		var sz=min(44,step-1)
-		btn(picker,"−",143,cy-sz/2,40,sz,choose.bind(k,max(0,a[k]-1)),card,ink,19,11)
-		btn(picker,"+",w-59,cy-sz/2,40,sz,choose.bind(k,min(spec[1],a[k]+1)),card,ink,19,11)
+		btn(picker,"−",143,cy-sz/2,40,sz,choose.bind(k,max(0,a[k]-1)),card,ink,19,11).accessibility_name="Diminuer · "+spec[0]
+		btn(picker,"+",w-59,cy-sz/2,40,sz,choose.bind(k,min(spec[1],a[k]+1)),card,ink,19,11).accessibility_name="Augmenter · "+spec[0]
 		var slider=HSlider.new()
+		slider.accessibility_name=spec[0]
 		slider.max_value=spec[1]
 		slider.value=a[k]
 		for part in ["slider","grabber_area","grabber_area_highlight"]:
@@ -747,9 +786,11 @@ func finish_slider(_changed):
 func swatch(k,i,x,y,w,h):
 	var c=D.tone(i,PALETTES[k],k)
 	var b=btn(picker,"",x,y,w,h,choose.bind(k,i),c,WHITE,15,min(16,h/2))
-	b.accessibility_name="Couleur "+str(i+1)
+	var part={"skin":"Peau","hair_color":"Cheveux","brow_color":"Sourcils","iris":"Yeux","lip":"Lèvres","frame":"Lunettes","beard_color":"Barbe","color":"Tenue"}.get(k,"Couleur")
+	b.accessibility_name=part+", teinte "+str(i+1)
 	if a[k]==i and not a.custom.has(k):
-		label(b,"✓",0,0,w,h,19,INK if c.get_luminance()>0.45 else WHITE)
+		b.accessibility_description="Sélectionnée"
+		label(b,"✓",0,0,w,h,19,legible_on(c))
 
 const QUICK_COLORS={
 	"iris":[8,9,10,11,12,13], "lip":[1,19,20,21,22,23],
@@ -948,6 +989,7 @@ func bake():
 	if baking: return
 	baking=true
 	var tmp=stage(self,-500,-500,120,120)
+	tmp.mask_side=256
 	tmp.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	var normal_size=tmp.vp.size
 	while load_queue.size():
@@ -1129,10 +1171,12 @@ func show_id(id):
 
 func profile():
 	var d=db.people[selected]
+	paint(page,"portrait_stage",14,72,W-28,H*0.36-6)
 	view=stage(page,0,66,W,H*0.36)
 	var subject=view.put(d,W/2,H*0.351,H*0.33,0)
 	view.fit_full_body(subject,H*0.016)
 	if db.settings.motion: subject.animate()
+	else: freeze_preview(view.vp)
 	var y=67+H*0.36
 	label(page,d.name,10,y,W-20,36,23,ink)
 	label(page,"%s    %s    %s"%[d.nick,D.PERSONALITIES[d.personality],d.birthday],10,y+35,W-20,26,15,ink)
@@ -1358,10 +1402,12 @@ func sharing():
 		return
 	var h=room*0.35
 	var preview=glass(page,16,140,W-32,h,choose_avatar)
+	paint(preview,"portrait_stage",6,6,W-44,h-59)
 	var portrait=stage(preview,0,2,W-32,h-50)
 	var host=portrait.put(d,(W-32)/2,h-55,h-62,-0.10)
 	portrait.fit_full_body(host,8)
 	if db.settings.motion: host.animate()
+	else: freeze_preview(portrait.vp)
 	var choosing=selected>=0
 	var change="Changer de Mii" if choosing else "Créer mon Mii"
 	preview.accessibility_name=d.name+", "+change

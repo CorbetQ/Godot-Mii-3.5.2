@@ -44,9 +44,46 @@ func cloud(x,y,r):
 	for q in [Vector2(-0.74,0),Vector2(-0.1,-0.25),Vector2(0.55,-0.05),Vector2(0.94,0.12)]:
 		oval(x+q.x*r,y+q.y*r,r*0.74,r*0.49,"ffffffd8")
 
+# Studio Rouge. Sizes are relative to the preview so this also fits
+# landscape editing, small displays and the full-height phone layout.
+func studio():
+	var w=size.x
+	var h=size.y
+	var hero=kind=="spotlight"
+	var foot=60+(h-65)*0.94 if hero else h*0.945
+	var cx=w*0.725 if hero else w/2
+	var cy=(foot+60)/2 if hero else h*0.49
+	var radius=minf(w*0.262,(foot-62)*0.432) if hero else minf(w*0.4,h*0.465)
+	if not hero:
+		box(0,0,w,h,20,"232d42" if dark else "e3ecf8")
+	var center=Vector2(cx,cy)
+	var glow=Color("ffffff10" if hero or dark else "ffffff58")
+	draw_circle(center,radius,glow,true,-1,true)
+	draw_circle(center,radius*0.82,glow,true,-1,true)
+	draw_arc(center,radius*1.08,0,TAU,104,Color("ffffff40" if hero or dark else "ffffffb8"),1.4,true)
+	for side in [-1,1]:
+		for i in 5:
+			for j in 4:
+				var pos=center+Vector2(side*(radius*0.85+j*9),radius*0.47+i*9.0)
+				if pos.x>8 and pos.x<w-8 and pos.y<foot-6:
+					draw_circle(pos,1.45,Color("ffffff34" if hero or dark else "ffffffca"),true,-1,true)
+	if hero:
+		sparkle(cx-radius*0.83,cy-radius*0.63,8)
+		sparkle(cx+radius*0.87,cy-radius*0.46,6)
+		sparkle(cx+radius*0.72,cy-radius*0.67,3)
+		var base=radius*0.77
+		oval(cx,foot+7,base+4,base*0.14,"930c2666")
+		oval(cx,foot+4,base,base*0.14,"ffa4b1")
+		oval(cx,foot,base,base*0.14,"fff5f7")
+		oval(cx,foot,base*0.88,base*0.109,"ffdce3")
+		oval(cx,foot,base*0.51,base*0.077,"94243d36")
+
 static var portrait_light
 
 func _draw():
+	if kind in ["spotlight","portrait_stage"]:
+		studio()
+		return
 	if kind=="portrait_light":
 		if not portrait_light:
 			var g=Gradient.new()

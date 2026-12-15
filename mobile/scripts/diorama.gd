@@ -10,6 +10,7 @@ var batches={}
 var primitives={}
 var stage
 var lights
+var landscape=false
 var cast_shadows=[]
 
 func build(view,id,illumination):
@@ -80,6 +81,8 @@ func build(view,id,illumination):
 		decal.fill_from=Vector2(0.5,0.5)
 		decal.fill_to=Vector2(1,0.5)
 		decal.gradient=fade
+		decal.width=128
+		decal.height=128
 		shadow.albedo_texture=decal
 		spot.material_override=shadow
 		spot.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -123,8 +126,8 @@ func ring(p,r,t,c,rot=Vector3.ZERO):
 		var torus=TorusMesh.new()
 		torus.inner_radius=1.0-t/r
 		torus.outer_radius=1.0+t/r
-		torus.rings=64
-		torus.ring_segments=10
+		torus.rings=clampi(ceili(r*28.0),16,64)
+		torus.ring_segments=6 if landscape else 8
 		primitives[key]=torus
 	emit_shape(key,p,Vector3.ONE*r,c,Basis.from_euler(rot))
 
@@ -144,7 +147,7 @@ func flush():
 				mesh.height=1
 				mesh.bottom_radius=1
 				mesh.top_radius=0.02 if kind=="cone" else 1.0
-				mesh.radial_segments=64 if kind=="disc" else 14
+				mesh.radial_segments=(32 if landscape else 48) if kind=="disc" else (9 if landscape else 14)
 		var node=MultiMeshInstance3D.new()
 		var mm=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
@@ -156,12 +159,11 @@ func flush():
 			mm.set_instance_transform(i,row[0])
 			mm.set_instance_color(i,row[1])
 		node.multimesh=mm
-		var material=StandardMaterial3D.new()
-		material.vertex_color_use_as_albedo=true
-		material.vertex_color_is_srgb=false
-		material.roughness=0.85
-		material.metallic_specular=0.2
-		node.material_override=material
+		if not landscape:
+			var material=ShaderMaterial.new()
+			material.shader=preload("res://scripts/scenery.gdshader")
+			material.set_shader_parameter("finish",1 if kind=="ball" else (2 if kind=="box" else 0))
+			node.material_override=material
 		add_child(node)
 	batches.clear()
 

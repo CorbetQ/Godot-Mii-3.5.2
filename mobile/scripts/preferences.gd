@@ -11,6 +11,7 @@ var guide_term=""
 var guide_page=0
 var guide_holder
 const TERMS={
+	"Accessibilité":"lecture contraste texte agrandi mouvement flou animations lisibilite",
 	"Partage":"exporter qr code wii u 3ds nintendo switch 2 console convertir fichier charinfo envoyer",
 	"Recevoir":"importer scan image qr photo fichier tenue","Face2Mii":"selfie visage appareil photo galerie",
 	"Ma Plaza":"place 3d zoom loupe village","Poses":"expression visage mains animation images cles",
@@ -45,7 +46,7 @@ func back():
 func prepare(app,previewing=false):
 	ui=app
 	opts=ui.db.settings
-	muted="bec7d5" if ui.dark else "566175"
+	muted=ui.ink if opts.contrast else ("bec7d5" if ui.dark else "566175")
 	tint="ff8698" if ui.dark else "d31936"
 	soft="4a2937" if ui.dark else "ffebee"
 	w=minf(ui.W-36,528)
@@ -68,6 +69,7 @@ func draw(app):
 	match section:
 		"Son et musique": audio()
 		"Affichage": display()
+		"Accessibilité": access()
 		"Place et photos": plaza()
 		"Sauvegardes": backups()
 		"Aide et infos": about()
@@ -107,7 +109,7 @@ func group(y,height,rows):
 		entry(at,step,item[0],item[1],item[2],item[3])
 
 func switch_icon(b,x,y,on):
-	ui.panel(b,x,y,46,26,ui.accent if on else ("535e72" if ui.dark else "a4afbf"),13)
+	ui.panel(b,x,y,46,26,ui.accent if on else ("65738b" if ui.dark else "6e7c92"),13)
 	ui.panel(b,x+(23 if on else 3),y+3,20,20,ui.WHITE,10,1)
 
 func quick(x,y,height,id,title,key):
@@ -156,10 +158,25 @@ func hub():
 	var fx="effets %d %%"%opts.sounds_level if opts.sounds else "effets coupés"
 	group(y,h-y,[
 		["music","Son et musique",music+" · "+fx,open.bind("Son et musique")],
+		["reading","Accessibilité","Texte, contraste et mouvement",open.bind("Accessibilité")],
 		["quality","Affichage","Qualité 3D · "+Options.QUALITY[opts.quality].to_lower()+"   ·   "+NAMES[Options.COLORS.find(ui.accent)],open.bind("Affichage")],
 		["photo","Place et photos",("Ma Plaza" if opts.live else "Accueil")+" au démarrage · %d px"%opts.photo_size,open.bind("Place et photos")],
 		["file","Sauvegardes","%d Mii · Exporter ou restaurer"%ui.active().size(),open.bind("Sauvegardes")],
 		["brand","Aide et infos","Guide, confidentialité et réinitialisation",open.bind("Aide et infos")]])
+
+func access():
+	var top=158+extra*0.35
+	box(0,top)
+	badge(p,"reading",19,(top-54)/2,54)
+	line("Aperçu de lecture",top/2-48,20,false,90,w-106)
+	line("Retrouve tes Mii préférés",top/2-14,16,true,90,w-106)
+	line("dans la bibliothèque.",top/2+12,16,true,90,w-106)
+	var y=top+22
+	var step=(h-y+12)/4
+	toggle(y,step-12,"Texte agrandi","Agrandit les textes selon la place","reading")
+	toggle(y+step,step-12,"Contraste renforcé","Accentue le texte et les bordures","contrast")
+	toggle(y+step*2,step-12,"Animations auto","Mouvements des Mii et des menus","motion")
+	toggle(y+step*3,step-12,"Flou de mouvement","Pendant le zoom sur la place" if opts.motion else "Active les animations auto","blur",opts.motion)
 
 func display():
 	var height=192+extra*0.66
@@ -167,13 +184,14 @@ func display():
 	line("Aperçu 3D",height/2-54,22,false,21,w/2)
 	line(ui.current().name,height/2-21,17,true,21,w/2)
 	ui.panel(p,20,height/2+19,137,35,ui.accent,18)
-	var text="152f3e" if Color(ui.accent).srgb_to_linear().get_luminance()>0.18 else ui.WHITE
+	var text=ui.legible_on(ui.accent)
 	ui.label(p,"Mode "+Options.QUALITY[opts.quality].to_lower(),20,height/2+19,137,35,15,text)
 	var size=height-22
 	var view=ui.stage(p,w*0.49,4,w*0.5,height-8)
 	var actor=view.put(ui.current(),w*0.25,height-15,size,-0.16)
 	view.fit_full_body(actor,11)
 	if opts.motion: actor.animate()
+	else: ui.freeze_preview(view.vp)
 	var y=height+17+extra*0.08
 	line("Qualité 3D",y,19)
 	choice(y+36,Options.QUALITY,"quality",[0,1,2])
@@ -390,6 +408,7 @@ func results():
 		["plus","Créer un Mii","Modèles, photo, import et fusion",ui.go.bind("Créer")],
 		["star","Favoris","Voir les Mii marqués d’une étoile",ui.filter_by.bind(1)],
 		["music","Son et musique","Volume et effets sonores",open.bind("Son et musique")],
+		["reading","Accessibilité","Texte, contraste et mouvement",open.bind("Accessibilité")],
 		["quality","Affichage","Qualité 3D, couleur et flou",open.bind("Affichage")],
 		["photo","Place et photos","Démarrage, retardateur, résolution",open.bind("Place et photos")],
 		["settings","Mises à jour","Version de l’application",ui.go.bind("Mises à jour")],

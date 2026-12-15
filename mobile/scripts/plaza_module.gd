@@ -57,7 +57,10 @@ func button(txt,y,action,active=false,x=16,width=-1,height=46):
 func row(names,y,action,selected=-1):
 	var step=(w-24)/names.size()
 	for i in names.size():
-		button(names[i],y,action.bind(i),i==selected,16+i*step,step-8)
+		var choice=button(names[i],y,action.bind(i),i==selected,16+i*step,step-8)
+		if i==selected:
+			choice.accessibility_description="Sélectionné"
+			ui.panel(choice,(step-40)/2,40,32,3,ui.legible_on(ui.accent),2)
 
 func slider(txt,y,v,lo,hi,action):
 	var name=title(txt,y,15,12,108)

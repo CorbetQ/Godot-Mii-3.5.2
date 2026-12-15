@@ -97,6 +97,7 @@ func produce():
 	var tmp=Stage.new()
 	add_child(tmp)
 	tmp.setup(SIDE*4,SIDE*2,1.0)
+	tmp.mask_side=128
 	tmp.visible=false
 	tmp.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	var i=0

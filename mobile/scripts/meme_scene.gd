@@ -114,9 +114,9 @@ func bend(person,d,wrist):
 	var elbow=person.shoulders.transform*arm.transform*palm.position
 	var direction=wrist-elbow
 	var skin=Cast.D.color(d,"skin",Cast.D.SKIN)
-	var bone=person.ball(person,(elbow+wrist)*0.5,Vector3(0.078,direction.length()*0.5+0.04,0.078),skin)
+	var bone=person.ball(person,(elbow+wrist)*0.5,Vector3(0.078,direction.length()*0.5+0.04,0.078),skin,0.0,1.0)
 	bone.quaternion=Quaternion(Vector3.UP,direction.normalized())
-	person.ball(person,wrist,Vector3(0.096,0.093,0.096),skin)
+	person.ball(person,wrist,Vector3(0.096,0.093,0.096),skin,0.0,1.0)
 
 func box(x,y,w,h,c,r=0):
 	if r==0: draw_rect(Rect2(x,y,w,h),Color(c))

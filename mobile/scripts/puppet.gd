@@ -1,7 +1,7 @@
 extends Node3D
 const Data=preload("res://scripts/avatar_data.gd")
 static var sphere
-static var materials={}
+static var detail_mesh
 var head=Node3D.new()
 var arms=[]
 var legs=[]
@@ -36,16 +36,17 @@ func animate():
 		motion.attach(self)
 	return motion
 
-func ball(parent,p,s,c,roll=0.0):
+func ball(parent,p,s,c,roll=0.0,soft=0.0):
 	if not sphere:
 		sphere=SphereMesh.new()
-		sphere.radial_segments=24
-		sphere.rings=12
+		sphere.radial_segments=18
+		sphere.rings=9
+		detail_mesh=SphereMesh.new()
+		detail_mesh.radial_segments=10
+		detail_mesh.rings=5
 	var m=MeshInstance3D.new()
-	m.mesh=sphere
-	if not materials.has(c):
-		materials[c]=preload("res://scripts/palette.gd").paint(c)
-	m.material_override=materials[c]
+	m.mesh=detail_mesh if s.length_squared()<0.005 else sphere
+	m.material_override=preload("res://scripts/palette.gd").paint(c,soft)
 	parent.add_child(m)
 	m.position=p
 	m.scale=s*2.0

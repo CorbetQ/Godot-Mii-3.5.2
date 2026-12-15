@@ -27,7 +27,7 @@ func shot(file):
 class QRBridge:
 	var code=""
 	var saved=[]
-	func navigationtheme(_dark,_dock): pass
+	func navigationtheme(_dark,_background): pass
 	func makeqr(text):
 		code=text
 		var mock_image=Image.create(90,90,false,Image.FORMAT_RGBA8)

@@ -20,6 +20,7 @@ func construct(view,light,quarter,slots=[]):
 		radius=maxf(radius,absf(at.x)+1.98)
 		length_z=maxf(length_z,at.z+2.8)
 	stage=view
+	landscape=true
 	season=quarter
 	night=[0.0,0.27,0.78][light]
 	rng.seed=1234
@@ -49,6 +50,15 @@ func construct(view,light,quarter,slots=[]):
 	orb.radial_segments=12
 	orb.rings=6
 	primitives.ball=orb
+	# Small blossoms, bolts and foliage are instanced separately. Keep the
+	# curved silhouette of the fountain, lamps and large tree crowns.
+	for entry in [["petal",6,2],["bud",8,3]]:
+		var small=SphereMesh.new()
+		small.radius=1
+		small.height=2
+		small.radial_segments=entry[1]
+		small.rings=entry[2]
+		primitives[entry[0]]=small
 	for j in 17:
 		ball(Vector3(-32+j*4,0,-22-randf2(0,4)),Vector3(6,randf2(7,11),5),"86babe" if j%2==0 else "6ca6bb")
 		ball(Vector3(-26+j*3,randf2(10,12),-21),Vector3(randf2(1.5,4),0.83,1.3),"edefff")
@@ -106,16 +116,18 @@ func construct(view,light,quarter,slots=[]):
 	paint.shader=preload("res://scripts/town.gdshader")
 	paint.set_shader_parameter("night",night)
 	for node in get_children():
-		if node is MultiMeshInstance3D: node.material_override=paint
+		if node is MultiMeshInstance3D:
+			node.material_override=paint
+			if node.multimesh.mesh==primitives.petal: node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for a in stage.actors:
 		var shadow=MeshInstance3D.new()
-		shadow.mesh=orb
-		var mat=StandardMaterial3D.new()
-		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color=Color("34305961")
+		shadow.mesh=PlaneMesh.new()
+		shadow.mesh.size=Vector2(1.48,1.04)
+		shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat=ShaderMaterial.new()
+		mat.shader=preload("res://scripts/footprint.gdshader")
 		shadow.material_override=mat
-		shadow.scale=Vector3(0.55,0.009,0.35)*a.scale
+		shadow.scale=a.scale
 		add_child(shadow)
 		cast_shadows.append(shadow)
 
@@ -264,6 +276,10 @@ func fountain(p):
 # The otherwise unused instance alpha is a compact material index. This
 # keeps the town batched by mesh instead of issuing a draw per shop or tile.
 func emit_shape(kind,at,scale3,c,rot=Basis.IDENTITY):
+	if kind=="ball":
+		var extent=scale3[scale3.max_axis_index()]
+		if extent<0.115: kind="petal"
+		elif extent<0.32: kind="bud"
 	var tag=0
 	if c is String:
 		if c in ["c06437","d67940","905646","8d4a2d","bd683f"]: tag=2

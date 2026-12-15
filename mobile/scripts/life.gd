@@ -62,6 +62,8 @@ var target_position
 var saved_position
 var saved_yaw
 var expanded=false
+var still_signature=[]
+var still_frames=0
 
 func plaza():
 	var hour=Time.get_time_dict_from_system().hour
@@ -70,7 +72,10 @@ func plaza():
 	var box=ui.panel(p,0,66,w,height,ui.surface,0)
 	box.clip_contents=true
 	scene=ui.stage(box,0,0,w,height)
+	still_signature=[]
+	still_frames=0
 	if roster.size()>45:
+		if ui.db.settings.quality==1: scene.vp.size=Vector2i(scene.size*1.35)
 		scene.vp.msaa_3d=Viewport.MSAA_DISABLED
 	people=[person]
 	for d in roster:
@@ -119,7 +124,12 @@ func plaza():
 	if expanded:
 		button("Réduire la place",line+10,expand,false,16,w-32,54)
 		return
-	picker(line)
+	if people.size()>5:
+		var chooser=button(person.name+"   ›",line,ui.choose_avatar,false,74,w-148)
+		chooser.accessibility_name="Chercher un Mii sur la place, "+person.name
+		button("‹",line,choose.bind(-1),false,16,46)
+		button("›",line,choose.bind(1),false,w-62,46)
+	else: picker(line)
 	first_control=p.get_child_count()
 	menu_y=line
 	draw_menu(line)
@@ -157,6 +167,20 @@ func back():
 func spotlight(event):
 	if event is InputEventMouseButton and event.pressed and focused<0:
 		var id=crowd.pick(event.position,scene,decor.cam)
+		# At crowd scale, resolve a tap to the nearest projected centre.
+		# Tiny overlapping buttons would hide the residents behind them.
+		var best=22.0
+		if id>=0:
+			var at=crowd.positions[id-crowd.near_count]+Vector3.UP
+			best=event.position.distance_to(decor.cam.unproject_position(at)*scene.size/Vector2(scene.vp.size))
+		for j in hit.size():
+			if hit[j].visible: continue
+			var at=scene.actors[j].position+Vector3.UP
+			if not decor.cam.is_position_in_frustum(at): continue
+			var d=event.position.distance_to(decor.cam.unproject_position(at)*scene.size/Vector2(scene.vp.size))
+			if d<best:
+				best=d
+				id=j
 		if id>=0: meet(id)
 
 func visit_neighbor():
@@ -178,6 +202,7 @@ func meet(i):
 	saved_yaw=a.rotation.y
 	target_position=a.position+Vector3.UP*1.34*a.scale.y
 	tip.text="‹   "+people[i].name
+	tip.accessibility_name="Revenir à la place, "+people[i].name
 	invite.visible=ui.selected>=0 and i>0
 	tip.size.x=w/2-18 if invite.visible else 202
 	tip.position.x=13 if invite.visible else w/2-101
@@ -217,7 +242,17 @@ func leave():
 	hit=[]
 
 func tick(dt):
-	if ui.route=="Ma Plaza": move(dt)
+	if ui.route!="Ma Plaza": return
+	if not ui.db.settings.motion:
+		# A held arrow, new atlas or change of subject wakes the renderer.
+		var state=[focused,lens.active,lens.center,lens.distance,crowd.ready_count]
+		if state!=still_signature or lens.arrows.any(func(b):return b.button_pressed):
+			still_signature=state
+			still_frames=3
+		if still_frames==0: return
+		still_frames-=1
+		scene.vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+	move(dt)
 
 func camera_pose(t,speed):
 	var cam=decor.cam
@@ -306,9 +341,9 @@ func move(dt):
 		# A walking Mii can straddle the camera edge. Keep its actual touch area
 		# inside the viewport, with a finger-sized target in the close view.
 		var rect=Rect2(Vector2(head.x-size.x/2,head.y),size).intersection(Rect2(Vector2.ZERO,scene.size))
-		hit[i].visible=rect.has_area()
+		hit[i].visible=rect.has_area() and (people.size()<=10 or size.x>=40)
 		if not hit[i].visible: continue
-		var minimum=Vector2.ONE*(14 if people.size()>10 else 44)
+		var minimum=Vector2.ONE*44
 		hit[i].size=rect.size.max(minimum).min(scene.size)
 		hit[i].position=rect.position.clamp(Vector2.ZERO,scene.size-hit[i].size)
 

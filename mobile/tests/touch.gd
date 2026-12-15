@@ -11,7 +11,7 @@ class ShareBridge:
 	var basic
 	var sent=[]
 	var calls=0
-	func navigationtheme(_dark,_dock): pass
+	func navigationtheme(_dark,_background): pass
 	func switchqr(base,expanded):
 		basic=Marshalls.base64_to_raw(base)
 		return consoleqr(expanded)

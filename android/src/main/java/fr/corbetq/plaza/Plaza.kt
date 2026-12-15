@@ -30,7 +30,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     @UsedByGodot
     @Suppress("DEPRECATION")
-    fun navigationtheme(dark: Boolean, dock: Boolean) {
+    fun navigationtheme(dark: Boolean, background: String) {
         runOnUiThread {
             val window = activity?.window ?: return@runOnUiThread
             val decor=window.decorView
@@ -49,12 +49,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
             if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
             // Android 15+ draws the application directly behind the gesture bar.
             if (Build.VERSION.SDK_INT < 35) {
-                val color = if (dock) {
-                    if (dark) "#242934" else "#ffffff"
-                } else {
-                    if (dark) "#16191f" else "#fcfcfd"
-                }
-                window.navigationBarColor = android.graphics.Color.parseColor(color)
+                window.navigationBarColor = android.graphics.Color.parseColor(background)
             }
         }
     }
