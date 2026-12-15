@@ -2,19 +2,33 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.0.1](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.1)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.2](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.2)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.1.md) · [Comparaisons avant / après](docs/2.0.1/README.md)
+[Notes de version](docs/releases/2.0.2.md) · [Guide des fiches PDF](docs/2.0.2/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-2.0.1.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.2.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
 
+## 2.0.2 · Fiches PDF illustrées
+
+Dans **Partage → Consoles**, choisis **Wii** ou **Switch**, ton Mii et son genre puis touche **Exporter en PDF**. Suis les dix étapes à partir du modèle masculin ou féminin par défaut. Les portraits évoluent au fil des pages. La fiche indique où appuyer et quels réglages garder. L’avion en papier dans la fiche permet de partager les six pages.
+
+[Exemple Wii · Yanis](docs/2.0.2/Fiche-Mii-Wii-M.pdf) · [Exemple Switch · Éloïse](docs/2.0.2/Fiche-Mii-Switch-F.pdf)
+
+<p>
+  <img src="docs/2.0.2/guide-export.png" width="216" alt="Choix du modèle et export PDF">
+  <img src="docs/2.0.2/guide-start.png" width="216" alt="Point de départ féminin">
+  <img src="docs/2.0.2/guide-eye.png" width="216" alt="Réglages des yeux et portrait intermédiaire">
+</p>
+
 ## 2.0.1 · Reflets doux et textiles
+
+[Comparaisons avant / après](docs/2.0.1/README.md)
 
 Le reflet suit l’orientation des cheveux. Son grain s’atténue à distance. Les vêtements ont chacun un relief propre, jusque sur les manches et les motifs. Les Mii déjà enregistrés profitent du nouveau rendu dès la mise à jour. La barre rétractable reste dans la zone sûre au-dessus des gestes Android.
 

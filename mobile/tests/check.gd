@@ -68,11 +68,53 @@ func check_wii(errors):
 	var test=Wii.encode(Wii.convert(D.fresh()),1)
 	if test.slice(0,8).hex_encode()!="400a004c00e9006f" or test[34]!=2 or test[35]!=64: errors.append("Wii byte order")
 
+func check_guide(guide,errors):
+	# A default model chosen in the editor is different from the demo
+	# avatars. Compare with the original 88-byte records in the fork.
+	for sex in 2:
+		var file="res://../mods/Timimimi.Mii/Assets/Mii/Charinfo/Default%s.charinfo"%("F" if sex else "M")
+		var fixture=D.parse_char(FileAccess.get_file_as_bytes(file))
+		var start=guide.initial(sex)
+		if Console.gender(fixture)!=sex: errors.append("default gender")
+		for key in D.KEYS+["color","height","weight"]:
+			if fixture[key]!=start[key]: errors.append("default "+str(sex)+" "+key)
+		for target in [0,2]:
+			guide.target=target
+			for i in range(1,10):
+				if guide.adjustments(start,sex,i): errors.append("unexpected changes at "+str(i))
+			for i in [2,3,4]:
+				if not guide.adjustments(start,1-sex,i): errors.append("missing gender change "+str(i))
+	guide.target=2
+	var avatar=guide.initial(1)
+	avatar.hair=111
+	avatar.eye=2
+	avatar.eye_rot=5
+	avatar.brow_y=8
+	avatar.mouth=23
+	avatar.lip=29
+	avatar.beard=4
+	avatar.mole=1
+	avatar.mole_x=9
+	var grid=guide.selector(avatar,2)
+	if guide.page_number(grid)!=5 or guide.cell_count(grid,2)!=12: errors.append("last hair page")
+	if guide.rows(avatar,1,4)[5][1]!="Relever × 1": errors.append("relative eye angle")
+	if guide.rows(avatar,1,3)[3][1]!="Monter × 2": errors.append("relative brows")
+	if guide.adjustments(avatar,1,6): errors.append("fixed lip color")
+	if guide.selector(avatar,7)!=[4,3,2] or guide.rows(avatar,1,7)[0][0]!="Barbe": errors.append("beard only")
+	if guide.rows(avatar,1,9)[3][1]!="À droite × 7": errors.append("mole horizontal")
+	for i in 10:
+		var state=guide.progress(avatar,1,i)
+		for j in 10:
+			var expected=avatar if j<=i else guide.initial(1)
+			for key in guide.GROUPS[j]:
+				if state[key]!=expected[key]: errors.append("step "+str(i)+" "+key)
+
 func _initialize():
 	var errors=[]
 	check_console(errors)
 	check_wii(errors)
 	var guide=preload("res://scripts/console_link.gd").new()
+	check_guide(guide,errors)
 	for target in [0,2]:
 		guide.target=target
 		for n in 132:
