@@ -2,12 +2,6 @@ extends "res://scripts/guide_pdf.gd"
 
 const Stage=preload("res://scripts/stage.gd")
 const Recipe=preload("res://scripts/console_recipe.gd")
-const PAPER="f4f6fa"
-const PHOTO="e9eff7"
-const WHITE="ffffff"
-const LINE="dde4ef"
-const MUTED="506078"
-const GREEN="006956"
 const HEADINGS=["","Visage et coiffure","Le regard","Nez et bouche","Barbe et lunettes","Dernières touches"]
 const HINTS=[
 	"",
@@ -29,7 +23,6 @@ const TIPS=[
 	"Compare sa position au nez et à la bouche."]
 var recipe=Recipe.new()
 var sex=0
-var accent=""
 var console=""
 var d={}
 var original={}
@@ -91,23 +84,8 @@ func generate(owner,source,target,gender,theme,indicator):
 	return finish()
 
 func header(n):
-	box(0,0,W,H,PAPER)
-	box(0,0,W,56,accent)
-	box(28,12,32,32,WHITE,10)
-	text(28,36,"M",22,true,accent,32,1)
-	text(71,35,"Mii Plaza",20,true,WHITE)
-	text(270,34,"GUIDE DE CRÉATION",11,true,WHITE,155,2)
-	box(438,13,129,30,WHITE,15)
-	text(438,33,("Nintendo " if recipe.is_switch() or recipe.target==Recipe.THREE_DS else "")+console,12,true,accent,129,1)
-	box(30,806,535,1,LINE)
-	text(30,826,d.name+"   /   "+Recipe.GENDERS[sex],12,true,MUTED,240)
-	for j in 6: box(249+j*17,819,13,5,accent if j<n else "cdd6e3",2.5)
-	text(452,826,"Page %d sur 6"%n,12,true,MUTED,113,2)
-
-func counter(n,y,title):
-	box(46,y,34,32,accent,11)
-	text(46,y+22,"%02d"%n,16,true,WHITE,34,1)
-	text(91,y+23,title,20,true,INK,292)
+	var badge=("Nintendo " if recipe.is_switch() or recipe.target==Recipe.THREE_DS else "")+console
+	masthead("GUIDE DE CRÉATION",badge,d.name+"   /   "+Recipe.GENDERS[sex],n,6)
 
 func chip(x,y,c):
 	box(x-1,y-1,18,18,"b8c2d1",9)

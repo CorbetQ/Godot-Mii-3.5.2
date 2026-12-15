@@ -214,7 +214,7 @@ func answer(action):
 	close_dialog()
 	if action.is_valid(): action.call()
 
-func confirm(title,detail,accept,action,cancel="Annuler",on_cancel=Callable(),resume=false):
+func confirm(title,detail,accept,action,cancel="Annuler",on_cancel=Callable(),resume=false,alternative="",on_alternative=Callable()):
 	close_dialog()
 	if is_instance_valid(ui.toast_node): ui.toast_node.queue_free()
 	restore_focus=ui.get_viewport().gui_get_focus_owner()
@@ -224,7 +224,8 @@ func confirm(title,detail,accept,action,cancel="Annuler",on_cancel=Callable(),re
 	dialog=ui.place(ui.page,shade,0,0,ui.W,ui.size.y)
 	dismiss=answer.bind(on_cancel)
 	var w=minf(ui.W-40,414.0)
-	var panel=ui.panel(dialog,(ui.W-w)/2,(ui.H-257)/2,w,257,ui.card,22,6)
+	var height=257 if alternative.is_empty() else 316
+	var panel=ui.panel(dialog,(ui.W-w)/2,(ui.H-height)/2,w,height,ui.card,22,6)
 	ui.label(panel,title,12,16,w-24,38,21,ui.ink)
 	var desc=ui.label(panel,detail,19,55,w-38,64,16,ui.ink,false)
 	desc.add_theme_font_size_override("font_size",16)
@@ -234,10 +235,17 @@ func confirm(title,detail,accept,action,cancel="Annuler",on_cancel=Callable(),re
 		panel.scale=Vector2.ONE*0.94
 		panel.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(panel,"scale",Vector2.ONE,0.21)
 	var ok=ui.btn(panel,accept,18,129,w-36,49,answer.bind(action),ui.RED,ui.WHITE,16,15)
-	var no=ui.btn(panel,cancel,18,188,w-36,49,dismiss,ui.surface,ui.ink,16,15)
+	var buttons=[ok]
+	if alternative:
+		buttons.append(ui.btn(panel,alternative,18,188,w-36,49,answer.bind(on_alternative),ui.card,"ff969c" if ui.dark else "b71430",16,15))
+	var no=ui.btn(panel,cancel,18,height-69,w-36,49,dismiss,ui.surface,ui.ink,16,15)
+	buttons.append(no)
 	# Keep keyboard focus in the modal until an explicit decision.
-	for pair in [[no,ok],[ok,no]]:
-		for dir in ["focus_next","focus_previous","focus_neighbor_top","focus_neighbor_bottom","focus_neighbor_left","focus_neighbor_right"]:
-			pair[0].set(dir,pair[0].get_path_to(pair[1]))
+	for i in buttons.size():
+		var b=buttons[i]
+		for dir in ["focus_next","focus_neighbor_bottom","focus_neighbor_right"]:
+			b.set(dir,b.get_path_to(buttons[(i+1)%buttons.size()]))
+		for dir in ["focus_previous","focus_neighbor_top","focus_neighbor_left"]:
+			b.set(dir,b.get_path_to(buttons[i-1]))
 	if resume: dismiss=answer.bind(action)
 	if OS.get_name()!="Android": (ok if resume else no).grab_focus()

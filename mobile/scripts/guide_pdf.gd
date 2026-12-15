@@ -5,6 +5,13 @@ const W=595
 const H=842
 const FONTS=[preload("res://art/Regular.ttf"),preload("res://art/Bold.ttf")]
 const INK="212938"
+const PAPER="f4f6fa"
+const PHOTO="e9eff7"
+const WHITE="ffffff"
+const LINE="dde4ef"
+const MUTED="506078"
+const GREEN="006956"
+var accent=""
 var objects:Array[PackedByteArray]=[]
 var pages=[]
 var content=""
@@ -115,12 +122,47 @@ func add_portrait(key,image):
 	return true
 
 func portrait(key,x,y,size):
-	content+="q %.2f 0 0 %.2f %.2f %.2f cm /I%d Do Q\n"%[size,size,x,H-y-size,images[key]]
+	picture(key,x,y,size,size)
+
+func picture(key,x,y,w,h):
+	content+="q %.2f 0 0 %.2f %.2f %.2f cm /I%d Do Q\n"%[w,h,x,H-y-h,images[key]]
+
+func masthead(kicker,badge,footer,n,total):
+	box(0,0,W,H,PAPER)
+	box(0,0,W,56,accent)
+	box(28,12,32,32,WHITE,10)
+	text(28,36,"M",22,true,accent,32,1)
+	text(71,35,"Mii Plaza",20,true,WHITE)
+	text(270,34,kicker,11,true,WHITE,155,2)
+	box(438,13,129,30,WHITE,15)
+	text(438,33,badge,12,true,accent,129,1)
+	box(30,806,535,1,LINE)
+	text(30,826,footer,12,true,MUTED,240)
+	if total<=6:
+		for j in total: box((W-total*17)/2.0+j*17,819,13,5,accent if j<n else "cdd6e3",2.5)
+	else:
+		box(249,819,100,5,"cdd6e3",2.5)
+		box(249,819,100.0*n/total,5,accent,2.5)
+	text(452,826,"Page %d sur %d"%[n,total],12,true,MUTED,113,2)
+
+func counter(n,y,title,width=292):
+	box(46,y,34,32,accent,11)
+	text(46,y+22,"%02d"%n,16,true,WHITE,34,1)
+	text(91,y+23,title,20,true,INK,width)
 
 func end_page():
 	var stream=_stream("",content.to_ascii_buffer())
 	pages.append(_object("<< /Type /Page /Parent 1 0 R /Contents %d 0 R >>"%stream))
 	content=""
+
+func link_contents(rows):
+	var refs=""
+	for item in rows:
+		var y=H-item[0]
+		var link=_object("<< /Type /Annot /Subtype /Link /Rect [28 %d 567 %d] /Border [0 0 0] /Dest [%d 0 R /Fit] >>"%[y-item[1],y,pages[item[2]]])
+		refs+="%d 0 R "%link
+	var index=pages[0]-1
+	objects[index]=objects[index].get_string_from_ascii().replace("/Type /Page ","/Type /Page /Annots ["+refs+"] ").to_ascii_buffer()
 
 func finish():
 	var children=""

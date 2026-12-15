@@ -1426,6 +1426,24 @@ func move_to_trash():
 	else: filter_by(0)
 	toast("Mii dans la corbeille" if d.trash else "Mii restauré")
 
+func exit_editor(keep):
+	# A draft is separate from the library, even when editing an existing Mii.
+	var previous=db.draft
+	var previous_id=db.get("draft_index",-1)
+	db.draft=a.duplicate(true) if keep else {}
+	db.draft_index=edit_id if keep else -1
+	if not Store.save(db):
+		db.draft=previous
+		db.draft_index=previous_id
+		return toast("Écriture impossible · L’Atelier reste ouvert")
+	if not keep:
+		a={}
+		edit_id=-1
+		history.clear()
+		future.clear()
+	hub.back()
+	toast("Brouillon enregistré" if keep else "Brouillon supprimé")
+
 func navigate_back():
 	if is_instance_valid(hub.dialog): return hub.dismiss.call()
 	var focus=get_viewport().gui_get_focus_owner()
@@ -1449,8 +1467,10 @@ func navigate_back():
 			elif detail_mode=="pages": page_to(offset)
 			elif detail_mode=="adjust": toggle_adjust()
 			else:
-				hub.back()
-				if db.draft: toast("Brouillon conservé · Reprends-le dans l’Atelier")
+				var detail="Garde ce Mii pour le terminer plus tard ou supprime cet essai."
+				if edit_id>=0: detail="Supprimer le brouillon laisse le Mii de ta bibliothèque intact."
+				hub.confirm("Quitter l’Atelier ?",detail,"Enregistrer le brouillon",exit_editor.bind(true),
+					"Continuer à modifier",Callable(),false,"Supprimer le brouillon",exit_editor.bind(false))
 		"Fiche": go("Bibliothèque")
 		"Partage":
 			if share_tab==5 and link.step>=0: link.turn(self,link.step-1)

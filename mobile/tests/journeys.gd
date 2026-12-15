@@ -76,7 +76,15 @@ func navigation():
 	check(ui.cat==8,"profile link")
 	ui.write_text("Zora","name")
 	ui.navigate_back()
-	check(ui.route=="Créer","back to templates")
+	await shot("sortie")
+	ui.navigate_back()
+	check(ui.route=="Atelier" and not ui.hub.dialog and ui.a.name=="Zora","back dismisses draft prompt")
+	await tap("Retour")
+	await tap("Continuer à modifier")
+	check(ui.route=="Atelier" and not ui.hub.dialog,"continue editing")
+	ui.navigate_back()
+	await tap("Enregistrer le brouillon")
+	check(ui.route=="Créer" and ui.Store.load_db().draft.name=="Zora","back to templates")
 	await tap("Tom")
 	await shot("protection")
 	ui.navigate_back()
@@ -98,6 +106,13 @@ func navigation():
 	await tap("Modifier")
 	ui.write_text("Zora 2","name")
 	ui.navigate_back()
+	await tap("Supprimer le brouillon")
+	var cleared=ui.Store.load_db()
+	check(ui.route=="Fiche" and not cleared.draft and cleared.draft_index==-1 and cleared.people[0].name=="Zora" and not ui.a,"discard edits safely")
+	await tap("Modifier")
+	ui.write_text("Zora 2","name")
+	ui.navigate_back()
+	await tap("Enregistrer le brouillon")
 	check(ui.route=="Fiche","editor to profile")
 	await tap("Partager")
 	check(ui.route=="Partage","share profile")
@@ -170,7 +185,7 @@ func navigation():
 func directory():
 	ui.go("Outils")
 	var rows=ui.prefs.results()
-	check(rows.size()==37,"tool directory")
+	check(rows.size()==38 and rows.any(func(row): return row[1]=="Guides illustrés"),"tool directory includes help")
 	for entry in rows:
 		var title=entry[1]
 		ui.go("Accueil")
@@ -181,6 +196,7 @@ func directory():
 		await process_frame
 		check(ui.route!="Outils",["open",title])
 		ui.navigate_back()
+		if title=="Atelier": await tap("Enregistrer le brouillon")
 		await process_frame
 		check(ui.route=="Outils" and ui.prefs.guide_term==title,["back with query",title,ui.route])
 	ui.go("Accueil")

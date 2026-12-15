@@ -2,17 +2,29 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.0.6](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.6)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.7](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.7)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.6.md) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.0.7.md) · [Manuel illustré](docs/2.0.7/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-2.0.6.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.7.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## 2.0.7 · Aide illustrée et brouillons
+
+Dans **Réglages → Aide et infos → Guides illustrés**, retrouve 76 fiches réparties en huit thèmes. Recherche un mot, agrandis les captures et exporte une fiche, un thème ou tout le manuel en PDF. À la sortie de l’Atelier, choisis de garder le brouillon, de le supprimer ou de poursuivre tes modifications.
+
+<p>
+  <img src="docs/2.0.7/guides.png" width="216" alt="Huit thèmes dans les guides illustrés">
+  <img src="docs/2.0.7/guides-bouche.png" width="216" alt="Modifier la bouche en deux étapes">
+  <img src="docs/2.0.7/sortie.png" width="216" alt="Quitter l’Atelier et gérer le brouillon">
+</p>
+
+[Consulter le sommaire et les conseils sur les brouillons](docs/2.0.7/README.md)
 
 ## 2.0.6 · Atelier Île et aperçus en gros plan
 

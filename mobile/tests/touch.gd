@@ -96,6 +96,7 @@ func run():
 	await tap("Atelier")
 	verify(app.route=="Atelier" and app.a==app.starter(4),"edit featured Mii")
 	app.navigate_back()
+	await tap("Enregistrer le brouillon")
 	await tap("Dressing")
 	verify(app.route=="Dressing","shortcut")
 	var closet=app.closet

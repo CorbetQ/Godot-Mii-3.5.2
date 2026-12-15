@@ -216,6 +216,7 @@ func run():
 	tap("Sauvegardes")
 	await shot("copie-locale")
 	tap("Avant la restauration")
+	await shot("avant-restauration")
 	tap("Revenir à cette copie")
 	check(ui.db.points==17 and ui.db.people.size()==12 and ui.db.sequences[0].name=="Danse" and ui.db.films[0].title=="Plaza","recover projects")
 	check(ui.Store.read_file(ui.Store.RECOVERY).points==98,"swap recovery copy")

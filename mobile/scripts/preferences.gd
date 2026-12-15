@@ -3,7 +3,8 @@ extends RefCounted
 const Options=preload("res://scripts/options.gd")
 const Store=preload("res://scripts/store.gd")
 const NAMES=["Rouge","Violet","Vert","Rose","Orange","Bleu","Or"]
-const PARENTS={"Performances":"Interface","Diagnostic":"Performances","Retirer le morceau":"Son et musique","Réinitialisation":"Aide et infos","Guide des outils":"Aide et infos"}
+const PARENTS={"Guides illustrés":"Aide et infos","Performances":"Interface","Diagnostic":"Performances","Retirer le morceau":"Son et musique","Réinitialisation":"Aide et infos","Guide des outils":"Aide et infos"}
+var handbook=preload("res://scripts/handbook.gd").new()
 var section=""
 var recovering=false
 var guide_tab=0
@@ -33,11 +34,13 @@ var soft
 var opts
 
 func open(target):
+	if target=="Guides illustrés": handbook.reset()
 	if target=="Guide des outils": reset_guide()
 	section=target
 	ui.go("Réglages")
 
 func back():
+	if section=="Guides illustrés" and handbook.back(): return
 	if section=="Guide des outils" and guide_term: return clear_term()
 	if ui.hub.trail and ui.hub.trail.back()=="Outils": return ui.hub.back()
 	if section: open(PARENTS.get(section,""))
@@ -76,6 +79,7 @@ func draw(app):
 		"Place et photos": plaza()
 		"Sauvegardes": backups()
 		"Aide et infos": about()
+		"Guides illustrés": handbook.draw(self)
 		"Guide des outils": guide()
 		"Retirer le morceau","Réinitialisation": confirm()
 		_: hub()
@@ -342,15 +346,17 @@ func preview(app):
 	action("Annuler",h-52,ui.navigate_back)
 
 func about():
-	var height=123+extra*0.33
+	var height=103+extra*0.33
 	box(0,height)
 	ui.symbol(p,"brand",18,(height-60)/2,60,tint)
 	line("Mii Plaza  "+ui.updates.current,height/2-43,21,false,94)
 	line("CorbetQ · Timiimiimii · Godot",height/2-10,15,true,94)
 	line("Sans affiliation à Nintendo",height/2+15,15,true,94)
-	var y=height+16+extra*0.12
-	group(y,80,[["gallery","Guide des outils","Retrouver une fonctionnalité",open.bind("Guide des outils")]])
-	y+=102+extra*0.1
+	var y=height+14+extra*0.12
+	group(y,138,[
+		["reading","Guides illustrés","Pas à pas et manuels PDF",open.bind("Guides illustrés")],
+		["gallery","Guide des outils","Retrouver une fonctionnalité",open.bind("Guide des outils")]])
+	y+=149+extra*0.1
 	line("Confidentialité",y,20)
 	line("Face2Mii analyse les photos sur ce téléphone.",y+41,16,true)
 	line("Les portraits sources ne sont pas conservés.",y+65,16,true)
@@ -405,6 +411,7 @@ func results():
 	var all=[]
 	for i in 4: all.append_array(catalogue(i))
 	all.append_array([
+		["reading","Guides illustrés","Aide, tutoriels et manuel PDF",open.bind("Guides illustrés")],
 		["quality","Performances","Rendu, fluidité et diagnostic",open.bind("Performances")],
 		["settings","Interface","Thème, vibrations et rotation",open.bind("Interface")],
 		["plus","Créer un Mii","Modèles, photo, import et fusion",ui.go.bind("Créer")],
