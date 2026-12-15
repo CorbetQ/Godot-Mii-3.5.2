@@ -2,17 +2,29 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 1.3.12](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.12)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 1.3.13](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v1.3.13)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 Studio Rouge propose 24 animations pour le corps et le visage. Choisis une pose pour chaque Mii et photographie le groupe dans cinq décors 3D ou sur fond transparent. Les 18 tenues du dressing restent personnalisables.
 
-[Notes de version](docs/releases/1.3.12.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
+[Notes de version](docs/releases/1.3.13.md) · [Audit ergonomique et captures de la 1.1.0](docs/ergonomie/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-1.3.12.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-1.3.13.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 1.3.13 · Réglages et restauration de la bibliothèque
+
+Dans **Réglages**, ajuste séparément la musique et les effets, vérifie le rendu de ton Mii en 3D et choisis les options du Studio photo. **Sauvegardes** compare les données avant import et conserve une copie locale pour revenir en arrière. Dans **Aide et infos**, le guide réunit 27 raccourcis.
+
+<p>
+  <img src="docs/1.3.13/reglages.png" width="216" alt="Réglages de Mii Plaza">
+  <img src="docs/1.3.13/musique-nuit.png" width="216" alt="Musique et effets en mode nuit">
+  <img src="docs/1.3.13/restauration.png" width="216" alt="Vérification avant restauration">
+</p>
+
+[Guide des réglages et des sauvegardes](docs/1.3.13/README.md)
 
 ## 1.3.12 · Des animations à créer et à partager
 
@@ -265,7 +277,7 @@ Choisir **Décors** pour passer de la plage au parc, aux toits de la ville, au s
 
 ## Musique
 
-Dans **Réglages → Importer une musique**, choisir un fichier MP3 ou Ogg Vorbis de 32 Mio maximum. Le morceau joue en boucle. Utiliser **Musique** sur la place pour mettre en pause ou reprendre, ou **Par défaut** dans les réglages pour retirer la copie importée et revenir au morceau intégré. Le fichier d’origine reste intact. La musique personnelle reste sur cet appareil et ne figure ni dans les QR ni dans la sauvegarde de la bibliothèque.
+Dans **Réglages → Son et musique → Importer une musique**, choisir un fichier MP3 ou Ogg Vorbis de 32 Mio maximum. Le morceau joue en boucle. Utiliser **Musique** sur la place pour mettre en pause ou reprendre, ou **Revenir à la musique par défaut** dans cette rubrique pour retirer la copie importée et revenir au morceau intégré. Le fichier d’origine reste intact. La musique personnelle reste sur cet appareil et ne figure ni dans les QR ni dans la sauvegarde de la bibliothèque.
 
 La version publique du code joue la mélodie Plaza quand aucun morceau n’est fourni. Pour une compilation locale avec un morceau par défaut, placer le MP3 dans `mobile/art/default.mp3` avant l’import Godot. Le MP3 et son fichier d’import sont ignorés par Git. Une première installation active la musique et une mise à jour conserve le réglage de l’utilisateur.
 
@@ -278,7 +290,7 @@ La version publique du code joue la mélodie Plaza quand aucun morceau n’est f
 * Dans **Partage → Envoyer**, choisir un avatar par sa fiche ou passer de l’un à l’autre avec les flèches. **Recevoir** donne accès au scanner, aux images QR et aux fichiers. Le format `.miiplaza` et le QR Plaza conservent les réglages personnalisés, y compris les informations de profil. Vérifier ces informations avant l’envoi. Le fichier `.charinfo` de 88 octets conserve les traits compatibles et un nom de 10 unités UTF-16. Les tenues et couleurs libres sont propres à Plaza. Le QR Plaza est lisible dans cette application. Pour une console, utiliser **QR Nintendo Switch 2** ou **Convertir vers Wii U / 3DS**. Les QR Mii standards sont pris en charge en lecture et en écriture. La caméra est facultative.
 * Dans **Studio photo**, changer de sujet avec son nom et changer d’avatar avec les flèches. Faire glisser le sujet actif sur la scène. Composer une photo avec un à huit personnages, des poses, cinq décors, un fond transparent, du texte, des cadres et des étoiles. Les PNG mesurent 1080 ou 2160 pixels de côté. Android 8 et 9 utilisent le sélecteur de fichiers, les versions plus récentes enregistrent dans Images/Mii Plaza.
 * Dans **Arcade**, reconnaître les mèmes, rejouer les notes, viser le centre, retrouver le portrait, retourner les paires ou guider son personnage vers les bulles bleues. Les niveaux facile, normal et expert donnent respectivement 5, 10 et 15 étoiles par victoire. L’espace, le nœud et le thème or se débloquent à 5, 10 et 20 étoiles.
-* Dans **Réglages**, sauvegarder la bibliothèque avant une désinstallation. Le fichier JSON contient aussi les tenues mémorisées, les records, les préférences et le brouillon. Une restauration remplace les données locales après confirmation.
+* Dans **Réglages → Sauvegardes**, exporter la bibliothèque avant une désinstallation. Le fichier JSON contient aussi les tenues mémorisées, les records, les préférences et le brouillon. Une restauration remplace les données locales après confirmation.
 
 La disposition en paysage et l’accès aux réglages s’inspirent du [Piip Maker de PocketPass](https://github.com/Hinoaaaaaf212/pocketpass-release) et du [Studio Mii de la Wii U](https://www.nintendo.co.jp/support/manual/wiiu/hardware/miistudio/pdf/manual_haaj.pdf). Le code de cet atelier et les nouveaux accessoires ont été créés pour Plaza.
 

@@ -133,7 +133,7 @@ static func award(ui,index):
 		if ui.Store.save(ui.db): return "Mii restauré"
 		retired.trash=true
 		return "Échec de sauvegarde"
-	if ui.db.people.size()>=2000: return "Bibliothèque pleine"
+	if ui.db.people.size()>=ui.Store.LIMIT: return "Bibliothèque pleine"
 	var d=create(index)
 	d.merge({"fav":false,"group":"Mèmes","trash":false,"stats":{}})
 	ui.db.people.append(d)

@@ -1,0 +1,31 @@
+extends RefCounted
+
+# These preferences travel with the library. Music files and update consent
+# belong to the device and never come from a backup.
+const COLORS=["e41c36","775bd4","079777","ce557e","cf6228","375680","a17c35"]
+const QUALITY=["Éco","Normal","Élevé"]
+const DEFAULTS={
+	"dark":false,"motion":true,"music":true,"sounds":true,"quality":1,"accent":"e41c36",
+	"music_level":80,"sounds_level":80,"live":false,"blur":true,"photo_size":1080,"timer":false
+}
+
+static func parse(raw):
+	if not raw is Dictionary: return {}
+	for key in ["dark","music","sounds"]:
+		if not raw.get(key) is bool: return {}
+	if not raw.get("motion",true) is bool: return {}
+	if not raw.get("accent") is String or not Color.html_is_valid(raw.accent): return {}
+	if typeof(raw.get("quality")) not in [TYPE_INT,TYPE_FLOAT]: return {}
+	if raw.quality<0 or raw.quality>2 or raw.quality!=int(raw.quality): return {}
+	var out=DEFAULTS.duplicate()
+	for key in out:
+		if out[key] is bool and raw.get(key) is bool: out[key]=raw[key]
+	out.quality=int(raw.quality)
+	if raw.accent in COLORS: out.accent=raw.accent
+	for key in ["music_level","sounds_level"]:
+		var level=raw.get(key)
+		if typeof(level) in [TYPE_INT,TYPE_FLOAT] and level>=0 and level<=100:
+			out[key]=roundi(level)
+			if not out[key]: out[key.trim_suffix("_level")]=false
+	if raw.get("photo_size")==2160: out.photo_size=2160
+	return out

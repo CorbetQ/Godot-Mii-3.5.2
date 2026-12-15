@@ -41,12 +41,7 @@ func set_tab(i):
 	draw_menu(menu_y)
 
 func open(i):
-	var dst=LINKS[tab_id][i][1]
-	if dst=="Couture":
-		ui.open_dressing()
-		ui.go("Couture")
-	elif dst=="Face2Mii": ui.face_creator.start(ui)
-	else: ui.go(dst)
+	ui.open_tool(LINKS[tab_id][i][1])
 
 const Square=preload("res://scripts/square.gd")
 const SPOTS=[Vector3(0,0,1.9),Vector3(-2.74,0,0.63),Vector3(2.74,0,0.65),Vector3(1.28,0,-1.46),Vector3(-1.28,0,-1.46)]
@@ -148,8 +143,7 @@ func expand():
 
 func landing():
 	if not expanded: return expand()
-	ui.db.settings.live=not (ui.db.settings.get("live")==true)
-	ui.save()
+	if not ui.set_preference("live",not ui.db.settings.live,""): return
 	ui.toast("Démarrage sur "+("Ma Plaza" if ui.db.settings.live else "l’accueil classique"))
 
 func back():
@@ -236,7 +230,7 @@ func camera_pose(t,speed):
 	decor.paint_town.set_shader_parameter("cut_distance",lerpf(lens.cut(),3.4,t))
 	closeup.rotation.y=lerpf(saved_yaw,0,t)
 	var blur_amount=0.049*speed
-	if absf(blur_amount)<0.001:
+	if not ui.db.settings.blur or not ui.db.settings.motion or absf(blur_amount)<0.001:
 		scene.material=null
 	else:
 		scene.material=blur

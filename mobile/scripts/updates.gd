@@ -70,6 +70,7 @@ func setup(host):
 
 func refresh():
 	if ui.route==SCREEN: ui.go(SCREEN)
+	elif ui.route=="Réglages" and ui.prefs.section=="": ui.go("Réglages")
 	elif state in ["ready","available","failed"] and not release.is_empty():
 		ui.toast("Mise à jour · Ouvre Réglages pour continuer")
 

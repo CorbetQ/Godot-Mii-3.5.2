@@ -41,7 +41,6 @@ var hint
 var moving=false
 var moved=false
 var mouth_offset=false
-var thumb
 var body_stage
 
 static func apply_pose(a,values):
@@ -128,20 +127,6 @@ func select_section(i):
 	section[zone]=i
 	draw_tools()
 
-func thumb_texture():
-	if not thumb:
-		thumb=GradientTexture2D.new()
-		thumb.width=24
-		thumb.height=24
-		thumb.fill=GradientTexture2D.FILL_RADIAL
-		thumb.fill_from=Vector2(0.5,0.5)
-		thumb.fill_to=Vector2(1.0,0.5)
-		var gradient=Gradient.new()
-		gradient.offsets=PackedFloat32Array([0.0,0.55,0.62,0.86,0.95,1.0])
-		gradient.colors=PackedColorArray([Color.WHITE,Color.WHITE,Color(ui.RED),Color(ui.RED),Color("e41c3600"),Color("e41c3600")])
-		thumb.gradient=gradient
-	return thumb
-
 func control(k,y):
 	var def=Track.CHANNELS[k]
 	title(def[0],y,15,10,95)
@@ -149,11 +134,7 @@ func control(k,y):
 	bar.min_value=def[1]
 	bar.max_value=def[2]
 	bar.step=1
-	bar.add_theme_stylebox_override("slider",ui.style("484f60" if ui.dark else "dfe3eb",4))
-	bar.get_theme_stylebox("slider").content_margin_top=3
-	bar.get_theme_stylebox("slider").content_margin_bottom=3
-	for state in ["grabber_area","grabber_area_highlight"]: bar.add_theme_stylebox_override(state,ui.style(ui.RED,4))
-	for state in ["grabber","grabber_highlight"]: bar.add_theme_icon_override(state,thumb_texture())
+	ui.style_slider(bar)
 	bar.value=pose[k]
 	bar.accessibility_name=def[0]
 	var value=title(str(roundi(pose[k])),y,15,w-77,62)

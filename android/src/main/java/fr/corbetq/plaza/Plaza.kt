@@ -341,7 +341,10 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
             else send("face_cancel")
             return
         }
-        if(resultCode!=Activity.RESULT_OK || data==null) return
+        if(resultCode!=Activity.RESULT_OK || data==null) {
+            if(requestCode==805) output=ByteArray(0)
+            return
+        }
         val resolver=activity?.contentResolver ?: return
         val operation=mode
         worker.execute { safe {
@@ -379,12 +382,18 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                     }
                 }
                 805 -> {
-                    checkNotNull(resolver.openOutputStream(checkNotNull(data.data))).use { it.write(output) }
+                    val bytes=output
                     output=ByteArray(0)
+                    require(bytes.isNotEmpty())
+                    checkNotNull(resolver.openOutputStream(checkNotNull(data.data),"wt")).use { it.write(bytes) }
                     send("info","Fichier enregistré")
                 }
                 804 -> checkNotNull(resolver.openInputStream(checkNotNull(data.data))).use { input ->
-                    val cap=if(operation in setOf("image","extra_fabric","extra_screen")) 20_000_000 else 5_000_000
+                    val cap=when(operation) {
+                        "backup" -> 32*1024*1024
+                        "image","extra_fabric","extra_screen" -> 20_000_000
+                        else -> 5_000_000
+                    }
                     val buf=ByteArray(32768)
                     val bytes=ByteArrayOutputStream()
                     while(true) {

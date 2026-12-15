@@ -101,6 +101,9 @@ func run():
 	check(app.library_ids==[9],"trash only")
 	app.pending=app.Store.restore(JSON.stringify(app.db))
 	app.restore_db()
+	check(app.filter_id==3 and app.pending.has("people"),"requires import confirmation")
+	app.go("Importation")
+	app.restore_db()
 	check(app.library_ids.size()==11 and app.filter_id==0,"show all on restore")
 	app.new_avatar()
 	app.a.name="Zoé"

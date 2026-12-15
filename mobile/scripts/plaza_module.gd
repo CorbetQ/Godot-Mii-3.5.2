@@ -62,6 +62,7 @@ func row(names,y,action,selected=-1):
 func slider(txt,y,v,lo,hi,action):
 	var name=title(txt,y,15,12,108)
 	var s=ui.place(p,HSlider.new(),128,y,w-199,44)
+	ui.style_slider(s)
 	s.min_value=lo
 	s.max_value=hi
 	s.step=1

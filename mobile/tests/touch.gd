@@ -228,7 +228,7 @@ func run():
 	verify(app.route=="Mises à jour","updates screen")
 	app.navigate_back()
 	verify(app.route=="Réglages","updates back")
-	await tap("Animations auto · Oui")
+	await tap("Animations auto")
 	verify(not app.db.settings.motion and not app.Store.load_db().settings.motion,"reduced motion")
 	await tap("Thème nocturne")
 	await tap("Dressing")

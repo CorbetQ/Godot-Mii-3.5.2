@@ -89,13 +89,15 @@ func accept():
 	var d=incoming.avatar
 	if d.birthday!="": d.birthday=""
 	d.raw=""
-	if ui.db.people.size()>=2000: return ui.toast("Bibliothèque pleine")
+	if ui.db.people.size()>=ui.Store.LIMIT: return ui.toast("Bibliothèque pleine")
 	if not ui.db.has("levels"): ui.db.levels=[]
 	if ui.db.levels.size()+incoming.levels.size()>30: return ui.toast("Pas assez de place pour les mèmes")
+	var before=ui.db.levels.size()
 	ui.db.levels.append_array(incoming.levels)
 	ui.a=d.duplicate(true)
 	ui.edit_id=-1
 	ui.commit_avatar()
+	if ui.edit_id<0: ui.db.levels.resize(before)
 
 func cancel():
 	leave()

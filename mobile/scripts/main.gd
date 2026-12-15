@@ -21,7 +21,9 @@ var H=900.0
 var scale_ui=1.0
 var route=""
 var dark=false
-var db={"version":1,"looks":[],"people":[],"draft":{},"scores":{},"points":0,"settings":{"dark":false,"motion":true,"music":true,"sounds":true,"quality":1,"accent":"079fe3"}}
+const Options=preload("res://scripts/options.gd")
+var prefs=preload("res://scripts/preferences.gd").new()
+var db={"version":1,"looks":[],"people":[],"draft":{},"scores":{},"points":0,"settings":Options.DEFAULTS.duplicate()}
 var native
 var insets=PackedInt32Array()
 var face_creator=preload("res://scripts/face2mii.gd").new()
@@ -49,7 +51,20 @@ func _ready():
 	var saved=Store.load_db()
 	if saved: db=saved
 	add_child(soundtrack)
-	soundtrack.set_enabled(db.settings.music)
+	apply_preferences()
+	setup_modules()
+	if Engine.has_singleton("Plaza"):
+		native=Engine.get_singleton("Plaza")
+		# Wait for the next Godot frame. A document picker can return before the GL surface resumes.
+		native.connect("received",received,CONNECT_DEFERRED)
+	add_child(updates)
+	updates.setup(self)
+	resize_ui()
+	get_viewport().size_changed.connect(resize_ui)
+	go("Ma Plaza" if db.settings.live else "Accueil")
+	if OS.get_environment("PLAZA_SHOT")!="": shots()
+
+func setup_modules():
 	menu={"Face2Mii":face_creator.draw.bind(self),"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
 	add_module(preload("res://scripts/couture.gd").new(),["Couture"])
 	add_module(preload("res://scripts/animation_share.gd").new(),["QR animation"])
@@ -61,16 +76,6 @@ func _ready():
 	add_module(preload("res://scripts/pass.gd").new(),["PlazaPass"])
 	add_module(duo,["Entre amis","Voisins","Souvenirs","Défis"])
 	add_module(life,["Ma Plaza","Maison","Caractère","Journal","Collection"])
-	if Engine.has_singleton("Plaza"):
-		native=Engine.get_singleton("Plaza")
-		# Wait for the next Godot frame. A document picker can return before the GL surface resumes.
-		native.connect("received",received,CONNECT_DEFERRED)
-	add_child(updates)
-	updates.setup(self)
-	resize_ui()
-	get_viewport().size_changed.connect(resize_ui)
-	go("Ma Plaza" if db.settings.get("live")==true else "Accueil")
-	if OS.get_environment("PLAZA_SHOT")!="": shots()
 
 # All positions are in surface pixels. Insets may already be included in
 # the safe rectangle, or clipped out of the window on older Android versions.
@@ -182,6 +187,28 @@ func btn(parent,txt,x,y,w,h,action,c=WHITE,fg=INK,fs=16,r=12):
 	b.pressed.connect(func(): tone(620); action.call())
 	return place(parent,b,x,y,w,h)
 
+var thumb
+func thumb_texture():
+	if not thumb:
+		thumb=GradientTexture2D.new()
+		thumb.width=24
+		thumb.height=24
+		thumb.fill=GradientTexture2D.FILL_RADIAL
+		thumb.fill_from=Vector2(0.5,0.5)
+		thumb.fill_to=Vector2(1.0,0.5)
+		var gradient=Gradient.new()
+		gradient.offsets=PackedFloat32Array([0.0,0.55,0.62,0.86,0.95,1.0])
+		gradient.colors=PackedColorArray([Color.WHITE,Color.WHITE,Color(RED),Color(RED),Color("e41c3600"),Color("e41c3600")])
+		thumb.gradient=gradient
+	return thumb
+
+func style_slider(bar):
+	bar.add_theme_stylebox_override("slider",style("484f60" if dark else "dfe3eb",4))
+	bar.get_theme_stylebox("slider").content_margin_top=3
+	bar.get_theme_stylebox("slider").content_margin_bottom=3
+	for state in ["grabber_area","grabber_area_highlight"]: bar.add_theme_stylebox_override(state,style(RED,4))
+	for state in ["grabber","grabber_highlight"]: bar.add_theme_icon_override(state,thumb_texture())
+
 func stage(parent,x,y,w,h):
 	var v=Stage.new()
 	parent.add_child(v)
@@ -189,6 +216,7 @@ func stage(parent,x,y,w,h):
 	return v.setup(w,h,[1.0,1.65,2.2][int(db.settings.quality)])
 
 func go(dst):
+	if dst=="Réglages" and route not in ["Réglages","Importation"]: prefs.section=""
 	if route=="Importation" and dst!=route:
 		pending={}
 		import_qr=false
@@ -225,7 +253,9 @@ func go(dst):
 	else:
 		panel(page,0,0,W,66,RED,0)
 		btn(page,"‹",14,11,45,44,navigate_back,WHITE,INK,30).accessibility_name="Retour"
-		label(page,Games.NAMES[game_id] if dst=="Partie" else dst,110,5,W-220,56,24,WHITE)
+		var heading=Games.NAMES[game_id] if dst=="Partie" else dst
+		if dst=="Réglages" and prefs.section: heading=prefs.section
+		label(page,heading,110,5,W-220,56,24,WHITE)
 		if dst in ["Bibliothèque","Partage","Réglages","Fiche","Importation","Mises à jour"]:
 			var top_home=btn(page,"",W-60,11,45,44,go.bind("Accueil"),WHITE)
 			top_home.accessibility_name="Accueil"
@@ -280,6 +310,7 @@ func dock(is_home):
 	var names=["Créer","Favoris","Dressing","Musique","Réglages"] if is_home else ["Place","Atelier","Dressing","Photo","Réglages"]
 	var icons=["plus","star","closet","music","settings"] if is_home else ["home","editor","closet","photo","settings"]
 	var actions=[face_creator.start.bind(self),filter_by.bind(1),open_dressing,setting_home.bind("music"),go.bind("Réglages")] if is_home else [go.bind("Accueil"),edit_featured,open_dressing,go.bind("Studio photo"),go.bind("Réglages")]
+	if route=="Réglages": actions[4]=prefs.open.bind("")
 	var y=H-76
 	panel(page,0,y,W,76,card,0)
 	panel(page,0,y,W,1,"414853" if dark else "d6dbe0",0)
@@ -346,6 +377,13 @@ func react(host):
 	animator.play(reaction%animator.NAMES.size())
 	reaction+=1
 
+func open_tool(dst):
+	if dst=="Couture":
+		open_dressing()
+		go("Couture")
+	elif dst=="Face2Mii": face_creator.start(self)
+	else: go(dst)
+
 func open_dressing():
 	if a.is_empty() or not db.draft or db.draft!=a:
 		a=db.draft.duplicate(true) if db.draft else current().duplicate(true)
@@ -361,9 +399,7 @@ func open_dressing():
 	closet.start(self,true)
 
 func setting_home(k):
-	db.settings[k]=not db.settings[k]
-	save()
-	go("Accueil")
+	set_preference(k,not db.settings[k],"Accueil")
 
 func glass(parent,x,y,w,h,callback,r=12):
 	return btn(parent,"",x,y,w,h,callback,card,ink,16,r)
@@ -886,19 +922,27 @@ func commit_avatar():
 	if Store.valid_avatar(d).is_empty():
 		toast("Vérifie les réglages du profil")
 		return
+	# A failed write must leave the old Mii and the editor draft intact.
+	var before=db.people[edit_id] if edit_id>=0 else null
+	var draft_before=db.draft
 	if edit_id>=0:
 		for k in ["fav","group","trash","stats"]: d[k]=db.people[edit_id].get(k,{"fav":false,"group":"","trash":false,"stats":{}}[k])
 		db.people[edit_id]=d
 	else:
+		if db.people.size()>=Store.LIMIT: return toast("Bibliothèque pleine · 2 000 Mii, corbeille comprise")
 		d.merge({"fav":false,"group":"","trash":false,"stats":{}})
 		db.people.append(d)
-		edit_id=db.people.size()-1
-	selected=edit_id
 	db.draft={}
+	if not Store.save(db):
+		if edit_id>=0: db.people[edit_id]=before
+		else: db.people.pop_back()
+		db.draft=draft_before
+		return toast("Enregistrement impossible · Vérifie l’espace libre")
+	if edit_id<0: edit_id=db.people.size()-1
+	selected=edit_id
 	a={}
 	history.clear()
 	future.clear()
-	save()
 	sort_alpha=false
 	filter_by(0)
 	var slot=library_ids.find(selected)
@@ -1126,6 +1170,7 @@ func navigate_back():
 	match route:
 		"Face2Mii": face_creator.leave(self)
 		"Mises à jour": go("Réglages")
+		"Réglages": prefs.back()
 		"Animations": go(performance.origin)
 		"Dressing": closet.back()
 		"Atelier":
@@ -1447,8 +1492,10 @@ func pick(kind):
 	f.use_native_dialog=true
 	f.file_selected.connect(func(path):
 		var stream=FileAccess.open(path,FileAccess.READ)
-		if stream and stream.get_length()<=5000000: received(kind,Marshalls.raw_to_base64(stream.get_buffer(stream.get_length())))
-		else: toast("Fichier illisible ou trop volumineux"))
+		if stream and stream.get_length()<=(Store.MAX_BYTES if kind=="backup" else 5000000): received(kind,Marshalls.raw_to_base64(stream.get_buffer(stream.get_length())))
+		else: toast("Fichier illisible ou trop volumineux")
+		f.queue_free())
+	f.canceled.connect(f.queue_free)
 	add_child(f)
 	f.popup_centered_ratio()
 
@@ -1456,14 +1503,15 @@ func import_music(path,title):
 	var err=soundtrack.import_file(path,title)
 	if err!="": return toast(err)
 	db.settings.music=true
-	soundtrack.set_enabled(true)
+	if not db.settings.music_level: db.settings.music_level=Options.DEFAULTS.music_level
+	apply_preferences()
 	save()
 	if route=="Réglages": go(route)
 	toast("Musique importée")
 
 func default_music():
 	if not soundtrack.reset(): return toast("Suppression impossible")
-	go("Réglages")
+	prefs.open("Son et musique")
 	toast("Musique par défaut rétablie")
 
 func received(kind,value):
@@ -1508,7 +1556,11 @@ func received(kind,value):
 	elif kind in ["ver3","switch2","uds"]:
 		pending=D.parse_char(raw) if raw.size()==88 and raw[40]<=1 else {}
 	elif kind=="backup":
+		if raw.size()>Store.MAX_BYTES: return toast("Sauvegarde trop volumineuse · 32 Mio maximum")
 		pending=Store.restore(raw.get_string_from_utf8())
+		if not pending: return toast("Sauvegarde invalide · La bibliothèque reste intacte")
+		prefs.section="Sauvegardes"
+		prefs.recovering=false
 	elif kind=="code":
 		pending=Store.decode(raw.decompress_dynamic(8192,FileAccess.COMPRESSION_DEFLATE).get_string_from_utf8())
 	else:
@@ -1522,12 +1574,7 @@ func received(kind,value):
 	go("Importation")
 
 func preview_import():
-	if pending.has("people"):
-		label(page,"%d Mii à restaurer"%pending.people.size(),5,180,W-10,52,21,ink)
-		label(page,"La sauvegarde remplacera la bibliothèque actuelle.",5,246,W-10,42,14,ink)
-		btn(page,"Remplacer ma bibliothèque",26,312,W-52,51,restore_db,"de6358",WHITE)
-		btn(page,"Annuler",32,H-76,W-64,48,navigate_back,card,ink)
-		return
+	if pending.has("people"): return prefs.preview(self)
 	var duplicate_found=db.people.any(func(d): return Store.encode(d)==Store.encode(pending))
 	var y=H-217
 	var area=Rect2(18,86,W-36,y-94)
@@ -1554,21 +1601,33 @@ func accept_import():
 	if route!="Importation" or pending.is_empty() or pending.has("people"): return
 	a=pending.duplicate(true)
 	edit_id=-1
-	pending={}
 	commit_avatar()
 
 func restore_db():
+	if route!="Importation" or not pending.has("people"): return
+	if not Store.replace(db,pending): return toast("Restauration impossible · Vérifie l’espace libre")
 	db=pending
 	pending={}
+	apply_preferences()
+	# Drop every reference to the old roster and its slot indices.
 	selected=-1
 	cast.clear()
+	who=0
+	next_person=0
+	caption=""
 	a={}
 	edit_id=-1
 	history.clear()
 	future.clear()
 	thumbs.clear()
-	save()
+	load_queue.clear()
+	duo=preload("res://scripts/duo.gd").new()
+	life=preload("res://scripts/life.gd").new()
+	closet=preload("res://scripts/wardrobe.gd").new()
+	performance=preload("res://scripts/performance.gd").new()
+	setup_modules()
 	filter_by(0)
+	toast("Bibliothèque restaurée · Retour possible dans Réglages")
 
 func export_one(id):
 	var d=current()
@@ -1587,54 +1646,47 @@ func deliver(filename,bytes,mime,op):
 		else: toast("Écriture impossible")
 
 func settings():
-	var rows=[["Musique","music"],["Effets sonores","sounds"],["Thème nocturne","dark"],["Qualité 3D","quality"]]
-	var step=clampf((H-546)/4,55,77)
-	for i in rows.size():
-		var pair=rows[i]
-		var y=79+step*i
-		var b=glass(page,16,y,W-32,step-9,setting.bind(pair[1]))
-		symbol(b,["music","sound","moon","quality"][i],15,(step-9)/2-15,30)
-		label(b,pair[0],60,0,W-200,step-9,16,ink,true,0)
-		var value=db.settings[pair[1]]
-		var info=["Éco","Normal","Élevé"][int(value)] if i==3 else ("Oui" if value else "Non")
-		label(b,info,W-146,0,93,step-9,15,ink,true,2)
-	var y=80+step*4
-	for i in 7:
-		var color=[RED,"775bd4","079777","ce557e","cf6228","375680","a17c35"][i]
-		var dye=btn(page,"✓" if color==accent else ("★" if i==6 and db.points<20 else ""),18+i*(W-31)/7,y,(W-31)/7-6,41,set_accent.bind(i,color),color,WHITE,20)
-		dye.accessibility_name="Accent "+["rouge","violet","vert","rose","orange","bleu","or"][i]
-	y+=53
-	panel(page,16,y,W-32,115,surface,13)
-	label(page,soundtrack.title.left(33),27,y+2,W-54,29,17,ink)
-	label(page,"MP3 ou Ogg Vorbis  ·  32 Mio maximum",27,y+29,W-54,25,13,ink,false)
-	btn(page,"Importer une musique",25,y+58,W/2+12,46,pick.bind("music"),accent,WHITE,15)
-	var reset=btn(page,"Par défaut",W/2+45,y+58,W/2-70,46,default_music,card,ink,15)
-	reset.disabled=not soundtrack.custom
-	y+=124
-	label(page,"Mii, tenues et records",10,y,W-20,31,17,ink)
-	btn(page,"Sauvegarder",17,y+36,W/2-22,46,backup,card,ink)
-	btn(page,"Restaurer",W/2+5,y+36,W/2-22,46,pick.bind("backup"),card,ink)
-	btn(page,"Animations auto · "+("Oui" if db.settings.motion else "Non"),17,y+93,W*0.61-22,44,setting.bind("motion"),card,ink,15)
-	btn(page,"Mises à jour",W*0.61+5,y+93,W*0.39-22,44,go.bind("Mises à jour"),accent if updates.state in ["available","ready"] else card,WHITE if updates.state in ["available","ready"] else ink,15)
-	label(page,"Mii Plaza  "+ProjectSettings.get_setting("application/config/version")+"    ·    CorbetQ   ·   Timiimiimii   ·   Godot",5,H-143,W-10,30,14,ink)
-	label(page,"Projet indépendant, sans affiliation à Nintendo",5,H-115,W-10,26,13,ink,false)
+	prefs.draw(self)
 
 func backup():
-	deliver("Plaza-sauvegarde.json",JSON.stringify(db).to_utf8_buffer(),"application/json","save")
+	var raw=JSON.stringify(db).to_utf8_buffer()
+	if raw.size()>Store.MAX_BYTES: return toast("Sauvegarde trop volumineuse · 32 Mio maximum")
+	deliver("Plaza-sauvegarde.json",raw,"application/json","save")
+
+func apply_preferences():
+	timer_on=db.settings.timer
+	shot_size=db.settings.photo_size
+	soundtrack.volume_db=-10+volume_offset(db.settings.music_level)
+	soundtrack.set_enabled(db.settings.music)
+
+func volume_offset(level):
+	return linear_to_db(maxf(1,level)/80.0)
+
+func save_preferences(values,destination):
+	var before=db.settings
+	db.settings=values
+	var ok=Store.save(db)
+	if not ok: db.settings=before
+	apply_preferences()
+	if destination: go(destination)
+	if not ok: toast("Préférences non enregistrées · Vérifie l’espace libre")
+	return ok
+
+func set_preference(k,value,destination="Réglages"):
+	var values=db.settings.duplicate()
+	values[k]=value
+	if k in ["music","sounds"] and value and not values[k+"_level"]:
+		values[k+"_level"]=Options.DEFAULTS[k+"_level"]
+	return save_preferences(values,destination)
 
 func setting(k):
-	if k=="quality": db.settings[k]=(int(db.settings[k])+1)%3
-	else: db.settings[k]=not db.settings[k]
-	save()
-	go("Réglages")
+	set_preference(k,not db.settings[k])
 
 func set_accent(i,c):
 	if i>5 and db.points<20:
 		toast("Le thème doré se débloque à 20 étoiles")
 		return
-	db.settings.accent=c
-	save()
-	go("Réglages")
+	set_preference("accent",c)
 
 var cast=[]
 var who=0
@@ -1872,7 +1924,9 @@ func photo_action(id):
 		12: sticker=not sticker
 		13: timer_on=not timer_on
 		14: shot_size=2160 if shot_size==1080 else 1080
-	if id not in [0,13,14]: render_scene()
+	if id==13: set_preference("timer",timer_on,"")
+	elif id==14: set_preference("photo_size",shot_size,"")
+	elif id!=0: render_scene()
 	draw_controls()
 
 var photo_moved=false
@@ -1997,7 +2051,7 @@ func tone(f,music=false):
 	var player=AudioStreamPlayer.new()
 	add_child(player)
 	player.stream=sounds[id]
-	player.volume_db=-9 if music else -3
+	player.volume_db=(-9 if music else -3)+volume_offset(db.settings.music_level if music else db.settings.sounds_level)
 	player.finished.connect(player.queue_free)
 	player.play()
 

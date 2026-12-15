@@ -1,6 +1,9 @@
 extends RefCounted
 const D=preload("res://scripts/avatar_data.gd")
 const SAVE="user://plaza.json"
+const RECOVERY="user://plaza.before-restore.json"
+const LIMIT=2000
+const MAX_BYTES=32*1024*1024
 
 static func valid_avatar(value):
 	if not value is Dictionary: return {}
@@ -50,14 +53,11 @@ static func restore(s):
 	var j=JSON.parse_string(s)
 	if not j is Dictionary or j.get("version")!=1 or not j.get("people") is Array or not j.get("settings") is Dictionary: return {}
 	if not j.get("scores") is Dictionary or typeof(j.get("points")) not in [TYPE_INT,TYPE_FLOAT]: return {}
-	if j.people.size()>2000 or j.points<0 or j.points>1000000000: return {}
+	if j.people.size()>LIMIT or j.points<0 or j.points>1000000000: return {}
 	for key in j.scores:
 		if typeof(j.scores[key]) not in [TYPE_INT,TYPE_FLOAT]: return {}
-	if not j.settings.has("motion"): j.settings.motion=true
-	for k in ["dark","music","sounds","motion"]:
-		if not j.settings.get(k) is bool: return {}
-	if not j.settings.get("accent") is String or not Color.html_is_valid(j.settings.accent) or typeof(j.settings.get("quality")) not in [TYPE_INT,TYPE_FLOAT] or int(j.settings.quality) not in [0,1,2]: return {}
-	j.settings.quality=int(j.settings.quality)
+	j.settings=preload("res://scripts/options.gd").parse(j.settings)
+	if not j.settings: return {}
 	j.points=int(j.points)
 	j.levels=load("res://scripts/memes.gd").validate(j.get("levels",[]))
 	j.draft_index=clampi(int(j.draft_index),-1,j.people.size()-1) if typeof(j.get("draft_index")) in [TYPE_INT,TYPE_FLOAT] else -1
@@ -87,20 +87,56 @@ static func restore(s):
 	preload("res://scripts/film_data.gd").restore(j)
 	return j
 
-static func save(data):
-	var f=FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
+static func stage(path,text):
+	var f=FileAccess.open(path,FileAccess.WRITE)
 	if not f: return false
-	f.store_string(JSON.stringify(data))
+	var ok=f.store_string(text)
 	f.flush()
-	var ok=f.get_error()==OK
+	ok=ok and f.get_error()==OK
 	f.close()
-	if not ok: return false
+	if not ok: DirAccess.remove_absolute(path)
+	return ok
+
+static func write_file(path,text):
+	var tmp=path+".tmp"
+	if not stage(tmp,text): return false
+	if DirAccess.rename_absolute(tmp,path)==OK: return true
+	DirAccess.remove_absolute(tmp)
+	return false
+
+static func install():
 	if FileAccess.file_exists(SAVE) and DirAccess.rename_absolute(SAVE,SAVE+".bak")!=OK: return false
-	return DirAccess.rename_absolute(SAVE+".tmp",SAVE)==OK
+	if DirAccess.rename_absolute(SAVE+".tmp",SAVE)==OK: return true
+	# A power loss between renames is also handled by load_db().
+	if FileAccess.file_exists(SAVE+".bak"): DirAccess.rename_absolute(SAVE+".bak",SAVE)
+	return false
+
+static func save(data):
+	if not stage(SAVE+".tmp",JSON.stringify(data)): return false
+	if install(): return true
+	DirAccess.remove_absolute(SAVE+".tmp")
+	return false
+
+# Stage both files before replacing either. Even a failed attempt to undo a
+# restoration on a full disk must leave the previous snapshot available.
+static func replace(current,incoming):
+	var before=JSON.stringify(current)
+	if restore(before).is_empty(): return false
+	if not stage(SAVE+".tmp",JSON.stringify(incoming)): return false
+	if not write_file(RECOVERY,before) or not install():
+		DirAccess.remove_absolute(SAVE+".tmp")
+		return false
+	return true
+
+static func read_file(path):
+	if not FileAccess.file_exists(path): return {}
+	return restore(FileAccess.get_file_as_string(path))
 
 static func load_db():
-	for file in [SAVE,SAVE+".bak"]:
-		if FileAccess.file_exists(file):
-			var result=restore(FileAccess.get_file_as_string(file))
-			if not result.is_empty(): return result
-	return {}
+	var result=read_file(SAVE)
+	if result: return result
+	result=read_file(SAVE+".bak")
+	if result:
+		# Do not rotate a damaged primary over its last known good backup.
+		write_file(SAVE,JSON.stringify(result))
+	return result
