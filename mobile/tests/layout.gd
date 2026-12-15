@@ -58,13 +58,12 @@ func run():
 	ui.select_share(4)
 	await shot("switch2-code")
 	ui.link.open(ui)
-	for i in 3:
+	for i in ui.link.TAB_ORDER:
 		ui.link.select(ui,i)
 		await shot("console"+str(i))
-		if i!=1:
-			for step in [0,2,4,7,9]:
-				ui.link.turn(ui,step)
-				await shot("guide%d-%d"%[i,step])
+		for step in [0,2,4,7,9]:
+			ui.link.turn(ui,step)
+			await shot("guide%d-%d"%[i,step])
 	ui.go("Studio photo")
 	for tab in [0,2]:
 		ui.select_photo_tab(tab)

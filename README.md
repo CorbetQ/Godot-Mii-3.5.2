@@ -2,17 +2,31 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.0.2](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.2)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.3](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.3)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.2.md) · [Guide des fiches PDF](docs/2.0.2/README.md)
+[Notes de version](docs/releases/2.0.3.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-2.0.2.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.3.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 Dès la première ouverture, les visages utilisent les modèles et les textures de Godot-Mii-3.5.2. Les 589 maillages et les 248 textures sont intégrés à l’APK. La place, l’atelier, le dressing, les fiches, les photos et l’arcade utilisent le même rendu hors ligne. Aucun ZIP à importer. Le corps et les vêtements restent ceux de Plaza.
+
+## 2.0.3 · Cinq consoles et une loupe plus nette
+
+Dans **Partage → Consoles**, exporte un guide illustré pour **Wii**, **Wii U**, **3DS**, **Switch** ou **Switch 2**. À chaque étape, le point blanc marque le modèle et le cadre foncé indique sa teinte. Les fiches partent du modèle masculin ou féminin choisi.
+
+[Exemple Wii U](docs/2.0.3/Fiche-Mii-Wii-U-F.pdf) · [Exemple 3DS](docs/2.0.3/Fiche-Mii-3DS-F.pdf) · [Exemple Switch 2](docs/2.0.3/Fiche-Mii-Switch-2-F.pdf)
+
+Dans **Ma Plaza**, approche la loupe pour voir les habitants proches en 3D. Le Mii suivi reste prioritaire, même quand la place accueille 500 habitants.
+
+<p>
+  <img src="docs/2.0.3/export-Switch-2.png" width="216" alt="Fiche et QR pour Switch 2">
+  <img src="docs/2.0.3/avant.png" width="216" alt="Avant, sixième Mii pixellisé">
+  <img src="docs/2.0.3/apres.png" width="216" alt="Après, même Mii en 3D">
+</p>
 
 ## 2.0.2 · Fiches PDF illustrées
 

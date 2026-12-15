@@ -162,17 +162,17 @@ func advance(dt,scene,crowd):
 		step(crowd.count)
 	for i in live_count:
 		var at=prev[i].lerp(pos[i],elapsed/STEP)
-		if i<crowd.near_count:
-			var a=scene.actors[i]
-			var yaw=clampf(velocity[i].x*1.35,-1.32,1.32)
-			if pairs[i]>=0: yaw=signf(pos[pairs[i]].x-pos[i].x)*0.96
-			a.rotation.y=lerp_angle(a.rotation.y,yaw,minf(1,dt*6))
-			a.position=at
-			a.motion.speed=clampf(velocity[i].length()*1.23,0.76,2.1) if clips[i]==10 else 1.0
-			if a.motion.clip!=clips[i]:
-				if clips[i]<0: a.motion.clip=-1
-				else: a.motion.play(clips[i],true)
-		else:
+		if i>=crowd.near_count:
 			var id=i-crowd.near_count
 			crowd.positions[id]=at
 			crowd.batches[id/crowd.PAGE].multimesh.set_instance_transform(id%crowd.PAGE,Transform3D(Basis.IDENTITY,at))
+			if not crowd.details.has(i): continue
+		var a=scene.actors[i] if i<crowd.near_count else crowd.details[i]
+		var yaw=clampf(velocity[i].x*1.35,-1.32,1.32)
+		if pairs[i]>=0: yaw=signf(pos[pairs[i]].x-pos[i].x)*0.96
+		a.rotation.y=lerp_angle(a.rotation.y,yaw,minf(1,dt*6))
+		a.position=at
+		a.motion.speed=clampf(velocity[i].length()*1.23,0.76,2.1) if clips[i]==10 else 1.0
+		if a.motion.clip!=clips[i]:
+			if clips[i]<0: a.motion.clip=-1
+			else: a.motion.play(clips[i],true)

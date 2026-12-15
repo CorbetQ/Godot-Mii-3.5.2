@@ -6,7 +6,7 @@ var generating=false
 
 func open(ui):
 	step=-1
-	ui.console_gender=Console.gender(ui.current())
+	if not ui.console_tab: ui.console_gender=Console.gender(ui.current())
 	ui.select_share(5)
 
 func select(ui,id):
@@ -22,13 +22,15 @@ func show(ui):
 	var d=ui.current()
 	var copy=converted(d)
 	if step>=0: return sheet(ui,copy)
-	if target!=1: copy=progress(copy,ui.console_gender,STEPS.size()-1)
+	copy=progress(copy,ui.console_gender,STEPS.size()-1)
 	var p=ui.page
 	var w=ui.W
 	var h=ui.H
-	var col=(w-44)/3
-	for i in 3:
-		ui.tab(p,TARGETS[i],16+i*(col+6),139,col,45,select.bind(ui,i),target==i)
+	var x=16
+	for id in TAB_ORDER:
+		var col=roundi((w-52)*[0.15,0.19,0.22,0.17,0.27][id])
+		ui.tab(p,TARGETS[id],x,139,col,45,select.bind(ui,id),target==id)
+		x+=col+5
 	if ui.active().size()>1:
 		for i in 2: ui.btn(p,["‹","›"][i],16 if i==0 else w-62,196,46,43,ui.cycle_share.bind(2*i-1),ui.card,ui.ink,23)
 	ui.label(p,copy.name,68,195,w-136,45,21,ui.ink)
@@ -41,25 +43,24 @@ func show(ui):
 		ui.label(tile,"Original" if i==0 else TARGETS[target],4,height-38,half-8,32,16,ui.ink)
 	for i in 2:
 		ui.tab(p,GENDERS[i],16+i*(half+8),h-264,half,44,ui.set_console_gender.bind(i),ui.console_gender==i)
-	if target==1:
-		ui.label(p,"Échange par QR dans l’éditeur Mii officiel",10,h-211,w-20,44,16,ui.ink)
-		ui.btn(p,"Afficher le QR",16,h-155,half,52,ui.console_code,ui.accent,ui.WHITE)
-		ui.btn(p,"Lire un QR",24+half,h-155,half,52,ui.select_share.bind(1),ui.card,ui.ink)
+	if is_ver3() or target==SWITCH_2:
+		ui.btn(p,"Afficher le QR",16,h-210,half,44,ui.console_code,ui.card,ui.ink,16)
+		ui.btn(p,"Lire un QR",24+half,h-210,half,44,ui.select_share.bind(1),ui.card,ui.ink,16)
 	else:
 		ui.label(p,"Recréer ce Mii sur "+TARGETS[target],10,h-217,w-20,30,17,ui.ink)
 		ui.label(p,"10 étapes illustrées   ·   6 pages   ·   Hors ligne",10,h-188,w-20,24,14,ui.ink,false)
-		ui.btn(p,"Ouvrir la fiche",16,h-155,half,52,turn.bind(ui,0),ui.card,ui.ink)
-		pdf_button(ui,24+half,h-155,half,52)
+	ui.btn(p,"Ouvrir la fiche",16,h-155,half,52,turn.bind(ui,0),ui.card,ui.ink)
+	pdf_button(ui,24+half,h-155,half,52)
 
 func pdf_button(ui,x,y,w,h):
 	var button=ui.btn(ui.page,"Exporter en PDF",x,y,w,h,export_pdf.bind(ui,"save"),ui.accent,ui.WHITE,16)
 	button.name="GuidePDF"
 
 func export_pdf(ui,operation):
-	if generating or target==1: return
+	if generating: return
 	var owner=ui.page
 	var button=owner.get_node("GuidePDF")
-	var name="Fiche-Mii-"+TARGETS[target]+"-"+GENDERS[ui.console_gender].left(1)+".pdf"
+	var name="Fiche-Mii-"+slug()+"-"+GENDERS[ui.console_gender].left(1)+".pdf"
 	generating=true
 	button.disabled=true
 	var bytes=await Book.new().generate(owner,ui.current(),target,ui.console_gender,ui.RED,button)
@@ -73,15 +74,15 @@ func export_pdf(ui,operation):
 	ui.deliver(name,bytes,"application/pdf",operation)
 
 func save_guide(ui,d):
-	var lines=PackedStringArray([d.name+"  ·  "+TARGETS[target],"Commence avec le Mii par défaut ("+GENDERS[ui.console_gender]+"). Choisis chaque modèle avant de le régler."])
+	var lines=PackedStringArray([d.name+"  ·  "+TARGETS[target],creation_path(),start_instruction(ui.console_gender),"Choisis chaque modèle avant de le régler."])
 	for i in STEPS.size():
 		var g=selector(d,i)
 		lines.append("\n%d. %s"%[i+1,STEPS[i]]+("  ·  Page "+str(page_number(g)) if g else ""))
 		if i>0 and adjustments(d,ui.console_gender,i).is_empty(): lines.append("Conserver le réglage de départ.")
 		for item in rows(d,ui.console_gender,i):
 			lines.append(item[0]+"  ·  "+item[1])
-	lines.append("\nVérifie le nom et la couleur, puis enregistre ton Mii.")
-	ui.deliver("Fiche-Mii-"+TARGETS[target]+".txt","\n".join(lines).to_utf8_buffer(),"text/plain","save")
+	lines.append("\n"+finish_instruction())
+	ui.deliver("Fiche-Mii-"+slug()+".txt","\n".join(lines).to_utf8_buffer(),"text/plain","save")
 
 func sheet(ui,d):
 	var p=ui.page
@@ -116,7 +117,7 @@ func sheet(ui,d):
 		for j in count:
 			var x=half+(half-pitch*g[1])/2+(j%g[1])*pitch
 			var y=38+(height-45-g[2]*pitch)/2+floori(float(j)/g[1])*pitch
-			var chosen=j==g[0]%count
+			var chosen=j==g[0]%(g[1]*g[2])
 			var size=pitch*(0.94 if chosen else 0.63)
 			ui.panel(box,x+(pitch-size)/2,y+(pitch-size)/2,size,size,ui.accent if chosen else ("515868" if ui.dark else "d3d9e3"),4)
 	else:
@@ -124,7 +125,7 @@ func sheet(ui,d):
 		ui.label(box,message,half+3,height/2-36,half-6,36,19,ui.ink)
 		ui.label(box,GENDERS[ui.console_gender] if step==0 else STEPS[step],half,height/2,half,32,16,ui.ink,false)
 	var hint="Choisis le modèle, puis ajuste depuis sa position initiale."
-	if step==0: hint="Crée un Mii "+["masculin","féminin"][ui.console_gender]+" à partir de zéro sur "+TARGETS[target]+"."
+	if step==0: hint=creation_path()
 	elif adjustments(d,ui.console_gender,step).is_empty(): hint="Garde ce réglage de départ. Passe à la suite."
 	elif items[0][0]=="Modèle de départ": hint="Garde le modèle de départ et ajuste les réglages ci-dessous."
 	ui.label(p,hint,10,top-34,w-20,33,14,ui.ink,false)

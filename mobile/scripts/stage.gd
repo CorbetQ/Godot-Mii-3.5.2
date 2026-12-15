@@ -38,6 +38,12 @@ func light(rot,power,c):
 	vp.add_child(lamp)
 
 func put(d,x,y,pixels,angle=0.0,garment_only=false):
+	var a=make_actor(d,x,y,pixels,angle,garment_only)
+	actors.append(a)
+	return a
+
+# Temporary crowd models must not change the fixed actor and hit-test order.
+func make_actor(d,x,y,pixels,angle=0.0,garment_only=false):
 	var a=Puppet.new().build(d)
 	vp.add_child(a)
 	a.scale=Vector3.ONE*pixels/(units*2.59)
@@ -50,7 +56,6 @@ func put(d,x,y,pixels,angle=0.0,garment_only=false):
 		face.position.y=-0.59
 		face.build(d,mask_side)
 		a.dress(d)
-	actors.append(a)
 	return a
 
 func clear():

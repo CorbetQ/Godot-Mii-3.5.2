@@ -51,6 +51,15 @@ func run():
 	ui.navigate_back()
 	life.move(1)
 	valid=valid and life.focused<0 and life.scene.actors.size()==5
+	life.city.travel(1,499)
+	for i in 12: life.move(0.12)
+	await create_timer(0.4).timeout
+	await RenderingServer.frame_post_draw
+	var last=c.count-1-c.near_count
+	var hidden=c.batches[last/c.PAGE].multimesh.get_instance_custom_data(last%c.PAGE).a<0.5
+	valid=valid and hidden and c.details.has(499) and c.details.size()<=c.DETAIL_LIMIT[ui.db.settings.quality]
+	print("Tracked last resident ",c.details.has(499)," extra rigs ",c.details.size()," pages ",c.batches.size())
+	if folder: root.get_texture().get_image().save_png(folder.path_join("follow500.png"))
 	print("Meetings ",life.walks.meetings)
 	ui.soundtrack.stop()
 	ui.queue_free()

@@ -12,7 +12,7 @@ var guide_page=0
 var guide_holder
 const TERMS={
 	"Accessibilité":"lecture contraste texte agrandi mouvement flou animations lisibilite",
-	"Partage":"exporter qr code wii u 3ds nintendo switch 2 console convertir fichier charinfo envoyer",
+	"Partage":"exporter pdf fiche grille recréer qr code wii u 3ds nintendo switch 2 console convertir fichier charinfo envoyer",
 	"Recevoir":"importer scan image qr photo fichier tenue","Face2Mii":"selfie visage appareil photo galerie",
 	"Ma Plaza":"place 3d zoom loupe village","Poses":"expression visage mains animation images cles",
 	"Studio photo":"image galerie decor filtre png retardateur","Cinéma":"film mp4 video camera",

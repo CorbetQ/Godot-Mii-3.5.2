@@ -78,7 +78,7 @@ func check_guide(guide,errors):
 		if Console.gender(fixture)!=sex: errors.append("default gender")
 		for key in D.KEYS+["color","height","weight"]:
 			if fixture[key]!=start[key]: errors.append("default "+str(sex)+" "+key)
-		for target in [0,2]:
+		for target in guide.TAB_ORDER:
 			guide.target=target
 			for i in range(1,10):
 				if guide.adjustments(start,sex,i): errors.append("unexpected changes at "+str(i))
@@ -109,13 +109,34 @@ func check_guide(guide,errors):
 			for key in guide.GROUPS[j]:
 				if state[key]!=expected[key]: errors.append("step "+str(i)+" "+key)
 
+	avatar.merge({"hair":111,"hair_color":7,"nose":15,"face":8,"eye":52,"mouth":18,"glasses":19,
+		"stache":5,"beard":5,"eye_tall":5,"lines":9,"makeup":11},true)
+	for dest in [guide.WII_U,guide.THREE_DS]:
+		guide.target=dest
+		var copy=guide.converted(avatar)
+		if guide.grid(copy,1)!=[2,3,4] or guide.rows(copy,1,1)[2][1]!="Ligne 4  ·  Colonne 1": errors.append("Ver3 face")
+		if guide.grid(copy,2)!=[131,3,4] or guide.page_number(guide.grid(copy,2))!=11: errors.append("Ver3 hair")
+		var slot="Case 8 depuis le haut" if dest==guide.THREE_DS else "Ligne 4  ·  Colonne 2"
+		if guide.tint(copy,"hair_color")[1]!=slot: errors.append("Ver3 palette")
+		if guide.grid(copy,4)!=[59,3,4] or guide.rows(copy,1,4).back()[0]!="Épaisseur": errors.append("Ver3 eyes")
+		var nose=guide.grid(copy,5)
+		if nose!=[17,3,4] or guide.page_number(nose)!=2 or guide.cell_count(nose,5)!=6: errors.append("Ver3 nose")
+		if guide.grid(copy,6)!=[2,3,4] or guide.grid(copy,7)!=[5,2,3]: errors.append("Ver3 mouth / beard")
+		if guide.grid(copy,8)[1]!=3 or copy.glasses>=9: errors.append("Ver3 glasses")
+	guide.target=guide.WII
+	if guide.palette_grid("lip")!=[[19,20,21],3]: errors.append("Wii lip palette")
+	guide.target=guide.SWITCH_2
+	var nx=guide.converted(avatar)
+	if guide.grid(nx,8)!=[17,5,4] or guide.grid(nx,6)!=[21,6,6]: errors.append("Switch 2 glasses / mouth")
+	if guide.palette_grid("frame")[0].size()!=100 or guide.rows(nx,1,0)[1][0]!="Style": errors.append("Switch 2 palette / style")
+
 func _initialize():
 	var errors=[]
 	check_console(errors)
 	check_wii(errors)
 	var guide=preload("res://scripts/console_link.gd").new()
 	check_guide(guide,errors)
-	for target in [0,2]:
+	for target in guide.TAB_ORDER:
 		guide.target=target
 		for n in 132:
 			var avatar=D.fresh()
@@ -123,7 +144,7 @@ func _initialize():
 			var d=guide.converted(avatar)
 			for i in guide.STEPS.size():
 				var g=guide.grid(d,i)
-				if i>0 and g[0]<0: errors.append("missing grid %s %s"%[i,n])
+				if i>0 and (g[0]<0 or g[0]%(g[1]*g[2])>=guide.cell_count(g,i)): errors.append("missing grid %s %s"%[i,n])
 				for item in guide.rows(d,1,i):
 					if "Colonne 0" in item[1] or "Ligne 0" in item[1]: errors.append("missing location")
 	if guide.ALL_COLORS.size()!=100 or guide.NX_HAIR.find(111)!=131: errors.append("Switch grid")

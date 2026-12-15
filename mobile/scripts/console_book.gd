@@ -96,9 +96,9 @@ func header(n):
 	box(28,12,32,32,WHITE,10)
 	text(28,36,"M",22,true,accent,32,1)
 	text(71,35,"Mii Plaza",20,true,WHITE)
-	text(291,34,"GUIDE DE CRÉATION",11,true,WHITE,155,2)
-	box(460,13,107,30,WHITE,15)
-	text(460,33,"Nintendo Switch" if recipe.target==2 else "Wii",12,true,accent,107,1)
+	text(270,34,"GUIDE DE CRÉATION",11,true,WHITE,155,2)
+	box(438,13,129,30,WHITE,15)
+	text(438,33,("Nintendo " if recipe.is_switch() or recipe.target==Recipe.THREE_DS else "")+console,12,true,accent,129,1)
 	box(30,806,535,1,LINE)
 	text(30,826,d.name+"   /   "+Recipe.GENDERS[sex],12,true,MUTED,240)
 	for j in 6: box(249+j*17,819,13,5,accent if j<n else "cdd6e3",2.5)
@@ -127,12 +127,8 @@ func cover():
 	text(277,268,"›",35,true,WHITE,41,1)
 	box(28,400,539,269,WHITE,19)
 	counter(1,418,"Profil et proportions")
-	var path="Chaîne Mii  ›  Nouveau Mii  ›  "+Recipe.GENDERS[sex]+"  ›  À partir de zéro"
-	if recipe.target==2: path="Paramètres de la console  ›  Mii  ›  Créer ou modifier un Mii"
-	text(46,477,path,14,true,INK,501)
-	var instruction="Choisis le modèle de départ ci-dessus. Ouvre les réglages du corps."
-	if recipe.target==2: instruction="Crée un Mii à partir de zéro, choisis « "+Recipe.GENDERS[sex]+" », puis règle la taille."
-	text(46,498,instruction,13,false,MUTED,501)
+	text(46,477,recipe.creation_path(),14,true,INK,501)
+	text(46,498,recipe.start_instruction(sex),13,false,MUTED,501)
 	for k in 2:
 		var y=532+k*38
 		var amount=d[["height","weight"][k]]
@@ -151,7 +147,7 @@ func cover():
 	text(369,641,d.name,14,true,accent,177,2)
 	box(28,683,539,109,"e5edf8",18)
 	text(46,710,"Comment lire les étapes",16,true)
-	text(46,735,"La case marquée indique le modèle. Garde celui de départ si précisé.",13,false,INK,497)
+	text(46,735,"Le point blanc indique le modèle. Le cadre foncé repère la couleur.",13,false,INK,497)
 	text(46,755,"« Monter × 2 » signifie deux appuis vers le haut depuis ce modèle.",13,false,INK,497)
 	text(46,775,"« Par défaut » signifie que tu peux laisser ce réglage tel quel.",13,false,INK,497)
 	end_page()
@@ -160,18 +156,45 @@ func diagram(g,i,y):
 	var w=g[1]
 	var h=g[2]
 	var page=recipe.page_number(g)
-	var title="Page du modèle  ·  %d"%page
+	var title="Page %d"%page
 	if i==7: title=recipe.model_name(d,i)
 	if i==9: title="Activer"
-	text(47,y+218,title,11,true,MUTED,147,1)
-	var pitch=minf(17,72.0/h)
+	var key={1:"skin",2:"hair_color",3:"brow_color",4:"iris",6:"lip",7:"beard_color",8:"frame"}.get(i,"")
+	if (i==2 and d.hair==30) or (i==3 and d.brow==23) or (i==6 and d.mouth not in Recipe.LIP_MODELS): key=""
+	var center=81 if key else 120
+	if key: text(center-38,y+218,title,11,true,MUTED,76,1)
+	else: text(46,y+218,title if i==9 else ("Modèle  ·  "+title),11,true,MUTED,148,1)
+	var pitch=minf(17,minf(72.0/h,70.0/w))
 	var count=recipe.cell_count(g,i)
 	for j in count:
-		var x=120+(j%w-w*0.5)*pitch
+		var x=center+(j%w-w*0.5)*pitch
 		var top=y+264+(floori(float(j)/w)-h*0.5)*pitch
 		var chosen=j==g[0]%(w*h)
 		box(x+1,top+1,pitch-2,pitch-2,accent if chosen else "d3dce9",3)
 		if chosen: box(x+pitch*0.32,top+pitch*0.32,pitch*0.36,pitch*0.36,WHITE,4)
+	if key: color_grid(key,y)
+
+func color_grid(key,y):
+	text(121,y+218,"Couleur",11,true,MUTED,76,1)
+	var palette=recipe.palette_grid(key)
+	var ids=palette[0]
+	var cols=palette[1]
+	var rows=ceili(float(ids.size())/cols)
+	var pitch=minf(17,70.0/maxi(rows,cols))
+	var colors=Recipe.D.SKIN if key=="skin" else Recipe.D.HAIR
+	for j in ids.size():
+		var x=159+(j%cols-cols*0.5)*pitch
+		var top=y+264+(floori(float(j)/cols)-rows*0.5)*pitch
+		var ink=Recipe.D.tone(ids[j],colors,key).to_html(false)
+		box(x+0.3,top+0.3,pitch-0.6,pitch-0.6,"c9d2de",1.3)
+		box(x+0.7,top+0.7,pitch-1.4,pitch-1.4,ink,1)
+	# Paint the ring last so a neighbour never clips it.
+	var id=ids.find(d[key])
+	var left=159+(id%cols-cols*0.5)*pitch
+	var top=y+264+(floori(float(id)/cols)-rows*0.5)*pitch
+	box(left-1.7,top-1.7,pitch+3.4,pitch+3.4,INK,3)
+	box(left,top,pitch,pitch,WHITE,1.8)
+	box(left+1,top+1,pitch-2,pitch-2,Recipe.D.tone(d[key],colors,key).to_html(false),1)
 
 func step_card(i,y):
 	box(28,y,539,321,WHITE,18)
@@ -204,7 +227,11 @@ func step_card(i,y):
 		text(start,base,entry[1],13.5,not neutral,tint,542-start,2)
 	var hint=TIPS[i]
 	if keep: hint="Garde le réglage de départ et passe à la suite."
-	elif i==2 and recipe.target==2 and d.hair!=30:
+	elif i==2 and recipe.target==Recipe.THREE_DS and d.hair!=30:
+		hint="Compte les teintes de haut en bas sur l’écran tactile."
+	elif i==2 and recipe.target==Recipe.WII_U and d.hair!=30:
+		hint="Repère les deux colonnes de teintes sur le GamePad."
+	elif i==2 and recipe.is_switch() and d.hair!=30:
 		hint="Pour la teinte, ouvre « Toutes les couleurs »."
 	elif i==3 and d.brow==23: hint="Choisis la case sans sourcils."
 	elif i==4 and "eye_rot" in active: hint="Tourne les coins après avoir choisi la forme."
@@ -239,4 +266,4 @@ func final_card():
 		summary="La console utilise des équivalents pour %d catégories. Suis les choix indiqués."%changes.size()
 	text(46,729,summary,12,false,MUTED,499)
 	text(46,753,"Compare le résultat au portrait de droite. Vérifie le nom et la couleur.",13,true,INK,500)
-	text(46,774,"Sélectionne « Quitter », puis enregistre le Mii." if recipe.target==0 else "Sélectionne « Terminé », puis confirme l’enregistrement du Mii.",13,true,accent,498)
+	text(46,774,recipe.finish_instruction(),13,true,accent,498)

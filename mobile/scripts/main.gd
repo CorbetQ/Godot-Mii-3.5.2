@@ -1407,7 +1407,7 @@ var play_import=false
 var share_tab=0
 
 func console_code():
-	console_switch2=false
+	console_switch2=link.target==link.SWITCH_2
 	select_share(4)
 
 var inbox_requested=false

@@ -252,7 +252,7 @@ func tick(dt):
 	city.update(dt)
 	if not ui.db.settings.motion:
 		# A held arrow, new atlas or change of subject wakes the renderer.
-		var state=[focused,lens.active,lens.center,lens.distance,crowd.ready_count]
+		var state=[focused,lens.active,lens.center,lens.distance,lens.mode,lens.tracked,crowd.ready_count]
 		if state!=still_signature or lens.arrows.any(func(b):return b.button_pressed):
 			still_signature=state
 			still_frames=3
@@ -326,6 +326,9 @@ func move(dt):
 	decor.paint_town.set_shader_parameter("cut_distance",lens.cut())
 	cam.position=frame_origin
 	cam.look_at(frame_aim)
+	var tracked=lens.tracked if lens.active and lens.mode==1 else -1
+	if crowd.update_detail(dt,scene,cam,tracked,int(ui.db.settings.quality)):
+		still_frames=3
 	count_label.visible=not lens.active
 	count_label.text=("%d / %d"%[crowd.count,people.size()] if crowd.count<people.size() else "%d Mii"%crowd.count) if people.size()>5 else ""
 	if ui.db.settings.motion:

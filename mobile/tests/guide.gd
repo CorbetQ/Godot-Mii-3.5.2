@@ -110,6 +110,15 @@ func run():
 	check(ui.native.files.size()==2,"share once")
 	if ui.native.files.size()==2: check_file(ui.native.files[1],"Fiche-Mii-Switch-F.pdf","share")
 	check(ui.db.people==before and ui.link.step==4,"export preserves library and place in guide")
+	await tap("Consoles")
+	for dest in [["Wii U","Wii-U"],["3DS","3DS"],["Switch 2","Switch-2"]]:
+		await tap(dest[0])
+		await shot("export-"+dest[1])
+		await tap("Exporter en PDF")
+		await wait_export()
+		check_file(ui.native.files.back(),"Fiche-Mii-"+dest[1]+"-F.pdf","save")
+		check(ui.console_gender==1,"keep chosen gender "+dest[0])
+	check(ui.native.files.size()==5 and ui.db.people==before,"all consoles")
 	ui.native=null
 	ui.soundtrack.stop()
 	ui.queue_free()

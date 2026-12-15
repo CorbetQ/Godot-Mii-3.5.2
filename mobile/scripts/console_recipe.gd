@@ -3,11 +3,13 @@ extends RefCounted
 const Console=preload("res://scripts/console_mii.gd")
 const D=preload("res://scripts/avatar_data.gd")
 const Wii=preload("res://scripts/wii_mii.gd")
-const TARGETS=["Wii","Wii U / 3DS","Switch"]
+enum {WII, WII_U, SWITCH, THREE_DS, SWITCH_2}
+const TARGETS=["Wii","Wii U","Switch","3DS","Switch 2"]
+const TAB_ORDER=[WII,WII_U,THREE_DS,SWITCH,SWITCH_2]
 const STEPS=["Profil","Visage","Cheveux","Sourcils","Yeux","Nez","Bouche","Pilosité","Lunettes","Grain de beauté"]
 const COLORS=["Rouge","Orange","Jaune","Vert clair","Vert","Bleu","Bleu clair","Rose","Violet","Marron","Blanc","Noir"]
 # Row-major selector IDs. Coordinates are one-based in the guide.
-# Sources and conventions are documented in docs/1.3.8/README.md.
+# Sources and conventions are documented in docs/1.3.8/README.md and docs/2.0.3/README.md.
 const WII_HAIR=[
 	33,40,51,44,39,70,45,49,59,56,68,31,32,47,37,48,66,52,58,50,55,64,60,62,
 	43,38,42,23,67,54,36,41,65,30,57,34,12,13,69,26,4,25,1,19,5,8,27,7,
@@ -23,6 +25,7 @@ const EYES=[2,4,0,8,39,17,1,26,16,15,27,20,33,11,19,32,9,12,23,34,21,25,40,35,5,
 const BROWS=[6,0,12,1,9,19,7,21,8,17,5,4,11,10,2,3,14,20,15,13,22,18,16,23]
 const NOSES=[1,10,2,3,6,0,5,4,8,9,7,11,13,14,12,17,16,15]
 const WII_MOUTH=[23,1,18,21,22,5,0,8,10,16,6,13,7,9,2,11,3,4,15,17,20,19,14,12]
+const VER3_MOUTH=WII_MOUTH+[27,30,24,25,29,28,26,35,31,34,33,32]
 const NX_MOUTH=[23,1,19,21,22,5,0,8,10,16,6,13,7,9,2,17,3,4,15,11,20,18,14,12,27,30,24,25,29,28,26,35,31,34,33,32]
 const NX_GLASSES=[0,4,9,2,10,3,12,5,1,11,13,8,14,7,6,18,17,19,16,15]
 const NX_FACE=[0,1,8,2,3,9,4,5,10,6,7,11]
@@ -32,24 +35,60 @@ const ALL_COLORS=[2,24,10,23,15,20,21,25,26,27,28,29,30,31,32,33,34,35,36,37,
 	56,57,58,59,13,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,
 	5,11,75,76,77,78,79,80,81,82,14,83,6,17,7,84,85,86,87,88,
 	1,3,89,19,90,91,22,92,93,94,8,0,95,9,18,4,96,97,98,99]
-var target=0
+var target=WII
+
+func slug():
+	return TARGETS[target].replace(" ","-")
+
+func is_switch():
+	return target in [SWITCH,SWITCH_2]
+
+func is_ver3():
+	return target in [WII_U,THREE_DS]
+
+func creation_path():
+	match target:
+		WII: return "Chaîne Mii  ›  Nouveau Mii"
+		WII_U: return "Menu Wii U  ›  Éditeur Mii  ›  Nouveau Mii"
+		THREE_DS: return "Menu HOME  ›  Éditeur Mii  ›  Nouveau Mii"
+		_: return "Paramètres de la console  ›  Mii  ›  Créer ou modifier un Mii"
+
+func start_instruction(sex):
+	var profile=GENDERS[sex]
+	if target==WII: return "Choisis « "+profile+" », puis crée ton Mii à partir de zéro."
+	if target==SWITCH_2: return "Crée un Mii à partir de zéro. Pour le style, choisis « "+profile+" »."
+	return "Crée un Mii à partir de zéro, choisis « "+profile+" », puis règle la taille."
+
+func finish_instruction():
+	if target==WII: return "Sélectionne « Quitter », puis enregistre le Mii."
+	if is_ver3(): return "Valide le visage, complète le profil et enregistre le Mii dans l’éditeur."
+	return "Sélectionne « Terminé », puis confirme l’enregistrement du Mii."
 
 func converted(d):
-	return Wii.convert(d) if target==0 else Console.convert(d,target==2)
+	return Wii.convert(d) if target==WII else Console.convert(d,is_switch())
 
 func grid(d,i):
-	var nx=target==2
+	var nx=is_switch()
 	match i:
-		1: return [NX_FACE.find(d.face),4,3] if nx else [d.face,2,4]
-		2: return [NX_HAIR.find(d.hair),6,5] if nx else [WII_HAIR.find(d.hair),3,4]
+		1:
+			if target==WII: return [d.face,2,4]
+			return [NX_FACE.find(d.face),4 if nx else 3,3 if nx else 4]
+		2:
+			if target==WII: return [WII_HAIR.find(d.hair),3,4]
+			return [NX_HAIR.find(d.hair),6 if nx else 3,5 if nx else 4]
 		3: return [BROWS.find(d.brow),6 if nx else 3,4]
 		4: return [EYES.find(d.eye),6 if nx else 3,5 if nx else 4]
 		5: return [NOSES.find(d.nose),6 if nx else 3,3 if nx else 4]
-		6: return [NX_MOUTH.find(d.mouth),6,6] if nx else [WII_MOUTH.find(d.mouth),3,4]
-		7: return [d.stache,3 if nx else 2,2]
+		6:
+			if nx: return [NX_MOUTH.find(d.mouth),6,6]
+			return [(VER3_MOUTH if is_ver3() else WII_MOUTH).find(d.mouth),3,4]
+		7: return facial_hair(d.stache)
 		8: return [NX_GLASSES.find(d.glasses),5,4] if nx else [d.glasses,3,3]
 		9: return [d.mole,2,1]
 	return []
+
+func facial_hair(id):
+	return [id,3 if is_switch() else 2,3 if is_ver3() else 2]
 
 static func position(index,cols):
 	return "Ligne %d  ·  Colonne %d"%[1+floori(float(index)/cols),1+index%cols]
@@ -57,13 +96,23 @@ static func position(index,cols):
 static func delta(n,less,more):
 	return "Par défaut" if n==0 else (less if n<0 else more)+" × "+str(absi(n))
 
+func palette_grid(key):
+	if is_switch(): return [NX_SKIN,5] if key=="skin" else [ALL_COLORS,10]
+	if target==WII and key=="lip": return [Console.SLOTS.lip.slice(0,Wii.FIELDS.lip[2]+1),3]
+	var cols=4 if key.ends_with("_color") else 3
+	if target==WII_U: cols=2
+	if target==THREE_DS: cols=1
+	return [Console.SLOTS[key],cols]
+
 func tint(d,key):
 	var palette=D.SKIN if key=="skin" else D.HAIR
 	var swatch=D.tone(d[key],palette,key).to_html(false)
-	if key=="skin":
-		return ["Peau",position(NX_SKIN.find(d.skin),5) if target==2 else position(d.skin,3),swatch]
-	if target==2: return ["Toutes les couleurs",position(ALL_COLORS.find(d[key]),10),swatch]
-	return ["Couleur",position(Console.SLOTS[key].find(d[key]),4 if key.ends_with("_color") else 3),swatch]
+	var grid_data=palette_grid(key)
+	var index=grid_data[0].find(d[key])
+	var value=position(index,grid_data[1])
+	if target==THREE_DS: value="Case %d depuis le haut"%(index+1)
+	var title="Peau" if key=="skin" else ("Toutes les couleurs" if is_switch() else "Couleur")
+	return [title,value,swatch]
 
 # The start-from-scratch profiles are described by DefaultM.charinfo and
 # DefaultF.charinfo in the source repository. Test every field against them
@@ -103,14 +152,15 @@ func page_number(g):
 	return 1+floori(float(g[0])/(g[1]*g[2]))
 
 func cell_count(g,i):
-	if i==2 and target==2 and page_number(g)==5: return 12
+	if i==2 and is_switch() and page_number(g)==5: return 12
+	if i==5 and is_ver3() and page_number(g)==2: return 6
 	return g[1]*g[2]
 
 # Omit controls which the chosen model does not expose. For a beard
 # without a moustache, illustrate the beard selector, not "none".
 func selector(d,i):
 	if i==7 and not d.stache:
-		return [d.beard,3 if target==2 else 2,2] if d.beard else []
+		return facial_hair(d.beard) if d.beard else []
 	if (i==8 and not d.glasses) or (i==9 and not d.mole): return []
 	return grid(d,i)
 
@@ -137,7 +187,7 @@ func adjustments(d,sex,i):
 
 func rows(d,sex,i):
 	var base=initial(sex)
-	var nx=target==2
+	var nx=is_switch()
 	var list=[]
 	var g=selector(d,i)
 	if g:
@@ -150,19 +200,19 @@ func rows(d,sex,i):
 		list.append([label,value])
 	match i:
 		0:
-			list=[["Nom",d.name],["Genre",GENDERS[sex]],["Couleur favorite",COLORS[d.color],D.COLORS[d.color]],
+			list=[["Nom",d.name],["Style" if target==SWITCH_2 else "Genre",GENDERS[sex]],["Couleur favorite",COLORS[d.color],D.COLORS[d.color]],
 				["Taille",str(roundi(d.height*100.0/127))+" %"],["Corpulence",str(roundi(d.weight*100.0/127))+" %"]]
 		1:
 			list.append(tint(d,"skin"))
-			if nx:
-				list.append(["Rides",position(d.lines,4) if d.lines else "Aucune"])
-				list.append(["Maquillage",position(d.makeup,4) if d.makeup else "Aucun"])
+			if target!=WII:
+				list.append(["Rides",position(d.lines,4 if nx else 3) if d.lines else "Aucune"])
+				list.append(["Maquillage",position(d.makeup,4 if nx else 3) if d.makeup else "Aucun"])
 			else:
 				var texture=Wii.TEXTURES.find([d.lines,d.makeup])
 				list.append(["Traits",position(texture,3) if texture else "Aucun"])
 		2:
 			if d.hair!=30: list.append(tint(d,"hair_color"))
-			if d.hair in REVERSIBLE: list.append(["Miroir","Inverser une fois" if d.flip else "Ne pas inverser"])
+			if d.hair in REVERSIBLE: list.append(["Miroir",("Appuyer sur Y une fois" if target==SWITCH_2 else "Inverser une fois") if d.flip else "Ne pas inverser"])
 		3,4:
 			if i==3 and d.brow==23: return list
 			var key="eye" if i==4 else "brow"
@@ -173,14 +223,14 @@ func rows(d,sex,i):
 			# Selecting a new shape establishes its own neutral angle.
 			var normal=D.C.EYE_ZERO[d.eye] if i==4 else D.C.BROW_ZERO[d.brow]
 			list.append(["Coins externes",delta(d[key+"_rot"]-normal,"Abaisser","Relever")])
-			if nx: list.append(["Épaisseur",delta(d[key+"_tall"]-base[key+"_tall"],"Aplatir","Étirer")])
+			if target!=WII: list.append(["Épaisseur",delta(d[key+"_tall"]-base[key+"_tall"],"Aplatir","Étirer")])
 		5,6,8:
 			var key={5:"nose",6:"mouth",8:"glass"}[i]
 			if i==8 and not d.glasses: return [["Lunettes","Aucune"]]
 			if i==8 or (i==6 and d.mouth in LIP_MODELS): list.append(tint(d,"lip" if i==6 else "frame"))
 			list.append(["Taille",delta(d[key+"_size"]-base[key+"_size"],"Réduire","Agrandir")])
 			list.append(["Position",delta(d[key+"_y"]-base[key+"_y"],"Monter","Descendre")])
-			if i==6 and nx: list.append(["Épaisseur",delta(d.mouth_tall-base.mouth_tall,"Aplatir","Étirer")])
+			if i==6 and target!=WII: list.append(["Épaisseur",delta(d.mouth_tall-base.mouth_tall,"Aplatir","Étirer")])
 		7:
 			if not d.stache: list.append(["Moustache","Aucune"])
 			if d.stache or not d.beard: list.append(["Barbe","Aucune" if d.beard==0 else position(d.beard,3 if nx else 2)])

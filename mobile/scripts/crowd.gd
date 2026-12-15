@@ -23,6 +23,9 @@ var animated
 var limits=Vector2(3.35,2.52)
 var target_limits=limits
 var step_size
+var details={}
+var detail_delay=0.0
+const DETAIL_LIMIT=[6,9,12]
 
 static func layout(total,aspect):
 	var result=[]
@@ -139,7 +142,7 @@ func produce():
 			images[batch].blit_rect(cache[key],Rect2i(0,0,SIDE,SIDE),tile*SIDE)
 			var mesh=batches[batch].multimesh
 			mesh.set_instance_transform(id,Transform3D(Basis.IDENTITY,positions[i]))
-			mesh.set_instance_custom_data(id,Color(tile.x/8.0,tile.y/4.0,float(i%37)/37.0,1.0))
+			set_sprite(i,true)
 			i+=1
 		while cache.size()>CAPACITY: cache.erase(cache.keys()[0])
 		var page_index=(end-1)/PAGE
@@ -180,8 +183,62 @@ func pick(pos,view,cam):
 func select(i):
 	paused=i>=0
 	var at=positions[i-near_count] if i>=near_count else Vector3(0,0,-200)
-	for node in batches:
-		node.material_override.set_shader_parameter("target",at)
+	clear_path(at)
+	detail_delay=0.0
 
 func clear_path(at):
 	for node in batches: node.material_override.set_shader_parameter("target",at)
+	# Match the billboard corridor, including the duplicate of a close-up.
+	for a in details.values():
+		var offset=a.position-at
+		a.visible=not (absf(offset.x)<1.02 and offset.z>=-0.1 and offset.z<5.2)
+
+func set_sprite(local,enabled):
+	var id=local%PAGE
+	# Keep the transform for walking, picking and the shared contact shadow.
+	batches[local/PAGE].multimesh.set_instance_custom_data(id,Color(
+		float(id%COLS)/COLS,float(id/COLS)/4.0,float(local%37)/37.0,1.0 if enabled else 0.0))
+
+func update_detail(dt,view,cam,tracked,quality):
+	if paused or count<=near_count: return false
+	detail_delay-=dt
+	if animated and detail_delay>0 and (tracked<near_count or details.has(tracked)): return false
+	# Project in logical screen pixels. A wider exit threshold avoids flicker
+	# as a resident crosses the boundary or the camera follows a walker.
+	var focal=view.size.y*0.5/tan(deg_to_rad(cam.fov)*0.5)
+	var local=cam.global_transform.affine_inverse()
+	var candidates=[]
+	for i in range(near_count,count):
+		var p=local*(positions[i-near_count]+Vector3.UP)
+		if p.z>=-cam.near: continue
+		var scale_px=focal/-p.z
+		var pixels=2.1*scale_px
+		var existing=details.has(i)
+		if i!=tracked:
+			if pixels<(56.0 if existing else 72.0): continue
+			var edge=Vector2(absf(p.x),absf(p.y))*scale_px-view.size*0.5
+			if edge.x>pixels*0.4 or edge.y>pixels*0.6: continue
+		var score=pixels/(1.0+0.65*Vector2(p.x,p.y).length()/-p.z)
+		candidates.append([INF if i==tracked else score*(1.18 if existing else 1.0),i])
+	candidates.sort_custom(func(a,b): return a[0]>b[0])
+	var wanted=[]
+	for n in mini(candidates.size(),DETAIL_LIMIT[quality]): wanted.append(candidates[n][1])
+	for i in details.keys():
+		if i in wanted: continue
+		details[i].visible=false
+		details[i].queue_free()
+		details.erase(i)
+		set_sprite(i-near_count,true)
+	# Limit new portrait textures per frame, even after a camera jump.
+	var made=0
+	for i in wanted:
+		if details.has(i): continue
+		if made>=2: return true
+		var a=view.make_actor(avatars[i],210,350,207)
+		a.position=positions[i-near_count]
+		if animated: a.animate()
+		details[i]=a
+		set_sprite(i-near_count,false)
+		made+=1
+	detail_delay=0.12
+	return made>0
