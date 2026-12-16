@@ -311,7 +311,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                 val dir=File(a.cacheDir,"share").apply { mkdirs() }
                 val file=File(dir,name)
                 file.writeBytes(bytes)
-                val uri=FileProvider.getUriForFile(a,"fr.corbetq.plaza.share",file)
+                val uri=FileProvider.getUriForFile(a,a.packageName+".share",file)
                 val share=Intent(Intent.ACTION_SEND).setType(mime)
                     .putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 runOnUiThread { safe { a.startActivity(Intent.createChooser(share,"Partager")) } }

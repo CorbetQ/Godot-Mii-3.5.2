@@ -2,6 +2,10 @@
 
 [Manuel illustré · 77 pages](Manuel-Mii-Plaza.pdf) · [Documentation technique · 48 pages](Documentation-technique.pdf)
 
+## Transférer une bibliothèque
+
+La 2.1.0 utilise une nouvelle signature et le paquet Android `fr.corbetq.plaza2`. [Suis les étapes de transfert](../../README.md#installation) pour retrouver tes Mii sans désinstaller l’ancienne application.
+
 ## Essayer les gestes
 
 Dans **Accueil → Animations**, choisis **Coucou** et touche **× 0,5**. Le bras se lève et la main poursuit le salut grâce au coude. Avec **Bravo**, mets la lecture en pause au moment où les paumes se rejoignent.

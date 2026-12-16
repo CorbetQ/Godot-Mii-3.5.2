@@ -7,7 +7,7 @@ android {
     compileSdk 36
     packaging { jniLibs.useLegacyPackaging = true }
     defaultConfig {
-        applicationId 'fr.corbetq.plaza'
+        applicationId 'fr.corbetq.plaza2'
         minSdk 26
         targetSdk 36
         versionCode 41
