@@ -6,6 +6,12 @@ const COLORS=["202632","fff8ea","cf3145","f39350","fbc753","3d9b73","4bc5c6","34
 const Pieces=preload("res://scripts/adornments.gd")
 const Local=preload("res://scripts/local_piece.gd")
 const SLOTS=["hat","neck","bag"]
+# Each shelf holds four choices. Removal stays available on every page.
+const HEAD_ORDER=[1,2,3,15,4,5,6,7,8,9,10,11,12,13,14,16]
+const HATS=Data.Outfit.ACCESSORIES.hat+Data.Outfit.LEGACY
+var from_dressing=false
+var adjusting=false
+var adjusting_drag=false
 const LABELS=["Tête","Cou","Dos"]
 const DYES=["242338","fff5da","de385a","fa9550","ffc534","259776","23b7c8","3566d6","9759c3","f59ac5"]
 const DYE_NAMES=["Encre","Crème","Framboise","Orange","Miel","Menthe","Turquoise","Bleu","Violet","Rose"]
@@ -31,7 +37,9 @@ func draw(app):
 	ui.paint(p,"portrait_stage",16,78,w-32,ph)
 	scene=ui.stage(p,16,78,w-32,ph)
 	actor=scene.put(look,(w-32)/2,ph,ph*0.9,turning if index!=2 else 0.0)
-	scene.fit_full_body(actor,13)
+	if index==4 and category==0:
+		scene.fit_portrait(actor,true)
+	else: scene.fit_full_body(actor,13)
 	scene.mouse_filter=Control.MOUSE_FILTER_STOP
 	scene.gui_input.connect(gesture)
 	var y=h-375
@@ -43,10 +51,10 @@ func draw(app):
 		else: selection("layer",y+56)
 		for i in 3:
 			var key=SLOTS[i]
-			var label=Data.Outfit.ACCESSORIES[key][look.outfit[key]]
+			var label=HATS[Data.Outfit.head_id(look)] if i==0 else Data.Outfit.ACCESSORIES[key][look.outfit[key]]
 			var b=button("",y+110+i*51,open_rack.bind(i),false,16,w-32,45)
 			b.accessibility_name=LABELS[i]+", "+label
-			ui.panel(b,14,14,17,17,Pieces.dye(look.outfit,key).to_html(false),9,0,1)
+			ui.panel(b,14,14,17,17,Pieces.dye(look.outfit,key,Data.Outfit.head_id(look),Data.Outfit.top(look)).to_html(false),9,0,1)
 			ui.label(b,LABELS[i],43,0,70,45,16,ui.ink,true,0)
 			ui.label(b,label+"    ›",120,0,w-172,45,16,ui.ink,false,2)
 		button("Collection Île   ›",y+264,open_collection,true,16,(w-40)/2,43)
@@ -117,8 +125,10 @@ func color(i):
 	refresh()
 
 func alter(i,k):
+	if k=="hat" and i==Data.Outfit.head_id(look): return
 	ui.closet.remember()
-	look.outfit[k]=i
+	if k=="hat": Data.Outfit.set_head(look,i)
+	else: look.outfit[k]=i
 	refresh()
 
 func set_ink(i):
@@ -127,7 +137,7 @@ func set_ink(i):
 
 func gesture(e):
 	if index!=2 or look.outfit.island_top:
-		if e is InputEventMouseMotion and e.button_mask&1:
+		if e is InputEventScreenDrag or (e is InputEventMouseMotion and e.button_mask&1):
 			turning=wrapf(turning+e.relative.x*0.014,-PI,PI)
 			actor.rotation.y=turning
 		return
@@ -157,6 +167,10 @@ func revert():
 	if ui.closet.stack:
 		ui.closet.redo.append(look.duplicate(true))
 		ui.closet.avatar=ui.closet.stack.pop_back()
+		ui.closet.sync_pages()
+		if index==4 and not category:
+			var selected=Data.Outfit.head_id(ui.closet.avatar)
+			if selected: shelf=HEAD_ORDER.find(selected)/4
 		refresh()
 
 func wear(i):
@@ -182,12 +196,19 @@ func commit(items):
 	refresh()
 
 func back():
-	if index==4:
+	if adjusting:
+		adjusting=false
+		refresh()
+	elif index==4 and not from_dressing:
 		turning=0.0
 		section(0)
 	else: ui.go("Dressing")
 
 func leave():
+	if ui.closet.avatar: ui.closet.sync_pages()
+	from_dressing=false
+	adjusting=false
+	adjusting_drag=false
 	index=0
 	category=0
 	shelf=0
@@ -196,12 +217,20 @@ func leave():
 	look=null
 	rack=null
 
+func open_head():
+	look=ui.closet.avatar
+	from_dressing=true
+	open_rack(0)
+
 func open_rack(id):
+	adjusting=false
 	category=id
 	edging=false
 	shelf=int(look.outfit[SLOTS[id]]/4) if id<3 else 0
+	if not id: shelf=maxi(0,HEAD_ORDER.find(Data.Outfit.head_id(look)))/4
 	turning=PI if id==2 or (id==3 and look.outfit.anchor==2) else 0.0
-	section(4)
+	index=4
+	ui.go("Style")
 
 func reverse_view():
 	turning=0.0 if cos(turning)<0 else PI
@@ -213,21 +242,29 @@ func accessories(y):
 	spin.accessibility_name="Voir le Mii de face" if cos(turning)<0 else "Voir le Mii de dos"
 	button("Annuler",90,revert,false,26,81,42).disabled=ui.closet.stack.is_empty()
 	row(LABELS+["Perso"],y,open_rack,category)
+	if category==0 and adjusting and Data.Outfit.head_id(look):
+		head_fit(y)
+		return
+	adjusting=false
 	if category==3: custom_piece(y)
 	else:
 		var key=SLOTS[category]
-		var names=Data.Outfit.ACCESSORIES[key]
-		var pages=ceili(names.size()/4.0)
+		var names=HATS if category==0 else Data.Outfit.ACCESSORIES[key]
+		var current=Data.Outfit.head_id(look) if category==0 else o[key]
+		if category==0:
+			button("Retirer",y-68,alter.bind(0,"hat"),false,26,81,42).disabled=not current
+			button("Ajuster",y-68,toggle_fit,true,w-108,80,42).disabled=not current
+		var pages=HEAD_ORDER.size()/4 if category==0 else ceili(names.size()/4.0)
 		title(["Coiffes","Tour de cou","Sacs et ailes"][category]+"    ·    %d / %d"%[shelf+1,pages],y+51,17)
 		for i in 2:
 			var b=button(["‹","›"][i],y+52,flip_page.bind(2*i-1,pages),false,16 if i==0 else w-62,46,42)
 			b.accessibility_name="Précédents" if i==0 else "Suivants"
 		var span=(w-24)/4
 		for i in 4:
-			var id=shelf*4+i
+			var id=HEAD_ORDER[shelf*4+i] if category==0 else shelf*4+i
 			var b=button("",y+102,alter.bind(id,key),false,16+span*i,span-8,94)
 			b.accessibility_name=names[id]
-			if id==o[key]:
+			if id==current:
 				ui.highlight(b)
 				b.accessibility_description="Sélectionné"
 			if id==0: ui.label(b,"×",0,1,b.size.x,64,32,ui.ink)
@@ -237,7 +274,9 @@ func accessories(y):
 				mini_view.vp.add_child(pivot)
 				var sample=o.duplicate()
 				sample[key]=id
-				Pieces.attach(actor,pivot,sample,key)
+				if not category:
+					for k in Data.Outfit.FIT: sample[k]=Data.Outfit.DEFAULT[k]
+				Pieces.attach(actor,pivot,sample,key,id if not category else 0,Data.Outfit.top(look))
 				pivot.rotation=Vector3(0.13,PI-0.18 if key=="bag" and id!=2 else -0.19,0)
 				mini_view.fit_full_body(pivot,4)
 				mini_view.vp.render_target_update_mode=SubViewport.UPDATE_ONCE
@@ -246,12 +285,51 @@ func accessories(y):
 		var pitch=(w-16)/10.0
 		for i in 10:
 			var c=DYES[i]
-			var check=o[("edge" if edging else key)+"_dye"]==c
+			var check=o[dye_key()]==c
 			var b=ui.btn(p,"✓" if check else "",8+i*pitch,y+262,pitch-1,42,apply_dye.bind(c),c,ui.legible_on(c),19,20)
 			b.accessibility_name=DYE_NAMES[i]
 			if check: b.accessibility_description="Sélectionné"
-	button("Style +",h-62,back,false,16,(w-40)/2)
+	button("Style +",h-62,show_style,false,16,(w-40)/2)
 	button("Dressing",h-62,ui.go.bind("Dressing"),true,(w+8)/2,(w-40)/2)
+
+func show_style():
+	from_dressing=false
+	turning=0.0
+	section(0)
+
+func toggle_fit():
+	adjusting=not adjusting
+	refresh()
+
+func head_fit(y):
+	title(HATS[Data.Outfit.head_id(look)]+"    ·    Ajustement",y+56,18)
+	for i in 3:
+		var key=Data.Outfit.FIT[i]
+		var shift=[80,-25,-20][i]
+		var control=slider(["Taille (%)","Hauteur","Profondeur"][i],y+107+i*50,look.outfit[key]+shift,shift,Data.Outfit.PARTS[key]+shift,change_fit.bind(key,shift))
+		control.drag_started.connect(start_fit)
+		control.drag_ended.connect(end_fit)
+	button("Réinitialiser",y+265,reset_fit,false,16,(w-40)/2,45)
+	button("Terminé",y+265,toggle_fit,true,(w+8)/2,(w-40)/2,45)
+	button("Dressing",h-62,ui.go.bind("Dressing"))
+
+func start_fit():
+	adjusting_drag=true
+	ui.closet.remember()
+
+func end_fit(_changed):
+	adjusting_drag=false
+	refresh()
+
+func change_fit(value,key,shift):
+	if not adjusting_drag: ui.closet.remember()
+	look.outfit[key]=value-shift
+	Pieces.Headwear.fit(actor.head.get_node("Piece_hat"),look.outfit)
+
+func reset_fit():
+	ui.closet.remember()
+	for key in Data.Outfit.FIT: look.outfit[key]=Data.Outfit.DEFAULT[key]
+	refresh()
 
 func flip_page(delta,pages):
 	shelf=posmod(shelf+delta,pages)
@@ -262,9 +340,13 @@ func select_dye(id):
 	edging=id==1
 	refresh()
 
+func dye_key():
+	return ("hat_edge_dye" if not category else "edge_dye") if edging else SLOTS[category]+"_dye"
+
 func apply_dye(c):
+	if look.outfit[dye_key()]==c: return
 	ui.closet.remember()
-	look.outfit[("edge" if edging else SLOTS[category])+"_dye"]=c
+	look.outfit[dye_key()]=c
 	refresh()
 
 func custom_piece(y):

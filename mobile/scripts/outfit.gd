@@ -46,16 +46,29 @@ static func pattern(index):
 	return art+"0".repeat(24)
 
 const DYES=["top","trim","pants","feet","ink1","ink2","ink3","ink4"]
+const LEGACY=["Boucles","Casque","Barrette","Casquette","Bonnet"]
+const FIT=["hat_size","hat_lift","hat_depth"]
 const ACCESSORIES={
 	"hat":["Sans","Canotier","Béret","Ourson","Félin","Aviateur","Bob","Ruban","Couronne","Fleurs","Lapin","Magicien"],
 	"neck":["Sans","Écharpe","Bijou","Nœud","Photo","Casque","Cravate","Marin"],
 	"bag":["Sans","À dos","Sacoche","Papillon","Plumes","Rando","Abeille","Réacteur"]}
-const PARTS={"island_top":24,"island_bottom":5,"island_shoes":11,"island_suit":8,"island_print":17,"layer":2,"neck":7,"bag":7,"hat":11,"weave":3,"lift":2,"anchor":2,"size3d":150,"rise3d":100,"depth3d":100,"turn3d":360}
+const PARTS={"hat_size":40,"hat_lift":50,"hat_depth":40,"island_top":24,"island_bottom":5,"island_shoes":11,"island_suit":8,"island_print":17,"layer":2,"neck":7,"bag":7,"hat":11,"weave":3,"lift":2,"anchor":2,"size3d":150,"rise3d":100,"depth3d":100,"turn3d":360}
 const LOCAL=["model","anchor","size3d","rise3d","depth3d","turn3d"]
-const DEFAULT={"island_top":0,"island_bottom":0,"island_shoes":0,"island_suit":0,"island_print":0,
+const DEFAULT={"hat_size":20,"hat_lift":25,"hat_depth":20,"hat_edge_dye":"","island_top":0,"island_bottom":0,"island_shoes":0,"island_suit":0,"island_print":0,
 	"hat_dye":"","neck_dye":"","bag_dye":"","edge_dye":"","model":"","anchor":0,"size3d":75,"rise3d":50,"depth3d":50,"turn3d":180,
 	"layer":0,"neck":0,"bag":0,"hat":0,"weave":0,"lift":0,"outer":"36539e","lace":"","sole":"","collar":0,"sleeve":0,"cut":0,"shoe":0,"top":"","trim":"ffffff","pants":"414959","feet":"2a3446",
 	"ink1":"ffffff","ink2":"ffcd39","ink3":"f04b59","ink4":"243458","art":""}
+
+# Keep the original file IDs. Only the fitting room uses a continuous
+# index. Old avatars with two fields still display the outfit first.
+static func head_id(d):
+	return d.outfit.hat if d.outfit.hat or not d.accessory else ACCESSORIES.hat.size()-1+d.accessory
+
+static func set_head(d,id):
+	var last=ACCESSORIES.hat.size()-1
+	d.outfit.hat=id if id<=last else 0
+	d.accessory=maxi(0,id-last)
+	for key in FIT: d.outfit[key]=DEFAULT[key]
 
 static func parse(value):
 	if not value is Dictionary: return {}
@@ -100,7 +113,10 @@ static func look(d,index):
 	for i in 4: d.outfit[DYES[i]]=row[4+i]
 
 	if row.size()>8:
-		for i in 3: d.outfit[["hat","neck","bag"][i]]=row[8+i]
+		set_head(d,row[8])
+		d.outfit.neck=row[9]
+		d.outfit.bag=row[10]
+		d.outfit.hat_edge_dye=""
 		d.outfit.hat_dye=row[11]
 		d.outfit.bag_dye=row[12]
 		d.outfit.neck_dye=""
@@ -113,14 +129,16 @@ static func portable(outfit):
 	for k in LOCAL: result.erase(k)
 	for k in PARTS:
 		if k.begins_with("island_") and not result[k]: result.erase(k)
-	for k in ["hat_dye","neck_dye","bag_dye","edge_dye"]:
+	for k in FIT:
+		if result[k]==DEFAULT[k]: result.erase(k)
+	for k in ["hat_dye","neck_dye","bag_dye","edge_dye","hat_edge_dye"]:
 		if not result[k]: result.erase(k)
 	return result
 
 static func snapshot(d):
 	var outfit=d.outfit.duplicate()
 	outfit.top=top(d).to_html(false)
-	return {"shirt":d.shirt,"outfit":outfit}
+	return {"shirt":d.shirt,"outfit":outfit,"accessory":d.accessory}
 
 static func saved(value):
 	if not value is Dictionary or not value.has("shirt") or not value.has("outfit"): return {}
@@ -128,7 +146,9 @@ static func saved(value):
 	if typeof(shirt) not in [TYPE_INT,TYPE_FLOAT] or shirt<0 or shirt>=TOPS.size() or int(shirt)!=shirt: return {}
 	var outfit=parse(value.outfit)
 	if outfit.is_empty() or outfit.top=="": return {}
-	return {"shirt":int(shirt),"outfit":outfit}
+	var accessory=value.get("accessory",0)
+	if typeof(accessory) not in [TYPE_FLOAT,TYPE_INT] or accessory<0 or accessory>LEGACY.size() or int(accessory)!=accessory: return {}
+	return {"shirt":int(shirt),"outfit":outfit,"accessory":int(accessory)}
 
 static func stamp(body,d):
 	if d.outfit.art.is_empty(): return

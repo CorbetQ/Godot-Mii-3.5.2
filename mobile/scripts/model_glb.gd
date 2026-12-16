@@ -144,12 +144,16 @@ static func skin(part,a,v,n):
 	return true
 
 static func deform(mat,v,n):
-	if not mat is ShaderMaterial or mat.shader not in [Materials.HAIR,Materials.CEL]: return
+	if not mat is ShaderMaterial or mat.shader not in [Materials.HAIR,Materials.CEL,Materials.SKIN]: return
+	var fitted=mat.get_shader_parameter("fitted_hat")
+	var lining_radius=mat.get_shader_parameter("lining_radius") if fitted else 0.0
+	var to_lining=mat.get_shader_parameter("to_lining") if fitted else null
+	var from_lining=mat.get_shader_parameter("from_lining") if fitted else null
 	var shorten=mat.shader==Materials.HAIR and mat.get_shader_parameter("shorten")
-	var tucked=mat.get_shader_parameter("tucked")
+	var tucked=mat.shader!=Materials.SKIN and mat.get_shader_parameter("tucked")
 	var flexion=mat.get_shader_parameter("flexion") if mat.shader==Materials.CEL else 0
-	if not (shorten or tucked or flexion): return
-	var hinge=mat.get_shader_parameter("hinge")
+	if not (shorten or tucked or flexion or fitted): return
+	var hinge=mat.get_shader_parameter("hinge") if flexion else null
 	for i in v.size():
 		var p=v[i]
 		if shorten:
@@ -158,6 +162,14 @@ static func deform(mat,v,n):
 		if tucked:
 			var scale_xz=lerpf(1,minf(1,25.0/maxf(0.1,Vector2(p.x,p.z).length())),smoothstep(42,54,p.y))
 			p=Vector3(p.x*scale_xz,minf(p.y,52),p.z*scale_xz)
+		if fitted:
+			var q=to_lining*p
+			if mat.shader==Materials.HAIR: q.y+=0.20*smoothstep(-0.56,-0.10,q.y)*smoothstep(0.20,0.81,-q.z)
+			var t=smoothstep(-0.25,-0.025,q.y)
+			q.y=minf(q.y,0.82)
+			var radius=lining_radius-0.60*pow(maxf(q.y,0.0),2)
+			var shrink=lerpf(1,minf(1,radius/maxf(Vector2(q.x,q.z).length(),0.001)),t)
+			p=from_lining*Vector3(q.x*shrink,q.y,q.z*shrink)
 		if flexion:
 			var q=Vector2((p.x-hinge.x)*hinge.z,p.y-hinge.y)
 			var angle=flexion*(1.0-smoothstep(-0.049,0.049,q.y))

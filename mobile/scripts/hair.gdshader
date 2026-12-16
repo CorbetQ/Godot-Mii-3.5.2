@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "hat_lining.gdshaderinc"
 #include "tuck.gdshaderinc"
 #include "fibre.gdshaderinc"
 uniform vec4 tint : source_color;
@@ -36,6 +37,9 @@ void vertex() {
 		VERTEX.z-=1.4*fringe;
 	}
 	VERTEX=under_hat(VERTEX);
+	float line_y;
+	VERTEX=dress_head(VERTEX,true,line_y);
+	brim_distance=line_y;
 }
 
 void fragment() {
@@ -88,7 +92,7 @@ void fragment() {
 		gloss=0.76+0.27*locks.b+0.30*locks.g;
 		grain+=0.19*(locks.a-0.5);
 	}
-	ALBEDO=dye*roots*(1.0-0.029*pale);
+	ALBEDO=dye*roots*(1.0-0.029*pale)*brim_light(brim_distance);
 	ROUGHNESS=beard ? 0.87 : 0.65;
 	scatter=gloss*COLOR.g*roots*(1.0-0.66*pale)*(beard ? 0.19 : 1.0);
 }

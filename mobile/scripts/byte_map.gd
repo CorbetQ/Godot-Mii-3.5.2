@@ -35,6 +35,7 @@ const PLAZA={
 	"stubble3d":"Barbe naissante","blush3d":"Joues","lash":"Cils","lid":"Paupières","sparkle":"Reflet des yeux"}
 const CLOTHES={
 	"island_top":"Haut Île","island_bottom":"Bas Île","island_shoes":"Chaussures Île","island_suit":"Tenue Île","island_print":"Motif Île",
+	"hat_size":"Taille de la coiffe","hat_lift":"Hauteur de la coiffe","hat_depth":"Profondeur de la coiffe","hat_edge_dye":"Détails de la coiffe",
 	"hat_dye":"Teinte du chapeau","neck_dye":"Teinte du tour de cou","bag_dye":"Teinte du sac","edge_dye":"Bordures",
 	"layer":"Superposition","neck":"Tour de cou","bag":"Sac","hat":"Chapeau","weave":"Tissage","lift":"Hauteur",
 	"outer":"Survêtement","lace":"Lacets","sole":"Semelles","collar":"Col","sleeve":"Manches","cut":"Coupe du bas",

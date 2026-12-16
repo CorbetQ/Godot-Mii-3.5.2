@@ -1,34 +1,36 @@
 extends RefCounted
 # Original geometry in the head and jersey joint spaces. The fitting room
 # builds its swatches with these same functions, including the back view.
+const Headwear=preload("res://scripts/headwear.gd")
 const Body=preload("res://scripts/body.gd")
 const Palette=preload("res://scripts/palette.gd")
 const F=Palette.Finish
 const BRASS=Color("f7bb51")
 const INK=Color("24223b")
 const PEARL=Color("fff2d6")
-const ROSE=Color("f3919b")
 static var shapes={}
 static var cube=BoxMesh.new()
 
-static func dye(o,key):
+static func dye(o,key,head_id=0,legacy_color=null):
 	if o[key+"_dye"]: return Color(o[key+"_dye"])
+	if key=="hat":
+		if head_id>11 and legacy_color!=null: return legacy_color
+		if o.outer=="36539e": return Color(Headwear.SWATCHES[head_id][0])
 	if key=="neck" and o.neck==2: return BRASS
 	return Color(o.trim if key in ["neck","edge"] else o.outer)
 
-static func attach(actor,parent,o,key):
+static func attach(actor,parent,o,key,head_id=0,legacy_color=null):
 	var root=Node3D.new()
 	root.name="Piece_"+key
 	parent.add_child(root)
-	var shell=dye(o,key)
+	var id=head_id if head_id else int(o[key])
+	var shell=dye(o,key,id,legacy_color)
 	var trim=dye(o,"edge")
-	var id=int(o[key])
 	match key:
 		"hat":
-			root.position.y=-0.03
-			root.scale=Vector3(1.04,1.1,1.13)
-			if id<=3: classic_hat(actor,root,id,shell,trim)
-			else: crown(actor,root,id,shell,trim)
+			if o.hat_edge_dye: trim=Color(o.hat_edge_dye)
+			elif not o.edge_dye and o.trim=="ffffff": trim=Color(Headwear.SWATCHES[id][1])
+			Headwear.attach(root,id,shell,trim,o)
 		"neck":
 			if id<=3: classic_neck(actor,root,id,shell)
 			else: necklace(actor,root,id,shell,trim)
@@ -54,7 +56,7 @@ static func disc(p,at,r,depth,color,finish=F.METAL):
 	m.rotation.x=PI/2
 	return m
 
-# Extruded outlines for the ears, ribbons and wings. Cache the uncoloured
+# Extruded outlines for the collars, ribbons and wings. Cache the uncoloured
 # mesh by silhouette and depth, including mirrored instances.
 static func cutout(p,points,z,depth,color,finish=F.COTTON):
 	var key=hash([points,depth])
@@ -86,21 +88,6 @@ static func cutout(p,points,z,depth,color,finish=F.COTTON):
 	m.position.z=z
 	return m
 
-static func blossom(actor,p,at,r,tint):
-	for i in 5:
-		var t=i*TAU/5.0
-		actor.ball(p,at+Vector3(sin(t),cos(t),0)*r*0.57,Vector3(0.37,0.54,0.21)*r,tint,-t)
-	actor.ball(p,at+Vector3(0,0,r*0.17),Vector3.ONE*r*0.35,BRASS,0,F.METAL)
-
-static func classic_hat(actor,hat,id,tint,trim):
-	Body.form(hat,[[0.31,0.718,0.762,0],[0.39,0.72,0.76,0],[0.76,0.548,0.579,0],[0.86,0.419,0.49,0],[0.897,0.003,0.003,0]],tint)
-	var r=[0,0.915,0.765,0.703][id]
-	actor.ball(hat,Vector3(0,0.337,0),Vector3(r,0.061,r*1.04),tint)
-	Body.band(hat,0.412,0.091,0.697,0.74,trim)
-	if id==2: actor.ball(hat,Vector3(-0.334,0.844,0),Vector3(0.54,0.151,0.47),tint)
-	if id==3:
-		for side in [-1,1]: actor.ball(hat,Vector3(0.458*side,0.732,0),Vector3.ONE*0.205,tint)
-
 static func classic_neck(actor,body,id,shell):
 	if id==1:
 		Body.band(body,0.926,0.102,0.23,0.213,shell)
@@ -121,81 +108,6 @@ static func classic_bag(actor,body,id,shell,trim):
 		actor.ball(body,Vector3(0,0.735,0.242),Vector3(0.019,0.32,0.014),shell,0.66)
 		actor.ball(body,Vector3(0.144,0.511,0.205),Vector3(0.143,0.108,0.069),shell)
 		actor.ball(body,Vector3(0.144,0.551,0.253),Vector3(0.134,0.046,0.031),trim)
-
-static func crown(a,p,id,s,t):
-	var dark=s.darkened(0.25)
-	if id in [4,5,6]:
-		var finish={4:F.WOOL,5:F.LEATHER,6:F.DENIM}[id]
-		Body.form(p,[[0.31,0.729,0.759,0],[0.37,0.727,0.767,0],[0.52,0.701,0.711,0],
-			[0.66,0.617,0.63,0],[0.76,0.526,0.54,0],[0.84,0.372,0.39,0],[0.884,0.234,0.235,0],[0.90,0.002,0.002,0]],s,0,0,0,0,finish)
-	match id:
-		4: # Knit cap with piping, contrasting insets and an embroidered nose.
-			Body.band(p,0.299,0.157,0.748,0.785,s.lightened(0.12),0,0,F.WOOL)
-			Body.band(p,0.315,0.022,0.752,0.789,t)
-			for side in [-1,1]:
-				var ear=Node3D.new()
-				p.add_child(ear)
-				ear.position=Vector3(side*0.45,0.665,0.085)
-				ear.rotation.z=-side*0.32
-				cutout(ear,[[-0.206,0],[-0.04,0.35],[0,0.37],[0.04,0.35],[0.206,0]],0,0.155,s,F.WOOL)
-				cutout(ear,[[-0.135,0.034],[0,0.273],[0.135,0.034]],0.081,0.012,ROSE)
-				a.ball(p,Vector3(side*0.138,0.561,0.68),Vector3(0.026,0.045,0.024),INK)
-			a.ball(p,Vector3(0,0.498,0.731),Vector3(0.043,0.024,0.022),ROSE)
-		5: # Flight goggles with a copper rim and enamel highlights.
-			Body.band(p,0.443,0.103,0.735,0.76,dark,0,0,F.LEATHER)
-			block(p,Vector3(0,0.533,0.77),Vector3(0.21,0.046,0.031),BRASS,F.METAL)
-			for side in [-1,1]:
-				a.ball(p,Vector3(side*0.665,0.178,0),Vector3(0.091,0.281,0.293),s,0,F.LEATHER)
-				a.ball(p,Vector3(side*0.71,0.108,0.06),Vector3(0.075,0.181,0.198),t,0,F.WOOL)
-				var eye=Node3D.new()
-				p.add_child(eye)
-				eye.position=Vector3(side*0.224,0.533,0.689)
-				eye.rotation=Vector3(-0.4,side*0.29,0)
-				disc(eye,Vector3.ZERO,0.204,0.135,dark,F.LEATHER)
-				disc(eye,Vector3(0,0,0.069),0.182,0.045,BRASS)
-				disc(eye,Vector3(0,0,0.094),0.151,0.025,Color("22435d"))
-				a.ball(eye,Vector3(-0.05,0.055,0.113),Vector3(0.061,0.018,0.008),Color("8ad8fa"),0.62)
-		6:
-			Body.form(p,[[0.282,0.899,0.94,0],[0.304,0.905,0.944,0],[0.42,0.72,0.757,0],[0.54,0.71,0.721,0]],s,0,0,0,0,F.DENIM)
-			Body.band(p,0.278,0.026,0.91,0.948,t)
-			Body.band(p,0.421,0.048,0.731,0.76,dark)
-			blossom(a,p,Vector3(-0.398,0.471,0.646),0.109,t)
-		7:
-			for side in [-1,1]:
-				a.ball(p,Vector3(side*0.215,0.754,0.374),Vector3(0.228,0.177,0.106),s,side*0.353)
-				a.ball(p,Vector3(side*0.212,0.752,0.443),Vector3(0.162,0.076,0.053),dark,side*0.36)
-				a.ball(p,Vector3(side*0.182,0.669,0.471),Vector3(0.13,0.031,0.045),s,side*-0.26)
-			a.ball(p,Vector3(0,0.737,0.477),Vector3(0.099,0.118,0.084),t)
-		8:
-			Body.band(p,0.568,0.118,0.633,0.665,s,0,0,F.METAL)
-			Body.band(p,0.559,0.036,0.651,0.68,BRASS,0,0,F.METAL)
-			for i in 10:
-				var pivot=Node3D.new()
-				p.add_child(pivot)
-				pivot.rotation.y=TAU*i/10
-				var high=0.943 if i%2==0 else 0.851
-				cutout(pivot,[[-0.202,0.635],[-0.131,0.714],[0,high],[0.131,0.714],[0.202,0.635]],0.61,0.061,s,F.METAL)
-				a.ball(pivot,Vector3(0,high,0.61),Vector3.ONE*0.044,BRASS,0,F.METAL)
-				if i%2==0: a.ball(pivot,Vector3(0,0.724,0.658),Vector3(0.072,0.101,0.047),t,0,F.METAL)
-		9:
-			for i in 7:
-				var angle=(i-3)*0.43
-				var pivot=Node3D.new()
-				p.add_child(pivot)
-				pivot.rotation.y=angle
-				blossom(a,pivot,Vector3(0,0.52+absf(angle)*0.036,0.615),0.145 if i%2 else 0.132,t if i%2 else s)
-		10:
-			for side in [-1,1]:
-				var angle=-0.32 if side>0 else 0.15
-				a.ball(p,Vector3(0.264*side,0.866,0.015),Vector3(0.142,0.433,0.121),s,angle,F.WOOL)
-				a.ball(p,Vector3(0.264*side,0.893,0.075),Vector3(0.086,0.325,0.085),t,angle)
-				a.ball(p,Vector3(0.24*side,0.663,0.158),Vector3(0.196,0.102,0.174),s,angle,F.WOOL)
-		11:
-			Body.form(p,[[0.361,0.75,0.77,0],[0.39,0.743,0.777,0],[0.466,0.673,0.699,0],[0.946,0.687,0.705,0],[1.025,0.73,0.747,0],[1.04,0.701,0.729,0],[1.042,0.001,0.001,0]],s)
-			Body.band(p,0.431,0.152,0.704,0.734,t)
-			Body.band(p,0.364,0.057,0.893,0.919,s)
-			a.ball(p,Vector3(0,0.386,0),Vector3(0.892,0.03,0.917),s)
-			disc(p,Vector3(-0.381,0.511,0.624),0.084,0.061,BRASS).rotation.y=-0.49
 
 static func necklace(a,p,id,s,t):
 	var dark=s.darkened(0.35)

@@ -169,6 +169,7 @@ func build():
 		undo_buttons.append(ui.btn(page,["↶","↷"][i],vw-60,82+i*55,47,47,undo.bind(i==1),ui.card,ui.ink,25,24))
 	zoom_button=ui.btn(page,"Zoom",12,82,73,47,toggle_zoom,ui.card,ui.ink,15,23)
 	ui.btn(page,"Tourner",12,137,73,47,turn,ui.card,ui.ink,14,23)
+	ui.btn(page,"Tête",12,192 if island_only else 244,73,43,open_head,ui.accent,ui.WHITE,15,21)
 	if not island_only:
 		ui.btn(page,"Style +",vw-85,192,73,45,ui.go.bind("Style"),ui.accent,ui.WHITE,15,22)
 		ui.btn(page,"Couture",12,192,73,45,ui.go.bind("Couture"),ui.card,ui.ink,14,22)
@@ -180,6 +181,10 @@ func build():
 	ui.btn(page,"Appliquer la tenue",w*0.32+25,h-59,w*0.68-39,48,apply_changes,ui.accent,ui.WHITE,17)
 	refresh()
 	draw()
+
+func open_head():
+	if not prompt:
+		ui.modules.Style.open_head()
 
 func cancel():
 	if prompt!="":
@@ -208,7 +213,7 @@ func refresh():
 		h=vh*[2.42,2.54,3.8,2.57,1.58][section]/ratio
 		bottom=vh/2+h*[0.335,0.136,0.065,0.328,0.23][section]*ratio
 	actor=preview.put(avatar,preview.size.x/2,bottom,h,angle)
-	if not close and (island_only or avatar.outfit.hat or avatar.outfit.model):
+	if not close and (island_only or Wear.head_id(avatar) or avatar.outfit.model):
 		preview.fit_full_body(actor,18)
 	if not close and ui.db.settings.motion: actor.animate()
 
@@ -223,6 +228,7 @@ func configure(d,id):
 		2: d.outfit.shoe=id
 		4:
 			if saved_mode:
+				d.accessory=ui.db.looks[id].get("accessory",0)
 				d.shirt=ui.db.looks[id].shirt
 				d.outfit=ui.db.looks[id].outfit.duplicate()
 			else: Wear.look(d,id)
@@ -366,7 +372,7 @@ func draw():
 		var b=ui.glass(pane,first+(i%cols)*tw,y0+int(i/cols)*th,tw-7,th-6,pick.bind(id),15)
 		if selected: ui.highlight(b)
 		var title=("Tenue %d"%(id+1) if saved_mode else names[id][0]) if section==4 else names[id]
-		if section==4 and (d.outfit.hat or d.outfit.model):
+		if section==4 and (Wear.head_id(d) or d.outfit.model):
 			ui.thumbnail(b,d,tw-7,th-29,false,-1,true)
 			ui.label(b,title,0,th-32,tw-7,23,14,ui.ink)
 		elif th<90:

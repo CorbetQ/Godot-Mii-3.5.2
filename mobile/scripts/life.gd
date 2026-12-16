@@ -480,7 +480,7 @@ func collection():
 	var style=STYLES[id]
 	d.shirt=style[0]
 	d.outfit.merge({"cut":style[1],"shoe":style[2],"top":style[3],"trim":style[4],"art":Data.Outfit.pattern(id%6)},true)
-	d.accessory=[1,2,3,4,5,2,5][id]
+	Data.Outfit.set_head(d,Data.Outfit.ACCESSORIES.hat.size()-1+[1,2,3,4,5,2,5][id])
 	var mannequin=preview(d,182,h-548)
 	if ui.db.settings.motion: mannequin.animate().play(16)
 	row(["Soir","Citrus","Jardin","Saison"],h-355,set_shop,index)

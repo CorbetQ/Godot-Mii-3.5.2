@@ -271,18 +271,3 @@ static func layers(actor,body,o,trim):
 			sleeve.scale=Vector3(1.11,1.0,1.12)
 		if o.layer==2:
 			for i in 4: actor.ball(body,Vector3(0,0.53+i*0.099,0.223),Vector3.ONE*0.018,trim)
-
-static func hat(actor,mount,tint,cap):
-	var trim=tint.darkened(0.22)
-	form(mount,[[0.31,0.01,0.01,0],[0.32,0.685,0.707,-0.018],[0.375,0.699,0.723,-0.018],
-		[0.506,0.675,0.691,-0.018],[0.67,0.57,0.594,-0.018],[0.799,0.402,0.442,-0.018],
-		[0.872,0.215,0.236,-0.018],[0.902,0.001,0.001,-0.018]],tint,0,0,0,0,Palette.Finish.COTTON if cap else Palette.Finish.WOOL)
-	if cap:
-		actor.ball(mount,Vector3(0,0.344,0.543),Vector3(0.626,0.039,0.446),trim,-0.01)
-		actor.ball(mount,Vector3(0,0.897,0),Vector3(0.071,0.045,0.071),trim)
-		actor.ball(mount,Vector3(0,0.555,0.656),Vector3(0.105,0.111,0.025),Color.WHITE).rotation.x=-0.52
-		actor.ball(mount,Vector3(0,0.565,0.685),Vector3(0.057,0.059,0.016),tint).rotation.x=-0.52
-	else:
-		form(mount,[[0.277,0.658,0.667,-0.018],[0.29,0.729,0.748,-0.018],[0.32,0.742,0.755,-0.018],
-			[0.481,0.719,0.729,-0.018],[0.512,0.698,0.713,-0.018],[0.51,0.645,0.654,-0.018]],trim,0,0,0,0,Palette.Finish.WOOL)
-		actor.ball(mount,Vector3(0,0.954,-0.075),Vector3.ONE*0.155,Color("fff6e1"),0,Palette.Finish.WOOL)

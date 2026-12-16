@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "hat_lining.gdshaderinc"
 uniform vec4 tint : source_color;
 #include "tuck.gdshaderinc"
 #include "skin.gdshaderinc"
@@ -37,6 +38,9 @@ void vertex() {
 	local=VERTEX;
 	direction=NORMAL;
 	VERTEX=under_hat(local);
+	float line_y;
+	VERTEX=dress_head(VERTEX,false,line_y);
+	brim_distance=line_y;
 	bend=vec2(1.,0.);
 	if (flexion!=0.0) {
 		vec2 d=local.xy-hinge.xy;
@@ -98,5 +102,5 @@ void fragment() {
 	}
 	slope.xy=mat2(bend,vec2(-bend.y,bend.x))*slope.xy;
 	NORMAL=perturb(shape,mat3(VIEW_MATRIX*MODEL_MATRIX),slope);
-	ALBEDO=base;
+	ALBEDO=base*brim_light(brim_distance);
 }

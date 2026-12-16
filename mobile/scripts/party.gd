@@ -253,7 +253,7 @@ func leave():
 
 const QUESTIONS=["Lunettes ?","Barbe ?","Cheveux clairs ?","Haut bleu ?","Yeux foncés ?","Peau claire ?","Sourire ?","Accessoire ?"]
 func test(d,i):
-	return [d.glasses!=0,d.beard!=0,Data.color(d,"hair_color",Data.HAIR).get_luminance()>0.44,Data.Outfit.top(d).b>Data.Outfit.top(d).r,Data.color(d,"iris",Data.EYES).get_luminance()<0.46,Data.color(d,"skin",Data.SKIN).get_luminance()>0.62,d.mood<=1,d.accessory!=0][i]
+	return [d.glasses!=0,d.beard!=0,Data.color(d,"hair_color",Data.HAIR).get_luminance()>0.44,Data.Outfit.top(d).b>Data.Outfit.top(d).r,Data.color(d,"iris",Data.EYES).get_luminance()<0.46,Data.color(d,"skin",Data.SKIN).get_luminance()>0.62,d.mood<=1,Data.Outfit.head_id(d)!=0][i]
 
 func new_riddle():
 	grid_people=ui.active().duplicate()

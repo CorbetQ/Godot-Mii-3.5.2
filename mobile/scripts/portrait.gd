@@ -6,6 +6,7 @@ const D=preload("res://scripts/avatar_data.gd")
 const BUNDLE="res://portraits/"
 static var meshes={}
 static var textures={}
+var mount_profile={}
 var hide_lipstick=false
 var mask
 var lids=[]
@@ -259,6 +260,8 @@ func build(d,side=512):
 		if key=="Hair1" and (d.hair_tone or d.fringe): layer.material_override=Parts.tint(d,hair,tucked,false,true)
 		if key=="Cap1": layer.material_override.set_shader_parameter("fabric",texture_for("Cap_%d"%d.hair))
 	Parts.build(self,d,hair,skin,offset,tucked,wearing)
+	if d.outfit.hat or d.accessory:
+		mount_profile=preload("res://scripts/head_fit.gd").measure(self,d,offset)
 	mask=SubViewport.new()
 	mask.size=Vector2i(side,side)
 	mask.size_2d_override=Vector2i(512,512)

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled;
+#include "hat_lining.gdshaderinc"
 #include "cel.gdshaderinc"
 #include "skin.gdshaderinc"
 #include "fibre.gdshaderinc"
@@ -22,6 +23,9 @@ varying vec3 direction;
 void vertex() {
 	local=VERTEX;
 	direction=NORMAL;
+	float line_y;
+	VERTEX=dress_head(VERTEX,false,line_y);
+	brim_distance=line_y;
 }
 void fragment() {
 	// Faceline's U coordinate goes from 0 to 2 across the two cheeks.
@@ -52,6 +56,6 @@ void fragment() {
 		velvet=0.025*cover;
 	}
 	NORMAL=perturb(shape,mat3(VIEW_MATRIX*MODEL_MATRIX),slope);
-	ALBEDO=rgb;
+	ALBEDO=rgb*brim_light(brim_distance);
 	ROUGHNESS=data.y;
 }

@@ -335,8 +335,117 @@ func run():
 	var before_zoom=ui.a.duplicate(true)
 	await shot("zoom_eye")
 	check(ui.a==before_zoom and ui.a.glasses3d==4,"eye preview cannot remove glasses")
+	await headwear()
 	ui.soundtrack.stop()
 	ui.queue_free()
 	await create_timer(0.35).timeout
 	print("Accessories failures: ",failures)
 	quit(0 if not failures else 1)
+
+func headwear():
+	var original=ui.starter(0)
+	original.island_hair=4
+	original.legacy_hair=0
+	original.accessory=5
+	original.outfit.hat=2
+	original.outfit.neck=4
+	original.outfit.bag=2
+	original.outfit.edge_dye="e7a243"
+	original.outfit.hat_dye="c52543"
+	original.outfit.island_print=3
+	ui.new_avatar(original.name,original)
+	var st=ui.modules.Style
+	var w=ui.closet
+	await tap("Dressing")
+	await shot("head-entry")
+	await tap("Tête")
+	if ui.route!="Style" or st.index!=4:
+		check(false,"Atelier to headwear")
+		return
+	check(st.category==0 and st.shelf==0 and Wear.head_id(st.look)==2,"resolve mixed legacy hat")
+	await shot("head-beret")
+	await tap("Retirer")
+	check(not w.avatar.accessory and not w.avatar.outfit.hat and not st.actor.head.has_node("Piece_hat"),"clear both fields")
+	await tap("Annuler")
+	check(st.look==original,"exact undo with legacy accessory")
+	await tap("Casquette")
+	check(w.avatar.accessory==4 and not w.avatar.outfit.hat,"switch to legacy")
+	await tap("Bleu")
+	await tap("Détails")
+	await tap("Crème")
+	check(st.look.outfit.hat_dye=="3566d6" and st.look.outfit.hat_edge_dye=="fff5da" and st.look.outfit.edge_dye=="e7a243","separate trim")
+	await tap("Ajuster")
+	if not st.adjusting:
+		check(false,"adjustment panel")
+		return
+	var before=st.actor.head.get_node("Piece_hat").transform
+	var sliders=ui.page.find_children("*","HSlider",true,false)
+	check(sliders.size()==3,"all fit sliders")
+	for i in sliders.size(): sliders[i].value=[103,3,4][i]
+	st.turning=-0.59
+	st.refresh()
+	await shot("head-fit")
+	check(st.actor.head.get_node("Piece_hat").transform!=before,"fit applied to geometry")
+	var fitted=w.avatar.duplicate(true)
+	check(fitted.outfit.hat_size==23 and fitted.outfit.hat_lift==28 and fitted.outfit.hat_depth==24,"fit values")
+	await tap("Réinitialiser")
+	check(st.actor.head.get_node("Piece_hat").transform==before,"default transform")
+	await tap("Annuler")
+	check(w.avatar==fitted,"undo fit")
+	await tap("Terminé")
+	ui.navigate_back()
+	check(ui.route=="Dressing" and w.avatar==fitted and w.island_only,"return to existing fitting")
+	await tap("Appliquer la tenue")
+	check(ui.a==fitted and Store.load_db().draft==fitted,"applied to draft")
+	for key in ["island_hair","hair_part","hair_pin","legacy_hair"]:
+		check(ui.a[key]==original[key],"kept "+key)
+	for key in ["neck","bag","island_print","island_top","island_bottom","model"]:
+		check(ui.a.outfit[key]==original.outfit[key],"kept "+key)
+	check(Store.decode(Store.encode(fitted))==fitted,"adjusted legacy hat roundtrip")
+	var saved=Wear.snapshot(fitted)
+	check(Wear.saved(JSON.parse_string(JSON.stringify(saved)))==saved,"restore fitted hat in outfit")
+	saved.erase("accessory")
+	check(Wear.saved(saved).accessory==0,"read pre-2.0.11 closet")
+	check(Wear.saved({"outfit":saved.outfit,"shirt":0,"accessory":7}).is_empty(),"invalid saved accessory")
+	for key in Wear.FIT:
+		check(not Wear.parse({key:Wear.PARTS[key]+1}),"out of range "+key)
+	ui.open_dressing()
+	await tap("Tête")
+	check(st.index==4 and st.look==fitted,"home dressing shortcut keeps saved position")
+	ui.db.settings.dark=true
+	await tap("Précédents")
+	await tap("Casque")
+	await shot("head-legacy")
+	check(w.avatar.accessory==2 and st.look.outfit.hat_size==20,"new piece resets fit")
+	await tap("Retirer")
+	check(not w.avatar.accessory and not w.avatar.outfit.hat,"remove old accessory")
+	for id in range(1,17):
+		st.alter(id,"hat")
+		var item=st.actor.head.get_node_or_null("Piece_hat")
+		check(item and item.get_child_count() in range(1,10),["batch count",id])
+		var profile=st.actor.head.get_child(0).mount_profile
+		check(item.has_meta("mount") and profile!=null,["head measurements",id])
+		if id==13:
+			var pads=item.transform*item.get_node("Encre").get_aabb()
+			check(pads.size.y<0.49 and pads.size.z<0.40,"headphone cushions stay compact")
+			check(absf(pads.end.x-profile.temple)<0.065,"headphone cushion contact")
+		if id in st.Pieces.Headwear.Fit.CAPS:
+			check(item.has_meta("lining") and not item.get_meta("lining").is_empty(),["inner band",id])
+			var opening=item.transform*item.get_meta("volume")
+			check(absf(opening.basis.x.length()-profile.width-0.03)<0.001,["temple clearance",id])
+			check(absf(opening.origin.z-(profile.front-profile.back)*0.5)<0.001 and opening.basis.z.y>0,["tilt towards nape",id])
+			check(opening.origin.y<0.293 and opening.origin.y>0.1,["brim height",id])
+		check(Wear.head_id(st.look)==id and st.HEAD_ORDER.count(id)==1,["complete shelf",id])
+		check(Store.decode(Store.encode(st.look))==st.look,["round trip head",id])
+		for part in item.get_children():
+			check(part.mesh.get_surface_count()==1 and part.get_aabb().has_volume(),["empty head mesh",id])
+	var wide=st.actor.head.get_node("Piece_hat")
+	var shaved=st.look.duplicate(true)
+	shaved.island_hair=116
+	var other=st.scene.put(shaved,0,350,240)
+	var narrow=other.head.get_node("Piece_hat")
+	check(narrow.transform.basis.x.length()<wide.transform.basis.x.length(),"fit the same beanie to different hair volumes")
+	check(narrow.get_meta("lining")[0][0]!=wide.get_meta("lining")[0][0],"independent lining materials")
+	ui.navigate_back()
+	w.finish(false)
+	check(ui.a==fitted,"cancel preserves previous fitting")

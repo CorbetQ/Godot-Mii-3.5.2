@@ -79,6 +79,7 @@ func _ready():
 func setup_modules():
 	menu={"Créer":hub.create,"Outils":prefs.tools.bind(self),"Choisir un Mii":library,"Face2Mii":face_creator.draw.bind(self),"Mises à jour":updates.draw,"Animations":performance.build,"Atelier":editor,"Dressing":closet.build,"Bibliothèque":library,"Fiche":profile,"Partage":sharing,"Réglages":settings,"Importation":preview_import,"Studio photo":studio,"Arcade":arcade,"Partie":play}
 	add_module(preload("res://scripts/style_room.gd").new(),["Style"])
+	modules.Style.ui=self
 	add_module(preload("res://scripts/couture.gd").new(),["Couture"])
 	add_module(preload("res://scripts/animation_share.gd").new(),["QR animation"])
 	add_module(Creator.new(),["Fusion","Poses"])
@@ -986,6 +987,9 @@ func write_text(value,k):
 func apply_option(d,k,v):
 	if k in IslandHair.KEYS:
 		IslandHair.select(d,k,v)
+		return
+	if k=="accessory":
+		D.Outfit.set_head(d,0 if not v else D.Outfit.ACCESSORIES.hat.size()-1+v)
 		return
 	if k=="hide_lipstick":
 		d.island_mouth=Island.mouth_shape(d.island_mouth)
