@@ -91,19 +91,20 @@ void fragment(){
 	float fountain=1.0-smoothstep(0.0,3.8,length(p-vec3(0,1.2,-3.95)));
 	ALBEDO=dye;
 	ROUGHNESS=1.0-gloss;
-	EMISSION=dye*emit+vec3(1.0,0.62,0.24)*(0.035+0.11*night)*(min(lamps,1.2)+shop)*dye+vec3(0.025,0.081,0.098)*fountain;
+	EMISSION=dye*emit+vec3(1.0,0.62,0.24)*(0.032+0.235*night*night)*(min(lamps*lamps,1.3)+0.71*shop)*dye+vec3(0.025,0.081,0.105)*fountain*(1.0+0.67*night);
 }
+#include "studio_light.gdshaderinc"
 void light(){
 	float diffuse=dot(NORMAL,LIGHT);
 	float facing=max(0.0,dot(NORMAL,VIEW));
-	if(dot(LIGHT,VIEW)>0.0){
+	if(is_key(LIGHT,INV_VIEW_MATRIX)){
 		float cel=0.15*smoothstep(-0.2,0.04,diffuse)+0.23*smoothstep(0.44,0.59,diffuse);
-		vec3 shade=mix(vec3(0.62,0.60,0.69),vec3(0.28,0.30,0.51),night);
-		vec3 sun=vec3(0.94,0.77,0.55)*(cel+0.11)*(1.0-night*0.54);
-		DIFFUSE_LIGHT+=(shade+sun*ATTENUATION)*mix(0.78,1.0,smoothstep(0.035,0.23,facing))*(material_id==5.0?0.34:1.0);
+		vec3 shade=mix(vec3(0.62,0.60,0.69),vec3(0.13,0.20,0.42),night);
+		vec3 sun=vec3(0.94,0.77,0.55)*(cel+0.11)*(1.0-night*0.73);
+		DIFFUSE_LIGHT+=(shade+sun*ATTENUATION*studio_lamp(LIGHT_COLOR,0.47))*mix(0.78,1.0,smoothstep(0.035,0.23,facing))*(material_id==5.0?0.34:1.0);
 		float spec=pow(max(0.0,dot(NORMAL,normalize(LIGHT+VIEW))),mix(58.0,9.0,ROUGHNESS));
 		SPECULAR_LIGHT+=vec3(1.0,0.90,0.63)*spec*(1.0-ROUGHNESS)*ATTENUATION*0.7;
 	}else{
-		SPECULAR_LIGHT+=vec3(0.11,0.077,0.051)*smoothstep(0.05,0.54,diffuse)*(1.0-smoothstep(0.1,0.38,facing));
+		SPECULAR_LIGHT+=studio_lamp(LIGHT_COLOR,0.85)*vec3(0.13,0.12,0.11)*smoothstep(0.05,0.54,diffuse)*(1.0-smoothstep(0.1,0.38,facing));
 	}
 }

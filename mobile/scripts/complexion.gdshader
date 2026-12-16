@@ -4,6 +4,7 @@ render_mode cull_disabled, ambient_light_disabled;
 #include "cel.gdshaderinc"
 #include "skin.gdshaderinc"
 #include "fibre.gdshaderinc"
+uniform sampler2D flecks : repeat_enable, filter_linear_mipmap;
 uniform vec4 skin : source_color;
 uniform vec4 beard : source_color;
 uniform sampler2D blush : source_color, repeat_disable;
@@ -44,7 +45,8 @@ void fragment() {
 	vec3 rouge=texture(makeup3d,make_top ? high : low).rgb;
 	rgb=mix(rgb,vec3(0.94,0.24,0.21),0.35*coverage(rouge));
 	rgb*=1.-0.37*(coverage(texture(wrinkle_up,high).rgb)+coverage(texture(wrinkle_low,low).rgb));
-	rgb=mix(rgb,beard.rgb,coverage(texture(stubble3d,p).rgb));
+	float beard_mask=coverage(texture(stubble3d,p).rgb);
+	rgb=mix(rgb,beard.rgb,beard_mask);
 	velvet=0.0;
 	if(has_beard) {
 		// Single coverage. Beard RGB already includes the alpha mask.
@@ -53,7 +55,13 @@ void fragment() {
 		rgb=mix(rgb,fibre_tint(beard.rgb,fibre,0.54),cover);
 		data.y=mix(data.y,0.22+fibre.a,cover);
 		slope=mix(slope,vec3(fibre.rg-0.5,0.0)*0.18,cover);
-		velvet=0.025*cover;
+		beard_mask=max(beard_mask,cover);
+	}
+	// Single coverage. The grain must never darken the edge of a mask.
+	if(has_beard || new_head) {
+		float speck=texture(flecks,local.xy*0.028).r-0.5;
+		rgb+=min(vec3(0.10),0.04+beard.rgb*0.14)*speck*beard_mask;
+		velvet=0.032*beard_mask;
 	}
 	NORMAL=perturb(shape,mat3(VIEW_MATRIX*MODEL_MATRIX),slope);
 	ALBEDO=rgb*brim_light(brim_distance);

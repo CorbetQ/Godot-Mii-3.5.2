@@ -83,10 +83,8 @@ func update_light(first=false):
 	var cam=life.decor.cam
 	cam.environment.background_color=sky
 	life.decor.paint_town.set_shader_parameter("night",night)
-	var sun=life.scene.vp.get_child(1)
-	sun.rotation_degrees=Vector3(-50+19*dim,-35+26*sin((hour-12)*PI/12),0)
-	sun.light_color=Color("fff6ec").lerp(Color("ffb578"),warm).lerp(Color("c3d5ff"),dim*dim)
-	sun.shadow_opacity=0.48 if weather in [2,3] else 0.81
+	life.scene.lighting.island(hour,dim,weather)
+	life.crowd.set_lighting(life.scene.lighting.distant_tint)
 	life.still_frames=3
 	if not first and last_weather!=weather: life.ui.toast("Météo · "+SKY[weather])
 	last_weather=weather

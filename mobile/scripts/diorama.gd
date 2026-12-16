@@ -20,21 +20,7 @@ func build(view,id,illumination):
 	var cam=view.vp.get_child(0)
 	cam.rotation.x=-TILT
 	cam.position=Vector3(0,1.58,0)+cam.transform.basis.z*20
-	cam.environment.ambient_light_color=Color(["e8f5ff","ffdfdb","dbddff"][lights])
-	cam.environment.ambient_light_energy=0.44
-	var key=view.vp.get_child(1)
-	key.rotation_degrees=Vector3(-49,[-36,39,-18][lights],0)
-	key.light_color=Color(["fff5de","ffce97","bcdfff"][lights])
-	key.light_energy=0.46
-	key.shadow_enabled=true
-	key.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	key.directional_shadow_max_distance=36
-	key.shadow_opacity=0.56
-	key.shadow_bias=0.035
-	key.shadow_normal_bias=1.2
-	var rim=view.vp.get_child(2)
-	rim.rotation_degrees=Vector3(-28,140,0)
-	rim.light_energy=0.28
+	view.lighting.photo(id,lights)
 	# Camera-facing background plate behind the real floor, props and cast.
 	# Inset the UVs so the adjacent painting never leaks into the export.
 	var region=Rect2(627*(id%2),418*int(id/2),627,418).grow(-3)

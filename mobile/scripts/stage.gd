@@ -2,6 +2,7 @@ extends TextureRect
 const Puppet=preload("res://scripts/puppet.gd")
 const Portrait=preload("res://scripts/portrait.gd")
 var vp=SubViewport.new()
+var lighting=preload("res://scripts/scene_light.gd").new()
 var actors=[]
 var units=100.0
 var mask_side=512
@@ -21,21 +22,10 @@ func setup(w,h,ratio=2.0):
 	cam.size=h/units
 	cam.position.z=20
 	cam.environment=Environment.new()
-	cam.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	cam.environment.ambient_light_color=Color("fff3f8")
-	cam.environment.ambient_light_energy=0.82
 	cam.environment.background_mode=Environment.BG_COLOR
 	vp.add_child(cam)
-	light(Vector3(-35,-31,0),0.85,Color("fff6e7"))
-	light(Vector3(-15,135,0),1.6,Color("fff7ec"))
+	lighting.setup(vp,cam.environment)
 	return self
-
-func light(rot,power,c):
-	var lamp=DirectionalLight3D.new()
-	lamp.rotation_degrees=rot
-	lamp.light_energy=power
-	lamp.light_color=c
-	vp.add_child(lamp)
 
 func put(d,x,y,pixels,angle=0.0,garment_only=false):
 	var a=make_actor(d,x,y,pixels,angle,garment_only)

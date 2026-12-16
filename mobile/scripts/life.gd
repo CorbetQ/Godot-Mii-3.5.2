@@ -84,6 +84,7 @@ func populate(quality,animated,light):
 	scene.vp.add_child(crowd)
 	crowd.setup(scene,people,animated)
 	decor.construct(scene,light,season,crowd.positions)
+	crowd.set_lighting(scene.lighting.distant_tint)
 
 func plaza():
 	var hour=Time.get_time_dict_from_system().hour

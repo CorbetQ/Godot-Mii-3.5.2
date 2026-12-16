@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform sampler2D atlas : source_color, filter_linear, repeat_disable;
 uniform vec3 target = vec3(0.0,0.0,-200.0);
+uniform vec4 scene_tint : source_color = vec4(1.0);
 uniform bool moving = true;
 uniform float clock = 0.0;
 varying vec2 tile;
@@ -22,5 +23,5 @@ void vertex(){
 void fragment(){
 	vec4 tex=texture(atlas,tile+clamp(UV,vec2(0.007),vec2(0.993))*vec2(0.125,0.25));
 	if(tex.a<0.44) discard;
-	ALBEDO=tex.rgb;
+	ALBEDO=tex.rgb*scene_tint.rgb;
 }

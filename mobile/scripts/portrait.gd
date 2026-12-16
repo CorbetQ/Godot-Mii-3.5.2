@@ -120,7 +120,9 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK,cu
 	else:
 		var mat=ShaderMaterial.new()
 		mat.shader=preload("res://scripts/channels.gdshader")
-		if mode>=3: mat.set_shader_parameter("strands",Palette.STRANDS)
+		if mode>=3:
+			mat.set_shader_parameter("strands",Palette.STRANDS)
+			mat.set_shader_parameter("flecks",Palette.FLECKS)
 		if file in IRIS_CENTRES:
 			var glint=IRIS_CENTRES[file]+Vector2(8 if flip else -8,-9)
 			mat.set_shader_parameter("glint",glint/Vector2(tex.get_size()))
@@ -235,6 +237,7 @@ func build(d,side=512):
 		complexion.set_shader_parameter("skin",skin)
 		complexion.set_shader_parameter("pores",Palette.PORES)
 		complexion.set_shader_parameter("strands",Palette.STRANDS)
+		complexion.set_shader_parameter("flecks",Palette.FLECKS)
 		complexion.set_shader_parameter("has_beard",d.beard>=4)
 		complexion.set_shader_parameter("softness",1.0)
 		complexion.set_shader_parameter("beard",beard)

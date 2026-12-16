@@ -23,28 +23,36 @@ vec3 reflection(vec3 n,vec3 v,vec3 l,float r,vec3 f0) {
 	return spec/(1.0+spec*2.7);
 }
 
+#include "studio_light.gdshaderinc"
 void light() {
 	float facing=clamp(dot(shape,VIEW),0.0,1.0);
 	float diffuse=dot(shape,LIGHT);
-	vec3 chroma=LIGHT_COLOR/max(0.001,max(LIGHT_COLOR.r,max(LIGHT_COLOR.g,LIGHT_COLOR.b)));
+	vec3 lamp=studio_lamp(LIGHT_COLOR,0.55);
 	float width=mix(0.095,0.245,softness)+min(0.2,0.65*fwidth(diffuse));
-	vec3 illumination=mix(vec3(1.),chroma,0.57)*mix(0.68,1.0,ATTENUATION);
-	if(dot(LIGHT,VIEW)>0.0) {
+	vec3 illumination=lamp*mix(0.57,1.0,ATTENUATION);
+	if(is_key(LIGHT,INV_VIEW_MATRIX)) {
 		float low=smoothstep(-0.09-width,-0.09+width,diffuse);
 		float key=smoothstep(0.52-width,0.52+width,diffuse);
 		vec3 shade=mix(vec3(0.61,0.64,0.75),vec3(0.85,0.66,0.64),softness);
 		vec3 mid=mix(vec3(0.84,0.84,0.94),vec3(0.98,0.88,0.86),softness);
 		vec3 tone=mix(mix(shade,mid,low),vec3(1.056,1.044,1.033),key);
-		float relief=dot(NORMAL-shape,LIGHT)*0.42;
+		// Broad lights keep the face soft. Cloth keeps a more defined break.
+		float wrap=smoothstep(-0.68,0.88,diffuse);
+		vec3 portrait=mix(vec3(0.79,0.58,0.55),vec3(1.075,1.057,1.036),wrap);
+		tone=mix(tone,portrait,0.91*softness);
+		float relief=dot(NORMAL-shape,LIGHT)*0.36;
 		float edge=mix(0.85,1.0,smoothstep(0.02,0.35,facing));
 		DIFFUSE_LIGHT+=illumination*(tone+relief)*edge*(1.0-0.42*metal);
 		vec3 f0=mix(vec3(0.045-0.015*softness),ALBEDO,metal);
 		vec3 spec=reflection(NORMAL,VIEW,LIGHT,ROUGHNESS,f0);
 		float fuzz=velvet*pow(1.0-facing,2.0);
 		vec3 bounce=vec3(0.031,0.017,0.016)*softness*(1.0-smoothstep(-0.96,-0.24,shape.y));
-		SPECULAR_LIGHT+=illumination*(spec*mix(1.32,1.8,metal)+bounce+fuzz);
+		float softbox=pow(max(0.,dot(shape,normalize(VIEW+LIGHT))),13.0);
+		SPECULAR_LIGHT+=illumination*(spec*mix(1.34,1.8,metal)+bounce+fuzz+softbox*softness*0.033);
 	}else{
-		float rim=smoothstep(0.05,0.47,diffuse)*(1.0-smoothstep(0.07,0.48,facing));
-		SPECULAR_LIGHT+=illumination*mix(vec3(0.094,0.113,0.14),vec3(0.158,0.11,0.077),softness)*rim;
+		float rim=smoothstep(0.01,0.69,diffuse)*pow(1.0-facing,1.55);
+		vec3 light=studio_lamp(LIGHT_COLOR,0.86);
+		SPECULAR_LIGHT+=light*rim*(vec3(0.26+velvet)+0.15*ALBEDO);
+		SPECULAR_LIGHT+=light*(0.012+0.030*ALBEDO)*max(0.,diffuse);
 	}
 }

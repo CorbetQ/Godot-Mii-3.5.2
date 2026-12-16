@@ -9,6 +9,7 @@ const Stage=preload("res://scripts/stage.gd")
 static var cache={}
 var positions=[]
 var batches=[]
+var resident_tint=Color.WHITE
 var images=[]
 var textures=[]
 var pending=[]
@@ -45,6 +46,7 @@ static func layout(total,aspect):
 	return slots
 
 func setup(view,list,motion):
+	resident_tint=view.lighting.distant_tint
 	avatars=list
 	near_count=view.actors.size()
 	animated=motion
@@ -65,6 +67,11 @@ static func data_keys(d):
 	for k in Stage.Puppet.Data.EXTRAS: keys.append(d[k])
 	return keys
 
+func set_lighting(tint):
+	resident_tint=tint
+	for batch in batches:
+		batch.material_override.set_shader_parameter("scene_tint",resident_tint)
+
 func add_batch():
 	var image=Image.create(SIDE*COLS,SIDE*4,false,Image.FORMAT_RGBA8)
 	var texture=ImageTexture.create_from_image(image)
@@ -84,6 +91,7 @@ func add_batch():
 	material.shader=preload("res://scripts/residents.gdshader")
 	material.set_shader_parameter("atlas",texture)
 	material.set_shader_parameter("moving",animated)
+	material.set_shader_parameter("scene_tint",resident_tint)
 	node.material_override=material
 	# One instanced contact pass per page, independent of the model complexity.
 	var shadows=MultiMeshInstance3D.new()

@@ -1,5 +1,6 @@
 shader_type canvas_item;
 #include "fibre.gdshaderinc"
+uniform sampler2D flecks : repeat_enable, filter_linear_mipmap;
 uniform vec4 tint : source_color;
 uniform vec4 upper : source_color;
 uniform int mode;
@@ -31,6 +32,8 @@ void fragment() {
 		float arc=UV.y+(mode==3 ? 0.6 : -0.46)*UV.x*(1.0-UV.x);
 		vec4 fibre=texture(strands,vec2(arc*0.68,UV.x*(mode==3 ? 0.6 : 1.8)));
 		rgb=fibre_tint(tint.rgb,fibre,mode==3 ? 0.53 : 0.79);
+		float grain=texture(flecks,UV*0.89).r-0.5;
+		rgb+=min(vec3(0.096),0.033+rgb*0.15)*grain;
 	}else if(mode==1) {
 		rgb*=1.0+(UV.y-0.55)*p.b*0.36;
 	}else if(mode==2) {

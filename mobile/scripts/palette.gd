@@ -23,7 +23,7 @@ static func paint(color,finish=Finish.COTTON,torso=false,unique=false,tucked=fal
 		material.shader=preload("res://scripts/hair.gdshader")
 		material.set_shader_parameter("beard",finish==Finish.BEARD)
 		if finish==Finish.BEARD: material.set_shader_parameter("strands",STRANDS)
-		else: material.set_shader_parameter("flecks",FLECKS)
+		material.set_shader_parameter("flecks",FLECKS)
 	else:
 		material.shader=preload("res://scripts/cel.gdshader")
 		material.set_shader_parameter("finish",finish)

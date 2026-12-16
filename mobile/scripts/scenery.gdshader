@@ -17,11 +17,12 @@ void fragment(){
 	}
 	ALBEDO=base;
 }
+#include "studio_light.gdshaderinc"
 void light(){
 	float n=dot(NORMAL,LIGHT);
 	float w=0.09+min(0.18,0.5*fwidth(n));
-	vec3 hue=LIGHT_COLOR/max(0.001,max(LIGHT_COLOR.r,max(LIGHT_COLOR.g,LIGHT_COLOR.b)));
-	if(dot(VIEW,LIGHT)>0.0) {
+	vec3 hue=studio_lamp(LIGHT_COLOR,0.79);
+	if(is_key(LIGHT,INV_VIEW_MATRIX)) {
 		float low=smoothstep(-w,w,n);
 		float high=smoothstep(0.53-w,0.53+w,n);
 		vec3 ramp=mix(mix(vec3(0.56,0.62,0.78),vec3(0.86,0.89,0.96),low),vec3(1.06,1.05,1.03),high);
@@ -29,6 +30,6 @@ void light(){
 		float gloss=finish==1?0.065:0.02;
 		SPECULAR_LIGHT+=hue*gloss*smoothstep(0.90,0.99,dot(NORMAL,normalize(VIEW+LIGHT)))*ATTENUATION;
 	}else{
-		SPECULAR_LIGHT+=vec3(0.10,0.11,0.14)*smoothstep(0.1,0.6,n)*(1.0-smoothstep(0.0,0.46,dot(NORMAL,VIEW)));
+		SPECULAR_LIGHT+=hue*vec3(0.16,0.17,0.20)*smoothstep(0.1,0.6,n)*(1.0-smoothstep(0.0,0.46,dot(NORMAL,VIEW)));
 	}
 }

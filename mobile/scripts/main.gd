@@ -1130,7 +1130,7 @@ func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false,rear=false,fe
 	for k in ["name","stats","nick","group","trash","fav","closet","raw","birthday"]: visual.erase(k)
 	var aspect=1.0
 	if feature and feature!="hair_pin": aspect=snappedf(clampf(img.size.x/img.size.y,1,1.5),0.05)
-	var code=JSON.stringify(["ile-v4",feature,aspect,visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion], "",true).sha256_text()
+	var code=JSON.stringify(["verriere-v1",feature,aspect,visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion], "",true).sha256_text()
 	if full_body and not thumbs.has(code): experience.load_portrait(code)
 	if code in thumbs: img.texture=thumbs[code]
 	else:
@@ -1141,6 +1141,7 @@ func bake():
 	if baking: return
 	baking=true
 	var tmp=stage(self,-500,-500,120,120)
+	tmp.lighting.glasshouse(db.settings.quality>0 and db.settings.occlusion)
 	tmp.mask_side=256
 	tmp.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	var normal_size=tmp.vp.size
@@ -2110,8 +2111,7 @@ func render_scene():
 		n.queue_free()
 	scene=stage(canvas,0,0,420,420)
 	scene.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
-	scene.vp.get_child(1).rotation_degrees.y=[-31,46,8][lighting]
-	scene.vp.get_child(1).light_color=Color(["fff6e7","ffbb88","bbdcff"][lighting])
+	if scene_id==5: scene.lighting.photo(scene_id,lighting)
 	for p in cast: scene.put(p.d,p.x,p.y,p.h,p.angle)
 	diorama=null
 	if scene_id!=5:
@@ -2157,7 +2157,7 @@ func select_photo_tab(index):
 	photo_tab=index
 	draw_controls()
 
-const SET_NAMES=["Plage","Parc","Ville","Studio","Espace","Transparent"]
+const SET_NAMES=preload("res://scripts/scene_light.gd").SETS
 const SET_THUMBS=[preload("res://art/set0.webp"),preload("res://art/set1.webp"),preload("res://art/set2.webp"),preload("res://art/set3.webp"),preload("res://art/set4.webp")]
 
 func choose_set(id):

@@ -68,7 +68,10 @@ void fragment() {
 	}
 	grain=0.0;
 	if(beard) {
-		dye=fibre_tint(dye,comb(local*(layered ? 100.0 : 1.0)),0.60);
+		vec3 chin=local*(layered ? 100.0 : 1.0);
+		dye=fibre_tint(dye,comb(chin),0.60);
+		grain=texture(flecks,chin.xy*0.028).r-0.5;
+		dye+=min(vec3(0.10),0.04+dye*0.14)*grain;
 		if(layered) {
 			float strength=texture(shade_map,UV).r*0.12+texture(detail_map,UV).r*0.08;
 			dye=dye*(0.84+strength)+texture(glint_map,UV).r*0.035;
@@ -97,16 +100,17 @@ void fragment() {
 	scatter=gloss*COLOR.g*roots*(1.0-0.66*pale)*(beard ? 0.19 : 1.0);
 }
 
+#include "studio_light.gdshaderinc"
 void light() {
 	float facing=clamp(dot(NORMAL,VIEW),0.0,1.0);
 	float diffuse=dot(NORMAL,LIGHT);
-	vec3 chroma=LIGHT_COLOR/max(0.001,max(LIGHT_COLOR.r,max(LIGHT_COLOR.g,LIGHT_COLOR.b)));
-	vec3 lamp=mix(vec3(1.0),chroma,0.63)*mix(0.68,1.0,ATTENUATION);
-	if(dot(LIGHT,VIEW)>0.0) {
+	vec3 lamp=studio_lamp(LIGHT_COLOR,0.68)*mix(0.52,1.0,ATTENUATION);
+	if(is_key(LIGHT,INV_VIEW_MATRIX)) {
 		float low=smoothstep(-0.41,0.17,diffuse);
 		float key=smoothstep(0.18,0.92,diffuse);
 		vec3 tone=mix(mix(vec3(0.60,0.55,0.62),vec3(0.90,0.84,0.83),low),vec3(1.055,1.030,0.99),key);
-		DIFFUSE_LIGHT+=lamp*tone*(0.88+0.12*facing);
+		tone=mix(tone,mix(vec3(0.48,0.41,0.48),vec3(1.05,1.02,0.995),smoothstep(-0.55,0.92,diffuse)),0.72);
+		DIFFUSE_LIGHT+=lamp*tone*(0.86+0.14*facing);
 		// One soft transverse highlight, tinted by the dye. Its arc moves
 		// with the head, not with the vertical coordinate of the screen.
 		vec3 h=normalize(VIEW+LIGHT);
@@ -115,11 +119,15 @@ void light() {
 		float width=0.306*ROUGHNESS+min(0.16,0.45*fwidth(along));
 		float t=along/width;
 		float arc=exp2(-t*t)*nh*nh*smoothstep(-0.07,0.56,diffuse);
-		vec3 glow=0.215*ALBEDO+vec3(0.102,0.108,0.092);
+		// One satin lobe, a tighter soft centre and grain fixed to the lock.
+		arc*=0.84+0.49*exp2(-3.2*t*t);
+		vec3 glow=0.226*ALBEDO+vec3(0.112,0.107,0.099);
 		float wrap=(1.0-smoothstep(0.04,0.55,facing))*smoothstep(-0.02,0.80,diffuse);
-		SPECULAR_LIGHT+=lamp*scatter*(glow*arc*(1.0+0.61*grain)+vec3(0.097,0.077,0.047)*wrap);
+		SPECULAR_LIGHT+=lamp*scatter*(glow*arc*(1.0+0.80*grain)+vec3(0.097,0.077,0.047)*wrap);
 	}else{
-		float rim=smoothstep(0.02,0.64,diffuse)*(1.0-smoothstep(0.0,0.53,facing));
-		SPECULAR_LIGHT+=lamp*(vec3(0.036,0.027,0.023)+ALBEDO*vec3(0.24,0.21,0.16))*rim*scatter;
+		float rim=smoothstep(0.01,0.75,diffuse)*pow(1.0-facing,1.4);
+		float glint=pow(max(dot(NORMAL,normalize(LIGHT+VIEW)),0.),8.0);
+		vec3 edge=vec3(0.20)+ALBEDO*0.30;
+		SPECULAR_LIGHT+=studio_lamp(LIGHT_COLOR,0.93)*edge*(rim+0.22*glint)*scatter*(1.+0.39*grain);
 	}
 }

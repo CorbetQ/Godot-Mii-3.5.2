@@ -33,16 +33,7 @@ func construct(view,light,quarter,slots=[]):
 	cam.environment.background_mode=Environment.BG_COLOR
 	cam.environment.background_color=Color(["70cefa","ffcb9c","4656a0"][light])
 	view.vp.transparent_bg=false
-	var sun=view.vp.get_child(1)
-	sun.rotation_degrees=Vector3(-43,-32,0)
-	sun.shadow_enabled=true
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance=29
-	sun.shadow_opacity=0.84
-	sun.shadow_normal_bias=0.83
-	sun.shadow_bias=0.031
-	view.vp.get_child(2).rotation_degrees=Vector3(-13,167,0)
-	view.vp.get_child(1).light_color=Color(["fff5ec","ffce97","ffe4b9"][light])
+	view.lighting.island([12.0,18.75,23.0][light],night,1)
 	# Small, shared primitives for everything from cobbles to rooftops.
 	var orb=SphereMesh.new()
 	orb.radius=1

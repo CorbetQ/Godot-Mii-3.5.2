@@ -134,6 +134,7 @@ func home():
 	var vw=w*0.55
 	var vh=end-65
 	ui.view=ui.stage(page,w-vw,60,vw,vh)
+	ui.view.lighting.glasshouse(ui.db.settings.quality>0 and ui.db.settings.occlusion)
 	var size_px=minf(vh*0.90,vw*1.38)
 	var y=vh*0.94
 	var host=ui.view.put(person,vw/2,y,size_px,-0.09)
