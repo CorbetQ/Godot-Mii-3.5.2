@@ -269,20 +269,22 @@ func style_slider(bar):
 	for state in ["grabber_area","grabber_area_highlight"]: bar.add_theme_stylebox_override(state,style(RED,4))
 	for state in ["grabber","grabber_highlight"]: bar.add_theme_icon_override(state,thumb_texture())
 
-func stage(parent,x,y,w,h):
+func stage(parent,x,y,w,h,quality=db.settings.quality):
 	var v=Stage.new()
 	parent.add_child(v)
 	v.position=Vector2(x,y)
-	v.setup(w,h,[1.0,1.65,2.2][int(db.settings.quality)])
-	if db.settings.quality==2 and db.settings.smooth: v.vp.msaa_3d=Viewport.MSAA_4X
+	v.setup(w,h,[1.0,1.65,2.2][int(quality)])
+	if quality==2 and db.settings.smooth: v.vp.msaa_3d=Viewport.MSAA_4X
 	return v
 
 func go(dst,returning=false):
+	if prefs.bench.running: prefs.bench.stop()
+	if route in ["Réglages","Choisir un Mii"] and dst not in ["Réglages","Choisir un Mii"]: prefs.inspector.select(-1)
 	if is_instance_valid(hub.dialog): hub.close_dialog()
 	if route=="Partie" and is_instance_valid(running_game):
 		running_game=null
 		resize_ui(Rect2(position,size*scale_ui))
-	if dst=="Réglages" and route not in ["Réglages","Importation","Outils"] and not returning: prefs.section=""
+	if dst=="Réglages" and route not in ["Réglages","Importation","Outils","Choisir un Mii"] and not returning: prefs.section=""
 	if dst=="Outils" and route=="Accueil": prefs.reset_guide()
 	if route=="Choisir un Mii" and dst!=route: restore_filters()
 	hub.change_page(dst)
@@ -1328,6 +1330,10 @@ func show_id(id):
 		var model=starter(-1-id)
 		start_creation(model.name,model)
 		return
+	if route=="Choisir un Mii" and picker_origin=="Réglages" and prefs.section=="Explorateur":
+		prefs.inspector.select(id)
+		go(picker_origin)
+		return
 	selected=id
 	if not db.people[id].trash:
 		db.selected=id
@@ -1487,6 +1493,8 @@ func navigate_back():
 
 func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST: navigate_back()
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_OS_MEMORY_WARNING] and prefs.bench.running:
+		prefs.bench.cancel()
 	if what==NOTIFICATION_OS_MEMORY_WARNING:
 		thumbs.clear()
 		preload("res://scripts/palette.gd").pool.clear()
@@ -1762,7 +1770,7 @@ func show_qr(d,console):
 				qr_simple=Marshalls.base64_to_raw(parts[0])
 				qr_marked=Marshalls.base64_to_raw(parts[1])
 		else:
-			var code="MP1:"+Marshalls.raw_to_base64(Store.encode(d).to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE))
+			var code=Store.plaza_qr(Store.encode(d).to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE))
 			qr_simple=Marshalls.base64_to_raw(native.makeqr(code))
 	if with_card and qr_card.is_empty() and not qr_marked.is_empty():
 		var target=page
@@ -2381,7 +2389,8 @@ func tone(f,music=false):
 	player.play()
 
 func _process(dt):
-	experience.adapt(dt)
+	if prefs.bench.running: prefs.bench.tick(dt)
+	else: experience.adapt(dt)
 	if route in modules: modules[route].tick(dt)
 	if route=="Animations": performance.tick()
 	if soundtrack.enabled!=db.settings.music: soundtrack.set_enabled(db.settings.music)

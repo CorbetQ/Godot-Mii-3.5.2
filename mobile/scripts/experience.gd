@@ -104,8 +104,10 @@ func render_settings():
 	prefs.toggle(185+g*2,72,"Cache des portraits","128 vignettes locales au maximum","disk")
 	prefs.toggle(267+g*3,72,"Ombres de contact","Assombrit les creux des vêtements","occlusion")
 	prefs.toggle(349+g*4,72,"Lissage renforcé","Anticrénelage 4× en qualité élevée","smooth")
-	prefs.action("Diagnostic et moteur   ›",442+g*5,prefs.open.bind("Diagnostic"),true)
-	prefs.action("Régler la qualité 3D",prefs.h-52,prefs.open.bind("Affichage"))
+	var half=(prefs.w-12)/2
+	ui.btn(prefs.p,"Diagnostic et moteur   ›",0,442+g*5,half,52,prefs.open.bind("Diagnostic"),ui.card,ui.ink)
+	ui.btn(prefs.p,"Régler la qualité 3D",half+12,442+g*5,half,52,prefs.open.bind("Affichage"),ui.card,ui.ink)
+	prefs.action("Benchmark   ·   %d Mii   ›"%opts.crowd_limit,prefs.h-52,prefs.open.bind("Benchmark"),true)
 
 func diagnostics():
 	var prefs=ui.prefs
@@ -167,7 +169,7 @@ func adapt(dt):
 	fast=0
 	if is_equal_approx(prev,multiplier): return
 	var factor=[1.0,1.65,2.2][ui.db.settings.quality]
-	if ui.route=="Ma Plaza" and ui.life.roster.size()>45 and ui.db.settings.quality==1: factor=1.35
+	if ui.route=="Ma Plaza" and ui.life.people.size()>45 and ui.db.settings.quality==1: factor=1.35
 	stage.vp.size=Vector2i(stage.size*maxf(0.85,factor*multiplier))
 	if ui.route=="Ma Plaza": ui.life.still_frames=3
 

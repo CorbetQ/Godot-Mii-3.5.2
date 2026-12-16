@@ -5,7 +5,7 @@ extends RefCounted
 const COLORS=["e41c36","775bd4","079777","ce557e","cf6228","375680","a17c35"]
 const QUALITY=["Éco","Normal","Élevé"]
 const DEFAULTS={
-	"theme":0,"limit":1,"haptic":1,"collapse":false,"rotate":false,"adaptive":true,
+	"crowd_limit":500,"theme":0,"limit":1,"haptic":1,"collapse":false,"rotate":false,"adaptive":true,
 	"effects":true,"disk":true,"occlusion":true,"smooth":true,"weather":0,"clock":0,
 	"contrast":false,"reading":false,"dark":false,"motion":true,"music":true,"sounds":true,"quality":1,"accent":"e41c36",
 	"music_level":80,"sounds_level":80,"live":false,"blur":true,"photo_size":1080,"timer":false
@@ -28,6 +28,9 @@ static func parse(raw):
 		if typeof(value) in [TYPE_INT,TYPE_FLOAT] and value>=0 and value<=maximum and value==int(value):
 			out[key]=int(value)
 	out.quality=int(raw.quality)
+	var cap=raw.get("crowd_limit")
+	if typeof(cap) in [TYPE_INT,TYPE_FLOAT] and cap>=5 and cap<=500 and cap==int(cap):
+		out.crowd_limit=int(cap)
 	if raw.accent in COLORS: out.accent=raw.accent
 	for key in ["music_level","sounds_level"]:
 		var level=raw.get(key)

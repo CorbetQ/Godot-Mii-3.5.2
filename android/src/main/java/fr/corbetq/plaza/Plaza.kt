@@ -336,6 +336,16 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         ""
     }
 
+    @UsedByGodot
+    fun inspectqr(base:String, expanded:String):String = try {
+        val snapshot = Legacy.inspect(Base64.decode(base,Base64.DEFAULT),
+            if (expanded.isEmpty()) null else Base64.decode(expanded,Base64.DEFAULT))
+        val png = qrPng(Legacy.render(snapshot.first()))
+        png + ":" + snapshot.joinToString(":") { encode(it) }
+    } catch (_:Exception) {
+        ""
+    }
+
     private fun qrPng(bits:com.google.zxing.common.BitMatrix):String {
         val px=IntArray(bits.width*bits.height) { if(bits[it%bits.width,it/bits.width]) 0xff172332.toInt() else -1 }
         val image=Bitmap.createBitmap(px,bits.width,bits.height,Bitmap.Config.ARGB_8888)

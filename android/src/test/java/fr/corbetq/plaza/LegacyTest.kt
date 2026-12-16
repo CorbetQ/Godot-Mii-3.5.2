@@ -23,6 +23,20 @@ class LegacyTest {
             val res=QRCodeReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(w,h,pixels))))
             val bytes=(res.resultMetadata[ResultMetadataType.BYTE_SEGMENTS] as List<*>)[0] as ByteArray
             val out=Legacy.decode(bytes)
+            for (extra in listOf(null, out)) {
+                val layers = Legacy.inspect(out,extra)
+                val (wire,record,bits) = layers
+                assertEquals(if (extra==null) 112 else 144,wire.size)
+                assertArrayEquals(wire.copyOf(112), Legacy.wrap(record))
+                assertEquals(192,bits.size)
+                assertEquals(List(8) { 49.toByte() },bits.slice(16..23))
+                assertEquals(out[49], Legacy.decode(wire)[49])
+                Legacy.render(wire)
+                if (extra!=null) {
+                    assertEquals(15,layers[3].size)
+                    for ((i,index) in layers[4].withIndex()) assertEquals(out[index.toInt()],layers[3][i+1])
+                }
+            }
             assertEquals(88,out.size)
             assertEquals(name,String(out,16,8,Charsets.UTF_16LE))
             assertEquals(33,out[49].toInt())

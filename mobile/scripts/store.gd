@@ -50,6 +50,9 @@ static func encode(d):
 	a.outfit=D.Outfit.portable(a.outfit)
 	return JSON.stringify({"version":1,"avatar":a})
 
+static func plaza_qr(packed):
+	return "MP1:"+Marshalls.raw_to_base64(packed)
+
 static func decode(s):
 	var j=JSON.parse_string(s)
 	if not j is Dictionary or j.get("version")!=1: return {}

@@ -2,17 +2,31 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.0.8](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.8)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.9](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.9)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.8.md) · [Documentation technique](docs/2.0.8/Documentation-technique.pdf) · [Manuel illustré](docs/2.0.7/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.0.9.md) · [Documentation technique](docs/2.0.8/Documentation-technique.pdf) · [Manuel illustré](docs/2.0.7/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-2.0.8.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.9.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## 2.0.9 · Explorateur d’octets et benchmark de la Plaza
+
+Dans **Réglages → Aide et infos → Documentation technique → Explorer un Mii**, touche une case du fichier CharInfo ou d’un QR. Essaie l’octet 49 pour passer de la coupe de cheveux à sa valeur dans le JSON du QR Plaza.
+
+Dans **Réglages → Interface et rendu → Performances et rendu → Benchmark**, teste une foule de 5 à 500 Mii. Le téléphone te propose un profil graphique et un nombre maximal de Mii à afficher, sans modifier la taille de ta bibliothèque.
+
+<p>
+  <img src="docs/2.0.9/lab-charinfo.png" width="216" alt="Octet 49 du fichier de Zoé">
+  <img src="docs/2.0.9/ver2.png" width="216" alt="Répartition des bits du visage dans Ver3">
+  <img src="docs/2.0.9/lab-benchmark.png" width="216" alt="Lancer le benchmark depuis les réglages">
+</p>
+
+[Explorer les exemples et comprendre les mesures](docs/2.0.9/README.md)
 
 ## 2.0.8 · Documentation technique illustrée
 

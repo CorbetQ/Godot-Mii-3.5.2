@@ -97,13 +97,17 @@ object Legacy {
 
     internal fun extend(base: ByteArray, expanded: ByteArray): ByteArray {
         require(base.size == BASE_SIZE && expanded.size == 88)
+        return base + 0x11.toByte() + transform(extraBytes(expanded), base.copyOf(8), null, true)
+    }
+
+    private fun extraBytes(expanded: ByteArray): ByteArray {
         val extra = ByteArray(15)
         extra[0] = 1
         switchFields.forEachIndexed { i,index ->
             checkField(index, expanded[index])
             extra[i+1] = expanded[index]
         }
-        return base + 0x11.toByte() + transform(extra, base.copyOf(8), null, true)
+        return extra
     }
 
     fun decode(qr: ByteArray): ByteArray {
@@ -143,10 +147,23 @@ object Legacy {
 
     // The caller supplies the same reduced CharInfo shown in the preview.
     // Never use a real console ID, device address or an imported creator ID.
-    fun encode(info: ByteArray): ByteArray {
+    fun encode(info: ByteArray): ByteArray = wrap(record(info))
+
+    // One random identity per inspection. Never derive the display from a
+    // second encode: its nonce, ciphertext and authentication tag would differ.
+    internal fun inspect(info: ByteArray, expanded: ByteArray?): List<ByteArray> {
+        val plain = record(info)
+        val base = wrap(plain)
+        val layout = fields.flatMap { field -> List(field.width) { field.index.toByte() } }.toByteArray()
+        if (expanded == null) return listOf(base, plain, layout)
+        return listOf(extend(base, expanded), plain, layout, extraBytes(expanded),
+            switchFields.map { it.toByte() }.toByteArray())
+    }
+
+    private fun record(info: ByteArray): ByteArray {
         val ids = ByteArray(18).also { SecureRandom().nextBytes(it) }
         ids[8] = (0x90 or (ids[8].toInt() and 15)).toByte() // normal, permanent, CTR
-        return wrap(store(info, ids))
+        return store(info, ids)
     }
 
     internal fun store(info: ByteArray, ids: ByteArray): ByteArray {

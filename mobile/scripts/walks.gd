@@ -30,10 +30,11 @@ var range_z
 var arrival_grace=1.4
 var conversation=-1
 
-func setup(life,positions):
+func setup(life,positions,seed_value=0):
 	life_width=life.decor.radius-1.6
 	life_depth=life.decor.length_z-2.2
-	random.randomize()
+	if seed_value: random.seed=seed_value
+	else: random.randomize()
 	var ids={}
 	for i in life.people.size(): ids[life.Social.index_of(life.ui.db,life.people[i])]=i
 	for i in life.people.size():

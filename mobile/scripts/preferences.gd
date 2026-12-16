@@ -4,7 +4,10 @@ const Options=preload("res://scripts/options.gd")
 const Store=preload("res://scripts/store.gd")
 const NAMES=["Rouge","Violet","Vert","Rose","Orange","Bleu","Or"]
 const TECH="Documentation technique"
-const PARENTS={TECH:"Aide et infos","Guides illustrés":"Aide et infos","Performances":"Interface","Diagnostic":"Performances","Retirer le morceau":"Son et musique","Réinitialisation":"Aide et infos","Guide des outils":"Aide et infos"}
+var lab_from_tools=false
+var inspector=preload("res://scripts/byte_inspector.gd").new()
+var bench=preload("res://scripts/benchmark.gd").new()
+const PARENTS={"Explorateur":TECH,"Benchmark":"Performances",TECH:"Aide et infos","Guides illustrés":"Aide et infos","Performances":"Interface","Diagnostic":"Performances","Retirer le morceau":"Son et musique","Réinitialisation":"Aide et infos","Guide des outils":"Aide et infos"}
 var handbook=preload("res://scripts/handbook.gd").new()
 var section=""
 var recovering=false
@@ -35,12 +38,27 @@ var soft
 var opts
 
 func open(target):
+	if target in ["Explorateur","Benchmark"]: lab_from_tools=ui.route=="Outils"
+	if target=="Explorateur": inspector.select(ui.selected)
+	if target=="Benchmark": bench.reset()
 	if target in ["Guides illustrés",TECH]: handbook.start(target==TECH)
 	if target=="Guide des outils": reset_guide()
 	section=target
 	ui.go("Réglages")
 
 func back():
+	if section=="Explorateur":
+		if inspector.full: inspector.toggle_qr()
+		elif lab_from_tools: ui.hub.back()
+		else:
+			section=TECH
+			ui.go("Réglages")
+		return
+	if section=="Benchmark":
+		if bench.running: bench.cancel()
+		elif lab_from_tools: ui.hub.back()
+		else: open("Performances")
+		return
 	if section in ["Guides illustrés",TECH] and handbook.back(): return
 	if section=="Guide des outils" and guide_term: return clear_term()
 	if ui.hub.trail and ui.hub.trail.back()=="Outils": return ui.hub.back()
@@ -73,6 +91,8 @@ func draw(app):
 	match section:
 		"Son et musique": audio()
 		"Interface": ui.experience.show()
+		"Explorateur": inspector.draw(self)
+		"Benchmark": bench.draw(self)
 		"Performances": ui.experience.render_settings()
 		"Diagnostic": ui.experience.diagnostics()
 		"Affichage": display()
@@ -413,6 +433,8 @@ func results():
 	var all=[]
 	for i in 4: all.append_array(catalogue(i))
 	all.append_array([
+		["file","Explorateur","Octets, CharInfo et QR du Mii",open.bind("Explorateur")],
+		["quality","Benchmark","Profil graphique et limite de Mii",open.bind("Benchmark")],
 		["quality",TECH,"Fonctionnement, formats et données",open.bind(TECH)],
 		["reading","Guides illustrés","Aide, tutoriels et manuel PDF",open.bind("Guides illustrés")],
 		["quality","Performances","Rendu, fluidité et diagnostic",open.bind("Performances")],

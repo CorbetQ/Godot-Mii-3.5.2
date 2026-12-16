@@ -123,7 +123,9 @@ func results():
 	if chapter>=0: pdf_button(holder,"Exporter ce thème en PDF",0,h-105,w)
 
 func index_grid():
-	ui.label(holder,("%d fiches techniques" if technical else "%d fiches illustrées")%rows.size(),1,0,w-2,34,20,ui.ink,true,0)
+	ui.label(holder,("%d fiches techniques" if technical else "%d fiches illustrées")%rows.size(),1,0,w-185 if technical else w-2,34,18 if technical else 20,ui.ink,true,0)
+	if technical:
+		ui.btn(holder,"Explorer un Mii   ›",w-177,-4,177,42,ui.prefs.open.bind("Explorateur"),ui.accent,ui.WHITE,16)
 	var span=(w+12)/2
 	var step=(h-53-44-56)/4
 	for i in chapters.size():

@@ -66,6 +66,25 @@ var city
 var still_signature=[]
 var still_frames=0
 
+# Shared with the benchmark so the GPU and crowd use the live Plaza rules.
+func populate(quality,animated,light):
+	if people.size()>45:
+		if quality==1: scene.vp.size=Vector2i(scene.size*1.35)
+		scene.vp.msaa_3d=Viewport.MSAA_DISABLED
+	for i in mini(people.size(),5):
+		var a=scene.put(people[i],210,350,241 if i==0 else 207)
+		a.position=SPOTS[i]
+		if animated:
+			var motion=a.animate()
+			motion.speed=0.74+temper(people[i],0)*0.004
+			motion.play([0,10,10,7,5][i],true)
+	decor=Square.new()
+	scene.vp.add_child(decor)
+	crowd=Crowd.new()
+	scene.vp.add_child(crowd)
+	crowd.setup(scene,people,animated)
+	decor.construct(scene,light,season,crowd.positions)
+
 func plaza():
 	var hour=Time.get_time_dict_from_system().hour
 	var light=2 if hour<7 or hour>=20 else (1 if hour>=17 else 0)
@@ -75,29 +94,14 @@ func plaza():
 	scene=ui.stage(box,0,0,w,height)
 	still_signature=[]
 	still_frames=0
-	if roster.size()>45:
-		if ui.db.settings.quality==1: scene.vp.size=Vector2i(scene.size*1.35)
-		scene.vp.msaa_3d=Viewport.MSAA_DISABLED
 	people=[person]
 	for d in roster:
-		if not is_same(d,person) and people.size()<Crowd.CAPACITY: people.append(d)
+		if not is_same(d,person) and people.size()<mini(Crowd.CAPACITY,ui.db.settings.crowd_limit): people.append(d)
 	hit=[]
 	focused=-1
 	zoom=0
 	clock=0
-	for i in mini(people.size(),5):
-		var a=scene.put(people[i],210,350,241 if i==0 else 207)
-		a.position=SPOTS[i]
-		if ui.db.settings.motion:
-			var motion=a.animate()
-			motion.speed=0.74+temper(people[i],0)*0.004
-			motion.play([0,10,10,7,5][i],true)
-	decor=Square.new()
-	scene.vp.add_child(decor)
-	crowd=Crowd.new()
-	scene.vp.add_child(crowd)
-	crowd.setup(scene,people,ui.db.settings.motion)
-	decor.construct(scene,light,season,crowd.positions)
+	populate(ui.db.settings.quality,ui.db.settings.motion,light)
 	box.mouse_filter=Control.MOUSE_FILTER_STOP
 	box.gui_input.connect(spotlight)
 	count_label=ui.label(box,"",w/2-61,10,122,40,16,ui.WHITE)
@@ -127,7 +131,7 @@ func plaza():
 	if expanded:
 		button("Réduire la place",line+10,expand,false,16,w-32,54)
 		return
-	if people.size()>5:
+	if roster.size()>5:
 		var chooser=button(person.name+"   ›",line,ui.choose_avatar,false,74,w-148)
 		chooser.accessibility_name="Chercher un Mii sur la place, "+person.name
 		button("‹",line,choose.bind(-1),false,16,46)
