@@ -46,8 +46,9 @@ func draw(settings):
 	var g=prefs.extra/5
 	prefs.box(0,125)
 	prefs.badge(prefs.p,"quality",18,30,62)
-	prefs.line("Profil actuel",19,16,true,98)
-	prefs.line("%s   ·   %d Mii"%[Options.QUALITY[prefs.opts.quality],prefs.opts.crowd_limit],52,24,false,98)
+	var width=w-98-(100 if prefs.opts.crowd_limit!=500 else 12)
+	prefs.line("Affichage sur l’île",19,16,true,98,width)
+	prefs.line("%s   ·   %d Mii"%[Options.QUALITY[prefs.opts.quality],prefs.opts.crowd_limit],52,24,false,98,width)
 	prefs.line("Tester la Plaza en 3D",153+g,22)
 	var steps=[
 		["01","De 5 à 500 Mii","La foule grandit par paliers sur une île de test."],
@@ -63,8 +64,10 @@ func draw(settings):
 	if ui.experience.saving: note="Économiseur actif. Le résultat peut être plus bas."
 	prefs.line(message if message else note,h-160,16,true,0,w,1)
 	prefs.action("Lancer le benchmark",h-115,start,true)
-	if prefs.opts.crowd_limit!=500: prefs.action("Rétablir la limite de 500 Mii",h-52,ui.set_preference.bind("crowd_limit",500))
-	else: prefs.action("Retour aux performances",h-52,prefs.open.bind("Performances"))
+	prefs.action("Capacité de stockage   ›",h-52,prefs.storage.open.bind(prefs))
+	if prefs.opts.crowd_limit!=500:
+		var b=ui.btn(prefs.p,"Rétablir",w-91,36,81,48,ui.set_preference.bind("crowd_limit",500),prefs.soft,prefs.tint,14,16)
+		b.accessibility_name="Rétablir la limite de 500 Mii"
 
 func start():
 	if running: return
@@ -225,7 +228,9 @@ func summary():
 	prefs.line("90 % des images ont pris au plus le temps P90.",h-184,15,true,0,w,1)
 	prefs.line("Économiseur actif pendant le test." if saver else "La limite concerne uniquement les Mii affichés.",h-156,15,true,0,w,1)
 	prefs.action("Rétablir mes réglages" if previous else "Appliquer ce profil et cette limite",h-114,apply,not previous)
-	prefs.action("Refaire le test",h-52,start)
+	var half=(w-10)/2
+	ui.btn(prefs.p,"Refaire le test",0,h-52,half,52,start,ui.card,ui.ink,16,15)
+	ui.btn(prefs.p,"Stockage   ›",half+10,h-52,half,52,prefs.storage.open.bind(prefs),ui.card,ui.ink,16,15)
 
 func apply():
 	var values=ui.db.settings.duplicate()

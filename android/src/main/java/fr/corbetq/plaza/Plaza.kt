@@ -28,6 +28,19 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     private var lastInsets=""
 
+    // Use the private save volume and exclude blocks reserved by Android.
+    @UsedByGodot
+    fun storagefree(): String {
+        val root = activity?.filesDir ?: return "-1"
+        return try {
+            android.os.StatFs(root.absolutePath).availableBytes.toString()
+        } catch (_: IllegalArgumentException) {
+            "-1"
+        } catch (_: SecurityException) {
+            "-1"
+        }
+    }
+
     @UsedByGodot
     fun powersaver(): Boolean = activity?.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode==true
 

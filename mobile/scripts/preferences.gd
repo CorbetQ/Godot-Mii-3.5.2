@@ -6,6 +6,7 @@ const NAMES=["Rouge","Violet","Vert","Rose","Orange","Bleu","Or"]
 const TECH="Documentation technique"
 var lab_from_tools=false
 var inspector=preload("res://scripts/byte_inspector.gd").new()
+var storage=preload("res://scripts/storage_benchmark.gd").new()
 var bench=preload("res://scripts/benchmark.gd").new()
 const PARENTS={"Explorateur":TECH,"Benchmark":"Performances",TECH:"Aide et infos","Guides illustrés":"Aide et infos","Performances":"Interface","Diagnostic":"Performances","Retirer le morceau":"Son et musique","Réinitialisation":"Aide et infos","Guide des outils":"Aide et infos"}
 var handbook=preload("res://scripts/handbook.gd").new()
@@ -25,7 +26,8 @@ const TERMS={
 	"Arcade":"mini jeux guess the meme course echo musical bulles memoire pile",
 	"Dressing":"habit vetement look motif","Collection":"boutique etoiles acheter tenue",
 	"Bibliothèque":"corbeille restaurer collection groupes","Atelier":"modifier creer editer prenom coiffure",
-	"Sauvegardes":"fichier restaurer exporter donnees json copie","QR d’animation":"animer envoyer code",
+	"Sauvegardes":"fichier restaurer exporter donnees json copie",
+	"Stockage":"capacite espace libre limite memoire combien mii marge reserve corbeille","QR d’animation":"animer envoyer code",
 	"PlazaPass":"amis partager reseau local wifi","Console2Mii":"photo ecran wii switch"
 }
 var ui
@@ -48,6 +50,7 @@ func open(target):
 	ui.go("Réglages")
 
 func back():
+	if section=="Stockage": return storage.back(self)
 	if section=="Explorateur":
 		if inspector.viewer: inspector.close_json()
 		elif inspector.full: inspector.toggle_qr()
@@ -95,6 +98,7 @@ func draw(app):
 		"Interface": ui.experience.show()
 		"Explorateur": inspector.draw(self)
 		"Benchmark": bench.draw(self)
+		"Stockage": storage.draw(self)
 		"Performances": ui.experience.render_settings()
 		"Diagnostic": ui.experience.diagnostics()
 		"Affichage": display()
@@ -188,7 +192,7 @@ func hub():
 		["reading","Accessibilité","Texte, contraste et mouvement",open.bind("Accessibilité")],
 		["quality","Affichage","Qualité 3D · "+Options.QUALITY[opts.quality].to_lower()+"   ·   "+(NAMES[Options.COLORS.find(ui.accent)] if ui.accent in Options.COLORS else ui.experience.THEMES[opts.theme]),open.bind("Affichage")],
 		["photo","Place et photos",("Ma Plaza" if opts.live else "Accueil")+" au démarrage · %d px"%opts.photo_size,open.bind("Place et photos")],
-		["file","Sauvegardes","%d Mii · Exporter ou restaurer"%ui.active().size(),open.bind("Sauvegardes")],
+		["file","Sauvegardes","%d Mii · Stockage et sauvegardes"%ui.active().size(),open.bind("Sauvegardes")],
 		["brand","Aide et infos","Guide, confidentialité et réinitialisation",open.bind("Aide et infos")]])
 
 func access():
@@ -312,7 +316,8 @@ func counts(data):
 const STATS=["Mii","Corbeille","Tenues","Animations","Films","Étoiles"]
 func backups():
 	var height=196+extra*0.38
-	line("Sur cet appareil",0,20)
+	line("Sur cet appareil",0,19,false,0,w-156)
+	ui.btn(p,"Stockage   ›",w-143,-8,143,42,storage.open.bind(self),soft,tint,16,16)
 	box(41,height)
 	var values=counts(ui.db)
 	var span=w/3
@@ -437,7 +442,8 @@ func results():
 	for i in 4: all.append_array(catalogue(i))
 	all.append_array([
 		["file","Explorateur","JSON, octets, CharInfo et QR",open.bind("Explorateur")],
-		["quality","Benchmark","Profil graphique et limite de Mii",open.bind("Benchmark")],
+		["quality","Benchmark","Rendu 3D et capacité de stockage",open.bind("Benchmark")],
+		["file","Stockage","Places disponibles pour tes Mii",storage.open.bind(self)],
 		["quality",TECH,"Fonctionnement, formats et données",open.bind(TECH)],
 		["reading","Guides illustrés","Aide, tutoriels et manuel PDF",open.bind("Guides illustrés")],
 		["quality","Performances","Rendu, fluidité et diagnostic",open.bind("Performances")],

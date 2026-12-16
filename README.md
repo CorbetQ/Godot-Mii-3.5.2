@@ -2,17 +2,23 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.0.14](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.14)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.15](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.15)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.14.md) · [Documentation technique](docs/2.0.8/Documentation-technique.pdf) · [Manuel illustré](docs/2.0.7/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.0.15.md) · [Documentation technique](docs/2.0.8/Documentation-technique.pdf) · [Manuel illustré](docs/2.0.7/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-2.0.14.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.15.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## 2.0.15 · Capacité de stockage
+
+Ouvre **Réglages → Sauvegardes → Stockage** ou **Benchmark → Capacité de stockage** pour estimer combien de Mii tu peux encore créer. Le calcul lit l’espace libre sur le volume des sauvegardes et mesure les fiches en mémoire, sans modifier la bibliothèque.
+
+La marge conseillée pour le reste du téléphone est de 2 Gio. Choisis 1, 2, 5 ou 10 Gio pour comparer les résultats pendant la session. Le calcul tient compte des copies de sécurité, du cache des portraits, de la taille maximale des exports et des **2 000 places de la bibliothèque**, corbeille comprise. La limite d’affichage de l’île reste indépendante. Aucun espace n’est réservé sur le téléphone.
 
 ## 2.0.14 · Trois profils de rendu
 

@@ -107,7 +107,7 @@ func render_settings():
 	var half=(prefs.w-12)/2
 	ui.btn(prefs.p,"Diagnostic et moteur   ›",0,442+g*5,half,52,prefs.open.bind("Diagnostic"),ui.card,ui.ink)
 	ui.btn(prefs.p,"Régler la qualité 3D",half+12,442+g*5,half,52,prefs.open.bind("Affichage"),ui.card,ui.ink)
-	prefs.action("Benchmark   ·   %d Mii   ›"%opts.crowd_limit,prefs.h-52,prefs.open.bind("Benchmark"),true)
+	prefs.action("Benchmark   ·   3D et stockage   ›",prefs.h-52,prefs.open.bind("Benchmark"),true)
 
 func diagnostics():
 	var prefs=ui.prefs
