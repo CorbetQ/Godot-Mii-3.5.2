@@ -110,7 +110,16 @@ jobs:
             exit 0
           fi
           test "$(printf '%s\n' "$tag" "$latest" | sort -V | tail -1)" = "$tag"
-          gh release create "$tag" "signed/$tag/MiiPlaza-$VERSION.apk" "signed/$tag/SHA256SUMS" \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "Mii Plaza $VERSION · $(head -1 "docs/releases/$VERSION.md" | sed 's/^#* //')" \
-            --notes-file "docs/releases/$VERSION.md"
+          title="Mii Plaza $VERSION · $(head -1 "docs/releases/$VERSION.md" | sed 's/^#* //')"
+          files=("signed/$tag/MiiPlaza-$VERSION.apk" "signed/$tag/SHA256SUMS")
+          # A draft can be prepared before the APK is signed. Only reuse
+          # an empty draft, never replace an existing release or its assets.
+          if draft=$(gh release view "$tag" --json isDraft,assets --repo "$GITHUB_REPOSITORY"); then
+            jq -e '.isDraft and (.assets | length == 0)' <<< "$draft"
+            gh release upload "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+              --title "$title" --notes-file "docs/releases/$VERSION.md" --draft=false
+          else
+            gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+              --title "$title" --notes-file "docs/releases/$VERSION.md"
+          fi
