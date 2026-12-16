@@ -185,7 +185,9 @@ func navigation():
 func directory():
 	ui.go("Outils")
 	var rows=ui.prefs.results()
-	check(rows.size()==41 and rows.any(func(row): return row[1]=="Guides illustrés") and rows.any(func(row): return row[1]=="Documentation technique"),"tool directory includes help")
+	check(rows.size()==42,"complete tool directory")
+	for title in ["Guides illustrés","Documentation technique","Stockage"]:
+		check(rows.any(func(row): return row[1]==title),["tool directory includes",title])
 	for entry in rows:
 		var title=entry[1]
 		ui.go("Accueil")
