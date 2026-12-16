@@ -2,19 +2,21 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.1.0](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.0)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.1.1](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.1)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.1.0.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.1.1.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-**Garde l’ancienne application installée.** La signature Android change avec la version 2.1.0. **Mii Plaza 2** s’installe à côté de Mii Plaza et possède sa propre bibliothèque. Pour ce passage, télécharge l’APK depuis GitHub, car la mise à jour intégrée à la 2.0.15 refusera la nouvelle signature.
+**Depuis la 2.1.0**, installe la mise à jour directement. Le nom affiché redevient **Mii Plaza**. La bibliothèque reste en place.
+
+**Depuis la 2.0.15 ou une version antérieure**, garde l’ancienne application installée. La signature Android a changé en 2.1.0. Les deux applications peuvent coexister et portent désormais le même nom. Pour transférer ta collection, suis ces étapes.
 
 1. Dans l’ancienne application, ouvre **Réglages → Sauvegardes → Exporter la sauvegarde**. Enregistre `Plaza-sauvegarde.json` dans Téléchargements. Conserve séparément ta musique et tes photos.
-2. Télécharge [MiiPlaza-2.1.0.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.0/MiiPlaza-2.1.0.apk) et ouvre le fichier sur Android.
-3. Dans **Mii Plaza 2**, ouvre **Réglages → Sauvegardes → Restaurer un fichier**. Choisis la sauvegarde et vérifie les compteurs avant de toucher **Remplacer mes données**. Cette action remplace la bibliothèque de Mii Plaza 2.
+2. Télécharge [MiiPlaza-2.1.1.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.1/MiiPlaza-2.1.1.apk) et ouvre le fichier sur Android.
+3. À la fin de l’installation, touche **Ouvrir** pour lancer la nouvelle application. Va dans **Réglages → Sauvegardes → Restaurer un fichier**. Choisis la sauvegarde et vérifie les compteurs avant de toucher **Remplacer mes données**. Cette action remplace la bibliothèque de la nouvelle application.
 4. Vérifie tes Mii et tes projets dans la nouvelle application. Conserve le fichier de sauvegarde.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
@@ -417,7 +419,7 @@ Ouvrir **Réglages → Mises à jour → Vérifier maintenant**. La vérificatio
 
 La consultation de GitHub nécessite Internet. Aucun profil ni fichier personnel n’est envoyé. Les fonctions de création et la bibliothèque restent utilisables hors connexion.
 
-Pour passer de la 2.0.15 à la 2.1.0, suis les [étapes de transfert](#installation). Pour les mises à jour suivantes de Mii Plaza 2, utilise la procédure ci-dessous.
+Si tu utilises la 2.0.15 ou une version antérieure, suis les [étapes de transfert](#installation). À partir de la 2.1.0, utilise la procédure ci-dessous.
 
 1. Toucher **Télécharger** quand une version stable plus récente est disponible. L’application contrôle la taille, l’empreinte SHA-256 fournie par GitHub, le paquet Android, le numéro de version et la signature.
 2. Toucher **Installer**. Si Android demande l’autorisation d’installer des applications depuis Mii Plaza, l’accorder pour cette installation et revenir sur **Installer**.
