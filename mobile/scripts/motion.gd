@@ -4,9 +4,11 @@ extends Node
 const NAMES=["Coucou","Clin d’œil","Éclat de rire","Surprise","Bravo","Danse","Victoire","Merci","Oui","Non","Marche","Sommeil",
 	"Grand bond","Effort","Soupir","Ta-da !","Défilé","Coup de cœur","Curiosité","Atchoum","Timidité","Disco","Héros","Youpi !"]
 const DURATION=[2.45,1.65,2.4,1.85,2.55,3.8,2.2,2.5,1.8,2.0,3.7,4.3,1.32,2.4,2.05,1.69,2.3,2.1,2.5,1.6,2.7,3.8,2.25,2.7]
+var rig=preload("res://scripts/motion_rig.gd").new()
 var actor
 var face
 var neck
+var head_scale
 var base_head
 var shoulders=[]
 var clip=-1
@@ -22,8 +24,11 @@ var contact_angle=0.0
 
 func attach(puppet):
 	actor=puppet
+	actor.add_child(rig)
+	rig.bind_puppet(actor)
 	face=actor.head.get_child(0)
 	base_head=actor.head.rotation
+	head_scale=actor.head.scale
 	neck=actor.head.position
 	for arm in actor.arms:
 		shoulders.append(arm.rotation)
@@ -76,6 +81,9 @@ func sample(id,t):
 	var lift=0.0
 	var rise=0.0
 	var step=0.0
+	var elbows=Vector2.ZERO
+	var knees=Vector2.ZERO
+	var depth=false
 	var left=Vector3(-0.034,0,-0.206)
 	var right=Vector3(-0.034,0,0.206)
 	var blink=0.0
@@ -99,7 +107,9 @@ func sample(id,t):
 			tilt+=0.018*sin(t*0.43)
 			closed=79
 		0:
-			right=Vector3(0.64,0,2.07+0.37*sin(beat*4))
+			# Lead from the shoulder, then wave from the elbow.
+			right=Vector3(0.46,0,1.35+0.10*sin(beat*2))
+			elbows.y=0.68+0.41*sin(beat*4-0.32)
 			sway=0.09
 			tilt=0.085
 			brow=4
@@ -132,7 +142,11 @@ func sample(id,t):
 			lift=0.095*max(0.0,1.0-pow((t-0.29)/0.18,2))
 		4:
 			var clap=abs(cos(beat*3))
-			left=Vector3(-1.26,0,contact_angle-0.70*clap)
+			# Solve the symmetric two-link reach so palms still touch.
+			var bend=0.48+0.32*clap
+			elbows=Vector2(bend,-bend)
+			var touch=asin(sin(contact_angle)/cos(bend*0.5))-bend*0.5
+			left=Vector3(-1.26,0,touch-0.47*clap)
 			right=Vector3(-1.26,0,-left.z)
 			rise=0.026*(1-clap)
 			pitch=0.054*clap
@@ -140,12 +154,14 @@ func sample(id,t):
 			brow=6
 		5:
 			var pulse=sin(beat*3)
+			elbows=Vector2(-0.49+0.20*pulse,0.49+0.20*pulse)
+			knees=Vector2(maxf(pulse,0),maxf(-pulse,0))*0.49
 			twist=0.28*cos(beat*3)
 			sway=0.19*pulse
 			tilt=-0.09*pulse
 			step=0.28*pulse
-			left.z=-1.31+0.83*pulse
-			right.z=1.31+0.83*pulse
+			left.z=-1.31+0.60*pulse
+			right.z=1.31+0.60*pulse
 			rise=0.045*abs(pulse)
 			brow=4
 			mouth=22
@@ -178,6 +194,10 @@ func sample(id,t):
 			twist=yaw*0.17
 		10:
 			step=stride*sin(beat*4)
+			var swing=cos(beat*4)
+			knees=Vector2(maxf(swing,0),maxf(-swing,0))*0.73
+			depth=true
+			elbows=Vector2(-0.32+0.33*step,-0.32-0.33*step)
 			left.x=-step*1.16
 			right.x=step*1.16
 			twist=-0.28*step
@@ -299,13 +319,15 @@ func sample(id,t):
 		21:
 			var groove=sin(beat*4)
 			var swing=cos(beat*2)
+			elbows=Vector2(-0.54+0.25*groove,0.54+0.25*groove)
+			knees=Vector2(maxf(groove,0),maxf(-groove,0))*0.56
 			rise=0.056*groove
 			sway=0.21*swing
 			twist=0.32*groove
 			step=0.31*groove
 			tilt=-0.14*groove
-			left.z=-1.29+0.89*swing
-			right.z=1.29+0.89*swing
+			left.z=-1.29+0.62*swing
+			right.z=1.29+0.62*swing
 			mouth=22
 			blink=0.98 if t>0.46 and t<0.7 else 0.0
 		22:
@@ -321,6 +343,7 @@ func sample(id,t):
 			angle=0.16
 		23:
 			var jig=sin(beat*3)
+			elbows=Vector2(-1,1)*(0.42+0.32*jig)
 			left.z=-1.94+0.34*jig
 			right.z=1.94-0.34*jig
 			rise=absf(jig)*0.041
@@ -329,20 +352,41 @@ func sample(id,t):
 			brow=9
 			mouth=22
 			blink=1.0
-	# Pivot the torso around the hips and the head around the collar.
-	actor.body.position.y=e*lift
-	actor.chest.rotation=Vector3(-lean,twist,sway)*e
-	actor.chest.scale.y=actor.torso_length*(1.0+rise*e)
-	var anchor=actor.body.transform*(actor.chest.transform*Vector3(0,0.49,0))
-	var rest=Vector3(0,actor.body.scale.y*(actor.chest.position.y+0.49*actor.torso_length),0)
-	var nod=Vector3(-pitch,yaw,tilt)*e+actor.chest.rotation
-	actor.head.rotation=base_head+nod
-	actor.head.position=anchor+Basis.from_euler(nod)*(neck-rest)
+	if id in [3,6,12]:
+		# Fold both legs in flight and absorb the landing at the knees.
+		var compression=maxf(-rise,0.0)
+		knees=Vector2.ONE*(2.5*lift+6.0*compression)
+		lift-=0.26*compression
+		rise*=0.55
+		elbows=Vector2(-1,1)*(lift+compression*3)
+	elif id in [1,7,8,9,11,13,14,16,18,19,22]:
+		depth=true
+		elbows=Vector2.ONE*(-0.19-0.09*sin(beat*2))
+	# Put the lowest heel or toe on the ground during the stride.
+	var height=e*lift
+	if id==10:
+		height=-minf(sole_height(0,-step,knees.x,e),sole_height(1,step,knees.y,e))
+	pose_trunk(height,Vector3(-lean,twist,sway)*e,1.0+rise*e,Vector3(-pitch,yaw,tilt)*e)
 	for i in 2:
 		var goal=right if i else left
-		actor.arms[i].rotation=shoulders[i].lerp(goal,e)
-		actor.legs[i].rotation.x=step*e*(1 if i else -1)
-	actor.sync_joints()
+		rig.limb(i,shoulders[i].lerp(goal,e),elbows[i]*e,depth)
+		var thigh=step*(1 if i else -1)-0.47*knees[i]
+		rig.limb(i+2,Vector3.RIGHT*thigh*e,knees[i]*e,true)
 	if face:
 		face.expression(snappedf(blink*e,0.04),snappedf(max(blink,wink)*e if wink>0 else blink*e,0.04),
 			roundf(brow*e),snappedf(angle*e,0.01),mouth if e>0.38 else -1,snappedf(lerpf(1,opening,e),0.04),closed)
+
+func pose_trunk(height,rotation,stretch,nod):
+	var collar=rig.trunk(height,rotation,stretch,nod)
+	var rest=Vector3(0,actor.body.scale.y*(actor.chest.position.y+0.49*actor.torso_length),0)
+	actor.head.basis=collar.basis*Basis.from_euler(base_head)*Basis.from_scale(head_scale)
+	actor.head.position=collar*(neck-rest)
+
+func sole_height(side,stride_angle,bend,weight):
+	var hip=actor.legs[side]
+	var leg=hip.get_child(0)
+	var shin=actor.joint_pin(side+2).y*leg.scale.y
+	var thigh_angle=(stride_angle-0.47*bend)*weight
+	var shin_angle=thigh_angle+bend*weight
+	var toe=(0.223 if shin_angle>0 else -0.143)*leg.scale.z
+	return (hip.position.y-shin)*(1.0-cos(thigh_angle))+shin*(1.0-cos(shin_angle))-toe*sin(shin_angle)

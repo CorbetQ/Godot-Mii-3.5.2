@@ -83,9 +83,9 @@ const CHAPTERS=[
 ["partage1","Échanger la tenue","Dans Couture, touche QR de la tenue. Sur l’autre appareil, ouvre Partage puis Recevoir. Scanne le code et ajoute la tenue à Mes tenues.","Le destinataire peut l’appliquer à son propre Mii."]]
 ]],
 ["photo","Studio","Poses, photos et films",[
-["gestes","Essayer une animation","Accueil  ›  Animations","réaction gestes vitesse tourner figer",
-["animations","Choisir un geste","Touche Coucou ou un autre geste. Le bouton de catégorie affiche les autres animations. Tourner change l’angle de vue.","Touche × 0,5 pour ralentir le mouvement."],
-["clin-oeil","Arrêter au bon instant","Mets en pause et glisse le curseur jusqu’à l’expression voulue. Touche Figer pour la photo afin de passer au studio.","Rejouer permet de revoir le mouvement."]],
+["gestes","Essayer une animation","Accueil  ›  Animations","réaction gestes vitesse tourner figer squelette coude genou marche",
+["animations","Observer le coude","Choisis Coucou et touche × 0,5 pour ralentir le salut. Regarde le bras se lever puis la main osciller. Essaie Bravo pour voir les mains se rejoindre.","Nouveaux affiche les 12 autres gestes."],
+["marche-profil","Figer un pas","Choisis Marche. Touche deux fois Tourner pour voir le Mii de profil. Mets en pause et déplace le curseur pour suivre le genou. Touche Figer pour la photo.","Rejouer reprend le geste au début."]],
 ["photo","Composer une photo","Accueil  ›  Studio photo","déplacer zoom cadrage personnage tourner",
 ["studio0","Placer le personnage","Ouvre Personnages et sélectionne ton Mii. Glisse-le dans la scène. Ajuste sa taille puis touche Tourner pour changer l’angle.","La sélection détermine quel Mii tu manipules."],
 ["victoire","Choisir un instant","Change la pose et l’humeur ou touche Animer pour choisir un geste. Vérifie le cadrage puis touche Photo PNG.","Ajoute une légende dans Texte de la photo."]],

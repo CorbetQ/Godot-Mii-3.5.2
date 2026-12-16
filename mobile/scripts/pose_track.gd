@@ -131,18 +131,12 @@ static func mirror(values):
 static func apply(a,v):
 	var m=a.animate()
 	m.paused=true
+	m.pose_trunk(v[31]*0.01,Vector3(deg_to_rad(v[20]),deg_to_rad(v[21]),deg_to_rad(v[19])),
+		1.0,Vector3(deg_to_rad(v[13]),deg_to_rad(v[14]),deg_to_rad(v[4])))
 	for i in 2:
 		var side=i*2-1
-		a.arms[i].rotation=Vector3(deg_to_rad(-v[15+i]),0,deg_to_rad(v[i]*side))
-		a.legs[i].rotation=Vector3(deg_to_rad(-v[17+i]),0,deg_to_rad(v[2+i]*side))
-		a.flex(i,deg_to_rad(side*v[32+i]) if v.size()>32 else 0.0)
-		a.flex(i+2,deg_to_rad(side*v[34+i]) if v.size()>32 else 0.0)
-	a.body.position.y=v[31]*0.01
-	a.chest.rotation=Vector3(deg_to_rad(v[20]),deg_to_rad(v[21]),deg_to_rad(v[19]))
-	var anchor=a.body.transform*(a.chest.transform*Vector3(0,0.49,0))
-	var rest=Vector3(0,a.body.scale.y*(a.chest.position.y+0.49*a.torso_length),0)
-	var nod=a.chest.rotation+Vector3(deg_to_rad(v[13]),deg_to_rad(v[14]),deg_to_rad(v[4]))
-	a.head.position=anchor+Basis.from_euler(nod)*(m.neck-rest)
-	a.head.rotation=m.base_head+nod
-	a.sync_joints()
+		var arm=Vector3(deg_to_rad(-v[15+i]),0,deg_to_rad(v[i]*side))
+		var leg=Vector3(deg_to_rad(-v[17+i]),0,deg_to_rad(v[2+i]*side))
+		m.rig.limb(i,arm,deg_to_rad(side*v[32+i]) if v.size()>32 else 0.0)
+		m.rig.limb(i+2,leg,deg_to_rad(side*v[34+i]) if v.size()>32 else 0.0)
 	m.face.expression(v[5]*0.01,v[6]*0.01,v[7],deg_to_rad(v[22]),v[8],v[9]*0.01,79,v)

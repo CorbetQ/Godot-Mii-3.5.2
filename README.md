@@ -6,13 +6,17 @@ Crée des Mii en 3D, organise tes collections et échange des portraits entre am
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.15.md) · [Documentation technique](docs/2.0.8/Documentation-technique.pdf) · [Manuel illustré](docs/2.0.7/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.0.15.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
 Installer `MiiPlaza-2.0.15.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## [2.1.0 · Des gestes plus souples](docs/releases/2.1.0.md) (en préparation)
+
+Dans **Animations**, essaie **Coucou** au ralenti, puis **Marche** de profil. Les 24 gestes et les poses personnalisées utilisent le même squelette de 15 os. Le manuel illustré compte 77 pages et la documentation technique en compte 48. [Voir les exemples et les manuels](docs/2.1.0/README.md).
 
 ## 2.0.15 · Capacité de stockage
 

@@ -92,12 +92,15 @@ func dress(d):
 # Build the joint bindings once, on the first non-straight key. The crowd
 # never allocates a unique material for an unarticulated limb.
 var bindings={}
-func flex(index,angle):
+func joint_pin(index):
+	return Vector3(0,-0.224,0) if index<2 else Vector3(0.116*(index%2*2-1),0.23,0)
+
+func flex(index,angle,depth=false):
+	if angle==0.0 and joint_angles[index]==0.0: return
 	joint_angles[index]=angle
-	if angle==0.0 and not bindings.has(index): return
 	if not bindings.has(index):
 		var limb=arms[index] if index<2 else legs[index-2].get_child(0)
-		var pin=Vector3(0,-0.224,0) if index<2 else Vector3(0.116*(index%2*2-1),0.23,0)
+		var pin=joint_pin(index)
 		var joint={"parts":[],"skins":[],"pin":pin,"space":Basis.from_scale(limb.scale)}
 		for piece in limb.get_children():
 			var center=piece.position.y
@@ -110,12 +113,16 @@ func flex(index,angle):
 					var k=piece.transform.affine_inverse()*pin
 					var s=piece.scale*limb.scale
 					mat.set_shader_parameter("hinge",Vector3(k.x,k.y,s.x/s.y))
+					mat.set_shader_parameter("depth_hinge",Vector2(k.z,s.z/s.y))
 					joint.skins.append(mat)
 					continue
 			if center<pin.y: joint.parts.append([piece,piece.transform])
 		bindings[index]=joint
 	var b=bindings[index]
-	var turn=b.space.inverse()*Basis(Vector3.BACK,angle)*b.space
+	var turn=b.space.inverse()*Basis(Vector3.RIGHT if depth else Vector3.BACK,angle)*b.space
 	var motion=Transform3D(turn,b.pin-turn*b.pin)
+	b.pose=motion
 	for pair in b.parts: pair[0].transform=motion*pair[1]
-	for mat in b.skins: mat.set_shader_parameter("flexion",angle)
+	for mat in b.skins:
+		mat.set_shader_parameter("depth_bend",depth)
+		mat.set_shader_parameter("flexion",angle)

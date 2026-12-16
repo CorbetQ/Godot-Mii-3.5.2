@@ -39,8 +39,17 @@ func run():
 	root.add_child(ui)
 	await shot("accueil")
 	ui.performance.open(ui,ui.demo(4))
-	ui.performance.scrub(0.44)
+	ui.performance.scrub(0.33)
 	await shot("animations")
+	ui.performance.choose(10)
+	ui.performance.turn()
+	ui.performance.turn()
+	ui.performance.scrub(0.25)
+	await shot("marche-profil")
+	ui.performance.facing=0.0
+	ui.performance.actor.rotation.y=0.0
+	ui.performance.choose(0)
+	ui.performance.scrub(0.33)
 	ui.turn_screen()
 	await shot("animations-large")
 	ui.turn_screen()

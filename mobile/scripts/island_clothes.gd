@@ -157,16 +157,12 @@ func synchronize():
 		hand_space.origin=Vector3(0,0,0.019)-hand_space.basis*Vector3(0.15*s,0.975,0)
 		var upper=arm*hand_space
 		set_bone_pose(2+i,upper)
-		set_bone_pose(4+i,arm*bend(i,Vector3(0,-0.224,0))*hand_space)
+		set_bone_pose(4+i,arm*bend(i)*hand_space)
 		var hip=actor.legs[i]
 		var leg=hip.transform*hip.get_child(0).transform
 		var leg_space=Transform3D(Basis.from_scale(Vector3(1.16,0.70,1.07)),Vector3.ZERO)
 		set_bone_pose(6+i,leg*leg_space)
-		set_bone_pose(8+i,leg*bend(i+2,Vector3(0.116*s,0.23,0))*leg_space)
+		set_bone_pose(8+i,leg*bend(i+2)*leg_space)
 
-func bend(i,pin):
-	var theta=actor.joint_angles[i]
-	if theta==0: return Transform3D.IDENTITY
-	var space=actor.bindings[i].space
-	var rot=space.inverse()*Basis(Vector3.BACK,theta)*space
-	return Transform3D(rot,pin-rot*pin)
+func bend(i):
+	return actor.bindings[i].pose if actor.joint_angles[i]!=0 else Transform3D.IDENTITY

@@ -120,15 +120,30 @@ func verify_sizes(folder):
 		var foot=actor.legs[0].get_child(0).get_child(-1)
 		var hand=actor.palms[1]
 		var arm=actor.arms[1]
-		var reach=arm.global_position.distance_to(hand.global_position)
+		var elbow=motion.rig.find_bone("Elbow_L")
+		var wrist=motion.rig.find_bone("Hand_L")
+		var pin=arm.global_transform*actor.joint_pin(1)
+		var upper=arm.global_position.distance_to(pin)
+		var lower=pin.distance_to(hand.global_position)
 		for clip in motion.NAMES.size():
 			for f in [0.0,0.25,0.44,0.71,1.0]:
 				motion.sample(clip,f)
 				var palm=hand.global_transform.basis.get_scale().abs()
 				if maxf(palm.z,maxf(palm.x,palm.y))/minf(palm.z,minf(palm.x,palm.y))>1.01:
 					failures.append(["stretched hand",i,clip,f])
-				if not is_equal_approx(reach,arm.global_position.distance_to(hand.global_position)):
-					failures.append(["arm reach",i,clip,f])
+				pin=arm.global_transform*actor.joint_pin(1)
+				if not is_equal_approx(upper,arm.global_position.distance_to(pin)) or not is_equal_approx(lower,pin.distance_to(hand.global_position)):
+					failures.append(["bone length",i,clip,f])
+				var mid=actor.global_transform*motion.rig.get_bone_global_pose(elbow).origin
+				var end=actor.global_transform*motion.rig.get_bone_global_pose(wrist).origin
+				if not mid.is_equal_approx(pin) or not end.is_equal_approx(hand.global_position):
+					failures.append(["skeleton alignment",i,clip,f])
+				if f==1.0 and actor.joint_angles!=[0.0,0.0,0.0,0.0]:
+					failures.append(["joint reset",i,clip])
+				if clip==0 and f==0.44 and actor.joint_angles[1]<0.2:
+					failures.append(["wave",i])
+				if clip==10 and f==0.25 and actor.joint_angles[2]<0.6:
+					failures.append(["stride",i])
 				if clip==4 and f==0.25:
 					var gap=hand.global_position.distance_to(actor.palms[0].global_position)
 					if not is_equal_approx(gap,palm.x): failures.append(["clap",i,gap,palm.x])

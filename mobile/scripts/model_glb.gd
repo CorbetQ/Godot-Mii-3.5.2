@@ -60,7 +60,7 @@ func capture(actor):
 		group(actor.arms[i],["Bras D","Bras G"][i])
 		group(actor.legs[i],["Jambe D","Jambe G"][i])
 	for skeleton in actor.find_children("*","Skeleton3D",true,false):
-		group(skeleton,"Tenue Île")
+		if skeleton.has_method("synchronize"): group(skeleton,"Tenue Île")
 	for part in actor.find_children("*","MeshInstance3D",true,false):
 		if not part.is_visible_in_tree() or not part.mesh: continue
 		var owner=anchor(part,actor)
@@ -154,6 +154,7 @@ static func deform(mat,v,n):
 	var flexion=mat.get_shader_parameter("flexion") if mat.shader==Materials.CEL else 0
 	if not (shorten or tucked or flexion or fitted): return
 	var hinge=mat.get_shader_parameter("hinge") if flexion else null
+	var depth=mat.get_shader_parameter("depth_hinge") if flexion and mat.get_shader_parameter("depth_bend") else null
 	for i in v.size():
 		var p=v[i]
 		if shorten:
@@ -171,11 +172,12 @@ static func deform(mat,v,n):
 			var shrink=lerpf(1,minf(1,radius/maxf(Vector2(q.x,q.z).length(),0.001)),t)
 			p=from_lining*Vector3(q.x*shrink,q.y,q.z*shrink)
 		if flexion:
-			var q=Vector2((p.x-hinge.x)*hinge.z,p.y-hinge.y)
-			var angle=flexion*(1.0-smoothstep(-0.049,0.049,q.y))
-			q=q.rotated(angle)
-			p=Vector3(q.x/hinge.z+hinge.x,q.y+hinge.y,p.z)
-			n[i]=n[i].rotated(Vector3.BACK,angle)
+			var angle=flexion*(1.0-smoothstep(-0.049,0.049,p.y-hinge.y))
+			var axis=Vector3.RIGHT if depth else Vector3.BACK
+			var pivot=Vector3(hinge.x,hinge.y,depth.x if depth else 0.0)
+			var aspect=Vector3(hinge.z,1,depth.y if depth else 1.0)
+			p=pivot+((p-pivot)*aspect).rotated(axis,angle)/aspect
+			n[i]=n[i].rotated(axis,angle)
 		v[i]=p
 
 func primitive(part,surface,tf,mat,spec):

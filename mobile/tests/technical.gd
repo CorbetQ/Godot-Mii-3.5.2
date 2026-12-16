@@ -74,7 +74,7 @@ func run():
 	check_text()
 	press("Documentation technique")
 	var book=ui.prefs.handbook
-	check(book.technical and book.rows.size()==46,"technical index")
+	check(book.technical and book.rows.size()==47,"technical index")
 	await shot("tech-index")
 	check_text()
 	var seen={}
@@ -86,8 +86,8 @@ func run():
 			images[card[0]]=true
 			var img=Book.screenshot(card[0])
 			check(img!=null and img.get_size()==Vector2i(432,768),"missing illustration "+card[0])
-	check(images.size()==88,"88 distinct illustrations")
-	await export_document("Manuel",47)
+	check(images.size()==90,"90 distinct illustrations")
+	await export_document("Manuel",48)
 	press("QR Plaza")
 	await shot("tech-qr")
 	await export_document("Theme-05",6)

@@ -32,6 +32,8 @@ varying vec2 bend;
 
 // Bend only the sleeve or trouser rings that cross a moving joint.
 // Offset and aspect ratio are local to the individual garment.
+uniform bool depth_bend=false;
+uniform vec2 depth_hinge=vec2(0.,1.);
 uniform float flexion=0.0;
 uniform vec3 hinge=vec3(0.,0.,1.);
 void vertex() {
@@ -47,8 +49,15 @@ void vertex() {
 		float a=flexion*(1.0-smoothstep(-0.049,0.049,d.y));
 		mat2 turn=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
 		vec2 aspect=vec2(hinge.z,1.);
-		VERTEX.xy=hinge.xy+turn*(d*aspect)/aspect;
-		NORMAL.xy=turn*NORMAL.xy;
+		if (depth_bend) {
+			vec2 pivot=vec2(hinge.y,depth_hinge.x);
+			aspect=vec2(1.,depth_hinge.y);
+			VERTEX.yz=pivot+turn*((local.yz-pivot)*aspect)/aspect;
+			NORMAL.yz=turn*NORMAL.yz;
+		} else {
+			VERTEX.xy=hinge.xy+turn*(d*aspect)/aspect;
+			NORMAL.xy=turn*NORMAL.xy;
+		}
 		bend=turn[0];
 	}
 }
@@ -106,7 +115,9 @@ void fragment(){
 			base*=0.91+0.09*smoothstep(0.439,0.54,local.y);
 		}
 	}
-	slope.xy=mat2(bend,vec2(-bend.y,bend.x))*slope.xy;
+	mat2 turn=mat2(bend,vec2(-bend.y,bend.x));
+	if (depth_bend) slope.yz=turn*slope.yz;
+	else slope.xy=turn*slope.xy;
 	NORMAL=perturb(shape,mat3(VIEW_MATRIX*MODEL_MATRIX),slope);
 	ALBEDO=tier==0 ? base : base*brim_light(brim_distance);
 }
