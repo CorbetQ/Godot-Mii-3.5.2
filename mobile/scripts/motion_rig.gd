@@ -7,6 +7,8 @@ var lower=[]
 var waist
 var spine
 var collar
+var fit
+var limb_fit=[]
 
 func joint(label,parent,offset):
 	var id=add_bone(label)
@@ -18,8 +20,9 @@ func joint(label,parent,offset):
 func bind_puppet(a):
 	actor=a
 	waist=joint("Pelvis",-1,Vector3.ZERO)
-	spine=joint("Spine",waist,a.body.scale*a.chest.position)
-	collar=joint("Neck",spine,Vector3.UP*0.49*a.torso_length*a.body.scale.y)
+	fit=Basis.from_scale(a.chest.scale)
+	spine=joint("Spine",waist,a.chest.position)
+	collar=joint("Neck",spine,fit*a.neck_socket())
 	for i in 4:
 		var side=i%2
 		var suffix="_L" if side else "_R"
@@ -29,7 +32,7 @@ func bind_puppet(a):
 		var pin=a.joint_pin(i)
 		var base=root.position
 		if arm:
-			base.y=0.361*a.torso_length*a.body.scale.y
+			base.y=0.361*fit.y.y
 		else:
 			base.x=pin.x*part.scale.x
 		var start=joint(("Shoulder" if arm else "Hip")+suffix,spine if arm else waist,base)
@@ -38,23 +41,18 @@ func bind_puppet(a):
 		var mid=joint(("Elbow" if arm else "Knee")+suffix,start,offset)
 		var tip=a.palms[side].position if arm else Vector3(pin.x,0.09,0)
 		joint(("Hand" if arm else "Ankle")+suffix,mid,part.scale*(tip-pin))
+		limb_fit.append(Basis.from_scale(root.scale))
 		upper.append(start)
 		lower.append(mid)
 
-func trunk(height,rotation,stretch,nod):
-	set_bone_pose_position(waist,Vector3.UP*height)
+func trunk(offset,rotation,nod):
+	set_bone_pose_position(waist,offset)
 	set_bone_pose_rotation(spine,Quaternion.from_euler(rotation))
 	set_bone_pose_rotation(collar,Quaternion.from_euler(nod))
 	actor.body.position=get_bone_pose_position(waist)
-	actor.chest.quaternion=get_bone_pose_rotation(spine)
-	actor.chest.scale.y=actor.torso_length*stretch
+	var torso=get_bone_global_pose(spine)
+	actor.chest.transform=Transform3D(torso.basis*fit,torso.origin)
 	actor.sync_joints()
-	# Match the collar and shoulders to the non-uniformly fitted shirt.
-	var inverse=get_bone_global_pose(spine).affine_inverse()
-	var anchor=actor.body.transform*(actor.chest.transform*Vector3(0,0.49,0))
-	set_bone_pose_position(collar,inverse*anchor)
-	for i in 2:
-		set_bone_pose_position(upper[i],inverse*actor.shoulders.position+actor.arms[i].position)
 	return get_bone_global_pose(collar)
 
 func limb(i,rotation,angle,depth=false):
@@ -62,5 +60,5 @@ func limb(i,rotation,angle,depth=false):
 	set_bone_pose_rotation(upper[i],Quaternion.from_euler(rotation))
 	set_bone_pose_rotation(lower[i],Quaternion(axis,angle))
 	var root=actor.arms[i] if i<2 else actor.legs[i-2]
-	root.quaternion=get_bone_pose_rotation(upper[i])
+	root.basis=Basis(get_bone_pose_rotation(upper[i]))*limb_fit[i]
 	actor.flex(i,angle,depth)

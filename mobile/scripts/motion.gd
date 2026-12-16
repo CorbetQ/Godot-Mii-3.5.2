@@ -7,7 +7,7 @@ const DURATION=[2.45,1.65,2.4,1.85,2.55,3.8,2.2,2.5,1.8,2.0,3.7,4.3,1.32,2.4,2.0
 var rig=preload("res://scripts/motion_rig.gd").new()
 var actor
 var face
-var neck
+var head_offset
 var head_scale
 var base_head
 var shoulders=[]
@@ -29,7 +29,7 @@ func attach(puppet):
 	face=actor.head.get_child(0)
 	base_head=actor.head.rotation
 	head_scale=actor.head.scale
-	neck=actor.head.position
+	head_offset=actor.head.position-actor.chest.transform*actor.neck_socket()
 	for arm in actor.arms:
 		shoulders.append(arm.rotation)
 	# Two round hands touch at the centre, regardless of shoulder width.
@@ -68,7 +68,7 @@ func _process(dt):
 	if clock>next_blink+0.21: next_blink=clock+randf_range(2.4,5.3)
 	sample(-1,clock)
 
-func sample(id,t):
+func sample(id,t,impact=0.0):
 	var idle=id<0
 	var e=1.0 if idle else smoothstep(0.0,0.18,t)*(1.0-smoothstep(0.79,1.0,t))
 	var beat=t*TAU
@@ -83,6 +83,7 @@ func sample(id,t):
 	var step=0.0
 	var elbows=Vector2.ZERO
 	var knees=Vector2.ZERO
+	var crouch=0.0
 	var depth=false
 	var left=Vector3(-0.034,0,-0.206)
 	var right=Vector3(-0.034,0,0.206)
@@ -355,38 +356,49 @@ func sample(id,t):
 	if id in [3,6,12]:
 		# Fold both legs in flight and absorb the landing at the knees.
 		var compression=maxf(-rise,0.0)
-		knees=Vector2.ONE*(2.5*lift+6.0*compression)
-		lift-=0.26*compression
-		rise*=0.55
+		knees=Vector2.ONE*(2.5*lift)
+		crouch=6.0*compression
+		rise=0.0
 		elbows=Vector2(-1,1)*(lift+compression*3)
 	elif id in [1,7,8,9,11,13,14,16,18,19,22]:
 		depth=true
 		elbows=Vector2.ONE*(-0.19-0.09*sin(beat*2))
+	# Keep the torso rigid. A breath rocks the upper body, while a
+	# downward impulse bends both legs instead of scaling the shirt.
+	lean+=rise*0.48
+	pitch-=rise*0.22
+	crouch+=maxf(-rise,0.0)*4.0+impact*0.62
+	# On landing, move the hips back as the knees fold. Equal and opposite
+	# hip and knee rotations keep the shins upright and the soles level.
+	var thighs=(Vector2(-step,step)-0.47*knees-Vector2.ONE*crouch)*e
+	knees=(knees+Vector2.ONE*crouch)*e
+	var setback=-thigh_length(0)*sin(crouch*e)
 	# Put the lowest heel or toe on the ground during the stride.
 	var height=e*lift
-	if id==10:
-		height=-minf(sole_height(0,-step,knees.x,e),sole_height(1,step,knees.y,e))
-	pose_trunk(height,Vector3(-lean,twist,sway)*e,1.0+rise*e,Vector3(-pitch,yaw,tilt)*e)
+	if knees!=Vector2.ZERO or step!=0.0:
+		height-=minf(sole_height(0,thighs.x,knees.x),sole_height(1,thighs.y,knees.y))
+	pose_trunk(height,Vector3(-lean,twist,sway)*e,Vector3(-pitch,yaw,tilt)*e,setback)
 	for i in 2:
 		var goal=right if i else left
 		rig.limb(i,shoulders[i].lerp(goal,e),elbows[i]*e,depth)
-		var thigh=step*(1 if i else -1)-0.47*knees[i]
-		rig.limb(i+2,Vector3.RIGHT*thigh*e,knees[i]*e,true)
+		rig.limb(i+2,Vector3.RIGHT*thighs[i],knees[i],true)
 	if face:
 		face.expression(snappedf(blink*e,0.04),snappedf(max(blink,wink)*e if wink>0 else blink*e,0.04),
 			roundf(brow*e),snappedf(angle*e,0.01),mouth if e>0.38 else -1,snappedf(lerpf(1,opening,e),0.04),closed)
 
-func pose_trunk(height,rotation,stretch,nod):
-	var collar=rig.trunk(height,rotation,stretch,nod)
-	var rest=Vector3(0,actor.body.scale.y*(actor.chest.position.y+0.49*actor.torso_length),0)
+func pose_trunk(height,rotation,nod,setback=0.0):
+	var collar=rig.trunk(Vector3(0,height,setback),rotation,nod)
 	actor.head.basis=collar.basis*Basis.from_euler(base_head)*Basis.from_scale(head_scale)
-	actor.head.position=collar*(neck-rest)
+	actor.head.position=collar*head_offset
 
-func sole_height(side,stride_angle,bend,weight):
+func thigh_length(side):
+	var hip=actor.legs[side]
+	return hip.position.y-actor.joint_pin(side+2).y*hip.get_child(0).scale.y
+
+func sole_height(side,thigh_angle,bend):
 	var hip=actor.legs[side]
 	var leg=hip.get_child(0)
 	var shin=actor.joint_pin(side+2).y*leg.scale.y
-	var thigh_angle=(stride_angle-0.47*bend)*weight
-	var shin_angle=thigh_angle+bend*weight
+	var shin_angle=thigh_angle+bend
 	var toe=(0.223 if shin_angle>0 else -0.143)*leg.scale.z
 	return (hip.position.y-shin)*(1.0-cos(thigh_angle))+shin*(1.0-cos(shin_angle))-toe*sin(shin_angle)

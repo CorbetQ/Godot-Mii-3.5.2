@@ -22,10 +22,15 @@ static func stature(height):
 static func height_ratio(height):
 	return 1.0+stature(height)*0.079
 
+# Pivot inside the neck mesh, above the shirt and below the jaw.
+func neck_socket():
+	var shirt=chest.get_node("Jersey")
+	return shirt.transform*(Vector3.UP*1.06)
+
 # Rotate the joints outside the non-uniform torso scale. Otherwise the
 # hands squash and the arms change length as they swing across the body.
 func sync_joints():
-	shoulders.position=body.transform*(chest.transform*Vector3(0,0.361,0))
+	shoulders.position=chest.transform*Vector3(0,0.361,0)
 	shoulders.rotation=chest.rotation
 	hips.position=body.position
 
@@ -74,7 +79,7 @@ func build(d,low=false):
 		var clothes=preload("res://scripts/island_clothes.gd").new()
 		add_child(clothes)
 		clothes.fit(self,d,skin,low)
-	head.position.y=1.79+body.scale.y*(chest.position.y+0.49*torso_length-1.032)
+	head.position=chest.transform*neck_socket()+Vector3.UP*0.49
 	head.scale=Vector3.ONE*0.935
 	if d.has("meme_id") and d.pose==0:
 		preload("res://scripts/meme_cast.gd").pose(self,d.meme_id-1)

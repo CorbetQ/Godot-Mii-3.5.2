@@ -117,7 +117,14 @@ func verify_sizes(folder):
 		var motion=actor.animate()
 		motion.paused=true
 		var rest=actor.head.position
-		var foot=actor.legs[0].get_child(0).get_child(-1)
+		var fit=actor.chest.basis
+		var head_fit=actor.head.scale
+		var socket=actor.neck_socket()
+		var head_pin=actor.head.transform.affine_inverse()*(actor.chest.transform*socket)
+		var leg=actor.legs[0].get_child(0)
+		var foot=leg.get_child(-1)
+		var knee=actor.joint_pin(2)
+		var shin_length=(leg.transform*knee).distance_to(leg.transform*foot.position)
 		var hand=actor.palms[1]
 		var arm=actor.arms[1]
 		var elbow=motion.rig.find_bone("Elbow_L")
@@ -128,6 +135,15 @@ func verify_sizes(folder):
 		for clip in motion.NAMES.size():
 			for f in [0.0,0.25,0.44,0.71,1.0]:
 				motion.sample(clip,f)
+				var basis=actor.chest.basis
+				if not (basis.transposed()*basis).is_equal_approx(fit.transposed()*fit):
+					failures.append(["torso stretch or shear",i,clip,f])
+				if not actor.head.scale.is_equal_approx(head_fit) or not (actor.head.transform*head_pin).is_equal_approx(actor.chest.transform*socket):
+					failures.append(["neck separation",i,clip,f])
+				if not actor.shoulders.position.is_equal_approx(actor.chest.transform*Vector3(0,0.361,0)):
+					failures.append(["shoulder separation",i,clip,f])
+				if not is_equal_approx(shin_length,(leg.transform*knee).distance_to(leg.transform*foot.position)):
+					failures.append(["shin stretch",i,clip,f])
 				var palm=hand.global_transform.basis.get_scale().abs()
 				if maxf(palm.z,maxf(palm.x,palm.y))/minf(palm.z,minf(palm.x,palm.y))>1.01:
 					failures.append(["stretched hand",i,clip,f])

@@ -2,11 +2,11 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.1.1](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.1)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.1.2](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.2)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.1.1.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.1.2.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
@@ -15,11 +15,15 @@ De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portrai
 **Depuis la 2.0.15 ou une version antérieure**, garde l’ancienne application installée. La signature Android a changé en 2.1.0. Les deux applications peuvent coexister et portent désormais le même nom. Pour transférer ta collection, suis ces étapes.
 
 1. Dans l’ancienne application, ouvre **Réglages → Sauvegardes → Exporter la sauvegarde**. Enregistre `Plaza-sauvegarde.json` dans Téléchargements. Conserve séparément ta musique et tes photos.
-2. Télécharge [MiiPlaza-2.1.1.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.1/MiiPlaza-2.1.1.apk) et ouvre le fichier sur Android.
+2. Télécharge [MiiPlaza-2.1.2.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.2/MiiPlaza-2.1.2.apk) et ouvre le fichier sur Android.
 3. À la fin de l’installation, touche **Ouvrir** pour lancer la nouvelle application. Va dans **Réglages → Sauvegardes → Restaurer un fichier**. Choisis la sauvegarde et vérifie les compteurs avant de toucher **Remplacer mes données**. Cette action remplace la bibliothèque de la nouvelle application.
 4. Vérifie tes Mii et tes projets dans la nouvelle application. Conserve le fichier de sauvegarde.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## [2.1.2 · Cou et proportions](docs/releases/2.1.2.md)
+
+La tête pivote dans le cou. Le buste garde ses proportions quand le Mii se penche. Les jambes amortissent les réceptions de saut.
 
 ## [2.1.0 · Des gestes plus souples](docs/releases/2.1.0.md)
 

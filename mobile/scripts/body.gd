@@ -180,9 +180,11 @@ static func make(actor,rig,d,skin,shirt):
 	if not d.outfit.island_top:
 		legs(actor,lower,d,skin,Color(d.outfit.pants),trim)
 		shoes(actor,d,Color(d.outfit.feet),trim)
-	rig.add_child(actor.chest)
-	actor.chest.position.y=0.542*actor.leg_length
-	actor.chest.scale.y=actor.torso_length
+	# Rotate in actor space, then fit the garment. Rotating below the
+	# non-uniform pelvis scale shears the neck and shoulders.
+	actor.add_child(actor.chest)
+	actor.chest.position.y=0.542*actor.leg_length*rig.scale.y
+	actor.chest.scale=rig.scale*Vector3(1,actor.torso_length,1)
 	arms(actor,d,skin,shirt,trim)
 	var body=Node3D.new()
 	actor.chest.add_child(body)

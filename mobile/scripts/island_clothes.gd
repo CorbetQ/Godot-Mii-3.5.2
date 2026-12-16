@@ -145,7 +145,7 @@ func _process(_delta):
 # Transform the cloth's neutral T-pose into the same local spaces as the
 # hands and feet. Keep the elbow and knee pivots in the unscaled spaces.
 func synchronize():
-	var trunk=actor.body.transform*actor.chest.transform
+	var trunk=actor.chest.transform
 	var chest=trunk*Transform3D(Basis.from_scale(Vector3(1.17,1.08,1.02)),Vector3(0,-0.692,0))
 	var pelvis=Transform3D(Basis.from_scale(Vector3(0.91*actor.build_width,1.035*actor.leg_length,0.93)),actor.body.position)
 	set_bone_pose(0,chest)

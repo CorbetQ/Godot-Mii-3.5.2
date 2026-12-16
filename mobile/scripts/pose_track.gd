@@ -132,7 +132,7 @@ static func apply(a,v):
 	var m=a.animate()
 	m.paused=true
 	m.pose_trunk(v[31]*0.01,Vector3(deg_to_rad(v[20]),deg_to_rad(v[21]),deg_to_rad(v[19])),
-		1.0,Vector3(deg_to_rad(v[13]),deg_to_rad(v[14]),deg_to_rad(v[4])))
+		Vector3(deg_to_rad(v[13]),deg_to_rad(v[14]),deg_to_rad(v[4])))
 	for i in 2:
 		var side=i*2-1
 		var arm=Vector3(deg_to_rad(-v[15+i]),0,deg_to_rad(v[i]*side))

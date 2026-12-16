@@ -176,14 +176,11 @@ func struggle():
 		else: caption.text="Une autre photo ?"
 		ui.tone(880 if success else 196)
 	if u<=0:
-		actor.motion.sample(13,0.2+fposmod(maxf(hit,0)/2.19,1.0/3.0) if hit>0 else 0.0)
+		actor.motion.sample(13,0.2+fposmod(maxf(hit,0)/2.19,1.0/3.0) if hit>0 else 0.0,impulse)
 		for i in 2:
 			var side=1 if i else -1
 			var turn=1.66+side*0.16*efforts
 			actor.arms[i].rotation.z=side*lerpf(0.21,turn,smoothstep(-0.095,0.085,hit))
-		actor.chest.scale.y*=1.0-0.095*impulse
-		actor.head.position.y-=0.075*impulse
-		actor.sync_joints()
 	elif success:
 		actor.motion.sample(15,minf(1,u*0.88+0.12))
 		burst=clampf((u-0.13)*1.3,0,1)
