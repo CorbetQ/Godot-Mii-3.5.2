@@ -2,17 +2,21 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.0.13](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.13)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.0.14](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.0.14)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.0.13.md) · [Documentation technique](docs/2.0.8/Documentation-technique.pdf) · [Manuel illustré](docs/2.0.7/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.0.14.md) · [Documentation technique](docs/2.0.8/Documentation-technique.pdf) · [Manuel illustré](docs/2.0.7/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-Installer `MiiPlaza-2.0.13.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
+Installer `MiiPlaza-2.0.14.apk` directement sur la version précédente, sans désinstaller l’application. Une sauvegarde de la bibliothèque est disponible dans les réglages.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## 2.0.14 · Trois profils de rendu
+
+Dans **Réglages → Affichage → Qualité 3D**, compare les trois finitions sur ton Mii. **Éco** utilise des aplats de couleur, **Normal** conserve des ombres douces et un reflet satiné, **Élevé** ajoute les reflets des matières, le relief des tissus et le micro-grain. Le profil suit aussi les portraits, les photos et les habitants éloignés de l’île.
 
 ## 2.0.13 · Lumières de scène
 

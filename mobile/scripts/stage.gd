@@ -6,8 +6,14 @@ var lighting=preload("res://scripts/scene_light.gd").new()
 var actors=[]
 var units=100.0
 var mask_side=512
+var quality=2
 
-func setup(w,h,ratio=2.0):
+# Meshes occupy layers 1–18. Encode the per-camera quality in the two
+# reserved bits so shared materials can serve multiple viewports at once.
+const GEOMETRY_MASK=(1<<18)-1
+
+func setup(w,h,ratio=2.0,profile=2):
+	quality=clampi(profile,0,2)
 	size=Vector2(w,h)
 	expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	mouse_filter=MOUSE_FILTER_IGNORE
@@ -20,11 +26,12 @@ func setup(w,h,ratio=2.0):
 	var cam=Camera3D.new()
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	cam.size=h/units
+	cam.cull_mask=GEOMETRY_MASK | (quality<<18)
 	cam.position.z=20
 	cam.environment=Environment.new()
 	cam.environment.background_mode=Environment.BG_COLOR
 	vp.add_child(cam)
-	lighting.setup(vp,cam.environment)
+	lighting.setup(vp,cam.environment,quality)
 	return self
 
 func put(d,x,y,pixels,angle=0.0,garment_only=false):
@@ -44,6 +51,7 @@ func make_actor(d,x,y,pixels,angle=0.0,garment_only=false):
 		a.head.add_child(face)
 		face.scale=Vector3.ONE*0.021
 		face.position.y=-0.59
+		face.quality=quality
 		face.build(d,mask_side)
 		a.dress(d)
 	return a

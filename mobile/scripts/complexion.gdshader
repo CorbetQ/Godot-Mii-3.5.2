@@ -28,18 +28,22 @@ void vertex() {
 	VERTEX=dress_head(VERTEX,false,line_y);
 	brim_distance=line_y;
 }
-void fragment() {
+void fragment(){
+	tier=render_tier(CAMERA_VISIBLE_LAYERS);
 	// Faceline's U coordinate goes from 0 to 2 across the two cheeks.
 	vec2 p=vec2(1.0-abs(UV.x-1.0),UV.y);
 	vec4 a=texture(blush,p);
 	vec4 b=texture(marks,p);
 	shape=NORMAL;
-	vec2 data;
-	vec3 grain=surface_detail(pores,local*0.058,direction,data);
-	vec3 rgb=complexion_tone(skin.rgb,data.x,cheeks(local));
+	vec2 data=vec2(0.,0.8);
+	vec3 slope=vec3(0.);
+	vec3 rgb=skin.rgb;
+	if(tier==2){
+		slope=surface_detail(pores,local*0.058,direction,data)*0.084;
+		rgb=complexion_tone(rgb,data.x,cheeks(local));
+		if(new_head) slope.xy+=(texture(face_map,UV2).rg*2.-1.)*0.21;
+	}
 	rgb=mix(mix(rgb,a.rgb,a.a),b.rgb,b.a);
-	vec3 slope=grain*0.084;
-	if(new_head) slope.xy+=(texture(face_map,UV2).rg*2.-1.)*0.21;
 	vec2 high=vec2(p.x,p.y*2.);
 	vec2 low=vec2(p.x,p.y*2.-1.);
 	vec3 rouge=texture(makeup3d,make_top ? high : low).rgb;
@@ -51,19 +55,23 @@ void fragment() {
 	if(has_beard) {
 		// Single coverage. Beard RGB already includes the alpha mask.
 		float cover=texture(stubble,p).a;
-		vec4 fibre=comb(local);
-		rgb=mix(rgb,fibre_tint(beard.rgb,fibre,0.54),cover);
-		data.y=mix(data.y,0.22+fibre.a,cover);
-		slope=mix(slope,vec3(fibre.rg-0.5,0.0)*0.18,cover);
+		if(tier<2){
+			rgb=mix(rgb,beard.rgb,cover);
+		}else{
+			vec4 fibre=comb(local);
+			rgb=mix(rgb,fibre_tint(beard.rgb,fibre,0.54),cover);
+			data.y=mix(data.y,0.22+fibre.a,cover);
+			slope=mix(slope,vec3(fibre.rg-0.5,0.0)*0.18,cover);
+		}
 		beard_mask=max(beard_mask,cover);
 	}
 	// Single coverage. The grain must never darken the edge of a mask.
-	if(has_beard || new_head) {
+	if(tier==2 && (has_beard || new_head)) {
 		float speck=texture(flecks,local.xy*0.028).r-0.5;
 		rgb+=min(vec3(0.10),0.04+beard.rgb*0.14)*speck*beard_mask;
 		velvet=0.032*beard_mask;
 	}
 	NORMAL=perturb(shape,mat3(VIEW_MATRIX*MODEL_MATRIX),slope);
-	ALBEDO=rgb*brim_light(brim_distance);
+	ALBEDO=tier==0 ? rgb : rgb*brim_light(brim_distance);
 	ROUGHNESS=data.y;
 }

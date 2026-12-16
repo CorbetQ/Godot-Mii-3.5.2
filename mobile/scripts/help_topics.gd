@@ -224,7 +224,7 @@ const CHAPTERS=[
 ["lecture","Lire plus facilement","Active Texte agrandi puis regarde l’aperçu en haut. Essaie Contraste renforcé pour mieux distinguer les contours et le texte.","Les textes grandissent selon la place disponible."],
 ["lecture-nuit","Limiter les mouvements","Désactive Flou de mouvement pour garder la place nette pendant les zooms. Coupe Animations auto pour réduire aussi les mouvements des menus.","Le flou dépend des animations automatiques."]],
 ["rendu","Ajuster les graphismes","Réglages  ›  Affichage et Interface et rendu","qualité éco textures performances fps ombres lissage fluidité",
-["affichage","Comparer les qualités","Dans Affichage, compare les niveaux de qualité sur l’aperçu 3D. Si le téléphone chauffe, commence par le mode Éco.","Tu peux aussi changer la couleur des boutons."],
+["affichage","Comparer les qualités","Dans Affichage, touche Éco pour les aplats de couleur, Normal pour un relief satiné ou Élevé pour les ombres et le grain fin. Compare sur ton Mii.","Tu peux aussi changer la couleur des boutons."],
 ["moteur","Stabiliser la fluidité","Retourne dans Interface et rendu puis ouvre Performances et rendu. Essaie 30 images par seconde et active Qualité adaptative.","Désactive le lissage renforcé si la place ralentit."]],
 ["diagnostic","Vérifier le moteur 3D","Interface et rendu  ›  Performances et rendu","cache portraits diagnostic moteur Vulkan rendu",
 ["moteur","Contrôler le cache","Active Cache des portraits pour réutiliser les miniatures. En cas de problème de rendu, ouvre Diagnostic et moteur.","Le cache garde jusqu’à 128 portraits."],

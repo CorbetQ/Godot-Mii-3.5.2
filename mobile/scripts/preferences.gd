@@ -215,6 +215,7 @@ func display():
 	ui.label(p,"Mode "+Options.QUALITY[opts.quality].to_lower(),20,height/2+19,137,35,15,text)
 	var size=height-22
 	var view=ui.stage(p,w*0.49,4,w*0.5,height-8)
+	view.lighting.glasshouse(opts.quality>0 and opts.occlusion)
 	var actor=view.put(ui.current(),w*0.25,height-15,size,-0.16)
 	view.fit_full_body(actor,11)
 	if opts.motion: actor.animate()
@@ -222,7 +223,7 @@ func display():
 	var y=height+17+extra*0.08
 	line("Qualité 3D",y,19)
 	choice(y+36,Options.QUALITY,"quality",[0,1,2])
-	line(["Allège le rendu pour économiser la batterie.","Un équilibre entre netteté et fluidité.","Des contours plus nets sur les modèles 3D."][opts.quality],y+90,15,true)
+	line(["Aplats de couleur, sans reflets ni grain.","Relief doux et reflets satinés.","Ombres, reflets et grain fin des matières."][opts.quality],y+90,15,true)
 	y+=137+extra*0.09
 	line("Couleur des boutons",y,19)
 	var span=(w+7)/7

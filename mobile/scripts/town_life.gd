@@ -67,6 +67,7 @@ func build(owner,box):
 	update_light(true)
 
 func update_light(first=false):
+	minute=int(Time.get_unix_time_from_system()/60)
 	var t=Time.get_time_dict_from_system()
 	var opt=life.ui.db.settings
 	hour=[t.hour+t.minute/60.0,12.0,18.75,23.0][opt.clock]
@@ -189,8 +190,7 @@ func update(dt):
 	if timer>=1.0:
 		timer=0.0
 		var tick=Time.get_unix_time_from_system()/60
-		if int(tick)!=minute:
-			minute=int(tick)
+		if life.ui.db.settings.clock==0 and int(tick)!=minute:
 			update_light()
 		var far=life.decor.cam.position.distance_to(life.frame_aim)>(17 if coarse else 20)
 		if far!=coarse:

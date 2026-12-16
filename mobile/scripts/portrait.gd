@@ -1,4 +1,5 @@
 extends Node3D
+var quality=2
 # Raw portraits are read directly from the installed application.
 # Desktop development can use the same files from the original project.
 const Catalog=preload("res://scripts/catalog.gd")
@@ -120,6 +121,7 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK,cu
 	else:
 		var mat=ShaderMaterial.new()
 		mat.shader=preload("res://scripts/channels.gdshader")
+		mat.set_shader_parameter("quality",quality)
 		if mode>=3:
 			mat.set_shader_parameter("strands",Palette.STRANDS)
 			mat.set_shader_parameter("flecks",Palette.FLECKS)

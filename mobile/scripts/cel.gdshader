@@ -53,7 +53,8 @@ void vertex() {
 	}
 }
 
-void fragment() {
+void fragment(){
+	tier=render_tier(CAMERA_VISIBLE_LAYERS);
 	vec3 base=tint.rgb;
 	shape=NORMAL;
 	velvet=nap;
@@ -64,7 +65,12 @@ void fragment() {
 	}
 	vec2 data;
 	vec3 slope=vec3(0.);
-	if(finish==SKIN || finish==FACE) {
+	if(tier<2) {
+		ROUGHNESS=0.8;
+		if(finish==CAP) base*=texture(fabric,UV).rgb;
+		if(nose_detail) base*=1.-0.16*texture(shade_map,UV).r;
+		if(tier==1 && torso) base*=1.-contact_light*0.16*smoothstep(0.69,0.98,local.y);
+	}else if(finish==SKIN || finish==FACE) {
 		bool head=finish==FACE;
 		slope=surface_detail(pores,local*(head ? 0.058 : 3.0),direction,data)*0.084;
 		base=complexion_tone(base,data.x,head ? cheeks(local) : 0.0);
@@ -102,5 +108,5 @@ void fragment() {
 	}
 	slope.xy=mat2(bend,vec2(-bend.y,bend.x))*slope.xy;
 	NORMAL=perturb(shape,mat3(VIEW_MATRIX*MODEL_MATRIX),slope);
-	ALBEDO=base*brim_light(brim_distance);
+	ALBEDO=tier==0 ? base : base*brim_light(brim_distance);
 }

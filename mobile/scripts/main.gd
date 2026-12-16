@@ -274,7 +274,7 @@ func stage(parent,x,y,w,h,quality=db.settings.quality):
 	var v=Stage.new()
 	parent.add_child(v)
 	v.position=Vector2(x,y)
-	v.setup(w,h,[1.0,1.65,2.2][int(quality)])
+	v.setup(w,h,[1.0,1.65,2.2][int(quality)],int(quality))
 	if quality==2 and db.settings.smooth: v.vp.msaa_3d=Viewport.MSAA_4X
 	return v
 
@@ -1130,7 +1130,7 @@ func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false,rear=false,fe
 	for k in ["name","stats","nick","group","trash","fav","closet","raw","birthday"]: visual.erase(k)
 	var aspect=1.0
 	if feature and feature!="hair_pin": aspect=snappedf(clampf(img.size.x/img.size.y,1,1.5),0.05)
-	var code=JSON.stringify(["verriere-v1",feature,aspect,visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion], "",true).sha256_text()
+	var code=JSON.stringify(["profiles-v1",feature,aspect,visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion,db.settings.smooth], "",true).sha256_text()
 	if full_body and not thumbs.has(code): experience.load_portrait(code)
 	if code in thumbs: img.texture=thumbs[code]
 	else:
@@ -1146,6 +1146,10 @@ func bake():
 	tmp.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	var normal_size=tmp.vp.size
 	while load_queue.size():
+		if tmp.quality!=db.settings.quality:
+			# A visit to Display can interrupt a long queue of library cards.
+			bake.call_deferred()
+			break
 		var request=load_queue.pop_front()
 		if not is_instance_valid(request[0]) or not request[0].is_inside_tree(): continue
 		if not thumbs.has(request[2]):
@@ -1719,13 +1723,13 @@ func make_card(avatar):
 		panel(vp,50,48,680,804,WHITE,28)
 		vp.add_child(portrait)
 		portrait.position=Vector2(70,62)
-		portrait.setup(640,632,1.0)
+		portrait.setup(640,632,1.0,db.settings.quality)
 		label(vp,avatar.name,65,694,650,126,60,"161616")
 		draw_qr(vp,image,831,51,798,798)
 	else:
 		panel(vp,0,0,840,1740,WHITE,0)
 		vp.add_child(portrait)
-		portrait.setup(840,812,1.0)
+		portrait.setup(840,812,1.0,db.settings.quality)
 		panel(vp,27,812,786,786,"404040",0)
 		draw_qr(vp,image,30,815,780,780)
 		label(vp,avatar.name,23,1600,794,117,68,"161616")

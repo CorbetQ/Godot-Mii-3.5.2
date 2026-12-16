@@ -1,3 +1,6 @@
+#include "profile.gdshaderinc"
+varying flat int tier;
+
 // The camera can orbit the island. Identify the two directional lights in
 // world space, not by whether they happen to be facing the camera this frame.
 bool is_key(vec3 incident_dir,mat4 camera_basis) {

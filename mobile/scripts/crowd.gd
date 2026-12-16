@@ -10,6 +10,7 @@ static var cache={}
 var positions=[]
 var batches=[]
 var resident_tint=Color.WHITE
+var atlas_quality=2
 var images=[]
 var textures=[]
 var pending=[]
@@ -46,6 +47,7 @@ static func layout(total,aspect):
 	return slots
 
 func setup(view,list,motion):
+	atlas_quality=view.quality
 	resident_tint=view.lighting.distant_tint
 	avatars=list
 	near_count=view.actors.size()
@@ -56,7 +58,7 @@ func setup(view,list,motion):
 	positions=layout(avatars.size()-near_count,view.size.aspect())
 	for i in range(near_count,avatars.size()):
 		var d=avatars[i]
-		var key=hash([d.height,d.weight,d.shirt,d.accessory,d.outfit,d.pose,d.mood,d.color,d.custom,d.get("meme_id",0),data_keys(d)])
+		var key=hash([atlas_quality,d.height,d.weight,d.shirt,d.accessory,d.outfit,d.pose,d.mood,d.color,d.custom,d.get("meme_id",0),data_keys(d)])
 		pending.append([key,d])
 	step_size=maxf(3.5,avatars.size()/11.0)
 	produce.call_deferred()
@@ -108,7 +110,7 @@ func produce():
 	if not is_inside_tree() or not pending: return
 	var tmp=Stage.new()
 	add_child(tmp)
-	tmp.setup(SIDE*4,SIDE*2,1.0)
+	tmp.setup(SIDE*4,SIDE*2,1.0,atlas_quality)
 	tmp.mask_side=128
 	tmp.visible=false
 	tmp.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS

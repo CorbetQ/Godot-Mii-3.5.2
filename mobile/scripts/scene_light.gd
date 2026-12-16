@@ -5,10 +5,13 @@ extends RefCounted
 var key=DirectionalLight3D.new()
 var rim=DirectionalLight3D.new()
 var environment: Environment
+var quality=2
 var profile=""
 var distant_tint=Color.WHITE
 
-func setup(viewport,env):
+func setup(viewport,env,level=2):
+	quality=level
+	rim.visible=quality>0
 	environment=env
 	environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	key.name="Key"
@@ -29,9 +32,9 @@ func set_sources(direction,tint,power,edge,edge_tint,edge_power,fill,ambient):
 	environment.ambient_light_energy=ambient
 
 func shadows(enabled,distance,opacity,bias):
-	key.shadow_enabled=enabled
+	key.shadow_enabled=enabled and quality>0
 	key.directional_shadow_max_distance=distance
-	key.shadow_opacity=opacity
+	key.shadow_opacity=opacity*(0.66 if quality==1 else 1.0)
 	key.shadow_bias=0.031
 	key.shadow_normal_bias=bias
 
