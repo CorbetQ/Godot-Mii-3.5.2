@@ -2,13 +2,15 @@ extends RefCounted
 # Elliptical sections around a vertical axis. Each ring defines height,
 # half-width, depth and the forward offset of its center.
 static var cache={}
+static var compact=false
 const Palette=preload("res://scripts/palette.gd")
 static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0,finish=Palette.Finish.COTTON,torso=false):
-	var key=hash([profile,pleats])
+	var key=hash([profile,pleats,compact])
 	if not cache.has(key):
 		var st=SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var count=64 if pleats>0 else (24 if profile.size()>5 else 20)
+		if compact: count=12 if pleats>0 else 9
 		for k in profile.size():
 			var ring=profile[k]
 			for i in count:
@@ -21,6 +23,7 @@ static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0,finish=Palett
 					for j in [v-count,v,w,w,w-count,v-count]: st.add_index(j)
 		st.generate_normals()
 		cache[key]=st.commit()
+		if compact: cache[key].set_meta("compact",true)
 	var item=MeshInstance3D.new()
 	item.mesh=cache[key]
 	parent.add_child(item)

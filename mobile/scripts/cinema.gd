@@ -78,6 +78,7 @@ func draw(app):
 	vp.disable_3d=true
 	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	p.add_child(vp)
+	if ui.visuals.pixels(): ui.visuals.attach(vp)
 	var output=ui.place(p,TextureRect.new(),(w-side)/2,130,side,side)
 	output.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	output.texture=vp.get_texture()

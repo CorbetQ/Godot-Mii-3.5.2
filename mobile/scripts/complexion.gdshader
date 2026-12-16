@@ -34,7 +34,7 @@ void fragment(){
 	vec2 p=vec2(1.0-abs(UV.x-1.0),UV.y);
 	vec4 a=texture(blush,p);
 	vec4 b=texture(marks,p);
-	shape=NORMAL;
+	shape=studio_normal(NORMAL,VERTEX);
 	vec2 data=vec2(0.,0.8);
 	vec3 slope=vec3(0.);
 	vec3 rgb=skin.rgb;

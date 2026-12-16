@@ -21,6 +21,10 @@ De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portrai
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
 
+## [2.1.3 · Sept styles graphiques](docs/releases/2.1.3.md)
+
+Version en préparation. Dans **Réglages → Affichage → Styles graphiques**, essaie NES, SNES, Game Boy, N64, Mii Channel, Mii 3DS ou Mii Wii U. Le choix Studio Rouge rétablit le rendu habituel. [Comparer les rendus et les Ateliers](docs/2.1.3/README.md).
+
 ## [2.1.2 · Cou et proportions](docs/releases/2.1.2.md)
 
 La tête pivote dans le cou. Le buste garde ses proportions quand le Mii se penche. Les jambes amortissent les réceptions de saut.

@@ -1,0 +1,112 @@
+extends SceneTree
+
+var failures=[]
+var ui
+
+func _initialize():
+	if OS.get_environment("PLAZA_TEST")!="1":
+		quit(2)
+		return
+	run.call_deferred()
+
+func check(ok,msg):
+	if not ok: failures.append(msg)
+
+func settle():
+	for i in 4: await process_frame
+	await RenderingServer.frame_post_draw
+
+func triangles(actor):
+	var count=0
+	for part in actor.find_children("*","MeshInstance3D",true,false):
+		if not part.mesh or not part.is_visible_in_tree(): continue
+		for i in part.mesh.get_surface_count():
+			var array=part.mesh.surface_get_arrays(i)
+			var ix=array[Mesh.ARRAY_INDEX]
+			count+=(ix.size() if ix!=null else array[Mesh.ARRAY_VERTEX].size())/3
+	return count
+
+func button(title):
+	for b in ui.page.find_children("*","Button",true,false):
+		if b.accessibility_name==title: return b
+	failures.append("missing: "+title)
+	return null
+
+func count_colors(image):
+	var colors={}
+	for y in range(0,image.get_height(),2):
+		for x in range(0,image.get_width(),2):
+			var color=image.get_pixel(x,y)
+			if color.a>.99: colors[color.to_rgba32()]=true
+	return colors.size()
+
+func run():
+	ui=load("res://main.tscn").instantiate()
+	root.add_child(ui)
+	ui.db.settings.music=false
+	ui.db.settings.motion=false
+	var old=ui.db.settings.duplicate()
+	old.erase("console")
+	check(ui.Options.parse(old).console==0,"legacy backups")
+	old.console=9
+	check(ui.Options.parse(old).console==0,"unknown style")
+	ui.go("Réglages")
+	ui.prefs.open("Affichage")
+	ui.prefs.open("Styles graphiques")
+	for name in ui.visuals.NAMES.slice(1): button(name)
+	var before=ui.starter(0)
+	before.island_eye=3
+	ui.new_avatar("Test",before)
+	ui.go("Accueil")
+	await settle()
+	var normal=triangles(ui.view.actors[0])
+	var original=ui.db.draft.duplicate(true)
+	for i in [1,2,3,4,5,6,7,0]:
+		ui.set_preference("console",i,"Accueil")
+		await settle()
+		check(ui.Options.parse(ui.db.settings).console==i,"parse style "+str(i))
+		check(ui.view.console==i,"viewport style "+str(i))
+		check(ui.db.draft==original,"unchanged draft "+str(i))
+		if i in [1,2,3]:
+			var cap=[0,25,256,4][i]
+			var screen=count_colors(root.get_texture().get_image())
+			var sprite=count_colors(ui.view.texture.get_image())
+			print("Palette ",i," screen=",screen," actor=",sprite)
+			check(screen<=cap and screen>=4,"palette UI "+str(i))
+			check(sprite<=cap and sprite>=3,"palette Mii "+str(i))
+			var pic=Image.create_empty(40,40,false,Image.FORMAT_RGBA8)
+			pic.fill(Color("919293"))
+			var qr=ui.draw_qr(ui.page,pic,20,20,80,80)
+			await settle()
+			var center=qr.get_global_rect().get_center()
+			var value=root.get_texture().get_image().get_pixelv(Vector2i(center))
+			check(absf(value.r-.569)<.012 and not qr.material,"unfiltered QR "+str(i))
+		if i==4:
+			var low=triangles(ui.view.actors[0])
+			print("N64 triangles ",normal," -> ",low)
+			check(low<normal and low>0,"real mesh reduction")
+			check(not ui.view.lighting.rim.visible and not ui.view.lighting.key.shadow_enabled,"single key")
+		if i>=5:
+			ui.go("Atelier")
+			ui.change_cat(3)
+			var next=button("Page suivante")
+			if next: next.pressed.emit()
+			check(ui.offset==12,"page 2")
+			ui.choose("island_eye",14)
+			check(ui.a.island_eye==14 and ui.a.hair_color==before.hair_color,"edit one part")
+			ui.undo(false)
+			check(ui.a.island_eye==3,"undo")
+			ui.visuals.editor.toggle(ui)
+			check(not ui.visuals.editor.enabled(ui),"advanced")
+			ui.visuals.editor.toggle(ui)
+			ui.navigate_back()
+			check(is_instance_valid(ui.hub.dialog),"confirm exit")
+			ui.hub.close_dialog()
+			ui.go("Accueil")
+		if i==0:
+			check(triangles(ui.view.actors[0])==normal,"pooled meshes untouched")
+			check(not ui.visuals.screen,"restore original")
+	ui.queue_free()
+	await create_timer(.45).timeout
+	print("Console styles failures: ",failures)
+	quit(0 if failures.is_empty() else 1)

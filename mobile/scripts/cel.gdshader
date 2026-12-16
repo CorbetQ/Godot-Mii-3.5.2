@@ -65,7 +65,7 @@ void vertex() {
 void fragment(){
 	tier=render_tier(CAMERA_VISIBLE_LAYERS);
 	vec3 base=tint.rgb;
-	shape=NORMAL;
+	shape=studio_normal(NORMAL,VERTEX);
 	velvet=nap;
 	if(printed) {
 		vec4 design=texture(ink,UV);

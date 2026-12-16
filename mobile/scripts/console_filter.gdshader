@@ -1,0 +1,61 @@
+shader_type canvas_item;
+render_mode unshaded, blend_disabled;
+uniform sampler2D frame : hint_screen_texture, filter_nearest, repeat_disable;
+uniform sampler2D palette : filter_nearest, repeat_disable;
+uniform int style;
+uniform float columns;
+uniform bool controls;
+// QR modules and photo input must retain their exact pixel spacing.
+uniform vec4 untouched=vec4(-1.0);
+
+float value(vec3 rgb) {
+	return dot(rgb,vec3(.265,.64,.095));
+}
+vec3 console_color(vec3 rgb) {
+	if(style==3) {
+		float y=value(rgb);
+		return (y<0.205 ? vec3(15,56,15) : (y<0.506 ? vec3(48,98,48) :
+			(y<0.735 ? vec3(139,172,15) : vec3(188,211,60))))/255.;
+	}
+	if(style==1 || style==2) {
+		vec3 sample5=floor(clamp(rgb,0.,1.)*31.+0.5);
+		return textureLod(palette,(vec2(sample5.x+32.*sample5.y,sample5.z)+0.5)/vec2(1024,32),0.).rgb;
+	}
+	if(style==4) return floor(clamp(mix(vec3(value(rgb)),rgb,1.14),0.,1.)*31.+0.5)/31.;
+	if(style==5) return clamp((rgb-0.5)*1.055+vec3(0.53,0.51,0.488),0.,1.);
+	if(style==6) return floor(clamp(rgb*vec3(1.035,1.,0.972),0.,1.)*63.+0.5)/63.;
+	return mix(vec3(value(rgb)),rgb,1.08);
+}
+void fragment() {
+	vec2 resolution=1./SCREEN_PIXEL_SIZE;
+	float pitch=max(1.,min(resolution.x,resolution.y)/columns);
+	vec2 cell=floor(SCREEN_UV*resolution/pitch);
+	vec2 delta=pitch*SCREEN_PIXEL_SIZE;
+	vec2 st=(cell+0.5)*delta;
+	vec4 source=textureLod(frame,st,0.);
+	vec3 rgb=source.rgb/max(source.a,0.001);
+	if(!controls && style<=3){
+		// Stroke outside the silhouette. The transparent backing of a Stage
+		// keeps the outline exactly one sprite pixel wide, even over scenery.
+		vec4 a=textureLod(frame,st+vec2(delta.x,0.),0.);
+		vec4 b=textureLod(frame,st-vec2(delta.x,0.),0.);
+		vec4 c=textureLod(frame,st+vec2(0.,delta.y),0.);
+		vec4 d=textureLod(frame,st-vec2(0.,delta.y),0.);
+		vec3 ink=style==2 ? vec3(.12,.06,.22) : vec3(0.);
+		float near_alpha=max(max(a.a,b.a),max(c.a,d.a));
+		if(source.a<.5 && near_alpha>=.5) {
+			source.a=1.;
+			rgb=ink;
+		} else {
+			source.a=step(.5,source.a);
+			// Deepen only the darker side of a material break, never both.
+			float contrast=max(max(value(a.rgb),value(b.rgb)),max(value(c.rgb),value(d.rgb)))-value(rgb);
+			rgb=mix(rgb,ink,step(.435,contrast)*.58);
+			if(style==1 && value(rgb)<.16) rgb=ink;
+		}
+	}
+	COLOR=vec4(console_color(rgb)*source.a,source.a);
+	if(all(greaterThanEqual(SCREEN_UV,untouched.xy)) && all(lessThanEqual(SCREEN_UV,untouched.zw))){
+		COLOR=textureLod(frame,SCREEN_UV,0.);
+	}
+}

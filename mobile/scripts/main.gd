@@ -12,6 +12,7 @@ const INK="222934"
 var RED="e41c36"
 var muted_theme="ffe7eb"
 var tab_tint="bd142e"
+var visuals=preload("res://scripts/console_visuals.gd").new()
 var experience=preload("res://scripts/experience.gd").new()
 var safe_area=Rect2()
 var split_layout=false
@@ -151,6 +152,7 @@ func refresh_size():
 	go(route)
 
 func place(parent,node,x,y,w,h):
+	if node is TextureRect and node.get_script()==null: visuals.sprite(node,w,h)
 	parent.add_child(node)
 	node.position=Vector2(x,y)
 	node.size=Vector2(w,h)
@@ -164,6 +166,11 @@ func paint(parent,id,x,y,w,h,c=WHITE):
 func style(c,r=20,shadow=0,border=0):
 	var s=StyleBoxFlat.new()
 	s.bg_color=Color(c)
+	if visuals.pixels():
+		r=2 if r>0 else 0
+		s.anti_aliasing=false
+		shadow=0
+		if border: border=2
 	s.set_corner_radius_all(r)
 	s.shadow_size=shadow
 	s.shadow_offset=Vector2(0,shadow*0.52)
@@ -204,8 +211,9 @@ func label(parent,txt,x,y,w,h,fs=16,c=INK,bold=true,align=1):
 	l.horizontal_alignment=align
 	l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	l.clip_text=true
-	l.add_theme_font_override("font",Bold if bold else Regular)
-	var font=Bold if bold else Regular
+	var font=visuals.PIXEL if visuals.pixels() else (Bold if bold else Regular)
+	l.add_theme_font_override("font",font)
+	if visuals.pixels(): fs=mini(int(fs*1.28),maxi(fs,int(h*0.91)))
 	fs=type_size(fs,h)
 	while fs>13 and font.get_string_size(l.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w: fs-=1
 	l.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -219,9 +227,11 @@ func btn(parent,txt,x,y,w,h,action,c=WHITE,fg=INK,fs=16,r=12):
 	b.accessibility_name={"↶":"Annuler la modification","↷":"Rétablir la modification","‹":"Précédent","›":"Suivant","−":"Diminuer","+":"Augmenter"}.get(txt,txt)
 	b.text=txt
 	b.clip_text=true
-	b.add_theme_font_override("font",Bold)
+	var font=visuals.PIXEL if visuals.pixels() else Bold
+	b.add_theme_font_override("font",font)
+	if visuals.pixels(): fs=mini(int(fs*1.22),maxi(fs,int(h*0.91)))
 	fs=type_size(fs,h)
-	while fs>13 and Bold.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w-4: fs-=1
+	while fs>13 and font.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w-4: fs-=1
 	b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.add_theme_font_size_override("font_size",fs)
 	for state in ["normal","hover","pressed","hover_pressed","focus","disabled"]:
@@ -230,6 +240,11 @@ func btn(parent,txt,x,y,w,h,action,c=WHITE,fg=INK,fs=16,r=12):
 		var fill=bg.darkened(0.08) if state.ends_with("pressed") else bg
 		if fill.a>0.95: front=legible_on(fill,fg)
 		var s=style(fill,r,3 if not state.ends_with("pressed") and bg.a>0 else 0,1 if bg==Color(card) else 0)
+		if visuals.pixels() and bg.a>0.95 and state!="focus":
+			s.set_border_width_all(2)
+			s.border_width_bottom=4
+			s.border_color=Color("121530" if not dark else "b6c1ed")
+			s.anti_aliasing=false
 		if contrast and bg in [Color(card),Color(surface)]:
 			s.set_border_width_all(2)
 			s.border_color=Color("c4d2e6" if dark else "53627a")
@@ -275,7 +290,7 @@ func stage(parent,x,y,w,h,quality=db.settings.quality):
 	parent.add_child(v)
 	v.position=Vector2(x,y)
 	v.setup(w,h,[1.0,1.65,2.2][int(quality)],int(quality))
-	if quality==2 and db.settings.smooth: v.vp.msaa_3d=Viewport.MSAA_4X
+	if quality==2 and db.settings.smooth and db.settings.console not in [1,2,3,4]: v.vp.msaa_3d=Viewport.MSAA_4X
 	return v
 
 func go(dst,returning=false):
@@ -316,6 +331,7 @@ func go(dst,returning=false):
 		ink=WHITE if dark else "060b13"
 		canvas_color="02050c" if dark else "e9eef5"
 		card="141b26" if dark else WHITE
+	visuals.theme()
 	# Extend the dock colour behind Android's gesture area. Keep all touch
 	# targets inside the safe rectangle, even on edge-to-edge displays.
 	var has_dock=W<=H and hub.has_bar()
@@ -325,15 +341,18 @@ func go(dst,returning=false):
 	muted_theme=Color(card).lerp(Color(RED),0.23 if dark else 0.095).to_html(false)
 	tab_tint=Color(RED).lightened(0.61).to_html(false) if dark else Color(RED).darkened(0.13).to_html(false)
 	accent=RED if db.settings.accent in ["079fe3","069fe1","e41c36"] else db.settings.accent
+	if db.settings.console: accent=RED
 	if is_instance_valid(page):
 		remove_child(page)
 		page.queue_free()
 	view=null
 	page=place(self,Control.new(),0,0,W,size.y)
+	visuals.page_filter()
 	panel(page,0,0,W,size.y,canvas_color,0)
 	if position.y>0: panel(page,0,-position.y/scale_ui,W,position.y/scale_ui+1,RED,0)
 	if split_layout: experience.sidebar((position.x-safe_area.position.x)/scale_ui)
-	if dst=="Accueil": hub.home()
+	if dst=="Atelier" and visuals.editor.enabled(self): editor()
+	elif dst=="Accueil": hub.home()
 	else:
 		panel(page,0,0,W,66,RED,0)
 		btn(page,"‹",14,11,45,44,navigate_back,WHITE,INK,30).accessibility_name="Retour"
@@ -646,15 +665,19 @@ func new_avatar(initial_name="Mon Mii",generated={},target=-1):
 
 func editor():
 	typing_key=""
-	var rotate_button=btn(page,"",67,12,42,42,turn_screen,card,ink,18)
-	rotate_button.accessibility_name="Pivoter"
-	symbol(rotate_button,"rotate",7,7,28,ink)
 	if a.is_empty():
 		a=db.draft.duplicate(true) if db.draft else starter(4)
 		begin_editor(1 if db.draft else 3)
 		edit_id=int(db.get("draft_index",-1)) if db.draft else -1
 		if edit_id>=db.people.size(): edit_id=-1
 	offset=last_page.get(key,EditorCatalog.page_of(self,key))
+	if visuals.editor.enabled(self):
+		visuals.editor.build(self)
+		return
+	var back_to_console=db.settings.console>=5
+	var rotate_button=btn(page,"",67,12,42,42,visuals.editor.toggle.bind(self) if back_to_console else turn_screen,card,ink,18)
+	rotate_button.accessibility_name="Revenir à l’éditeur console" if back_to_console else "Pivoter"
+	symbol(rotate_button,"handheld" if back_to_console else "rotate",7,7,28,ink)
 	var wide=W>H
 	var left=W*0.425 if wide else 0
 	var rail=96 if wide else 0
@@ -709,9 +732,15 @@ func open_island_closet():
 func turn_preview():
 	angle=0.0 if cos(angle)<0 else PI-0.18
 	model.rotation.y=angle
-	preview_turn.text="Face" if cos(angle)<0 else "Dos"
+	sync_turn_label()
+
+func sync_turn_label():
+	var text="Face" if cos(angle)<0 else "Dos"
+	if visuals.editor.enabled(self): preview_turn.get_child(1).text=text
+	else: preview_turn.text=text
 
 func begin_editor(i):
+	visuals.editor.advanced=false
 	last_feature.clear()
 	hair_tabs.clear()
 	last_page.clear()
@@ -778,8 +807,10 @@ func draw_picker():
 	for n in picker.get_children():
 		picker.remove_child(n)
 		n.queue_free()
-	var w=picker.size.x
-	var h=picker.size.y
+	if visuals.editor.enabled(self): return visuals.editor.choices(self)
+	plaza_picker(picker.size.x,picker.size.y)
+
+func plaza_picker(w,h):
 	panel(picker,14,h-63,w-28,1,"444854" if dark else "dfe2e6",0)
 	if cat==8 and detail_mode!="colors":
 		field(picker,a.name,"Prénom",18,12,w/2-25,write_text.bind("name"))
@@ -951,7 +982,7 @@ func set_feature(k):
 	if cat==1: hair_tabs[EditorCatalog.section(key)]=key
 	if turn:
 		angle=PI-0.18 if key in REAR_VIEW else 0
-		if is_instance_valid(preview_turn): preview_turn.text="Face" if cos(angle)<0 else "Dos"
+		if is_instance_valid(preview_turn): sync_turn_label()
 	if turn or cat in [3,5]: update_face()
 	offset=last_page.get(k,EditorCatalog.page_of(self,k))
 	draw_picker()
@@ -1130,7 +1161,7 @@ func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false,rear=false,fe
 	for k in ["name","stats","nick","group","trash","fav","closet","raw","birthday"]: visual.erase(k)
 	var aspect=1.0
 	if feature and feature!="hair_pin": aspect=snappedf(clampf(img.size.x/img.size.y,1,1.5),0.05)
-	var code=JSON.stringify(["profiles-v1",feature,aspect,visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion,db.settings.smooth], "",true).sha256_text()
+	var code=JSON.stringify(["profiles-v1",db.settings.console,feature,aspect,visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion,db.settings.smooth], "",true).sha256_text()
 	if full_body and not thumbs.has(code): experience.load_portrait(code)
 	if code in thumbs: img.texture=thumbs[code]
 	else:
@@ -1146,7 +1177,7 @@ func bake():
 	tmp.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	var normal_size=tmp.vp.size
 	while load_queue.size():
-		if tmp.quality!=db.settings.quality:
+		if tmp.console!=db.settings.console or tmp.quality!=db.settings.quality:
 			# A visit to Display can interrupt a long queue of library cards.
 			bake.call_deferred()
 			break
@@ -1186,6 +1217,7 @@ func bake():
 				tmp.put(request[1],60,205 if request[3] else 151,212 if request[3] else 144,0)
 			await RenderingServer.frame_post_draw
 			if thumbs.size()>120: thumbs.erase(thumbs.keys()[0])
+			if tmp.console!=db.settings.console: continue
 			var pixels=tmp.texture.get_image()
 			if garment in [0,1,2] and request[1].outfit.island_top and not request[1].outfit.island_suit:
 				var crop=pixels.get_used_rect().grow(6).intersection(Rect2i(Vector2i.ZERO,pixels.get_size()))
@@ -1538,7 +1570,7 @@ func _input(event):
 		if route=="Atelier" and view.get_rect().has_point(p):
 			angle+=event.relative.x/scale_ui*0.018
 			model.rotation.y=angle
-			if is_instance_valid(preview_turn): preview_turn.text="Face" if cos(angle)<0 else "Dos"
+			if is_instance_valid(preview_turn): sync_turn_label()
 
 var pending={}
 var qr_bytes=PackedByteArray()
@@ -1701,10 +1733,13 @@ func choose_qr(card_selected):
 func draw_qr(parent,image,x,y,w,h):
 	var qr=TextureRect.new()
 	qr.texture=ImageTexture.create_from_image(image)
+	qr.set_meta("unfiltered",true)
 	qr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	qr.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	qr.mouse_filter=MOUSE_FILTER_IGNORE
-	return place(parent,qr,x,y,w,h)
+	place(parent,qr,x,y,w,h)
+	visuals.protect(qr)
+	return qr
 
 func make_card(avatar):
 	var image=Image.new()
@@ -2005,6 +2040,7 @@ func backup():
 
 func apply_preferences():
 	experience.configure()
+	visuals.install(self)
 	RenderingServer.global_shader_parameter_set("contact_light",1.0 if db.settings.occlusion else 0.0)
 	if OS.get_name()=="Android":
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR if db.settings.rotate else DisplayServer.SCREEN_PORTRAIT)
@@ -2092,6 +2128,7 @@ func studio():
 	photo_vp.transparent_bg=true
 	photo_vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	page.add_child(photo_vp)
+	if visuals.pixels(): visuals.attach(photo_vp)
 	canvas=place(photo_vp,Control.new(),0,0,420,420)
 	canvas.scale=Vector2.ONE*2
 	var screen=TextureRect.new()

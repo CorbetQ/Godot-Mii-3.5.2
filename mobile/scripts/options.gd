@@ -5,7 +5,7 @@ extends RefCounted
 const COLORS=["e41c36","775bd4","079777","ce557e","cf6228","375680","a17c35"]
 const QUALITY=["Éco","Normal","Élevé"]
 const DEFAULTS={
-	"crowd_limit":500,"theme":0,"limit":1,"haptic":1,"collapse":false,"rotate":false,"adaptive":true,
+	"console":0,"crowd_limit":500,"theme":0,"limit":1,"haptic":1,"collapse":false,"rotate":false,"adaptive":true,
 	"effects":true,"disk":true,"occlusion":true,"smooth":true,"weather":0,"clock":0,
 	"contrast":false,"reading":false,"dark":false,"motion":true,"music":true,"sounds":true,"quality":1,"accent":"e41c36",
 	"music_level":80,"sounds_level":80,"live":false,"blur":true,"photo_size":1080,"timer":false
@@ -22,9 +22,9 @@ static func parse(raw):
 	var out=DEFAULTS.duplicate()
 	for key in out:
 		if out[key] is bool and raw.get(key) is bool: out[key]=raw[key]
-	for key in ["theme","limit","haptic","weather","clock"]:
+	for key in ["console","theme","limit","haptic","weather","clock"]:
 		var value=raw.get(key)
-		var maximum={"theme":4,"weather":5,"clock":3}.get(key,2)
+		var maximum={"console":7,"theme":4,"weather":5,"clock":3}.get(key,2)
 		if typeof(value) in [TYPE_INT,TYPE_FLOAT] and value>=0 and value<=maximum and value==int(value):
 			out[key]=int(value)
 	out.quality=int(raw.quality)

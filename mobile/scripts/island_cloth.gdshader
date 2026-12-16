@@ -13,9 +13,10 @@ uniform sampler2D rough : hint_default_white, filter_linear_mipmap;
 
 void fragment(){
 	tier=render_tier(CAMERA_VISIBLE_LAYERS);
-	shape=NORMAL;
+	shape=studio_normal(NORMAL,VERTEX);
 	velvet=0.072;
-	vec3 ink=texture(albedo,UV).rgb;
+	vec2 sample_uv=console_style==4 ? (floor(UV*32.)+0.5)/32. : UV;
+	vec3 ink=texture(albedo,sample_uv).rgb;
 	vec3 base=pattern ? ink : tint.rgb*(underlayer ? mix(vec3(1.),ink,0.06) : ink);
 	if(tier<2){
 		ALBEDO=base;

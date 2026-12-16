@@ -7,6 +7,8 @@ var actors=[]
 var units=100.0
 var mask_side=512
 var quality=2
+const Visuals=preload("res://scripts/console_visuals.gd")
+var console=0
 
 # Meshes occupy layers 1–18. Encode the per-camera quality in the two
 # reserved bits so shared materials can serve multiple viewports at once.
@@ -17,6 +19,7 @@ func setup(w,h,ratio=2.0,profile=2):
 	size=Vector2(w,h)
 	expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	mouse_filter=MOUSE_FILTER_IGNORE
+	if Visuals.current in [1,2,3,4]: ratio=1.0
 	vp.size=Vector2i(size*ratio)
 	vp.transparent_bg=true
 	vp.own_world_3d=true
@@ -31,7 +34,12 @@ func setup(w,h,ratio=2.0,profile=2):
 	cam.environment=Environment.new()
 	cam.environment.background_mode=Environment.BG_COLOR
 	vp.add_child(cam)
-	lighting.setup(vp,cam.environment,quality)
+	lighting.setup(vp,cam.environment,0 if Visuals.current in [1,2,3,4] else quality)
+	console=Visuals.current
+	if console:
+		Visuals.attach(vp,false,minf(w,h))
+		if console<=4: texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		if console==4: mask_side=256
 	return self
 
 func put(d,x,y,pixels,angle=0.0,garment_only=false):
@@ -41,7 +49,10 @@ func put(d,x,y,pixels,angle=0.0,garment_only=false):
 
 # Temporary crowd models must not change the fixed actor and hit-test order.
 func make_actor(d,x,y,pixels,angle=0.0,garment_only=false):
+	var body_mesh=preload("res://scripts/body.gd")
+	body_mesh.compact=console==4
 	var a=Puppet.new().build(d,mask_side<=256)
+	body_mesh.compact=false
 	vp.add_child(a)
 	a.scale=Vector3.ONE*pixels/(units*2.59)
 	a.position=Vector3((x-size.x/2)/units,(size.y/2-y)/units,y/units)
@@ -54,6 +65,7 @@ func make_actor(d,x,y,pixels,angle=0.0,garment_only=false):
 		face.quality=quality
 		face.build(d,mask_side)
 		a.dress(d)
+	if console==4: Visuals.LOW.actor(a)
 	return a
 
 func clear():

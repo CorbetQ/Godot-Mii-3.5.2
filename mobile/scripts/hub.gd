@@ -101,6 +101,7 @@ func toggle_dock(drawer):
 	if restore: ui.page.get_node("Navigation").get_child(0).get_child(0).grab_focus()
 
 func home():
+	if ui.db.settings.console==5: return ui.visuals.editor.channel_home(ui)
 	var w=ui.W
 	var h=ui.H
 	var page=ui.page
@@ -110,7 +111,9 @@ func home():
 	var person=ui.db.draft if draft else ui.current()
 	var first=not draft and ui.selected<0
 	ui.panel(page,0,-28,w,end+28,ui.RED,28)
-	ui.paint(page,"spotlight",0,0,w,end).clip_contents=true
+	var landscape=ui.db.settings.console in [1,2,3,4]
+	if landscape: ui.visuals.backdrop(page,w,end)
+	else: ui.paint(page,"spotlight",0,0,w,end).clip_contents=true
 	ui.symbol(page,"brand",18,16,42,ui.WHITE)
 	ui.label(page,"Mii Plaza",68,13,w-238,46,26,ui.WHITE,true,0)
 	var music=ui.db.settings.music
@@ -122,12 +125,15 @@ func home():
 	ui.label(score,ui.db.points,35,0,39,44,16,ui.INK)
 	score.accessibility_name="Arcade, %d étoiles"%ui.db.points
 	var cy=(end+57)/2
+	if landscape:
+		ui.panel(page,22,cy-113,166,111,"101428",5)
+		ui.panel(page,25,cy-110,160,105,ui.RED,4)
 	var status="BROUILLON" if draft else ("MODÈLE" if first else "MON MII")
 	if not draft and not first and ui.active().size()>1:
 		ui.btn(page,"Changer de Mii  ›",23,cy-118,164,42,ui.choose_avatar,Color(ui.RED).darkened(0.21).to_html(false),ui.WHITE,15,21)
 	else:
-		ui.label(page,status,24,cy-101,w*0.42,30,15,ui.WHITE,true,0)
-	ui.label(page,person.name,22,cy-76,w*0.46,68,47,ui.WHITE,true,0)
+		ui.label(page,status,34 if landscape else 24,cy-101,w*0.42,30,15,ui.WHITE,true,0)
+	ui.label(page,person.name,33 if landscape else 22,cy-76,151 if landscape else w*0.46,68,47,ui.WHITE,true,0)
 	var title="Reprendre  ›" if draft else ("Créer mon Mii" if first else "Modifier  ›")
 	ui.btn(page,title,23,cy+13,164,50,ui.go.bind("Créer") if first else ui.edit_featured,ui.WHITE,ui.INK,17,25)
 	ui.btn(page,"Animations",23,cy+72,164,45,ui.performance.open.bind(ui,person),Color(ui.RED).darkened(0.21).to_html(false),ui.WHITE,16,22)
@@ -157,7 +163,7 @@ func home():
 		var disc=minf(62,th*0.56)
 		var side=roundf(disc*0.66)
 		var top=(th-disc-32)*0.5
-		ui.panel(tile,(tw-disc)/2,top,disc,disc,ui.muted_theme,roundi(disc*0.5))
+		if not ui.visuals.pixels(): ui.panel(tile,(tw-disc)/2,top,disc,disc,ui.muted_theme,roundi(disc*0.5))
 		var mark=ui.symbol(tile,MARKS[i],(tw-side)/2,top+(disc-side)/2,side,ui.tab_tint)
 		if ui.db.settings.motion and ui.db.settings.effects:
 			mark.pivot_offset=Vector2.ONE*side/2

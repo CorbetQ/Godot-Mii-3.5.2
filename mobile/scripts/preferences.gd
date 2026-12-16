@@ -8,7 +8,7 @@ var lab_from_tools=false
 var inspector=preload("res://scripts/byte_inspector.gd").new()
 var storage=preload("res://scripts/storage_benchmark.gd").new()
 var bench=preload("res://scripts/benchmark.gd").new()
-const PARENTS={"Explorateur":TECH,"Benchmark":"Performances",TECH:"Aide et infos","Guides illustrés":"Aide et infos","Performances":"Interface","Diagnostic":"Performances","Retirer le morceau":"Son et musique","Réinitialisation":"Aide et infos","Guide des outils":"Aide et infos"}
+const PARENTS={"Styles graphiques":"Affichage","Explorateur":TECH,"Benchmark":"Performances",TECH:"Aide et infos","Guides illustrés":"Aide et infos","Performances":"Interface","Diagnostic":"Performances","Retirer le morceau":"Son et musique","Réinitialisation":"Aide et infos","Guide des outils":"Aide et infos"}
 var handbook=preload("res://scripts/handbook.gd").new()
 var section=""
 var recovering=false
@@ -17,6 +17,7 @@ var guide_term=""
 var guide_page=0
 var guide_holder
 const TERMS={
+	"Affichage":"nes snes game boy gameboy n64 mii channel wii u 3ds retro shader ecran pixel flou",
 	"Explorateur":"json code tableur fichier miiplaza donnees charinfo wii u 3ds switch 2 qr",
 	"Accessibilité":"lecture contraste texte agrandi mouvement flou animations lisibilite",
 	"Partage":"exporter pdf fiche grille recréer qr code wii u 3ds nintendo switch 2 console convertir fichier charinfo envoyer",
@@ -102,6 +103,7 @@ func draw(app):
 		"Performances": ui.experience.render_settings()
 		"Diagnostic": ui.experience.diagnostics()
 		"Affichage": display()
+		"Styles graphiques": ui.visuals.settings(self)
 		"Accessibilité": access()
 		"Place et photos": plaza()
 		"Sauvegardes": backups()
@@ -210,7 +212,7 @@ func access():
 	toggle(y+step*3,step-12,"Flou de mouvement","Pendant le zoom sur la place" if opts.motion else "Active les animations auto","blur",opts.motion)
 
 func display():
-	var height=192+extra*0.66
+	var height=180+extra*0.55
 	box(0,height)
 	line("Aperçu 3D",height/2-54,22,false,21,w/2)
 	line(ui.current().name,height/2-21,17,true,21,w/2)
@@ -224,11 +226,12 @@ func display():
 	view.fit_full_body(actor,11)
 	if opts.motion: actor.animate()
 	else: ui.freeze_preview(view.vp)
-	var y=height+17+extra*0.08
+	ui.btn(p,"Styles graphiques   ·   "+ui.visuals.NAMES[opts.console]+"   ›",0,height+9,w,47,open.bind("Styles graphiques"),soft,tint,17,14)
+	var y=height+62+extra*0.06
 	line("Qualité 3D",y,19)
 	choice(y+36,Options.QUALITY,"quality",[0,1,2])
 	line(["Aplats de couleur, sans reflets ni grain.","Relief doux et reflets satinés.","Ombres, reflets et grain fin des matières."][opts.quality],y+90,15,true)
-	y+=137+extra*0.09
+	y+=118+extra*0.09
 	line("Couleur des boutons",y,19)
 	var span=(w+7)/7
 	for i in Options.COLORS.size():
@@ -238,7 +241,7 @@ func display():
 		var b=ui.btn(p,"✓" if on else ("★" if locked else ""),i*span,y+37,span-7,48,ui.set_accent.bind(i,color),color,ui.WHITE,21,15)
 		b.accessibility_name=NAMES[i]+(", sélectionné" if on else (", à débloquer" if locked else ""))
 	line("Or débloqué" if ui.db.points>=20 else "Or · %d / 20 étoiles"%ui.db.points,y+90,15,true)
-	toggle(h-90,90,"Flou de mouvement","Pendant le zoom sur la place" if opts.motion else "Active les animations auto pour l’utiliser","blur",opts.motion)
+	toggle(h-78,78,"Flou de mouvement","Pendant le zoom sur la place" if opts.motion else "Active les animations auto pour l’utiliser","blur",opts.motion)
 
 func plaza():
 	var gap=extra*0.24
@@ -452,7 +455,7 @@ func results():
 		["star","Favoris","Voir les Mii marqués d’une étoile",ui.filter_by.bind(1)],
 		["music","Son et musique","Volume et effets sonores",open.bind("Son et musique")],
 		["reading","Accessibilité","Texte, contraste et mouvement",open.bind("Accessibilité")],
-		["quality","Affichage","Qualité 3D, couleur et flou",open.bind("Affichage")],
+		["quality","Affichage","Styles graphiques, qualité 3D et couleur",open.bind("Affichage")],
 		["photo","Place et photos","Démarrage, retardateur, résolution",open.bind("Place et photos")],
 		["settings","Mises à jour","Version de l’application",ui.go.bind("Mises à jour")],
 		["moon","Réglages","Thème nocturne et animations auto",open.bind("")]])

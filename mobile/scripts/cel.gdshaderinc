@@ -25,7 +25,15 @@ vec3 reflection(vec3 n,vec3 v,vec3 l,float r,vec3 f0) {
 
 #include "studio_light.gdshaderinc"
 void light() {
-	if(tier==0) {
+	if(console_style>0) {
+		if(is_key(LIGHT,INV_VIEW_MATRIX)){
+			DIFFUSE_LIGHT=console_diffuse(shape,LIGHT,studio_lamp(LIGHT_COLOR,0.32));
+			if(console_style==7){
+				float edge=1.0-clamp(dot(shape,VIEW),0.,1.);
+				SPECULAR_LIGHT+=vec3(0.11,0.093,0.065)*edge*edge;
+			}
+		}
+	}else if(tier==0) {
 		DIFFUSE_LIGHT=studio_lamp(LIGHT_COLOR,0.42);
 	}else if(tier==1) {
 		float nl=dot(shape,LIGHT);

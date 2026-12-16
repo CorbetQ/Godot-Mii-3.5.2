@@ -46,6 +46,9 @@ static func render(stage,d,key,rear):
 	var face=actor.head.get_child(0)
 	if key=="island_nose":
 		for sprite in face.mask.get_children(): sprite.visible=false
+		if stage.console>=5:
+			for part in face.get_children():
+				if part is MeshInstance3D: part.visible=part.name.begins_with("MiiNose")
 	var offset=Island.HEAD_HEIGHT[d.island_face-1] if d.island_face else Portrait.HEAD_OFFSET[d.face]
 	if key in HAIR:
 		if key=="hair_pin":

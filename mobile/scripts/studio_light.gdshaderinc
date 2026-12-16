@@ -14,3 +14,24 @@ vec3 studio_lamp(vec3 lamp_rgb,float lamp_saturation) {
 	vec3 lamp_chroma=lamp_rgb/max(lamp_flux,0.0001);
 	return sqrt(clamp(lamp_flux/PI,0.,1.4))*mix(vec3(1.),lamp_chroma,lamp_saturation);
 }
+
+// A single diffuse key on N64. The three portrait studios instead use
+// distinct wrap angles and highlights, independent of the scene's key pose.
+vec3 studio_normal(vec3 n,vec3 p) {
+	if(console_style!=4) return n;
+	vec3 face=cross(dFdx(p),dFdy(p));
+	if(dot(face,face)<1e-14) return n;
+	return normalize(mix(n,normalize(face)*sign(dot(face,n)),0.67));
+}
+vec3 console_diffuse(vec3 n,vec3 l,vec3 lamp) {
+	float k=dot(n,l);
+	// Keep a stable ink/shadow edge even in animated sets.
+	if(console_style==1) return k<0.03 ? vec3(0.73,0.61,0.61) : vec3(1.05,1.,0.975);
+	if(console_style==2) return k<-.17 ? vec3(.56,.49,.67) :
+		(k<.29 ? vec3(.78,.69,.79) : (k<.83 ? vec3(1.,.96,.98) : vec3(1.13,1.08,1.04)));
+	if(console_style==3) return vec3(k<0.01 ? .62 : 1.07);
+	if(console_style==4) return mix(vec3(.58,.58,.72),vec3(1.19,1.12,1.04),max(0.,k));
+	if(console_style==5) return lamp*mix(vec3(0.61,0.51,0.47),vec3(1.11,1.065,1.02),smoothstep(-0.54,0.81,k));
+	if(console_style==6) return lamp*mix(vec3(0.62,0.65,0.7),vec3(1.08),smoothstep(-0.3,0.72,k));
+	return lamp*mix(vec3(0.56,0.47,0.53),vec3(1.095,1.04,1.0),smoothstep(-0.62,0.8,k));
+}

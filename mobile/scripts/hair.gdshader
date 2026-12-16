@@ -45,6 +45,7 @@ void vertex() {
 
 void fragment(){
 	tier=render_tier(CAMERA_VISIBLE_LAYERS);
+	NORMAL=studio_normal(NORMAL,VERTEX);
 	if(bump_locks && tier==2){
 		vec2 tilt=texture(lock_normal,UV).rg*2.-1.;
 		NORMAL=normalize(NORMAL+vec3(tilt*0.16,0.));
@@ -106,7 +107,20 @@ void fragment(){
 }
 
 void light() {
-	if(tier==0) {
+	if(console_style>0){
+		if(is_key(LIGHT,INV_VIEW_MATRIX)){
+			DIFFUSE_LIGHT=console_diffuse(NORMAL,LIGHT,studio_lamp(LIGHT_COLOR,0.32));
+			float spot=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.);
+			if(console_style==5) SPECULAR_LIGHT=vec3(0.20,0.165,0.142)*pow(spot,14.);
+			if(console_style==6) SPECULAR_LIGHT=vec3(0.102)*smoothstep(0.85,0.99,spot);
+			if(console_style==7){
+				float ribbon=dot(NORMAL,vec3(-0.2,0.88,0.43))-0.72;
+				float fleck=texture(flecks,local.xy*0.036).r;
+				SPECULAR_LIGHT=vec3(0.25,0.18,0.135)*(0.84+0.32*fleck)*exp(-21.*ribbon*ribbon)*max(0.,dot(NORMAL,VIEW));
+			}
+			if(beard) SPECULAR_LIGHT*=0.22;
+		}
+	}else if(tier==0) {
 		DIFFUSE_LIGHT=studio_lamp(LIGHT_COLOR,0.42);
 	}else if(tier==1) {
 		float nl=dot(NORMAL,LIGHT);
