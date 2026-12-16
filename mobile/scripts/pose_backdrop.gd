@@ -1,9 +1,11 @@
 extends Control
 var dark=false
+var tint
+var paper
 var zoom=false
 func _draw():
-	var top=Color("2d3344" if dark else "ebf4ff")
-	var bottom=Color("222836" if dark else "f9f8ff")
+	var top=tint
+	var bottom=paper
 	for i in 56:
 		draw_rect(Rect2(0,size.y*i/56,size.x,size.y/56+1),top.lerp(bottom,i/55.0))
 	var ink=Color("aec9e51f" if dark else "6a83ad21")

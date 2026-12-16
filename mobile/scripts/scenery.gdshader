@@ -7,6 +7,7 @@ varying vec3 world;
 void vertex() { world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 void fragment(){
 	tier=render_tier(CAMERA_VISIBLE_LAYERS);
+	NORMAL=studio_normal(NORMAL,VERTEX);
 	vec3 base=COLOR.rgb;
 	if(tier==2 && finish==2){
 		// Subtle flecks anchored to the floor, filtered at wide angles.
@@ -20,7 +21,9 @@ void fragment(){
 	ALBEDO=base;
 }
 void light(){
-	if(tier==0){
+	if(console_style==4){
+		DIFFUSE_LIGHT=console_diffuse(NORMAL,LIGHT,vec3(1.));
+	}else if(tier==0){
 		DIFFUSE_LIGHT=studio_lamp(LIGHT_COLOR,0.42);
 	}else if(tier==1) {
 		if(is_key(LIGHT,INV_VIEW_MATRIX)){

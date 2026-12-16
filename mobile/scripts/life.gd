@@ -69,7 +69,7 @@ var still_frames=0
 # Shared with the benchmark so the GPU and crowd use the live Plaza rules.
 func populate(quality,animated,light):
 	if people.size()>45:
-		if quality==1: scene.vp.size=Vector2i(scene.size*1.35)
+		if quality==1 and scene.console!=4: scene.vp.size=Vector2i(scene.size*1.35)
 		scene.vp.msaa_3d=Viewport.MSAA_DISABLED
 	for i in mini(people.size(),5):
 		var a=scene.put(people[i],210,350,241 if i==0 else 207)
@@ -114,10 +114,10 @@ func plaza():
 		var b=ui.btn(box,"",0,0,70,100,meet.bind(i),"00000000")
 		b.accessibility_name="Saluer "+people[i].name
 		hit.append(b)
-	bubble=ui.btn(box,("Au démarrage" if expanded else "Agrandir  +"),11,10,137,40,landing,"ffffffed",ui.INK,14,20)
+	bubble=ui.btn(box,("Au démarrage" if expanded else "Agrandir  +"),11,10,137,40,landing,ui.card,ui.ink,14,20)
 	bubble.accessibility_name="Agrandir la place ou modifier le démarrage"
-	ui.btn(box,"★  "+str(ui.db.points),box.size.x-90,10,78,40,ui.go.bind("Collection"),ui.WHITE,ui.INK,15,20)
-	tip=ui.btn(box,"",w/2-101,height-54,202,44,back,"182c49e0",ui.WHITE,16,22)
+	ui.btn(box,"★  "+str(ui.db.points),box.size.x-90,10,78,40,ui.go.bind("Collection"),ui.card,ui.ink,15,20)
+	tip=ui.btn(box,"",w/2-101,height-54,202,44,back,ui.visuals.skin.deep,ui.WHITE,16,22)
 	tip.visible=false
 	invite=ui.btn(box,"À deux   ›",w/2+5,height-54,w/2-18,44,visit_neighbor,ui.accent,ui.WHITE,16,22)
 	invite.visible=false
@@ -457,7 +457,7 @@ func broadcast():
 			if not ui.db.settings.motion:
 				motion.seek(0.42)
 				motion.paused=true
-	ui.panel(box,0,box.size.y-53,box.size.x,53,"123868",0)
+	ui.panel(box,0,box.size.y-53,box.size.x,53,ui.visuals.skin.deep,0)
 	ui.label(box,"PLAZA TV   /   "+(host.name if event_kind<0 else Social.ACTIONS[event_kind]),5,box.size.y-49,box.size.x-10,42,18,ui.WHITE)
 	title("Le %02d/%02d   ·   Édition %d / 3"%[date.day,date.month,news+1],h-327,21)
 	var text=ui.label(p,story,35,h-275,w-70,136,21,ui.ink)

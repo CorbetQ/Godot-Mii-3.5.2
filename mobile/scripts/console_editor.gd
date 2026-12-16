@@ -36,6 +36,7 @@ func slab(ui,p,x,y,w,h,top,base,edge,r=10,thick=1.6,backdrop=0):
 	mat.set_shader_parameter("curvature",float(r))
 	mat.set_shader_parameter("line_width",float(thick))
 	mat.set_shader_parameter("backdrop",backdrop)
+	mat.set_shader_parameter("night",ui.dark)
 	tex.material=mat
 	return ui.place(p,tex,x,y,w,h)
 
@@ -103,7 +104,7 @@ func build(ui):
 	var ph=h-py-foot
 	rail=48 if mode==6 else 0
 	var background=["e0f0ef","88d2a7","ceffae"][index]
-	ui.panel(p,0,0,w,h,background,0)
+	ui.panel(p,0,0,w,h,ui.surface if ui.dark else background,0)
 	var vw=left if wide else w
 	var vh=ph if wide else py-top
 	slab(ui,p,0,top,vw,vh,["fcfefe","4de5d9","a4ff98"][index],["cdffff","83fff1","fffef6"][index],background,0,0,mode)
@@ -126,7 +127,7 @@ func build(ui):
 	if ui.cat==1:
 		ui.preview_turn=button(ui,p,"Face" if cos(ui.angle)<0 else "Dos",vw-55,y-47,49,42,ui.turn_preview,key_color,14)
 		ui.preview_turn.accessibility_name="Tourner le Mii"
-	if mode==5:
+	if mode==5 and not ui.dark:
 		slab(ui,p,left,py,w-left,ph,"d5e5e4","b7cccb","98b5b5",12,3)
 	ui.picker=ui.place(p,Control.new(),left+rail,py,w-left-rail,ph)
 	ui.draw_picker()
@@ -181,7 +182,7 @@ func choices(ui):
 	var middle=left+(46 if count>1 else 0)
 	if ui.TABS[cat].size()>1:
 		button(ui,p,title+"  ›",middle,4,width,42,change_part.bind(ui),btnskin,15).accessibility_name="Changer de détail · "+title
-	else: ui.label(p,title,middle,4,width,42,16,CHARCOAL)
+	else: ui.label(p,title,middle,4,width,42,16,ui.ink)
 	var dx=(gw+3)/3
 	var dy=(h-head)/rows
 	for i in mini(n,total-ui.offset):
@@ -226,7 +227,7 @@ func swatches(ui,x,y,w,h,cols):
 		var b=ui.btn(ui.picker,"",x+dx*(i%cols),y+dy*int(i/cols),dx-2,dy-2,ui.choose.bind(k,id),"00000000")
 		b.accessibility_name="Teinte "+str(i+1)
 		var on=id==ui.a[k] and not ui.a.custom.has(k)
-		slab(ui,b,1,1,dx-4,dy-4,Color(color).lightened(0.11),color,"fd6133" if on else "ffffff",8,3.2 if on else 1.8)
+		slab(ui,b,1,1,dx-4,dy-4,Color(color).lightened(0.11),color,["05aa80","ff5726","91c91a"][mode-5] if on else "ffffff",8,3.2 if on else 1.8)
 		if on:
 			b.accessibility_description="Sélectionnée"
 			ui.label(b,"✓",0,0,dx-2,dy-2,17,ui.legible_on(color))
@@ -375,7 +376,7 @@ func channel_home(ui):
 	var title=("Brouillon · " if draft else "")+person.name
 	if people.size()>1 and not draft:
 		button(ui,p,title+"  ›",w*.18,h-128,w*.64,46,ui.choose_avatar,"white",21)
-	else: ui.label(p,title,10,h-129,w-20,48,23,CHARCOAL)
+	else: ui.label(p,title,10,h-129,w-20,48,23,ui.ink)
 	button(ui,p,"Animations",11,h-68,w*.44,54,ui.performance.open.bind(ui,person),"",18)
 	button(ui,p,"Reprendre" if draft else ("Créer mon Mii" if first else "Modifier"),w*.44+21,h-68,w*.56-32,54,ui.go.bind("Créer") if first else ui.edit_featured,"active",18)
 	ui.hub.dock()

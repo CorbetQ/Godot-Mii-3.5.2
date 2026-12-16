@@ -67,11 +67,7 @@ func build():
 	timeline.step=0.001
 	timeline.accessibility_name="Instant de l’animation"
 	timeline.value_changed.connect(scrub)
-	for key in ["slider","grabber_area","grabber_area_highlight"]:
-		var track=ui.style(ui.accent if key!="slider" else "acb7c8",5)
-		track.content_margin_top=5
-		track.content_margin_bottom=5
-		timeline.add_theme_stylebox_override(key,track)
+	ui.style_slider(timeline,5)
 	ui.place(page,timeline,split+124,h-126,width-150,46)
 	ui.btn(page,"Rejouer",split+18,h-66,width*0.315,49,choose.bind(-1),ui.card,ui.ink,15)
 	ui.btn(page,"Figer pour la photo",split+28+width*0.315,h-66,width*0.685-46,49,freeze,ui.accent,ui.WHITE,16)
@@ -105,10 +101,12 @@ func choose(i):
 	show_page(index/PER_PAGE)
 	for j in choices.size():
 		var b=choices[j]
-		for state in ["normal","hover","pressed","focus"]:
+		for state in ["normal","hover","pressed","hover_pressed"]:
 			var skin=b.get_theme_stylebox(state)
-			skin.set_border_width_all(3 if j==index else 1)
-			skin.border_color=Color("08bed2") if j==index else Color("697683" if ui.dark else "dfe2e6")
+			skin.bg_color=Color(ui.muted_theme if j==index else ui.card)
+			skin.set_border_width_all(3 if j==index else (2 if ui.db.settings.console in [1,2,3,4] else 1))
+			skin.border_color=Color(ui.visuals.skin.marker if j==index else ui.visuals.skin.edge)
+			if j==index and ui.db.settings.console==4: skin.border_color=Color(ui.visuals.skin.indicator)
 		b.accessibility_name=b.text+(", sélectionné" if index==j else "")
 	title.text=subject.name+"   ·   "+Motion.NAMES[index]
 	player.play(index,true)

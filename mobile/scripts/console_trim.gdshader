@@ -7,6 +7,7 @@ uniform vec4 stroke : source_color;
 uniform float curvature;
 uniform float line_width;
 uniform int backdrop;
+uniform bool night;
 void fragment() {
 	vec2 p=UV*extent;
 	vec2 d=abs(p-extent*0.5)-extent*0.5+curvature;
@@ -36,6 +37,7 @@ void fragment() {
 		body.rgb+=0.049*(1.-smoothstep(.42,.53,UV.y));
 		body.rgb+=.09*exp(-abs(edge-3.0)*.62)*(1.-2.*UV.y);
 	}
+	if(night && backdrop!=0) body.rgb=body.rgb*vec3(.21,.29,.30)-vec3(.095,.092,.08);
 	vec4 tone=mix(stroke,body,smoothstep(line_width-.5,line_width+.5,edge));
 	COLOR=vec4(tone.rgb,tone.a*smoothstep(-.25,.55,edge));
 }

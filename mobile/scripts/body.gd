@@ -10,7 +10,7 @@ static func form(parent,profile,color,x=0.0,y=0.0,z=0.0,pleats=0.0,finish=Palett
 		var st=SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var count=64 if pleats>0 else (24 if profile.size()>5 else 20)
-		if compact: count=12 if pleats>0 else 9
+		if compact: count=10 if pleats>0 else 8
 		for k in profile.size():
 			var ring=profile[k]
 			for i in count:

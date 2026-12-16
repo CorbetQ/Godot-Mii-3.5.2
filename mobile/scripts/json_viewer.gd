@@ -178,7 +178,7 @@ func render():
 		var b=ui.btn(pane,"",3,y,w-6,line_height,show.bind(i),"00000000",ui.ink,14,9)
 		var row=rows[i]
 		b.accessibility_name="%s, %s, %s"%[row.path,row.type,row.token.left(120)]
-		if pos>first or table: ui.panel(b,9,0,w-24,1,"41495b" if ui.dark else "e5e9f1",0)
+		if pos>first or table: ui.panel(b,9,0,w-24,1,ui.visuals.skin.line,0)
 		if table: cell(b,row,line_height)
 		else: code(b,row,i+1,line_height)
 	var n=matches.size()
@@ -236,7 +236,9 @@ func draw_detail(r):
 	var area=ui.place(pane,TextEdit.new(),0,191,w,h-305)
 	area.editable=false
 	area.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
-	area.add_theme_font_override("font",ui.Regular)
+	area.add_theme_font_override("font",ui.visuals.PIXEL if ui.visuals.pixels() else ui.Regular)
+	area.add_theme_color_override("selection_color",Color(Color(ui.visuals.skin.marker),0.32))
+	ui.visuals.skin.tone(ui,area,ui.card,w,h-305)
 	area.add_theme_font_size_override("font_size",18 if ui.reading else 16)
 	area.add_theme_color_override("font_readonly_color",Color(ui.ink))
 	var bg=ui.style(ui.card,12,1,1)

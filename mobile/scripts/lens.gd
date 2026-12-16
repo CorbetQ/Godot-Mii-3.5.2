@@ -20,26 +20,25 @@ func build(ui,box,decor):
 	span=box.size
 	bounds=Vector2(decor.radius,decor.length_z)
 	for i in 3:
-		var chip=ui.panel(box,0,0,91,29,"fffffff2",13,2)
-		ui.label(chip,"",1,0,89,29,13,ui.INK)
+		var chip=ui.panel(box,0,0,91,29,ui.card,13,2)
+		ui.label(chip,"",1,0,89,29,13,ui.ink)
 		chip.visible=false
 		speech.append(chip)
-	toggle=ui.btn(box,"",span.x-56,span.y-56,45,45,toggle_view,"fffffffa",ui.INK,18,23)
+	toggle=ui.btn(box,"",span.x-56,span.y-56,45,45,toggle_view,ui.card,ui.ink,18,23)
 	toggle.accessibility_name="Loupe"
-	toggle.draw.connect(draw_icon)
+	toggle.draw.connect(draw_icon.bind(Color(ui.ink)))
 	var centres=[Vector2(7,span.y/2-22),Vector2(span.x-51,span.y/2-22),Vector2(span.x/2-22,7),Vector2(span.x/2-22,span.y-51)]
 	for i in 4:
-		var b=ui.btn(box,["‹","›","↑","↓"][i],centres[i].x,centres[i].y,44,44,nudge.bind(i),"182c49cf",ui.WHITE,24,22)
+		var b=ui.btn(box,["‹","›","↑","↓"][i],centres[i].x,centres[i].y,44,44,nudge.bind(i),ui.visuals.skin.deep,ui.WHITE,24,22)
 		b.accessibility_name=["Gauche","Droite","Haut","Bas"][i]
 		arrows.append(b)
 		controls.append(b)
 	for i in 2:
-		var b=ui.btn(box,["−","+"][i],11+i*49,span.y-56,44,44,magnify.bind(i),"ffffffed",ui.INK,22,22)
+		var b=ui.btn(box,["−","+"][i],11+i*49,span.y-56,44,44,magnify.bind(i),ui.card,ui.ink,22,22)
 		controls.append(b)
 	for b in controls: b.visible=false
 
-func draw_icon():
-	var ink=Color("202e43")
+func draw_icon(ink):
 	if active:
 		toggle.draw_line(Vector2(15,15),Vector2(30,30),ink,3.0,true)
 		toggle.draw_line(Vector2(15,30),Vector2(30,15),ink,3.0,true)

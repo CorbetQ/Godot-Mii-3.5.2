@@ -11,7 +11,7 @@ uniform vec4 untouched=vec4(-1.0);
 float value(vec3 rgb) {
 	return dot(rgb,vec3(.265,.64,.095));
 }
-vec3 console_color(vec3 rgb) {
+vec3 console_color(vec3 rgb,vec2 cell) {
 	if(style==3) {
 		float y=value(rgb);
 		return (y<0.205 ? vec3(15,56,15) : (y<0.506 ? vec3(48,98,48) :
@@ -21,7 +21,13 @@ vec3 console_color(vec3 rgb) {
 		vec3 sample5=floor(clamp(rgb,0.,1.)*31.+0.5);
 		return textureLod(palette,(vec2(sample5.x+32.*sample5.y,sample5.z)+0.5)/vec2(1024,32),0.).rgb;
 	}
-	if(style==4) return floor(clamp(mix(vec3(value(rgb)),rgb,1.14),0.,1.)*31.+0.5)/31.;
+	if(style==4) {
+		// RDP magic square. The threshold is fixed in framebuffer space.
+		const float magic[16]=float[16](0.,6.,1.,7.,4.,2.,5.,3.,3.,5.,2.,4.,7.,1.,6.,0.);
+		ivec2 d=ivec2(mod(cell,4.));
+		float threshold=(magic[d.y*4+d.x]+.5)/8.;
+		return floor(clamp(rgb,0.,1.)*31.+threshold)/31.;
+	}
 	if(style==5) return clamp((rgb-0.5)*1.055+vec3(0.53,0.51,0.488),0.,1.);
 	if(style==6) return floor(clamp(rgb*vec3(1.035,1.,0.972),0.,1.)*63.+0.5)/63.;
 	return mix(vec3(value(rgb)),rgb,1.08);
@@ -54,7 +60,7 @@ void fragment() {
 			if(style==1 && value(rgb)<.16) rgb=ink;
 		}
 	}
-	COLOR=vec4(console_color(rgb)*source.a,source.a);
+	COLOR=vec4(console_color(rgb,cell)*source.a,source.a);
 	if(all(greaterThanEqual(SCREEN_UV,untouched.xy)) && all(lessThanEqual(SCREEN_UV,untouched.zw))){
 		COLOR=textureLod(frame,SCREEN_UV,0.);
 	}

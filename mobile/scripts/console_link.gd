@@ -99,7 +99,7 @@ func sheet(ui,d):
 	var share=ui.btn(p,"",w-60,132,44,44,export_pdf.bind(ui,"share"),ui.card,ui.ink)
 	ui.symbol(share,"share",10,10,24)
 	share.accessibility_name="Partager le PDF"
-	ui.panel(p,16,179,w-32,5,"575b66" if ui.dark else "e5e8ed",3)
+	ui.panel(p,16,179,w-32,5,ui.visuals.skin.line,3)
 	ui.panel(p,16,179,(w-32)*(step+1)/STEPS.size(),5,ui.accent,3)
 	var box=ui.panel(p,16,196,w-32,height,ui.card,16,0,1)
 	var half=(w-32)/2
@@ -119,7 +119,7 @@ func sheet(ui,d):
 			var y=38+(height-45-g[2]*pitch)/2+floori(float(j)/g[1])*pitch
 			var chosen=j==g[0]%(g[1]*g[2])
 			var size=pitch*(0.94 if chosen else 0.63)
-			ui.panel(box,x+(pitch-size)/2,y+(pitch-size)/2,size,size,ui.accent if chosen else ("515868" if ui.dark else "d3d9e3"),4)
+			ui.panel(box,x+(pitch-size)/2,y+(pitch-size)/2,size,size,ui.accent if chosen else (ui.visuals.skin.line),4)
 	else:
 		var message="Mii de départ" if step==0 else "Aucun ajout"
 		ui.label(box,message,half+3,height/2-36,half-6,36,19,ui.ink)
@@ -136,7 +136,7 @@ func sheet(ui,d):
 		ui.label(p,item[0],20,y,w*0.42,gap,15,ui.ink,false,0)
 		if item.size()==3: ui.panel(p,w*0.46,y+gap/2-9,18,18,item[2],9,0,1)
 		ui.label(p,item[1],w*0.52,y,w*0.48-20,gap,15,ui.ink,true,2)
-		if i<items.size()-1: ui.panel(p,20,y+gap-1,w-40,1,"444958" if ui.dark else "e1e4eb",0)
+		if i<items.size()-1: ui.panel(p,20,y+gap-1,w-40,1,ui.visuals.skin.line,0)
 	ui.btn(p,"Retour",16,bottom,92,50,turn.bind(ui,step-1),ui.card,ui.ink)
 	pdf_button(ui,116,bottom,w-265,50)
 	var last=step==STEPS.size()-1

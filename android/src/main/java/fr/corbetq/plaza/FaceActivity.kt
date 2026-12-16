@@ -31,7 +31,8 @@ class FaceActivity : ComponentActivity() {
     private val worker=Executors.newSingleThreadExecutor()
     private val engine by lazy { Face2Mii(applicationContext) }
     private val main by lazy { ContextCompat.getMainExecutor(this) }
-    private val red=Color.rgb(228,24,53)
+    private val accentColor by lazy { intent.getIntExtra("accent",Color.rgb(228,24,53)) }
+    private val console by lazy { intent.getIntExtra("console",0) }
     private val navy=Color.rgb(23,26,34)
     private val mint=Color.rgb(64,245,206)
     private lateinit var preview:PreviewView
@@ -91,8 +92,8 @@ class FaceActivity : ComponentActivity() {
         setTypeface(null,Typeface.BOLD)
         setPadding(dp(6),0,dp(6),0)
         background=GradientDrawable().apply {
-            cornerRadius=dp(16).toFloat()
-            setColor(if(accent) red else Color.rgb(49,56,70))
+            cornerRadius=dp(when(console) { 1,2,3 -> 2; 4 -> 7; else -> 16 }).toFloat()
+            setColor(if(accent) accentColor else androidx.core.graphics.ColorUtils.blendARGB(navy,accentColor,.42f))
         }
         setOnClickListener { if(!busy) action() }
     }
@@ -109,7 +110,7 @@ class FaceActivity : ComponentActivity() {
             v.setPadding(bars.left,bars.top,bars.right,bars.bottom)
             insets
         }
-        val header=FrameLayout(this).apply { setBackgroundColor(red) }
+        val header=FrameLayout(this).apply { setBackgroundColor(accentColor) }
         header.addView(label("Face2Mii",21f).apply { setTypeface(null,Typeface.BOLD) })
         val back=button("‹",true){ finish() }.apply {
             contentDescription="Retour"

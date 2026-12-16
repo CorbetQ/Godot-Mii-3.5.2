@@ -386,7 +386,7 @@ func draw():
 			ui.label(b,"×" if deleting else "✓",6,4,24,26,17,ui.WHITE)
 	if saved_mode and not deleting and not names.is_empty() and names.size()<Wear.MAX_SAVED and pages[4]*6+6>names.size():
 		var index=names.size()%6
-		var b=ui.btn(pane,"",first+index%cols*tw,y0+int(index/cols)*th,tw-7,th-6,save_look,"31516e" if ui.dark else "d6f1f8",ui.ink,14,14)
+		var b=ui.btn(pane,"",first+index%cols*tw,y0+int(index/cols)*th,tw-7,th-6,save_look,ui.muted_theme,ui.ink,14,14)
 		ui.label(b,"+",0,th*0.5-37,tw-7,38,28,ui.ink)
 		ui.label(b,"Mémoriser",0,th*0.5,tw-7,28,14,ui.ink)
 	if names.is_empty():

@@ -153,6 +153,7 @@ func refresh_size():
 
 func place(parent,node,x,y,w,h):
 	if node is TextureRect and node.get_script()==null: visuals.sprite(node,w,h)
+	if node is ColorPickerButton: visuals.skin.picker(self,node)
 	parent.add_child(node)
 	node.position=Vector2(x,y)
 	node.size=Vector2(w,h)
@@ -161,6 +162,10 @@ func place(parent,node,x,y,w,h):
 func paint(parent,id,x,y,w,h,c=WHITE):
 	var p=Paint.new(id,c)
 	p.dark=dark
+	p.primary=Color(RED)
+	if id=="portrait_stage" and db.settings.console:
+		p.stage_color=Color(surface)
+		visuals.skin.tone(self,p,surface,w,h,visuals.skin.Role.STAGE)
 	return place(parent,p,x,y,w,h)
 
 func style(c,r=20,shadow=0,border=0):
@@ -177,12 +182,19 @@ func style(c,r=20,shadow=0,border=0):
 	s.shadow_color=Color("06122129" if dark else "1a254717")
 	s.set_border_width_all(border)
 	s.border_color=Color("4b5260" if dark else "e0e4e9")
+	visuals.skin.box(s,r,shadow,border)
 	return s
 
 func panel(parent,x,y,w,h,c=WHITE,r=20,shadow=0,border=0):
 	var n=Panel.new()
 	n.mouse_filter=MOUSE_FILTER_IGNORE
 	n.add_theme_stylebox_override("panel",style(c,r,shadow,border))
+	if r==0 and c==canvas_color:
+		visuals.skin.tone(self,n,c,w,h,visuals.skin.Role.PAPER)
+	elif r==0 and c==RED:
+		visuals.skin.tone(self,n,c,w,h,visuals.skin.Role.HEADER)
+	elif r>0 and (border or shadow or w>80):
+		visuals.skin.tone(self,n,c,w,h)
 	return place(parent,n,x,y,w,h)
 
 func legible_on(color,preferred=WHITE):
@@ -199,7 +211,7 @@ func type_size(fs,height):
 func focus_ring(radius,background):
 	var ring=style("00000000",radius)
 	ring.set_border_width_all(3)
-	ring.border_color=legible_on(background,"004dc6" if not dark else "ffcf52")
+	ring.border_color=legible_on(background,visuals.skin.marker)
 	ring.draw_center=false
 	return ring
 
@@ -238,12 +250,13 @@ func btn(parent,txt,x,y,w,h,action,c=WHITE,fg=INK,fs=16,r=12):
 		var bg=Color(c)
 		var front=Color(fg)
 		var fill=bg.darkened(0.08) if state.ends_with("pressed") else bg
+		if state.ends_with("pressed") and bg==Color(card): fill=Color(visuals.skin.pressed)
 		if fill.a>0.95: front=legible_on(fill,fg)
 		var s=style(fill,r,3 if not state.ends_with("pressed") and bg.a>0 else 0,1 if bg==Color(card) else 0)
 		if visuals.pixels() and bg.a>0.95 and state!="focus":
 			s.set_border_width_all(2)
 			s.border_width_bottom=4
-			s.border_color=Color("121530" if not dark else "b6c1ed")
+			s.border_color=Color(visuals.skin.edge)
 			s.anti_aliasing=false
 		if contrast and bg in [Color(card),Color(surface)]:
 			s.set_border_width_all(2)
@@ -257,6 +270,7 @@ func btn(parent,txt,x,y,w,h,action,c=WHITE,fg=INK,fs=16,r=12):
 		s.content_margin_bottom=1
 		b.add_theme_stylebox_override(state,s)
 		b.add_theme_color_override("font_"+("color" if state=="normal" else state+"_color"),front)
+	visuals.skin.tone(self,b,c,w,h)
 	b.pivot_offset=Vector2(w,h)/2
 	if db.settings.motion: b.button_down.connect(func(): b.scale=Vector2.ONE*0.96)
 	b.button_up.connect(func(): b.scale=Vector2.ONE)
@@ -274,15 +288,15 @@ func thumb_texture():
 		thumb.fill_to=Vector2(1.0,0.5)
 		var gradient=Gradient.new()
 		gradient.offsets=PackedFloat32Array([0.0,0.55,0.62,0.86,0.95,1.0])
-		gradient.colors=PackedColorArray([Color.WHITE,Color.WHITE,Color(RED),Color(RED),Color("e41c3600"),Color("e41c3600")])
+		gradient.colors=PackedColorArray([Color.WHITE,Color.WHITE,Color(visuals.skin.marker),Color(visuals.skin.marker),Color(Color(visuals.skin.marker),0.),Color(Color(visuals.skin.marker),0.)])
 		thumb.gradient=gradient
 	return thumb
 
-func style_slider(bar):
-	bar.add_theme_stylebox_override("slider",style("484f60" if dark else "dfe3eb",4))
-	bar.get_theme_stylebox("slider").content_margin_top=3
-	bar.get_theme_stylebox("slider").content_margin_bottom=3
-	for state in ["grabber_area","grabber_area_highlight"]: bar.add_theme_stylebox_override(state,style(RED,4))
+func style_slider(bar,half_height=3):
+	bar.add_theme_stylebox_override("slider",style(visuals.skin.line,4))
+	bar.get_theme_stylebox("slider").content_margin_top=half_height
+	bar.get_theme_stylebox("slider").content_margin_bottom=half_height
+	for state in ["grabber_area","grabber_area_highlight"]: bar.add_theme_stylebox_override(state,style(visuals.skin.marker,4))
 	for state in ["grabber","grabber_highlight"]: bar.add_theme_icon_override(state,thumb_texture())
 
 func stage(parent,x,y,w,h,quality=db.settings.quality):
@@ -290,6 +304,10 @@ func stage(parent,x,y,w,h,quality=db.settings.quality):
 	parent.add_child(v)
 	v.position=Vector2(x,y)
 	v.setup(w,h,[1.0,1.65,2.2][int(quality)],int(quality))
+	# Map the 240-line reference raster to a 432-point phone. Keep the
+	# backing size of offscreen atlases and export targets independent.
+	if v.console==4 and minf(w,h)>144 and v.get_viewport()==get_viewport():
+		v.vp.size=Vector2i((v.size*(240.0/432.0)).round())
 	if quality==2 and db.settings.smooth and db.settings.console not in [1,2,3,4]: v.vp.msaa_3d=Viewport.MSAA_4X
 	return v
 
@@ -337,7 +355,9 @@ func go(dst,returning=false):
 	var has_dock=W<=H and hub.has_bar()
 	var bottom=card if has_dock and (not db.settings.collapse or experience.unfolded) else canvas_color
 	RenderingServer.set_default_clear_color(Color(bottom))
-	if native: native.navigationtheme(dark,"#"+Color(bottom).to_html(false))
+	if native:
+		native.navigationtheme(dark,"#"+Color(bottom).to_html(false))
+		if native.has_method("cameratheme"): native.cameratheme("#"+RED,db.settings.console)
 	muted_theme=Color(card).lerp(Color(RED),0.23 if dark else 0.095).to_html(false)
 	tab_tint=Color(RED).lightened(0.61).to_html(false) if dark else Color(RED).darkened(0.13).to_html(false)
 	accent=RED if db.settings.accent in ["079fe3","069fe1","e41c36"] else db.settings.accent
@@ -386,22 +406,24 @@ func symbol(parent,id,x,y,side,tint=""):
 	return place(parent,icon,x,y,side,side)
 
 func switch_icon(b,x,y,on):
-	panel(b,x,y,46,26,accent if on else ("65738b" if dark else "6e7c92"),13)
+	panel(b,x,y,46,26,accent if on else (Color(ink).lerp(Color(card),0.44)),13)
 	panel(b,x+(23 if on else 3),y+3,20,20,WHITE,10,1)
 
 func highlight(button):
 	button.accessibility_description="Sélectionné"
 	for state in ["normal","hover","pressed","hover_pressed"]:
 		var s=button.get_theme_stylebox(state).duplicate()
-		s.border_color=Color("ff8c9d" if dark else "cb0f2c")
-		s.set_border_width_all(3)
+		s.border_color=Color(visuals.skin.indicator if db.settings.console==4 else visuals.skin.marker)
+		s.set_border_width_all(4 if db.settings.console==4 else 3)
 		button.add_theme_stylebox_override(state,s)
 
 func tab(parent,txt,x,y,w,h,action,on,vertical=false):
-	var b=btn(parent,txt,x,y,w,h,action,muted_theme if on else card,tab_tint if on else ink,14)
+	var strong=on and db.settings.console!=0
+	var b=btn(parent,txt,x,y,w,h,action,RED if strong else (muted_theme if on else card),WHITE if strong else (tab_tint if on else ink),14)
 	if on:
-		if vertical: panel(b,0,2,5,h-4,RED,3)
-		else: panel(b,(w-32)/2,h-5,32,3,RED,2)
+		var mark=visuals.skin.indicator if strong else RED
+		if vertical: panel(b,2,3,4,h-7,mark,2)
+		else: panel(b,(w-32)/2,h-7,32,3,mark,2)
 		b.accessibility_name=txt+", sélectionné"
 	return b
 
@@ -594,7 +616,7 @@ func celebrate(parent,at,span,hearts=false):
 func toast(txt):
 	if is_instance_valid(toast_node): toast_node.queue_free()
 	var top=13 if route in ["Dressing","Atelier","Studio photo"] else H-139
-	toast_node=panel(self,13,top,W-26,48,"192b3def",19,6)
+	toast_node=panel(self,13,top,W-26,48,visuals.skin.deep,19,6)
 	label(toast_node,txt,6,0,W-38,48,14,WHITE)
 	var t=toast_node.create_tween()
 	t.tween_interval(1.7)
@@ -607,11 +629,13 @@ func field(parent,txt,hint,x,y,w,action,n=24):
 	e.placeholder_text=hint
 	e.accessibility_name=hint
 	e.max_length=n
-	e.add_theme_font_override("font",Regular)
+	e.add_theme_font_override("font",visuals.PIXEL if visuals.pixels() else Regular)
 	e.add_theme_font_size_override("font_size",18 if reading else 16)
 	e.add_theme_color_override("font_color",Color(ink))
 	e.add_theme_color_override("font_placeholder_color",Color(ink if contrast else ("bfcde0" if dark else "566377")))
-	e.add_theme_color_override("caret_color",Color(accent))
+	e.add_theme_color_override("caret_color",Color(visuals.skin.marker))
+	e.add_theme_color_override("selection_color",Color(Color(visuals.skin.marker),0.32))
+	visuals.skin.tone(self,e,card,w,41)
 	var bg=style(card,12,2,1)
 	bg.content_margin_left=11
 	if contrast: bg.border_color=Color(ink)
@@ -811,7 +835,7 @@ func draw_picker():
 	plaza_picker(picker.size.x,picker.size.y)
 
 func plaza_picker(w,h):
-	panel(picker,14,h-63,w-28,1,"444854" if dark else "dfe2e6",0)
+	panel(picker,14,h-63,w-28,1,visuals.skin.line,0)
 	if cat==8 and detail_mode!="colors":
 		field(picker,a.name,"Prénom",18,12,w/2-25,write_text.bind("name"))
 		field(picker,a.nick,"Surnom",w/2+3,12,w/2-21,write_text.bind("nick"))
@@ -860,11 +884,7 @@ func adjustments(w,h):
 		slider.accessibility_name=spec[0]
 		slider.max_value=spec[1]
 		slider.value=a[k]
-		for part in ["slider","grabber_area","grabber_area_highlight"]:
-			var track=style("adb7c1" if part=="slider" else accent,5)
-			track.content_margin_top=5
-			track.content_margin_bottom=5
-			slider.add_theme_stylebox_override(part,track)
+		style_slider(slider,5)
 		slider.drag_started.connect(remember)
 		slider.value_changed.connect(move_slider.bind(k,number))
 		slider.drag_ended.connect(finish_slider)
@@ -883,6 +903,7 @@ func finish_slider(_changed):
 func swatch(k,i,x,y,w,h):
 	var c=D.tone(i,PALETTES[k],k)
 	var b=btn(picker,"",x,y,w,h,choose.bind(k,i),c,WHITE,15,min(16,h/2))
+	b.material=null
 	var part={"tips":"Deuxième couleur","skin":"Peau","hair_color":"Cheveux","brow_color":"Sourcils","iris":"Yeux","lip":"Lèvres","frame":"Lunettes","beard_color":"Barbe","color":"Tenue"}.get(k,"Couleur")
 	b.accessibility_name=part+", teinte "+str(i+1)
 	if a[k]==i and not a.custom.has(k):
@@ -1161,7 +1182,7 @@ func thumbnail(parent,d,w,h,close=false,garment=-1,full_body=false,rear=false,fe
 	for k in ["name","stats","nick","group","trash","fav","closet","raw","birthday"]: visual.erase(k)
 	var aspect=1.0
 	if feature and feature!="hair_pin": aspect=snappedf(clampf(img.size.x/img.size.y,1,1.5),0.05)
-	var code=JSON.stringify(["profiles-v1",db.settings.console,feature,aspect,visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion,db.settings.smooth], "",true).sha256_text()
+	var code=JSON.stringify(["profiles-v2" if db.settings.console==4 else "profiles-v1",db.settings.console,feature,aspect,visual,close,garment,full_body,large,rear,db.settings.quality,db.settings.occlusion,db.settings.smooth], "",true).sha256_text()
 	if full_body and not thumbs.has(code): experience.load_portrait(code)
 	if code in thumbs: img.texture=thumbs[code]
 	else:
@@ -1411,7 +1432,7 @@ func profile():
 	for i in actions.size():
 		var width=(W-46)/2
 		var b=btn(page,"",18+i%2*(width+10),y+152+int(i/2)*step,width,step-7,profile_action.bind(i),card,ink,15)
-		var tint=("ff93a1" if dark else "bd142e") if i==5 or (i==2 and d.fav) else ink
+		var tint=(tab_tint) if i==5 or (i==2 and d.fav) else ink
 		symbol(b,icons[i],12,(step-29)/2,22,tint)
 		label(b,actions[i],40,0,width-48,step-7,15,tint)
 		b.accessibility_name=actions[i]
@@ -1660,8 +1681,8 @@ func sharing():
 	var change="Changer de Mii" if choosing else "Créer mon Mii"
 	preview.accessibility_name=d.name+", "+change
 	label(preview,d.name if choosing else "Modèle · "+d.name,16,h-49,W-211,38,19,ink,true,0)
-	panel(preview,W-196,h-49,149,36,"562534" if dark else "ffe7eb",18)
-	label(preview,change+"  ›",W-196,h-49,149,36,15,"ffb7c3" if dark else "bd142e")
+	panel(preview,W-196,h-49,149,36,muted_theme,18)
+	label(preview,change+"  ›",W-196,h-49,149,36,15,tab_tint)
 	if active().size()>1:
 		for i in 2:
 			btn(page,["‹","›"][i],27 if i==0 else W-73,140+h/2-26,46,48,cycle_share.bind(-1 if i==0 else 1),card,ink,25)
@@ -1966,7 +1987,7 @@ func preview_import():
 	show.setup(self,area,pending,true)
 	view=show.stage
 	var badge=import_system if import_system else ("QR Mii Plaza" if import_qr else "Mii Plaza")
-	var chip=panel(show,(W-230)/2,14,194,33,"1b3050df",17)
+	var chip=panel(show,(W-230)/2,14,194,33,visuals.skin.deep,17)
 	label(chip,badge,7,0,180,33,15,WHITE)
 	var prompt=place(page,Control.new(),0,y,W,136)
 	label(prompt,pending.name,16,0,W-32,49,32,ink)
@@ -2241,7 +2262,7 @@ func set_picker(w,step):
 		label(b,title,2,h-22,tw-10,22,14,ink)
 		if on:
 			highlight(b)
-			panel(b,8,7,21,21,"027665",11)
+			panel(b,8,7,21,21,RED,11)
 			label(b,"✓",8,7,21,21,14,WHITE)
 			b.accessibility_name=title+", sélectionné"
 
@@ -2419,7 +2440,7 @@ func arcade():
 		var record=0
 		for k in 3: record=max(record,int(db.scores.get(Games.NAMES[i]+" "+str(k+1),0)))
 		label(b,Games.NAMES[i],3,th-57,tw-6,29,18,ink)
-		label(b,"Record  ·  %d"%record if record else ("40 scènes  ›" if i==3 else "Jouer  ›"),2,th-31,tw-4,25,14,"ff9fb1" if dark else "ba1737")
+		label(b,"Record  ·  %d"%record if record else ("40 scènes  ›" if i==3 else "Jouer  ›"),2,th-31,tw-4,25,14,tab_tint)
 	label(page,"%d étoiles   ·   5 Espace    10 Nœud    20 Or"%db.points,8,H-(48 if wide else 133),W-16,42,15,ink)
 
 func open_game(i):

@@ -12,8 +12,8 @@ var edit=true
 func setup(ui,data):
 	track=data
 	ink=Color(ui.ink)
-	red=Color("ff6078" if ui.dark else ui.RED)
-	font=ui.Bold
+	red=Color(ui.visuals.skin.marker)
+	font=ui.visuals.PIXEL if ui.visuals.pixels() else ui.Bold
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 
 func _draw():

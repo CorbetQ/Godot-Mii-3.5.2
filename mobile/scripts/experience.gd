@@ -81,10 +81,11 @@ func show():
 	var w=prefs.w
 	var p=prefs.p
 	var gap=prefs.extra/6
-	prefs.line("Ambiance",0,20)
+	prefs.line("Ambiance de Studio Rouge" if opt.console else "Ambiance",0,20)
 	var width=(w+6)/5
 	for i in 5:
 		var b=ui.btn(p,("✓ " if i==opt.theme else "")+THEMES[i],i*width,39,width-6,48,change.bind(i,"theme"),BASE[i],ui.WHITE,15,16)
+		b.material=null
 		b.accessibility_name=THEMES[i]+(", sélectionné" if i==opt.theme else "")
 	prefs.line("Retour haptique",103+gap,18)
 	prefs.choice(139+gap,["Aucun","Léger","Marqué"],"haptic",[0,1,2])

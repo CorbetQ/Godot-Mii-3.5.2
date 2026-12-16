@@ -141,7 +141,7 @@ func group(y,height,rows):
 	for i in rows.size():
 		var item=rows[i]
 		var at=y+i*step
-		if i: ui.panel(p,71,at,w-91,1,"414858" if ui.dark else "e5e8ee",0)
+		if i: ui.panel(p,71,at,w-91,1,ui.visuals.skin.line,0)
 		entry(at,step,item[0],item[1],item[2],item[3])
 
 func quick(x,y,height,id,title,key):
@@ -192,7 +192,7 @@ func hub():
 	group(y,h-y,[
 		["music","Son et musique",music+" · "+fx,open.bind("Son et musique")],
 		["reading","Accessibilité","Texte, contraste et mouvement",open.bind("Accessibilité")],
-		["quality","Affichage","Qualité 3D · "+Options.QUALITY[opts.quality].to_lower()+"   ·   "+(NAMES[Options.COLORS.find(ui.accent)] if ui.accent in Options.COLORS else ui.experience.THEMES[opts.theme]),open.bind("Affichage")],
+		["quality","Affichage","Qualité 3D · "+Options.QUALITY[opts.quality].to_lower()+"   ·   "+(ui.visuals.NAMES[opts.console] if opts.console else (NAMES[Options.COLORS.find(ui.accent)] if ui.accent in Options.COLORS else ui.experience.THEMES[opts.theme])),open.bind("Affichage")],
 		["photo","Place et photos",("Ma Plaza" if opts.live else "Accueil")+" au démarrage · %d px"%opts.photo_size,open.bind("Place et photos")],
 		["file","Sauvegardes","%d Mii · Stockage et sauvegardes"%ui.active().size(),open.bind("Sauvegardes")],
 		["brand","Aide et infos","Guide, confidentialité et réinitialisation",open.bind("Aide et infos")]])
@@ -239,6 +239,7 @@ func display():
 		var on=(opts.accent if opts.console else ui.accent)==color
 		var locked=i==6 and ui.db.points<20
 		var b=ui.btn(p,"✓" if on else ("★" if locked else ""),i*span,y+37,span-7,48,ui.set_accent.bind(i,color),color,ui.WHITE,21,15)
+		b.material=null
 		b.accessibility_name=NAMES[i]+(", sélectionné" if on else (", à débloquer" if locked else ""))
 	line("Or débloqué" if ui.db.points>=20 else "Or · %d / 20 étoiles"%ui.db.points,y+90,15,true)
 	toggle(h-78,78,"Flou de mouvement","Pendant le zoom sur la place" if opts.motion else "Active les animations auto pour l’utiliser","blur",opts.motion)

@@ -71,8 +71,8 @@ func poses():
 		"tools": return more_tools()
 		"curve": return curve_editor()
 		"use": return use_pose()
-	undo_button=ui.btn(p,"↶",67,11,45,44,history.bind(false),"ad112a",ui.WHITE,26)
-	redo_button=ui.btn(p,"↷",w-113,11,45,44,history.bind(true),"ad112a",ui.WHITE,26)
+	undo_button=ui.btn(p,"↶",67,11,45,44,history.bind(false),ui.visuals.skin.deep,ui.WHITE,26)
+	redo_button=ui.btn(p,"↷",w-113,11,45,44,history.bind(true),ui.visuals.skin.deep,ui.WHITE,26)
 	update_history()
 	stage_preview(78,h-540)
 	strip=ui.place(p,Strip.new(),15,h-456,w-30,50)
@@ -95,6 +95,9 @@ func stage_preview(y,height):
 	box.clip_contents=true
 	var backdrop=ui.place(box,Backdrop.new(),0,0,box.size.x,height)
 	backdrop.dark=ui.dark
+	backdrop.tint=Color(ui.surface)
+	backdrop.paper=Color(ui.card)
+	ui.visuals.skin.tone(ui,backdrop,ui.card,box.size.x,height,ui.visuals.skin.Role.STAGE)
 	backdrop.zoom=zoomed
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	body_stage=ui.stage(box,0,0,box.size.x,height)
@@ -130,7 +133,7 @@ func draw_targets():
 	for i in 4:
 		var point=tip(i)
 		body_stage.draw_circle(point,10,Color.WHITE,true,-1,true)
-		body_stage.draw_circle(point,7,Color(ui.RED) if held==i else Color("158399"),true,-1,true)
+		body_stage.draw_circle(point,7,Color(ui.visuals.skin.marker) if held==i else Color(ui.visuals.skin.deep),true,-1,true)
 
 # Solve the planar two-link chain from the actual projected bind lengths.
 # The hip rotates about a common root, so its lateral offset matters too.
@@ -514,7 +517,7 @@ func gallery():
 		var id=first+i
 		var b=button("",h-418+int(i/5)*65,select_shape.bind(id),false,16+i%5*step,step-8,58)
 		b.accessibility_name=kind+" "+str(id+1)
-		b.add_theme_stylebox_override("normal",ui.style("e9f4ff" if id==current else "ffffff",12,1,1))
+		b.add_theme_stylebox_override("normal",ui.style(ui.muted_theme if id==current else ui.card,12,1,1))
 		var tex=ui.place(b,TextureRect.new(),5,4,b.size.x-10,50)
 		tex.texture=ui.Portrait.texture_for(field+"_"+str(id))
 		tex.expand_mode=TextureRect.EXPAND_IGNORE_SIZE

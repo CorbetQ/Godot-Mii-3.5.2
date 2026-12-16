@@ -6,14 +6,14 @@ const NOTES=[
 	["8 bits · 25 couleurs","Encre noire et tons francs."],
 	["16 bits · 256 couleurs","Ombres en paliers et ciel pastel."],
 	["Écran LCD · 4 tons","Pixels carrés et verts d’olive."],
-	["Polygones apparents","Textures réduites, lumière mate."],
+	["Facettes · 240 lignes","Textures 32 × 32 · RVB 5 bits."],
 	["Atelier Wii","Reflets chauds et onglets lagon."],
 	["Atelier à deux écrans","Damier turquoise et outils latéraux."],
 	["Atelier panoramique","Cheveux satinés et bandeau vert."]]
 const PIXEL=preload("res://art/Jersey10-Regular.ttf")
 const FILTER=preload("res://scripts/console_filter.gdshader")
 const LOW=preload("res://scripts/low_poly.gd")
-const COLUMNS=[0,144,192,108,248,640,400,1280]
+const COLUMNS=[0,144,192,108,240,640,400,1280]
 static var cubes={}
 static var current=0
 var editor=preload("res://scripts/console_editor.gd").new()
@@ -65,12 +65,10 @@ func install(app):
 	current=id
 	RenderingServer.global_shader_parameter_set("console_style",current)
 
+var skin=preload("res://scripts/console_skin.gd").new()
+
 func theme():
-	if current:
-		ui.RED=["","002a88","3835a2","315536","184f89","037763","136b52","437600"][current]
-		if not ui.dark and not ui.contrast:
-			ui.canvas_color=["","64b0ff","9adcf8","9ec871","ecf3fa","e5f7f6","e0f9ee","effbdd"][current]
-			ui.surface=["","c3d6fd","cdd5fa","c8e988","cfdef1","cfe5e3","c3ebdc","d7f0bc"][current]
+	skin.apply(ui,current)
 
 func page_filter():
 	screen=null

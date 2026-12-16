@@ -43,8 +43,8 @@ func build(owner,box):
 		if birthday.size()==2 and int(birthday[0])==life.date.day and int(birthday[1])==life.date.month:
 			event="Bon anniversaire, "+d.name+" !"
 			break
-	nav=ui.btn(box,"Ville   ›",11,size.y-55,95,43,show_map,"fffffff2",ui.INK,16,21)
-	find=ui.btn(box,"Suivre",11,60,98,42,follow,"182c49dc",ui.WHITE,15,21)
+	nav=ui.btn(box,"Ville   ›",11,size.y-55,95,43,show_map,ui.card,ui.ink,16,21)
+	find=ui.btn(box,"Suivre",11,60,98,42,follow,ui.visuals.skin.deep,ui.WHITE,15,21)
 	find.visible=false
 	dialogue=ui.label(box,"",12,57,size.x-24,36,17,ui.WHITE)
 	dialogue.add_theme_color_override("font_outline_color",Color("292745"))
@@ -95,7 +95,7 @@ func show_map():
 	if is_instance_valid(map): return
 	var ui=life.ui
 	map=ui.place(life.p,ColorRect.new(),0,0,life.w,life.h)
-	map.color=Color("0a162bb9")
+	map.color=Color(Color(ui.visuals.skin.deep).darkened(.67),.72)
 	var w=minf(life.w-28,480)
 	var h=minf(710,life.h-34)
 	var card=ui.panel(map,(life.w-w)/2,(life.h-h)/2,w,h,ui.canvas_color,26,6)

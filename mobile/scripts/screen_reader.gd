@@ -76,6 +76,7 @@ func framing():
 	var pos=Vector2((w-size.x)/2,184+(h-337-size.y)/2)
 	ui.draw_qr(p,original,pos.x,pos.y,size.x,size.y)
 	frame=ui.place(p,preload("res://scripts/selection_frame.gd").new(),pos.x,pos.y,size.x,size.y)
+	frame.handle=Color(ui.visuals.skin.marker)
 	frame.area=crop
 	frame.cells=Vector2i(grid()[1],grid()[2])
 	button("Image entière",h-126,reset_frame)

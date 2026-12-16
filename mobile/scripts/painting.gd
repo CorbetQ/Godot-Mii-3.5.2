@@ -2,6 +2,8 @@ extends Control
 var kind=""
 var shade=Color.WHITE
 var dark=false
+var primary=Color("e41c36")
+var stage_color=Color.TRANSPARENT
 var t=0.0
 var tex
 func _init(type="",c=Color.WHITE):
@@ -55,7 +57,7 @@ func studio():
 	var cy=(foot+60)/2 if hero else h*0.49
 	var radius=minf(w*0.262,(foot-62)*0.432) if hero else minf(w*0.4,h*0.465)
 	if not hero:
-		box(0,0,w,h,20,"232d42" if dark else "e3ecf8")
+		box(0,0,w,h,20,stage_color if stage_color.a>0 else ("232d42" if dark else "e3ecf8"))
 	var center=Vector2(cx,cy)
 	var glow=Color("ffffff10" if hero or dark else "ffffff58")
 	draw_circle(center,radius,glow,true,-1,true)
@@ -72,11 +74,11 @@ func studio():
 		sparkle(cx+radius*0.87,cy-radius*0.46,6)
 		sparkle(cx+radius*0.72,cy-radius*0.67,3)
 		var base=radius*0.77
-		oval(cx,foot+7,base+4,base*0.14,"930c2666")
-		oval(cx,foot+4,base,base*0.14,"ffa4b1")
-		oval(cx,foot,base,base*0.14,"fff5f7")
-		oval(cx,foot,base*0.88,base*0.109,"ffdce3")
-		oval(cx,foot,base*0.51,base*0.077,"94243d36")
+		oval(cx,foot+7,base+4,base*0.14,Color(primary.darkened(.4),.4))
+		oval(cx,foot+4,base,base*0.14,primary.lightened(.61))
+		oval(cx,foot,base,base*0.14,primary.lightened(.96))
+		oval(cx,foot,base*0.88,base*0.109,primary.lightened(.85))
+		oval(cx,foot,base*0.51,base*0.077,Color(primary.darkened(.33),.21))
 
 static var portrait_light
 

@@ -186,7 +186,7 @@ func draw():
 		meter.show_percentage=false
 		meter.value=progress
 		meter.add_theme_stylebox_override("fill",ui.style(ui.accent,7))
-		meter.add_theme_stylebox_override("background",ui.style("a7b3bd",7))
+		meter.add_theme_stylebox_override("background",ui.style(ui.visuals.skin.line,7))
 		ui.place(page,meter,35,y+67,w-139,14)
 		progress_text=ui.label(page,str(progress)+" %",w-98,y+54,72,40,16,ui.ink)
 	else:

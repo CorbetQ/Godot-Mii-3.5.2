@@ -26,6 +26,34 @@ func triangles(actor):
 			count+=(ix.size() if ix!=null else array[Mesh.ARRAY_VERTEX].size())/3
 	return count
 
+func vertices(actor):
+	var count=0
+	for part in actor.find_children("*","MeshInstance3D",true,false):
+		if not part.mesh or not part.is_visible_in_tree(): continue
+		for i in part.mesh.get_surface_count():
+			count+=part.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX].size()
+	return count
+
+func controls(mode):
+	# A second route must use the current skin even when it contains no 3D.
+	for night in [false,true]:
+		ui.db.settings.dark=night
+		ui.go("Bibliothèque")
+		var field=ui.page.find_children("*","LineEdit",true,false)[0]
+		var tab=button("Tous, sélectionné")
+		check((field.material!=null)==(mode!=0),"field finish "+str(mode))
+		check((tab.material!=null)==(mode!=0),"tab finish "+str(mode))
+		if mode:
+			check(tab.get_theme_stylebox("normal").bg_color.is_equal_approx(Color(ui.RED)),"active tab "+str(mode))
+			check(ui.accent==ui.RED,"accent "+str(mode))
+		var sample=ui.thumb_texture().gradient.colors[2]
+		check(sample.is_equal_approx(Color(ui.visuals.skin.marker)),"slider colour "+str(mode))
+		ui.hub.confirm("Titre","Détail","Tester",Callable())
+		check((button("Tester").material!=null)==(mode!=0),"modal finish "+str(mode))
+		ui.hub.close_dialog()
+		await process_frame
+	ui.db.settings.dark=false
+
 func button(title):
 	for b in ui.page.find_children("*","Button",true,false):
 		if b.accessibility_name==title: return b
@@ -60,6 +88,7 @@ func run():
 	ui.go("Accueil")
 	await settle()
 	var normal=triangles(ui.view.actors[0])
+	var full_vertices=vertices(ui.view.actors[0])
 	var original=ui.db.draft.duplicate(true)
 	for i in [1,2,3,4,5,6,7,0]:
 		ui.set_preference("console",i,"Accueil")
@@ -93,7 +122,9 @@ func run():
 		if i==4:
 			var low=triangles(ui.view.actors[0])
 			print("N64 triangles ",normal," -> ",low)
-			check(low<normal and low>0,"real mesh reduction")
+			check(low<normal*0.5 and low>1000,"silhouette budget")
+			check(vertices(ui.view.actors[0])<full_vertices*0.5,"compact vertex streams")
+			check(ui.view.vp.size==Vector2i((ui.view.size*(240./432.)).round()),"native N64 raster")
 			check(not ui.view.lighting.rim.visible and not ui.view.lighting.key.shadow_enabled,"single key")
 		if i>=5:
 			ui.go("Atelier")
@@ -115,6 +146,14 @@ func run():
 		if i==0:
 			check(triangles(ui.view.actors[0])==normal,"pooled meshes untouched")
 			check(not ui.visuals.screen,"restore original")
+		await controls(i)
+	ui.db.settings.contrast=true
+	ui.set_preference("console",4,"Bibliothèque")
+	check(button("Tous, sélectionné").material==null,"high contrast avoids pattern")
+	ui.db.settings.contrast=false
+	ui.set_preference("console",0,"Bibliothèque")
+	ui.set_preference("theme",2,"Bibliothèque")
+	check(ui.RED==ui.experience.BASE[2] and ui.visuals.skin.marker==ui.RED,"studio palette restored")
 	ui.queue_free()
 	await create_timer(.45).timeout
 	print("Console styles failures: ",failures)

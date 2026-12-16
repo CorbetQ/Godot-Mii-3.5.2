@@ -11,12 +11,30 @@ uniform sampler2D metalness : hint_default_black, filter_linear_mipmap;
 uniform sampler2D coverage : hint_default_white, filter_linear_mipmap;
 uniform sampler2D rough : hint_default_white, filter_linear_mipmap;
 
+// The RDP interpolates the nearest triangle of texels, not all four.
+// Sample a mip of the source atlas as a 32 x 32 RGBA16-equivalent tile.
+vec3 tile(vec2 uv) {
+	vec2 cell=uv*32.-.5;
+	vec2 f=fract(cell);
+	vec2 corner=floor(cell)+.5;
+	float side=1.;
+	if(f.x+f.y>1.) {
+		f=1.-f;
+		corner+=1.;
+		side=-1.;
+	}
+	float lod=max(0.,log2(float(textureSize(albedo,0).x)/32.));
+	vec3 a=textureLod(albedo,corner/32.,lod).rgb;
+	vec3 b=textureLod(albedo,(corner+vec2(side,0.))/32.,lod).rgb;
+	vec3 c=textureLod(albedo,(corner+vec2(0.,side))/32.,lod).rgb;
+	return a+(b-a)*f.x+(c-a)*f.y;
+}
+
 void fragment(){
 	tier=render_tier(CAMERA_VISIBLE_LAYERS);
 	shape=studio_normal(NORMAL,VERTEX);
 	velvet=0.072;
-	vec2 sample_uv=console_style==4 ? (floor(UV*32.)+0.5)/32. : UV;
-	vec3 ink=texture(albedo,sample_uv).rgb;
+	vec3 ink=console_style==4 ? tile(UV) : texture(albedo,UV).rgb;
 	vec3 base=pattern ? ink : tint.rgb*(underlayer ? mix(vec3(1.),ink,0.06) : ink);
 	if(tier<2){
 		ALBEDO=base;

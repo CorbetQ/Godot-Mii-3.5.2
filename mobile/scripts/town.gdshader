@@ -25,6 +25,7 @@ float noise2(vec2 uv){
 }
 void fragment(){
 	tier=render_tier(CAMERA_VISIBLE_LAYERS);
+	NORMAL=studio_normal(NORMAL,VERTEX);
 	// Dither geometry between the lens and its subject. Leave the paving intact.
 	if (cut_distance>0.0 && world_pos.y>0.14 && -VERTEX.z<cut_distance) {
 		float coverage=smoothstep(cut_distance-0.8,cut_distance,-VERTEX.z);
@@ -114,7 +115,9 @@ void fragment(){
 	}
 }
 void light(){
-	if(tier==0) {
+	if(console_style==4) {
+		DIFFUSE_LIGHT=console_diffuse(NORMAL,LIGHT,vec3(1.))*mix(vec3(1.),vec3(.51,.61,.8),night);
+	}else if(tier==0) {
 		DIFFUSE_LIGHT=studio_lamp(LIGHT_COLOR,0.52)*mix(vec3(1.),vec3(0.64,0.69,0.82),night)*(material_id==5.0?0.34:1.);
 	}else if(tier==1) {
 		if(is_key(LIGHT,INV_VIEW_MATRIX)){

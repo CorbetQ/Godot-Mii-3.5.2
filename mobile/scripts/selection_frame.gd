@@ -1,4 +1,5 @@
 extends Control
+var handle=Color.WHITE
 # Selection is relative to the displayed image, independent of screen DPI.
 var area=Rect2(0,0,1,1)
 var cells=Vector2i.ONE
@@ -29,7 +30,7 @@ func _draw():
 	draw_rect(r,Color.WHITE,false,2)
 	for point in corners(r):
 		draw_circle(point,10,Color.WHITE)
-		draw_circle(point,7,Color("e71939"))
+		draw_circle(point,7,handle)
 
 func guide(a,b):
 	draw_line(a,b,Color("11172e99"),3.0)

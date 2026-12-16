@@ -134,6 +134,14 @@ func flush():
 				mesh.bottom_radius=1
 				mesh.top_radius=0.02 if kind=="cone" else 1.0
 				mesh.radial_segments=(32 if landscape else 48) if kind=="disc" else (9 if landscape else 14)
+		if stage and stage.console==4:
+			if mesh is SphereMesh:
+				mesh.radial_segments=mini(mesh.radial_segments,8)
+				mesh.rings=mini(mesh.rings,3)
+			elif mesh is CylinderMesh: mesh.radial_segments=12 if kind=="disc" else 6
+			elif mesh is TorusMesh:
+				mesh.rings=mini(mesh.rings,14)
+				mesh.ring_segments=4
 		var node=MultiMeshInstance3D.new()
 		var mm=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D

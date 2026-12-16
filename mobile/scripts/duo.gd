@@ -107,7 +107,7 @@ func fill_list():
 		ui.label(b,d.name,96,cy-31,b.size.x-185,33,19,ui.ink,true,0)
 		var desc=d.group if d.group!="" else Social.rank_name(r[1])
 		ui.label(b,desc+"  ·  N° "+str(r[0]+1),96,cy+3,b.size.x-172,25,14,ui.ink,false,0)
-		ui.label(b,str(r[1])+" %  ›",b.size.x-89,cy-22,82,44,16,"ff93a7" if ui.dark else "bd142e")
+		ui.label(b,str(r[1])+" %  ›",b.size.x-89,cy-22,82,44,16,ui.tab_tint)
 
 func select(id):
 	other=id
@@ -147,7 +147,7 @@ func visit():
 	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
 	button("Autre voisin",y,pick_another,false,w-147,131,43)
 	var rail=ui.panel(p,16,y+57,w-32,11,ui.surface,6)
-	gauge=ui.panel(rail,0,0,0,11,"fa506a",6)
+	gauge=ui.panel(rail,0,0,0,11,ui.visuals.skin.marker,6)
 	update_gauge(false)
 	play(current_action,fresh)
 	if fresh and ui.db.settings.motion:
@@ -265,7 +265,7 @@ func timeline():
 		var icon=ui.panel(item,10,cy-30,60,60,ui.surface,16)
 		ui.symbol(icon,["brand","home","music","face","photo","gallery","arcade"][event[0]],12,12,36)
 		var stamp="Aujourd’hui" if event[3]==day else "%02d/%02d/%04d"%[event[3]%100,event[3]/100%100,event[3]/10000]
-		ui.label(item,stamp+"   ·   "+Social.ACTIONS[event[0]],84,cy-31,w-147,28,14,"ff93a7" if ui.dark else "bd142e",true,0)
+		ui.label(item,stamp+"   ·   "+Social.ACTIONS[event[0]],84,cy-31,w-147,28,14,ui.tab_tint,true,0)
 		ui.label(item,a.name+" et "+b.name,84,cy-2,w-147,32,17,ui.ink,true,0)
 		ui.label(item,"›",w-65,cy-20,28,40,25,ui.ink)
 

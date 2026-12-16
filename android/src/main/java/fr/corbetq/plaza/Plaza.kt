@@ -27,6 +27,14 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     private var update: Update? = null
 
     private var lastInsets=""
+    private var cameraAccent = android.graphics.Color.rgb(228,24,53)
+    private var cameraStyle = 0
+
+    @UsedByGodot
+    fun cameratheme(accent: String, style: Int) {
+        cameraAccent = android.graphics.Color.parseColor(accent)
+        cameraStyle = style
+    }
 
     // Use the private save volume and exclude blocks reserved by Android.
     @UsedByGodot
@@ -257,6 +265,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
             runOnUiThread {
                 try {
                     a.startActivityForResult(Intent(a,FaceActivity::class.java)
+                        .putExtra("accent",cameraAccent).putExtra("console",cameraStyle)
                         .putExtra("camera",type=="selfie"),807)
                 } catch (_:Exception) {
                     send("face_error","Ouverture impossible. Réessaie depuis Face2Mii.")

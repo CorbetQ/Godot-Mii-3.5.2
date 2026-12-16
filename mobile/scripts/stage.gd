@@ -39,7 +39,7 @@ func setup(w,h,ratio=2.0,profile=2):
 	if console:
 		Visuals.attach(vp,false,minf(w,h))
 		if console<=4: texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		if console==4: mask_side=256
+		if console==4: mask_side=224
 	return self
 
 func put(d,x,y,pixels,angle=0.0,garment_only=false):

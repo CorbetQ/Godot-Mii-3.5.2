@@ -60,8 +60,9 @@ func dock():
 	var page=ui.place(drawer,Control.new(),0,height-BAR_HEIGHT,ui.W,BAR_HEIGHT)
 	page.name="Tabs"
 	page.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	ui.panel(page,0,0,ui.W,BAR_HEIGHT,ui.card,0)
-	ui.panel(page,0,0,ui.W,1,"414853" if ui.dark else "d6dbe0",0)
+	var bar=ui.panel(page,0,0,ui.W,BAR_HEIGHT,ui.card,0)
+	ui.visuals.skin.tone(ui,bar,ui.card,ui.W,BAR_HEIGHT,ui.visuals.skin.Role.BAR)
+	ui.panel(page,0,0,ui.W,1,ui.visuals.skin.line,0)
 	var span=(ui.W-6)/5
 	for i in 5:
 		var extra=8.0
@@ -106,18 +107,20 @@ func home():
 	var h=ui.H
 	var page=ui.page
 	var end=minf(h*0.45,464)
-	ui.panel(page,0,0,w,h-76,ui.canvas_color,0)
 	var draft=not ui.db.draft.is_empty()
 	var person=ui.db.draft if draft else ui.current()
 	var first=not draft and ui.selected<0
-	ui.panel(page,0,-28,w,end+28,ui.RED,28)
+	var hero=ui.panel(page,0,-28,w,end+28,ui.RED,28)
 	var landscape=ui.db.settings.console in [1,2,3,4]
 	if landscape: ui.visuals.backdrop(page,w,end)
+	elif ui.db.settings.console>=6:
+		ui.visuals.skin.tone(ui,hero,ui.RED,w,end+28,ui.visuals.skin.Role.HERO)
+		ui.panel(page,0,0,w,72,ui.RED,0)
 	else: ui.paint(page,"spotlight",0,0,w,end).clip_contents=true
 	ui.symbol(page,"brand",18,16,42,ui.WHITE)
 	ui.label(page,"Mii Plaza",68,13,w-238,46,26,ui.WHITE,true,0)
 	var music=ui.db.settings.music
-	var song=ui.btn(page,"",w-151,15,45,44,ui.setting_home.bind("music"),Color(ui.RED).darkened(0.21).to_html(false),ui.WHITE,16,22)
+	var song=ui.btn(page,"",w-151,15,45,44,ui.setting_home.bind("music"),ui.visuals.skin.deep,ui.WHITE,16,22)
 	song.accessibility_name="Couper la musique" if music else "Activer la musique"
 	ui.symbol(song,"music" if music else "muted",10,10,24,ui.WHITE)
 	var score=ui.btn(page,"",w-96,15,80,44,ui.go.bind("Arcade"),ui.WHITE,ui.INK,16,22)
@@ -130,13 +133,13 @@ func home():
 		ui.panel(page,25,cy-110,160,105,ui.RED,4)
 	var status="BROUILLON" if draft else ("MODÈLE" if first else "MON MII")
 	if not draft and not first and ui.active().size()>1:
-		ui.btn(page,"Changer de Mii  ›",23,cy-118,164,42,ui.choose_avatar,Color(ui.RED).darkened(0.21).to_html(false),ui.WHITE,15,21)
+		ui.btn(page,"Changer de Mii  ›",23,cy-118,164,42,ui.choose_avatar,ui.visuals.skin.deep,ui.WHITE,15,21)
 	else:
 		ui.label(page,status,34 if landscape else 24,cy-101,w*0.42,30,15,ui.WHITE,true,0)
 	ui.label(page,person.name,33 if landscape else 22,cy-76,151 if landscape else w*0.46,68,47,ui.WHITE,true,0)
 	var title="Reprendre  ›" if draft else ("Créer mon Mii" if first else "Modifier  ›")
 	ui.btn(page,title,23,cy+13,164,50,ui.go.bind("Créer") if first else ui.edit_featured,ui.WHITE,ui.INK,17,25)
-	ui.btn(page,"Animations",23,cy+72,164,45,ui.performance.open.bind(ui,person),Color(ui.RED).darkened(0.21).to_html(false),ui.WHITE,16,22)
+	ui.btn(page,"Animations",23,cy+72,164,45,ui.performance.open.bind(ui,person),ui.visuals.skin.deep,ui.WHITE,16,22)
 	var vw=w*0.55
 	var vh=end-65
 	ui.view=ui.stage(page,w-vw,60,vw,vh)
@@ -157,9 +160,6 @@ func home():
 	for i in 6:
 		var tile=ui.btn(page,"",18+(tw+gap)*(i%2),end+18+(th+gap)*int(i/2),tw,th,actions[i],ui.card,ui.ink,16,18)
 		tile.accessibility_name=TILES[i]
-		for state in ["normal","hover","pressed"]:
-			var skin=tile.get_theme_stylebox(state)
-			if state=="pressed": skin.bg_color=Color("3c4353" if ui.dark else "ffe2e7")
 		var disc=minf(62,th*0.56)
 		var side=roundf(disc*0.66)
 		var top=(th-disc-32)*0.5
@@ -181,7 +181,7 @@ func create():
 	var draft=ui.db.draft
 	if draft:
 		var b=ui.btn(p,"",17,top,w-34,66,ui.edit_featured,ui.muted_theme)
-		ui.symbol(b,"editor",16,17,32,"ff8797" if ui.dark else ui.RED)
+		ui.symbol(b,"editor",16,17,32,ui.visuals.skin.marker)
 		ui.label(b,"Reprendre le brouillon",61,7,w-137,26,17,ui.ink,true,0)
 		ui.label(b,draft.name,61,32,w-137,24,15,muted,false,0)
 		ui.label(b,"›",w-80,6,35,54,30,ui.ink)
@@ -205,7 +205,7 @@ func create():
 		var entry=actions[i]
 		var height=stride-8
 		var b=ui.glass(p,17,top+stride*i,w-34,height,entry[3],16)
-		ui.symbol(b,entry[0],17,height/2-15,30,"ff8797" if ui.dark else ui.RED)
+		ui.symbol(b,entry[0],17,height/2-15,30,ui.visuals.skin.marker)
 		ui.label(b,entry[1],61,height/2-26,w-134,28,17,ui.ink,true,0)
 		ui.label(b,entry[2],61,height/2,w-134,25,14,muted,false,0)
 		ui.label(b,"›",w-80,0,35,height,30,muted)
@@ -227,7 +227,7 @@ func confirm(title,detail,accept,action,cancel="Annuler",on_cancel=Callable(),re
 	restore_focus=ui.get_viewport().gui_get_focus_owner()
 	if restore_focus: restore_focus.release_focus()
 	var shade=ColorRect.new()
-	shade.color=Color("08132199")
+	shade.color=Color(Color(ui.visuals.skin.deep).darkened(0.67),0.6)
 	dialog=ui.place(ui.page,shade,0,0,ui.W,ui.size.y)
 	dismiss=answer.bind(on_cancel)
 	var w=minf(ui.W-40,414.0)
