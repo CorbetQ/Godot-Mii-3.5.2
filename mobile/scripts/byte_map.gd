@@ -50,6 +50,16 @@ var layout
 var extras
 var imported=false
 var kind=0
+var problem=""
+var node_count=0
+var standalone=false
+
+# Android registers plugin methods in JNISingleton's Java map, separately
+# from Object.has_method(). Desktop test doubles can use regular methods.
+static func supports(bridge,method):
+	if not bridge: return false
+	if bridge.has_method("has_java_method"): return bridge.has_java_method(method)
+	return bridge.has_method(method)
 
 func capture(d,info,format_id,bridge):
 	kind=format_id
@@ -66,18 +76,34 @@ func capture(d,info,format_id,bridge):
 		data={MP:text.to_ascii_buffer(),ZIP:packed,DOC:raw}
 		spans.resize(raw.size())
 		index_json(raw,0,"")
-		if bridge and bridge.has_method("makeqr"): png=Marshalls.base64_to_raw(bridge.makeqr(text))
-	elif bridge and bridge.has_method("inspectqr"):
+		if supports(bridge,"makeqr"):
+			var image=bridge.makeqr(text)
+			if not image.is_empty(): png=Marshalls.base64_to_raw(image)
+	else:
+		if not supports(bridge,"inspectqr"):
+			problem="Le module de QR console est absent. Ouvre ce Mii dans l’application Android à jour."
+			return
 		var avatar=Console.convert(d,kind==3)
 		var sex=Console.gender(d)
 		var base=Console.payload(Console.convert(avatar) if kind==3 else avatar,sex)
 		var extended=Console.payload(avatar,sex) if kind==3 else ""
-		var parts=bridge.inspectqr(base,extended).split(":")
+		var response=bridge.inspectqr(base,extended)
+		if response.is_empty():
+			problem="Le module Android n’a pas pu générer le QR de ce Mii. Réessaie ou choisis un autre profil."
+			return
+		problem="Données de conversion incomplètes. Relance le calcul."
+		var parts=response.split(":")
 		if parts.size()!=(6 if kind==3 else 4): return
 		var layers=[]
-		for part in parts: layers.append(Marshalls.base64_to_raw(part))
+		for part in parts: layers.append(Marshalls.base64_to_raw(part) if part else PackedByteArray())
 		if layers[1].size()!=(144 if kind==3 else 112) or layers[2].size()!=96 or layers[3].size()!=192: return
 		if kind==3 and (layers[4].size()!=15 or layers[5].size()!=8): return
+		for field in layers[3]:
+			if field!=0 and (field<45 or field>=45+LABELS.size()): return
+		if kind==3:
+			for field in layers[5]:
+				if field<45 or field>=45+LABELS.size(): return
+		problem=""
 		png=layers[0]
 		data={WIRE:layers[1],VER:layers[2]}
 		layout=layers[3]
@@ -189,7 +215,8 @@ func spacing(raw,i,path):
 
 func index_json(raw,i,path,depth=0):
 	i=spacing(raw,i,path)
-	if depth>16 or i>=raw.size(): return -1
+	node_count+=1
+	if depth>(32 if standalone else 16) or i>=raw.size() or node_count>12000: return -1
 	lookup[path]=i
 	if raw[i] not in [123,91]:
 		var stop=token_end(raw,i)
@@ -213,8 +240,11 @@ func index_json(raw,i,path,depth=0):
 			var end=token_end(raw,i)
 			if end>=raw.size(): return -1
 			var key=JSON.parse_string(raw.slice(i,end).get_string_from_utf8())
-			if not key is String or key.length()>128: return -1
-			child=(path+"." if path else "")+key
+			if not key is String or key.length()>(512 if standalone else 128): return -1
+			if standalone and (key.is_empty() or "." in key or "[" in key or "]" in key):
+				child=path+"["+JSON.stringify(key)+"]"
+			else: child=(path+"." if path else "")+key
+			if child.length()>1024: return -1
 			mark(i,end-1,child,"Clé")
 			end=spacing(raw,end,child)
 			if end>=raw.size() or raw[end]!=58: return -1
@@ -228,6 +258,12 @@ func index_json(raw,i,path,depth=0):
 	mark(i,i,path,"Fin · "+container)
 	return i+1
 
+static func field_title(key):
+	if key in D.KEYS: return LABELS[D.KEYS.find(key)]
+	if key.begins_with("custom."): return "Couleur personnalisée"
+	if key.begins_with("outfit."): return CLOTHES.get(key.trim_prefix("outfit."),"Tenue")
+	return PLAZA.get(key,"")
+
 func json_field(raw,i):
 	var s=spans[i]
 	var path=s[2] if s[2] else "document"
@@ -239,10 +275,7 @@ func json_field(raw,i):
 	if s[3]=="Valeur" and key=="raw":
 		desc="Identifiant source retiré pour le partage." if value=='""' else "Données CharInfo sources en Base64."
 	if s[3]=="Valeur" and key!="raw":
-		var title=PLAZA.get(key,"")
-		if key in D.KEYS: title=LABELS[offset-45]
-		elif key.begins_with("custom."): title="Couleur personnalisée"
-		elif key.begins_with("outfit."): title=CLOTHES.get(key.trim_prefix("outfit."),"Tenue")
+		var title=field_title(key)
 		if title:
 			var part=value.left(19)+"…" if value.length()>20 else value
 			desc="%s  ·  %s  ·  %d/%d en UTF-8"%[title,part,i-s[0]+1,s[1]-s[0]+1]

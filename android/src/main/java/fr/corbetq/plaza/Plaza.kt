@@ -317,7 +317,8 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         if (text.startsWith(AnimationQr.PREFIX)) {
             return try { qrPng(AnimationQr.matrix(text)) } catch (_: Exception) { "" }
         }
-        return qrPng(QRCodeWriter().encode(text,BarcodeFormat.QR_CODE,760,760))
+        return try { qrPng(QRCodeWriter().encode(text,BarcodeFormat.QR_CODE,760,760)) }
+            catch (_: com.google.zxing.WriterException) { "" }
     }
 
     @UsedByGodot
@@ -340,7 +341,8 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     fun inspectqr(base:String, expanded:String):String = try {
         val snapshot = Legacy.inspect(Base64.decode(base,Base64.DEFAULT),
             if (expanded.isEmpty()) null else Base64.decode(expanded,Base64.DEFAULT))
-        val png = qrPng(Legacy.render(snapshot.first()))
+        // The encoded record is still inspectable if rendering fails.
+        val png = try { qrPng(Legacy.render(snapshot.first())) } catch (_: Exception) { "" }
         png + ":" + snapshot.joinToString(":") { encode(it) }
     } catch (_:Exception) {
         ""
@@ -461,6 +463,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                 804 -> checkNotNull(resolver.openInputStream(checkNotNull(data.data))).use { input ->
                     val cap=when(operation) {
                         "inspect_file" -> 16384
+                        "inspect_json" -> 1024*1024
                         "backup" -> 32*1024*1024
                         "image","extra_fabric","extra_screen" -> 20_000_000
                         else -> 5_000_000
@@ -470,6 +473,10 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                     while(true) {
                         val n=input.read(buf)
                         if(n<0) break
+                        if (operation=="inspect_json" && bytes.size()+n>cap) {
+                            send("error","Fichier JSON trop volumineux · 1 Mio maximum")
+                            return@safe
+                        }
                         require(bytes.size()+n<=cap)
                         bytes.write(buf,0,n)
                     }

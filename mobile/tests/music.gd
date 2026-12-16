@@ -15,7 +15,7 @@ func run():
 	root.add_child(ui)
 	await process_frame
 	var music=ui.soundtrack
-	verify(ProjectSettings.get_setting("application/config/version")=="2.0.11","exported version")
+	verify(ProjectSettings.get_setting("application/config/version")=="2.0.12","exported version")
 	verify(ui.db.settings.music,"enabled on first run")
 	if ResourceLoader.exists(music.BUILTIN):
 		verify(music.stream and music.stream.loop and music.playing,"default loop")

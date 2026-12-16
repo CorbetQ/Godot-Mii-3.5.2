@@ -2,6 +2,9 @@ extends RefCounted
 
 const Map=preload("res://scripts/byte_map.gd")
 const PAGE=32
+const Reader=preload("res://scripts/json_viewer.gd")
+const JSON_TAB=5
+var viewer
 var ui
 var prefs:
 	get: return ui.prefs
@@ -20,6 +23,7 @@ var h
 
 func select(index):
 	id=index
+	viewer=null
 	snapshots.clear()
 	external={}
 	info=null
@@ -32,6 +36,9 @@ func draw(settings):
 	ui=settings.ui
 	w=prefs.w
 	h=prefs.h
+	if viewer and viewer.standalone:
+		render()
+		return
 	if not external and (id<0 or id>=ui.db.people.size() or avatar().trash):
 		select(-1)
 		for j in ui.db.people.size():
@@ -44,6 +51,7 @@ func draw(settings):
 		prefs.line("Choisis un fichier ou crée ton premier Mii.",229,16,true,0,w,1)
 		prefs.action("Créer un Mii",298,ui.go.bind("Créer"),true)
 		prefs.action("Ouvrir un fichier .miiplaza",364,ui.pick.bind("inspect_file"))
+		prefs.action("Ouvrir un .json",430,ui.pick.bind("inspect_json"))
 		return
 	if info==null: info=Map.D.char_bytes(avatar())
 	render()
@@ -65,6 +73,31 @@ func load_file(raw):
 	at=s.lookup.get("avatar.name",0)
 	ui.go("Réglages")
 
+func load_json(raw):
+	var next=Reader.new()
+	var error=next.open_file(raw)
+	if error:
+		ui.toast(error)
+		return
+	viewer=next
+	ui.go("Réglages")
+
+func close_json():
+	if viewer.back(): return
+	viewer=null
+	if id<0 and not external: ui.go("Réglages")
+	else: render()
+
+func view_bytes(index):
+	var qr=viewer.source==Map.DOC
+	viewer=null
+	kind=1 if qr else Map.FILE_ID
+	show(Map.DOC if qr else Map.FILE,index)
+
+func retry():
+	snapshots.erase(kind)
+	render()
+
 func snapshot(index):
 	if not snapshots.has(index):
 		var s=Map.new()
@@ -73,7 +106,20 @@ func snapshot(index):
 	return snapshots[index]
 
 func format_tab(index):
-	if kind==index: return
+	if index==JSON_TAB:
+		if viewer: return
+		var qr=kind==1
+		var bytes=snapshot(1 if qr else Map.FILE_ID)
+		var source=Map.DOC if qr else Map.FILE
+		if not bytes.data.has(source):
+			ui.toast("Impossible de lire ce document")
+			return
+		viewer=Reader.new()
+		viewer.open(bytes,source,at if layer==source else 0)
+		render()
+		return
+	if kind==index and not viewer: return
+	viewer=null
 	kind=index
 	layer=[Map.CHAR,Map.MP,Map.WIRE,Map.WIRE,Map.FILE][index]
 	at=0
@@ -129,6 +175,12 @@ func render():
 		holder.visible=false
 		holder.queue_free()
 	holder=ui.place(prefs.p,Control.new(),0,0,w,h)
+	if viewer and viewer.standalone:
+		ui.btn(holder,"‹  Retour",0,0,96,50,close_json,ui.card,ui.ink)
+		ui.label(holder,"Document JSON",100,0,w-215,50,18,ui.ink)
+		ui.btn(holder,"Exporter",w-111,0,111,50,viewer.save,ui.accent,ui.WHITE)
+		viewer.draw(self,holder,62)
+		return
 	var s=snapshot(kind)
 	if full:
 		picture(s)
@@ -141,19 +193,31 @@ func render():
 	ui.label(pick,"Fichier ouvert" if external else "Changer de Mii",59,26,w-224,23,14,prefs.muted,false,0)
 	ui.label(pick,"›",w-172,0,29,53,24,ui.ink)
 	var see=not s.png.is_empty()
-	var cmd=ui.btn(holder,"Voir le QR" if see else ("Exporter" if kind in [0,Map.FILE_ID] else "Exporter .bin"),w-129,0,129,54,toggle_qr if see else save,ui.accent,ui.WHITE)
-	cmd.disabled=s.data.is_empty()
-	var order=[0,Map.FILE_ID,1,2,3]
-	var col=(w+5)/order.size()
+	if viewer:
+		ui.btn(holder,"Exporter .json",w-129,0,129,54,viewer.save,ui.accent,ui.WHITE)
+	elif s.data.is_empty():
+		ui.btn(holder,"Réessayer",w-129,0,129,54,retry,ui.accent,ui.WHITE)
+	else:
+		ui.btn(holder,"Voir le QR" if see else ("Exporter" if kind in [0,Map.FILE_ID] else "Exporter .bin"),w-129,0,129,54,toggle_qr if see else save,ui.accent,ui.WHITE)
+	var order=[0,Map.FILE_ID,JSON_TAB,1,2,3]
+	var start_x=0.0
 	for j in order.size():
 		var tab_id=order[j]
-		var title="Wii U/3DS" if tab_id==2 else Map.FORMATS[tab_id]
-		var tab=ui.tab(holder,title,j*col,64,col-5,43,format_tab.bind(tab_id),kind==tab_id)
+		var title="JSON" if tab_id==JSON_TAB else ("Wii U/3DS" if tab_id==2 else Map.FORMATS[tab_id])
+		var width=(w-20)*[0.17,0.15,0.13,0.17,0.21,0.17][j]
+		var tab=ui.tab(holder,title,start_x,64,width,43,format_tab.bind(tab_id),tab_id==(JSON_TAB if viewer else kind))
 		if tab_id==Map.FILE_ID: tab.accessibility_name="Fichier Mii Plaza"
-	col=(w+6)/4
+		start_x+=width+4
+	if viewer:
+		viewer.draw(self,holder,117)
+		return
+	var col=(w+6)/4
 	if s.data.is_empty():
-		ui.label(holder,"QR console indisponible",0,194,w,42,21,ui.ink)
-		ui.label(holder,"Vérifie la conversion dans Partage sur Android.",0,239,w,38,16,prefs.muted,false)
+		prefs.badge(holder,"file",w/2-26,176,52)
+		ui.label(holder,"Conversion interrompue",0,239,w,42,21,ui.ink)
+		var message=ui.label(holder,s.problem if s.problem else "Ce profil ne peut pas être exporté.",20,283,w-40,94,16,prefs.muted,false)
+		message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		ui.btn(holder,"Voir le fichier Mii Plaza",20,390,w-40,48,format_tab.bind(Map.FILE_ID),ui.card,ui.ink)
 		return
 	var bytes=s.data[layer]
 	if kind==0:
@@ -172,7 +236,7 @@ func render():
 		var keys=s.data.keys()
 		col=(w+6)/keys.size()
 		for j in keys.size():
-			ui.tab(holder,keys[j],j*col,117,col-6,41,show.bind(keys[j],0),layer==keys[j])
+			ui.tab(holder,"JSON brut" if keys[j]==Map.DOC else keys[j],j*col,117,col-6,41,show.bind(keys[j],0),layer==keys[j])
 	var first=(at/PAGE)*PAGE
 	var end=mini(first+PAGE,bytes.size())
 	ui.btn(holder,"‹",0,171,44,42,show.bind(layer,first-PAGE),ui.card,ui.ink,24).disabled=first==0

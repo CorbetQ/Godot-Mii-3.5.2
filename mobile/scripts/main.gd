@@ -1825,6 +1825,7 @@ func pick(kind):
 	f.access=FileDialog.ACCESS_FILESYSTEM
 	f.file_mode=FileDialog.FILE_MODE_OPEN_FILE
 	f.use_native_dialog=true
+	if kind=="inspect_json": f.filters=PackedStringArray(["*.json,*.miiplaza ; JSON ou fichier Mii Plaza"])
 	if kind=="inspect_file": f.filters=PackedStringArray(["*.miiplaza ; Fichier Mii Plaza"])
 	if kind=="extra_piece": f.filters=PackedStringArray(["*.glb ; Modèle 3D GLB"])
 	f.file_selected.connect(func(path):
@@ -1887,6 +1888,9 @@ func received(kind,value):
 		toast(value)
 		return
 	var raw=Marshalls.base64_to_raw(value.trim_prefix("MP1:"))
+	if kind=="inspect_json":
+		if route=="Réglages" and prefs.section=="Explorateur": prefs.inspector.load_json(raw)
+		return
 	if kind=="inspect_file":
 		if route=="Réglages" and prefs.section=="Explorateur": prefs.inspector.load_file(raw)
 		return

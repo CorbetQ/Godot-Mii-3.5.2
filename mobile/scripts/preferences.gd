@@ -16,6 +16,7 @@ var guide_term=""
 var guide_page=0
 var guide_holder
 const TERMS={
+	"Explorateur":"json code tableur fichier miiplaza donnees charinfo wii u 3ds switch 2 qr",
 	"Accessibilité":"lecture contraste texte agrandi mouvement flou animations lisibilite",
 	"Partage":"exporter pdf fiche grille recréer qr code wii u 3ds nintendo switch 2 console convertir fichier charinfo envoyer",
 	"Recevoir":"importer scan image qr photo fichier tenue","Face2Mii":"selfie visage appareil photo galerie",
@@ -48,7 +49,8 @@ func open(target):
 
 func back():
 	if section=="Explorateur":
-		if inspector.full: inspector.toggle_qr()
+		if inspector.viewer: inspector.close_json()
+		elif inspector.full: inspector.toggle_qr()
 		elif lab_from_tools: ui.hub.back()
 		else:
 			section=TECH
@@ -433,7 +435,7 @@ func results():
 	var all=[]
 	for i in 4: all.append_array(catalogue(i))
 	all.append_array([
-		["file","Explorateur","Octets, CharInfo et QR du Mii",open.bind("Explorateur")],
+		["file","Explorateur","JSON, octets, CharInfo et QR",open.bind("Explorateur")],
 		["quality","Benchmark","Profil graphique et limite de Mii",open.bind("Benchmark")],
 		["quality",TECH,"Fonctionnement, formats et données",open.bind(TECH)],
 		["reading","Guides illustrés","Aide, tutoriels et manuel PDF",open.bind("Guides illustrés")],
