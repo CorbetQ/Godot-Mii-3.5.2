@@ -460,6 +460,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                 }
                 804 -> checkNotNull(resolver.openInputStream(checkNotNull(data.data))).use { input ->
                     val cap=when(operation) {
+                        "inspect_file" -> 16384
                         "backup" -> 32*1024*1024
                         "image","extra_fabric","extra_screen" -> 20_000_000
                         else -> 5_000_000

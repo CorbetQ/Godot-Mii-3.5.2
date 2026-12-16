@@ -50,6 +50,9 @@ static func encode(d):
 	a.outfit=D.Outfit.portable(a.outfit)
 	return JSON.stringify({"version":1,"avatar":a})
 
+static func file_bytes(d):
+	return encode(d).to_utf8_buffer()
+
 static func plaza_qr(packed):
 	return "MP1:"+Marshalls.raw_to_base64(packed)
 

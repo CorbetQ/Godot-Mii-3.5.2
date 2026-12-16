@@ -278,6 +278,7 @@ func stage(parent,x,y,w,h,quality=db.settings.quality):
 	return v
 
 func go(dst,returning=false):
+	if route=="Partage": model_share.leave()
 	if prefs.bench.running: prefs.bench.stop()
 	if route in ["Réglages","Choisir un Mii"] and dst not in ["Réglages","Choisir un Mii"]: prefs.inspector.select(-1)
 	if is_instance_valid(hub.dialog): hub.close_dialog()
@@ -1482,7 +1483,7 @@ func navigate_back():
 			if share_tab==5 and link.step>=0: link.turn(self,link.step-1)
 			elif share_tab==5: select_share(0)
 			elif share_tab==4: select_share(5 if console_tab else 3)
-			elif share_tab in [2,3]: select_share(0)
+			elif share_tab in [2,3,model_share.TAB]: select_share(0)
 			else: hub.back()
 		"Partie":
 			if is_instance_valid(running_game) and running_game.playing: running_game.pause_game()
@@ -1553,6 +1554,7 @@ func cycle_share(delta):
 	if share_tab==5: console_gender=ConsoleMii.gender(current())
 	go("Partage")
 
+var model_share=preload("res://scripts/model_share.gd").new()
 var link=preload("res://scripts/console_link.gd").new()
 var console_tab=false
 var import_system=""
@@ -1589,6 +1591,7 @@ func sharing():
 		var action=link.open.bind(self) if i==2 else select_share.bind(i)
 		tab(page,["Envoyer","Recevoir","Consoles"][i],15+i*(W-24)/3,80,(W-24)/3-6,45,action,i==current_tab)
 	if share_tab==5: return link.show(self)
+	if share_tab==model_share.TAB: return model_share.draw(self,d)
 	var room=H-220
 	if share_tab==1:
 		var y=140+room*0.43
@@ -1604,7 +1607,7 @@ func sharing():
 	if share_tab in [2,4]:
 		show_qr(d,share_tab==4)
 		return
-	var h=room*0.35
+	var h=room*0.315
 	var preview=glass(page,16,140,W-32,h,choose_avatar)
 	paint(preview,"portrait_stage",6,6,W-44,h-59)
 	var portrait=stage(preview,0,2,W-32,h-50)
@@ -1627,12 +1630,13 @@ func sharing():
 		["handheld","QR Nintendo Switch 2",open_console.bind(true)],
 		["arcade","Convertir vers Wii U / 3DS",open_console.bind(false)],
 		["file","Fichier Mii Plaza",export_one.bind(1)],
-		["brand","Fichier CharInfo",export_one.bind(2)]
+		["brand","Fichier CharInfo",export_one.bind(2)],
+		["quality","Modèle 3D (.glb)",model_share.open.bind(self)]
 	]
 	var step=(H-242-h)/rows.size()
 	for i in rows.size():
 		var entry=rows[i]
-		action_row(entry[0],entry[1],153+h+i*step,step-9,entry[2])
+		action_row(entry[0],entry[1],153+h+i*step,step-7,entry[2])
 
 const ConsoleMii=preload("res://scripts/console_mii.gd")
 var console_gender=0
@@ -1770,7 +1774,7 @@ func show_qr(d,console):
 				qr_simple=Marshalls.base64_to_raw(parts[0])
 				qr_marked=Marshalls.base64_to_raw(parts[1])
 		else:
-			var code=Store.plaza_qr(Store.encode(d).to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE))
+			var code=Store.plaza_qr(Store.file_bytes(d).compress(FileAccess.COMPRESSION_DEFLATE))
 			qr_simple=Marshalls.base64_to_raw(native.makeqr(code))
 	if with_card and qr_card.is_empty() and not qr_marked.is_empty():
 		var target=page
@@ -1817,6 +1821,7 @@ func pick(kind):
 	f.access=FileDialog.ACCESS_FILESYSTEM
 	f.file_mode=FileDialog.FILE_MODE_OPEN_FILE
 	f.use_native_dialog=true
+	if kind=="inspect_file": f.filters=PackedStringArray(["*.miiplaza ; Fichier Mii Plaza"])
 	if kind=="extra_piece": f.filters=PackedStringArray(["*.glb ; Modèle 3D GLB"])
 	f.file_selected.connect(func(path):
 		var stream=FileAccess.open(path,FileAccess.READ)
@@ -1878,6 +1883,9 @@ func received(kind,value):
 		toast(value)
 		return
 	var raw=Marshalls.base64_to_raw(value.trim_prefix("MP1:"))
+	if kind=="inspect_file":
+		if route=="Réglages" and prefs.section=="Explorateur": prefs.inspector.load_file(raw)
+		return
 	if kind=="avatar" and raw.size() in [74,76]: kind="wii"
 	if kind=="wii":
 		pending=link.Wii.decode(raw)
@@ -1961,7 +1969,7 @@ func restore_db():
 func export_one(id):
 	var d=current()
 	match id:
-		1: deliver("Avatar.miiplaza",Store.encode(d).to_utf8_buffer(),"application/octet-stream","share")
+		1: deliver("Avatar.miiplaza",Store.file_bytes(d),"application/octet-stream","share")
 		2: deliver("Avatar.charinfo",D.char_bytes(d),"application/octet-stream","share")
 
 func deliver(filename,bytes,mime,op):

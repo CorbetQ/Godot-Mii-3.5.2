@@ -4,7 +4,9 @@ extends RefCounted
 const D=preload("res://scripts/avatar_data.gd")
 const Store=preload("res://scripts/store.gd")
 const Console=preload("res://scripts/console_mii.gd")
-const FORMATS=["CharInfo","QR Plaza","Wii U / 3DS","Switch 2"]
+const FORMATS=["CharInfo","QR Plaza","Wii U / 3DS","Switch 2","Fichier"]
+const FILE=".miiplaza"
+const FILE_ID=4
 const CHAR="CharInfo"
 const MP="Code MP1"
 const ZIP="Compressé"
@@ -53,8 +55,10 @@ func capture(d,info,format_id,bridge):
 	imported=d.raw!=""
 	if kind==0:
 		data[CHAR]=info
+	elif kind==FILE_ID:
+		read_file(Store.file_bytes(d))
 	elif kind==1:
-		var raw=Store.encode(d).to_utf8_buffer()
+		var raw=Store.file_bytes(d)
 		if raw.is_empty(): return
 		var packed=raw.compress(FileAccess.COMPRESSION_DEFLATE)
 		var text=Store.plaza_qr(packed)
@@ -95,7 +99,7 @@ func describe(layer,i):
 		CHAR: return char_field(bytes,i)
 		MP: return base64_field(bytes,i)
 		ZIP: return compressed(bytes,i)
-		DOC: return json_field(bytes,i)
+		DOC,FILE: return json_field(bytes,i)
 		WIRE: return wire_field(i)
 		VER: return ver_field(bytes,i)
 		EXT: return extension(i)
@@ -158,33 +162,68 @@ func token_end(raw,i):
 		while i<raw.size() and raw[i]!=34:
 			i+=2 if raw[i]==92 else 1
 		return i+1
-	while i<raw.size() and raw[i] not in [44,93,125]: i+=1
+	while i<raw.size() and raw[i] not in [9,10,13,32,44,93,125]: i+=1
 	return i
 
-func index_json(raw,i,path):
+# Index the original UTF-8 bytes, including whitespace and object order.
+# The shared decoder checks the avatar. This pass only describes the file.
+func read_file(raw):
+	if raw.is_empty() or raw.size()>16384 or raw.has(0): return {}
+	var text=raw.get_string_from_utf8()
+	if text.to_utf8_buffer()!=raw: return {}
+	var d=Store.decode(text)
+	if not d: return {}
+	spans.resize(raw.size())
+	var end=index_json(raw,0,"")
+	if end<0 or spacing(raw,end,"")!=raw.size(): return {}
+	data[FILE]=raw
+	kind=FILE_ID
+	return d
+
+func spacing(raw,i,path):
+	var start=i
+	while i<raw.size() and raw[i] in [9,10,13,32]: i+=1
+	if i>start: mark(start,i-1,path,"Espacement")
+	return i
+
+func index_json(raw,i,path,depth=0):
+	i=spacing(raw,i,path)
+	if depth>16 or i>=raw.size(): return -1
 	lookup[path]=i
 	if raw[i] not in [123,91]:
 		var stop=token_end(raw,i)
+		if stop<=i or stop>raw.size(): return -1
 		mark(i,stop-1,path,"Valeur")
 		return stop
 	var obj=raw[i]==123
 	var container="objet" if obj else "tableau"
 	mark(i,i,path,"Début · "+container)
-	i+=1
+	i=spacing(raw,i+1,path)
 	var n=0
-	while raw[i] not in [125,93]:
+	while i<raw.size() and raw[i] not in [125,93]:
 		if n>0:
+			if raw[i]!=44: return -1
 			mark(i,i,path,"Séparateur")
-			i+=1
+			i=spacing(raw,i+1,path)
+			if i>=raw.size(): return -1
 		var child=path+"[%d]"%n
 		if obj:
+			if raw[i]!=34: return -1
 			var end=token_end(raw,i)
-			child=(path+"." if path else "")+JSON.parse_string(raw.slice(i,end).get_string_from_utf8())
+			if end>=raw.size(): return -1
+			var key=JSON.parse_string(raw.slice(i,end).get_string_from_utf8())
+			if not key is String or key.length()>128: return -1
+			child=(path+"." if path else "")+key
 			mark(i,end-1,child,"Clé")
+			end=spacing(raw,end,child)
+			if end>=raw.size() or raw[end]!=58: return -1
 			mark(end,end,child,"Lien clé / valeur")
 			i=end+1
-		i=index_json(raw,i,child)
+		i=index_json(raw,i,child,depth+1)
+		if i<0: return -1
+		i=spacing(raw,i,path)
 		n+=1
+	if i>=raw.size(): return -1
 	mark(i,i,path,"Fin · "+container)
 	return i+1
 
@@ -195,7 +234,9 @@ func json_field(raw,i):
 	var offset=CORE.get(key,D.KEYS.find(key)+45 if key in D.KEYS else -1)
 	var value=raw.slice(s[0],s[1]+1).get_string_from_utf8()
 	var desc="%s  ·  %s  ·  %d/%d en UTF-8"%[s[3],value.left(30),i-s[0]+1,s[1]-s[0]+1]
-	if s[3]=="Valeur" and key=="raw": desc="Identifiant source retiré pour le partage."
+	if s[3]=="Espacement": desc="Mise en forme du JSON  ·  "+{9:"tabulation",10:"saut de ligne",13:"retour chariot",32:"espace"}[raw[i]]
+	if s[3]=="Valeur" and key=="raw":
+		desc="Identifiant source retiré pour le partage." if value=='""' else "Données CharInfo sources en Base64."
 	if s[3]=="Valeur" and key!="raw":
 		var title=PLAZA.get(key,"")
 		if key in D.KEYS: title=LABELS[offset-45]

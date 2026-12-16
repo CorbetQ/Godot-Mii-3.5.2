@@ -7,6 +7,7 @@ var prefs:
 	get: return ui.prefs
 var id=-1
 var snapshots={}
+var external={}
 var info
 var kind=0
 var layer=""
@@ -20,6 +21,7 @@ var h
 func select(index):
 	id=index
 	snapshots.clear()
+	external={}
 	info=null
 	kind=0
 	layer=Map.CHAR
@@ -30,33 +32,50 @@ func draw(settings):
 	ui=settings.ui
 	w=prefs.w
 	h=prefs.h
-	if id<0 or id>=ui.db.people.size() or ui.db.people[id].trash:
+	if not external and (id<0 or id>=ui.db.people.size() or avatar().trash):
 		select(-1)
 		for j in ui.db.people.size():
 			if not ui.db.people[j].trash:
 				select(j)
 				break
-	if id<0:
+	if id<0 and not external:
 		prefs.badge(prefs.p,"file",w/2-32,96,64)
 		prefs.line("Aucun Mii à explorer",187,22,false,0,w,1)
-		prefs.line("Enregistre ou importe un Mii dans ta bibliothèque.",229,16,true,0,w,1)
+		prefs.line("Choisis un fichier ou crée ton premier Mii.",229,16,true,0,w,1)
 		prefs.action("Créer un Mii",298,ui.go.bind("Créer"),true)
-		prefs.action("Ouvrir la bibliothèque",364,ui.go.bind("Bibliothèque"))
+		prefs.action("Ouvrir un fichier .miiplaza",364,ui.pick.bind("inspect_file"))
 		return
-	if info==null: info=Map.D.char_bytes(ui.db.people[id])
+	if info==null: info=Map.D.char_bytes(avatar())
 	render()
+
+func avatar():
+	return external if external else ui.db.people[id]
+
+func load_file(raw):
+	var s=Map.new()
+	var d=s.read_file(raw)
+	if not d:
+		ui.toast("Fichier .miiplaza invalide ou trop volumineux")
+		return
+	select(-1)
+	external=d
+	snapshots[Map.FILE_ID]=s
+	kind=Map.FILE_ID
+	layer=Map.FILE
+	at=s.lookup.get("avatar.name",0)
+	ui.go("Réglages")
 
 func snapshot(index):
 	if not snapshots.has(index):
 		var s=Map.new()
-		s.capture(ui.db.people[id],info,index,ui.native)
+		s.capture(avatar(),info,index,ui.native)
 		snapshots[index]=s
 	return snapshots[index]
 
 func format_tab(index):
 	if kind==index: return
 	kind=index
-	layer=[Map.CHAR,Map.MP,Map.WIRE,Map.WIRE][index]
+	layer=[Map.CHAR,Map.MP,Map.WIRE,Map.WIRE,Map.FILE][index]
 	at=0
 	render()
 
@@ -68,6 +87,11 @@ func show(which,offset):
 	layer=which
 	at=clampi(offset,0,snapshot(kind).data[layer].size()-1)
 	render()
+
+func qr_field(path):
+	var qr=snapshot(1)
+	if path in qr.lookup: show(Map.DOC,qr.lookup[path])
+	else: ui.toast("Champ absent du QR Plaza")
 
 func submit(_text=""):
 	if not jump.text.is_valid_int() or int(jump.text)<0 or int(jump.text)>=snapshot(kind).data[layer].size():
@@ -82,7 +106,8 @@ func toggle_qr():
 func save():
 	var s=snapshot(kind)
 	var name="Mii-"+Map.FORMATS[kind].replace(" / ","-").replace(" ","-")
-	if kind==0: ui.deliver(name+".charinfo",info,"application/octet-stream","save")
+	if kind==Map.FILE_ID: ui.deliver("Avatar.miiplaza",s.data[Map.FILE],"application/octet-stream","save")
+	elif kind==0: ui.deliver(name+".charinfo",info,"application/octet-stream","save")
 	elif full: ui.deliver(name+".png",s.png,"image/png","save")
 	else: ui.deliver(name+".bin",s.data[layer],"application/octet-stream","save")
 
@@ -94,8 +119,8 @@ func picture(s):
 		view.texture=ImageTexture.create_from_image(image)
 		view.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		view.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		view.accessibility_name="QR de "+ui.db.people[id].name
-	ui.label(holder,ui.db.people[id].name+"  ·  "+Map.FORMATS[kind],0,0,w,40,22,ui.ink)
+		view.accessibility_name="QR de "+avatar().name
+	ui.label(holder,avatar().name+"  ·  "+Map.FORMATS[kind],0,0,w,40,22,ui.ink)
 	ui.btn(holder,"Enregistrer l’image",0,h-106,w,48,save,ui.accent,ui.WHITE)
 	ui.btn(holder,"Revenir aux octets",0,h-48,w,48,toggle_qr,ui.card,ui.ink)
 
@@ -108,19 +133,24 @@ func render():
 	if full:
 		picture(s)
 		return
-	var d=ui.db.people[id]
-	var pick=ui.btn(holder,"",0,0,w-139,54,ui.choose_avatar,ui.card)
+	var d=avatar()
+	var pick=ui.btn(holder,"",0,0,w-139,54,ui.pick.bind("inspect_file") if external and not ui.active() else ui.choose_avatar,ui.card)
 	pick.accessibility_name="Choisir un Mii, "+d.name
 	ui.thumbnail(pick,d,54,52,true)
 	ui.label(pick,d.name,59,2,w-227,27,19,ui.ink,true,0)
-	ui.label(pick,"Changer de Mii",59,26,w-224,23,14,prefs.muted,false,0)
+	ui.label(pick,"Fichier ouvert" if external else "Changer de Mii",59,26,w-224,23,14,prefs.muted,false,0)
 	ui.label(pick,"›",w-172,0,29,53,24,ui.ink)
-	var see=kind>0 and not s.png.is_empty()
-	var cmd=ui.btn(holder,"Voir le QR" if see else ("Exporter" if kind==0 else "Exporter .bin"),w-129,0,129,54,toggle_qr if see else save,ui.accent,ui.WHITE)
+	var see=not s.png.is_empty()
+	var cmd=ui.btn(holder,"Voir le QR" if see else ("Exporter" if kind in [0,Map.FILE_ID] else "Exporter .bin"),w-129,0,129,54,toggle_qr if see else save,ui.accent,ui.WHITE)
 	cmd.disabled=s.data.is_empty()
-	var col=(w+6)/4
-	for j in 4:
-		ui.tab(holder,Map.FORMATS[j],j*col,64,col-6,43,format_tab.bind(j),kind==j)
+	var order=[0,Map.FILE_ID,1,2,3]
+	var col=(w+5)/order.size()
+	for j in order.size():
+		var tab_id=order[j]
+		var title="Wii U/3DS" if tab_id==2 else Map.FORMATS[tab_id]
+		var tab=ui.tab(holder,title,j*col,64,col-5,43,format_tab.bind(tab_id),kind==tab_id)
+		if tab_id==Map.FILE_ID: tab.accessibility_name="Fichier Mii Plaza"
+	col=(w+6)/4
 	if s.data.is_empty():
 		ui.label(holder,"QR console indisponible",0,194,w,42,21,ui.ink)
 		ui.label(holder,"Vérifie la conversion dans Partage sur Android.",0,239,w,38,16,prefs.muted,false)
@@ -131,6 +161,13 @@ func render():
 			var start=[0,16,38,45]
 			var active=at>=start[j] and at<[16,38,45,88][j]
 			ui.tab(holder,["Identité","Nom","Profil","Visage"][j],col*j,117,col-6,41,show.bind(layer,start[j]),active)
+	elif kind==Map.FILE_ID:
+		ui.btn(holder,"Ouvrir .miiplaza",0,117,w*0.42-6,41,ui.pick.bind("inspect_file"),prefs.soft,prefs.tint,15)
+		var anchors=["avatar.name","avatar.outfit","avatar.hair"]
+		for j in 3:
+			var width=w*0.58/3
+			var b=ui.btn(holder,["Nom","Tenue","Coupe"][j],w*0.42+j*width,117,width-4,41,show.bind(Map.FILE,s.lookup.get(anchors[j],0)),ui.card,ui.ink,14)
+			b.disabled=not anchors[j] in s.lookup
 	else:
 		var keys=s.data.keys()
 		col=(w+6)/keys.size()
@@ -180,7 +217,9 @@ func render():
 	body.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 	ui.btn(holder,"‹",10,h-49,49,41,show.bind(layer,at-1),prefs.soft,prefs.tint,22).disabled=at==0
 	ui.btn(holder,"›",w-59,h-49,49,41,show.bind(layer,at+1),prefs.soft,prefs.tint,22).disabled=at==bytes.size()-1
-	if detail[4]:
+	if kind==Map.FILE_ID and not detail[4]:
+		ui.btn(holder,"Voir dans QR Plaza  ›",67,h-49,w-134,41,qr_field.bind(detail[0]),prefs.soft,prefs.tint,15)
+	elif detail[4]:
 		ui.btn(holder,"Voir dans "+detail[4]+"  ›",67,h-49,w-134,41,show.bind(detail[4],detail[5]),prefs.soft,prefs.tint,15)
 	else:
 		ui.label(holder,"Hexa  ·  Décimal  ·  Binaire",63,h-49,w-126,41,14,prefs.muted,false)
