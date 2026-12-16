@@ -2,28 +2,30 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.1.2](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.2)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.1.3](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.3)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.1.2.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.1.3.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-**Depuis la 2.1.0**, installe la mise à jour directement. Le nom affiché redevient **Mii Plaza**. La bibliothèque reste en place.
+[Télécharger MiiPlaza-2.1.3.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.3/MiiPlaza-2.1.3.apk) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.3/SHA256SUMS)
 
-**Depuis la 2.0.15 ou une version antérieure**, garde l’ancienne application installée. La signature Android a changé en 2.1.0. Les deux applications peuvent coexister et portent désormais le même nom. Pour transférer ta collection, suis ces étapes.
+**Première installation ou version 2.0.15 et antérieure** — Ouvre l’APK sur Android. La 2.1.3 reprend le paquet et la signature d’origine. La mise à jour conserve les données de cette installation.
 
-1. Dans l’ancienne application, ouvre **Réglages → Sauvegardes → Exporter la sauvegarde**. Enregistre `Plaza-sauvegarde.json` dans Téléchargements. Conserve séparément ta musique et tes photos.
-2. Télécharge [MiiPlaza-2.1.2.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.2/MiiPlaza-2.1.2.apk) et ouvre le fichier sur Android.
-3. À la fin de l’installation, touche **Ouvrir** pour lancer la nouvelle application. Va dans **Réglages → Sauvegardes → Restaurer un fichier**. Choisis la sauvegarde et vérifie les compteurs avant de toucher **Remplacer mes données**. Cette action remplace la bibliothèque de la nouvelle application.
-4. Vérifie tes Mii et tes projets dans la nouvelle application. Conserve le fichier de sauvegarde.
+**Depuis les versions 2.1.0, 2.1.1 ou 2.1.2** — Télécharge l’APK depuis GitHub. Ces versions ont un autre identifiant Android et leur système de mise à jour refusera ce paquet. Les deux applications s’appellent **Mii Plaza** et peuvent coexister. Garde l’ancienne jusqu’à la vérification de ta bibliothèque.
+
+1. Dans la version 2.1.0 à 2.1.2, ouvre **Réglages → Sauvegardes → Exporter la sauvegarde**. Conserve le fichier JSON dans Téléchargements. Garde tes photos et ta musique séparément.
+2. Installe l’APK 2.1.3 puis touche **Ouvrir** à la fin de l’installation pour lancer la bonne application.
+3. Dans **Réglages → Sauvegardes → Restaurer un fichier**, sélectionne le JSON de l’étape 1. Vérifie les compteurs avant de toucher **Remplacer mes données**. Si tu as déjà des Mii dans cette installation, exporte-les d’abord sous un autre nom. La restauration remplace les données locales.
+4. Vérifie les Mii et les projets de la 2.1.3. Si tu souhaites ensuite retirer l’ancienne application, vérifie son numéro de version dans les informations Android.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
 
 ## [2.1.3 · Sept styles graphiques](docs/releases/2.1.3.md)
 
-Version en préparation. Dans **Réglages → Affichage → Styles graphiques**, essaie NES, SNES, Game Boy, N64, Mii Channel, Mii 3DS ou Mii Wii U. Le choix Studio Rouge rétablit le rendu habituel. [Comparer les rendus et les Ateliers](docs/2.1.3/README.md).
+Dans **Réglages → Affichage → Styles graphiques**, essaie NES, SNES, Game Boy, N64, Mii Channel, Mii 3DS ou Mii Wii U. Le choix Studio Rouge rétablit le rendu habituel. [Comparer les rendus et les Ateliers](docs/2.1.3/README.md).
 
 ## [2.1.2 · Cou et proportions](docs/releases/2.1.2.md)
 

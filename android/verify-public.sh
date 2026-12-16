@@ -15,5 +15,5 @@ if unzip -Z1 "$apk" | grep -Ei 'default[.]mp3|[.]mp3(str)?$'; then
     echo 'La piste personnelle doit rester hors de GitHub.' >&2
     exit 1
 fi
-"$sdk/aapt" dump badging "$apk" | grep -F "package: name='fr.corbetq.plaza2' versionCode='$code' versionName='$version' "
-"$sdk/apksigner" verify --print-certs "$apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: 051e899c64ac081ede74b9759c2bc620b9bfff14489847df9e594b4a9a726f29'
+"$sdk/aapt" dump badging "$apk" | grep -F "package: name='fr.corbetq.plaza' versionCode='$code' versionName='$version' "
+"$sdk/apksigner" verify --print-certs "$apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: e515a81e7bd55ac36a7f266fecd4e17c69e743bd337858214167c1d0d62c2e85'
