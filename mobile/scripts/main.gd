@@ -2128,7 +2128,7 @@ func studio():
 	photo_vp.transparent_bg=true
 	photo_vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	page.add_child(photo_vp)
-	if visuals.pixels(): visuals.attach(photo_vp)
+	if visuals.pixels(): visuals.attach(photo_vp,false,420)
 	canvas=place(photo_vp,Control.new(),0,0,420,420)
 	canvas.scale=Vector2.ONE*2
 	var screen=TextureRect.new()
@@ -2157,8 +2157,20 @@ func render_scene():
 	diorama=null
 	if scene_id!=5:
 		diorama=Diorama.new()
-		scene.vp.add_child(diorama)
-		diorama.build(scene,scene_id,lighting)
+		# Ink is computed on transparent pixels. In a fully opaque set the
+		# silhouette would disappear against a similarly coloured prop.
+		# Keep the tabletop and its contact shadows on a separate plane.
+		var scenery=scene
+		if visuals.pixels():
+			scenery=stage(canvas,0,0,420,420)
+			scenery.actors=scene.actors.duplicate()
+			canvas.move_child(scenery,0)
+		scenery.vp.add_child(diorama)
+		diorama.build(scenery,scene_id,lighting)
+		if scenery!=scene:
+			scene.vp.get_child(0).transform=scenery.vp.get_child(0).transform
+			scene.lighting.photo(scene_id,lighting)
+			freeze_preview(scenery.vp)
 	for i in cast.size():
 		if cast[i].get("clip",-1)<0 and cast[i].has("custom_pose"):
 			Creator.apply_pose(scene.actors[i],cast[i].custom_pose)
@@ -2328,7 +2340,9 @@ func move_photo(pos):
 	var q=(pos-photo_rect.position)/photo_rect.size*420
 	p.x=q.x
 	p.y=clampf(q.y+p.h/2,50,430)
-	if diorama: diorama.position_actor(who,p.x,p.y)
+	if diorama:
+		diorama.position_actor(who,p.x,p.y)
+		if diorama.stage!=scene: diorama.stage.vp.render_target_update_mode=SubViewport.UPDATE_ONCE
 	else: scene.actors[who].position=Vector3((p.x-210)/100,(210-p.y)/100,p.y/100)
 
 func capture(op):

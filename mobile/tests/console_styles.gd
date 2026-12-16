@@ -81,6 +81,15 @@ func run():
 			var center=qr.get_global_rect().get_center()
 			var value=root.get_texture().get_image().get_pixelv(Vector2i(center))
 			check(absf(value.r-.569)<.012 and not qr.material,"unfiltered QR "+str(i))
+			ui.scene_id=1
+			ui.go("Studio photo")
+			await settle()
+			var photo=count_colors(ui.photo_vp.get_texture().get_image())
+			check(photo<=cap and photo>=4,"palette photo "+str(i))
+			check(ui.diorama.stage!=ui.scene,"separate silhouette and photo backdrop")
+			ui.move_photo(ui.photo_rect.get_center())
+			await settle()
+			check(ui.diorama.cast_shadows[0].position.x==ui.scene.actors[0].position.x,"contact shadow")
 		if i==4:
 			var low=triangles(ui.view.actors[0])
 			print("N64 triangles ",normal," -> ",low)

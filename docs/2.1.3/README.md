@@ -29,3 +29,11 @@ En N64, le moteur réduit la résolution des anneaux du corps classique et regro
 Le test `mobile/tests/console_styles.gd` est aussi exécuté par `android/test-apk.sh` sur les ressources de l’APK. Il mesure les palettes, compare le nombre de triangles, teste l’accès aux pages, l’annulation et la sortie de l’Atelier, puis vérifie la restauration de Studio Rouge. Les nombres de triangles et de couleurs visibles varient selon le Mii et la scène.
 
 La police Jersey 10 est distribuée sous [licence SIL OFL](../../mobile/art/Jersey-OFL.txt).
+
+### Studio photo
+
+| NES | SNES | Game Boy |
+|---|---|---|
+| ![Le parc en mode NES](photo1.png) | ![Le parc en mode SNES](photo2.png) | ![Le parc en mode Game Boy](photo3.png) |
+
+Le Studio calcule les contours du personnage sur un fond transparent avant de les superposer au décor. L’ombre de contact suit le Mii sur le sol lorsqu’on le déplace. Les photos ci-dessus ont été exportées en PNG à 1 080 × 1 080 pixels.

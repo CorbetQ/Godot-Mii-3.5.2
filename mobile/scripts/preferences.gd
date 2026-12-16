@@ -228,15 +228,15 @@ func display():
 	else: ui.freeze_preview(view.vp)
 	ui.btn(p,"Styles graphiques   ·   "+ui.visuals.NAMES[opts.console]+"   ›",0,height+9,w,47,open.bind("Styles graphiques"),soft,tint,17,14)
 	var y=height+62+extra*0.06
-	line("Qualité 3D",y,19)
+	line("Qualité de Studio Rouge" if opts.console else "Qualité 3D",y,19)
 	choice(y+36,Options.QUALITY,"quality",[0,1,2])
 	line(["Aplats de couleur, sans reflets ni grain.","Relief doux et reflets satinés.","Ombres, reflets et grain fin des matières."][opts.quality],y+90,15,true)
 	y+=118+extra*0.09
-	line("Couleur des boutons",y,19)
+	line("Boutons de Studio Rouge" if opts.console else "Couleur des boutons",y,19)
 	var span=(w+7)/7
 	for i in Options.COLORS.size():
 		var color=Options.COLORS[i]
-		var on=ui.accent==color
+		var on=(opts.accent if opts.console else ui.accent)==color
 		var locked=i==6 and ui.db.points<20
 		var b=ui.btn(p,"✓" if on else ("★" if locked else ""),i*span,y+37,span-7,48,ui.set_accent.bind(i,color),color,ui.WHITE,21,15)
 		b.accessibility_name=NAMES[i]+(", sélectionné" if on else (", à débloquer" if locked else ""))
