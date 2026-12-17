@@ -176,8 +176,20 @@ func home():
 		var disc=minf(62,th*0.56)
 		var side=roundf(disc*0.66)
 		var top=(th-disc-32)*0.5
-		if not ui.visuals.pixels(): ui.panel(tile,(tw-disc)/2,top,disc,disc,ui.muted_theme,roundi(disc*0.5))
-		var mark=ui.symbol(tile,MARKS[i],(tw-side)/2,top+(disc-side)/2,side,ui.tab_tint)
+		if landscape and not ui.contrast:
+			var badge=ui.panel(tile,0,0,tw,th,ui.card,1)
+			var art=ShaderMaterial.new()
+			art.shader=ui.visuals.home.ART
+			art.set_shader_parameter("extent",Vector2(tw,th))
+			art.set_shader_parameter("index",i)
+			badge.material=art
+		elif not ui.visuals.pixels(): ui.panel(tile,(tw-disc)/2,top,disc,disc,ui.muted_theme,roundi(disc*0.5))
+		var tint=ui.tab_tint
+		if landscape and not ui.dark and not ui.contrast:
+			match ui.db.settings.console:
+				1: tint=["8a0434","002a88","503000","003b00","440096","0057a4"][i]
+				2,4: tint=["a81f68","1543ae","993c11","016b40","552399","075d73"][i]
+		var mark=ui.symbol(tile,MARKS[i],(tw-side)/2,top+(disc-side)/2,side,tint)
 		if ui.db.settings.motion and ui.db.settings.effects:
 			mark.pivot_offset=Vector2.ONE*side/2
 			mark.scale=Vector2.ONE*0.77

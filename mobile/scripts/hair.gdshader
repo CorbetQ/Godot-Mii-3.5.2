@@ -111,14 +111,15 @@ void light() {
 		if(is_key(LIGHT,INV_VIEW_MATRIX)){
 			DIFFUSE_LIGHT=console_diffuse(NORMAL,LIGHT,studio_lamp(LIGHT_COLOR,0.32));
 			float spot=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.);
-			if(console_style==8) SPECULAR_LIGHT=vec3(.26)*step(.89,spot);
-			if(console_style==9) SPECULAR_LIGHT=vec3(.16,.155,.145)*pow(spot,10.);
-			if(console_style==5) SPECULAR_LIGHT=vec3(0.20,0.165,0.142)*pow(spot,14.);
-			if(console_style==6) SPECULAR_LIGHT=vec3(0.102)*smoothstep(0.85,0.99,spot);
+			if(console_style==2) SPECULAR_LIGHT=vec3(.12,.082,.135)*step(.92,spot);
+			if(console_style==8) SPECULAR_LIGHT=vec3(.29)*step(.89,spot);
+			if(console_style==9) SPECULAR_LIGHT=vec3(.12,.12,.13)*pow(spot,8.);
+			if(console_style==5) SPECULAR_LIGHT=vec3(.24,.175,.12)*pow(spot,11.);
+			if(console_style==6) SPECULAR_LIGHT=vec3(.079)*smoothstep(.885,.975,spot);
 			if(console_style==7){
 				float ribbon=dot(NORMAL,vec3(-0.2,0.88,0.43))-0.72;
 				float fleck=texture(flecks,local.xy*0.036).r;
-				SPECULAR_LIGHT=vec3(0.25,0.18,0.135)*(0.84+0.32*fleck)*exp(-21.*ribbon*ribbon)*max(0.,dot(NORMAL,VIEW));
+				SPECULAR_LIGHT=vec3(.32,.23,.17)*(.78+.44*fleck)*exp(-32.*ribbon*ribbon)*max(0.,dot(NORMAL,VIEW));
 			}
 			if(beard) SPECULAR_LIGHT*=0.22;
 		}

@@ -93,8 +93,8 @@ func build(ui):
 	var w=ui.W
 	var h=ui.H
 	var index=mode-5
-	light=["b9cbcb","ceffdb","b8f850"][index]
-	dark=["7e999a","78ca9d","75ca0e"][index]
+	light=["c6dddc","d7ffec","c6ff6a"][index]
+	dark=["779695","6ec599","66bd0a"][index]
 	stroke=["597678","579478","78bc18"][index]
 	active=[["20b392","006851","086a59"],["39935f","17513d","154b39"],["f6ff92","a7d911","88ba12"]][index]
 	var top=0 if mode==6 else (60 if wide else 54)
@@ -129,6 +129,10 @@ func build(ui):
 		ui.preview_turn.accessibility_name="Tourner le Mii"
 	if mode==5 and not ui.dark:
 		slab(ui,p,left,py,w-left,ph,"d5e5e4","b7cccb","98b5b5",12,3)
+	elif not ui.dark and mode==7:
+		slab(ui,p,left,py,w-left,ph,"bcff9c","fffff5","82b25f",0,0)
+	elif not ui.dark and mode==6:
+		slab(ui,p,left+rail,py,w-left-rail,ph,"b5f1ce","89c6a9","67a07f",0,1)
 	ui.picker=ui.place(p,Control.new(),left+rail,py,w-left-rail,ph)
 	ui.draw_picker()
 	var fw=w-12
@@ -155,7 +159,7 @@ func choices(ui):
 	var cat=ui.cat
 	# Use the full Plaza panel for named poses, colour libraries, multipart
 	# hairstyles and profile fields. They include options absent on console.
-	if cat in [7,8] or k in ui.EditorCatalog.HAIR[1] or k in ui.EditorCatalog.HAIR[2] or ui.detail_mode:
+	if cat in [7,8] or k=="hide_eyeshadow" or k in ui.EditorCatalog.HAIR[1] or k in ui.EditorCatalog.HAIR[2] or ui.detail_mode:
 		ui.panel(p,0,0,w,h,ui.canvas_color,0)
 		ui.plaza_picker(w,h)
 		return
@@ -201,6 +205,9 @@ func choices(ui):
 		if selected:
 			b.accessibility_description="Sélectionné"
 			var c=["05aa80","ff5726","91c91a"][mode-5]
+			var finish=b.get_child(0).material
+			finish.set_shader_parameter("top_tint",Color(["81ffdb","fff1d2","faffcb"][mode-5]))
+			finish.set_shader_parameter("bottom_tint",Color(["19d395","ffaf8a","dbfa83"][mode-5]))
 			slab(ui,b,0,0,dx-4,dy-4,"00000000","00000000",c,10,3.8)
 	var sx=w-side
 	if mode==7:
@@ -281,7 +288,9 @@ func feature_sprite(ui,b,d,key,id):
 	mat.shader=preload("res://scripts/channels.gdshader")
 	mat.set_shader_parameter("quality",1)
 	mat.set_shader_parameter("mode",[1,3,2][index])
-	mat.set_shader_parameter("island_eye",index==0)
+	if index==0:
+		mat.set_shader_parameter("painted_eye",true)
+		mat.set_shader_parameter("eye_paint",ui.D.eye_paint(d))
 	mat.set_shader_parameter("greyscale",index==1)
 	mat.set_shader_parameter("tint",Color("171b1b") if index==1 else ui.D.color(d,ui.palette_key(),ui.PALETTES[ui.palette_key()]))
 	if index==2:
@@ -289,8 +298,11 @@ func feature_sprite(ui,b,d,key,id):
 		mat.set_shader_parameter("hide_lipstick",ui.Island.lipstick_hidden(d))
 	icon.material=mat
 	var size=src.get_size()
-	var ink=src.get_meta("eye_rect") if index==0 and src.has_meta("eye_rect") else Rect2(Vector2.ZERO,size)
-	var factor=minf((b.size.x-12)/maxf(ink.size.x,size.x*0.68),(b.size.y-12)/maxf(ink.size.y,size.y*0.68))
+	# Source cells include an asymmetric margin towards the nose.
+	# Centre the visible ink and keep a gutter inside the selection bezel.
+	var ink=src.get_meta("eye_rect",Rect2(Vector2.ZERO,size))
+	var bounds=ink.size.max(size*.73)
+	var factor=minf((b.size.x-18)/bounds.x,(b.size.y-18)/bounds.y)
 	var origin=b.size/2-ink.get_center()*factor
 	b.clip_contents=true
 	ui.place(b,icon,origin.x,origin.y,size.x*factor,size.y*factor)

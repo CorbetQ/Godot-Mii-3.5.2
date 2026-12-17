@@ -23,7 +23,7 @@ static func valid_avatar(value):
 		elif k=="custom":
 			if not v is Dictionary: return {}
 			for color in v:
-				if color not in ["hair_color","tips","brow_color","skin","iris","lip","frame","beard_color","color"] or not v[color] is String or not Color.html_is_valid(v[color]): return {}
+				if color not in ["hair_color","tips","brow_color","skin","iris","eyeshadow","lip","frame","beard_color","color"] or not v[color] is String or not Color.html_is_valid(v[color]): return {}
 				d.custom[color]=v[color]
 	for k in D.EXTRAS:
 		if d[k]>D.EXTRA_LIMITS.get(k,5): return {}

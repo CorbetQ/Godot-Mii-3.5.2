@@ -218,11 +218,21 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     @UsedByGodot
     fun backupbudget(): String {
-        val manager=activity?.getSystemService(android.app.ActivityManager::class.java) ?: return "-1"
-        val info=android.app.ActivityManager.MemoryInfo()
-        manager.getMemoryInfo(info)
-        // The parser, original library and rollback snapshot may coexist.
-        return (info.totalMem/64).toString()
+        // A missing Activity or a blocked system service must not invalidate
+        // StatFs. Use 64-bit values all the way to the decimal JNI string.
+        val total = runCatching {
+            val info = android.app.ActivityManager.MemoryInfo()
+            activity?.getSystemService(android.app.ActivityManager::class.java)?.getMemoryInfo(info)
+            info.totalMem
+        }.getOrDefault(0L)
+        if (total > 0) return (total / 64).toString()
+        val physical = runCatching {
+            val pages = android.system.Os.sysconf(android.system.OsConstants._SC_PHYS_PAGES)
+            val pageSize = android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE)
+            if (pages > 0 && pageSize > 0) pages * pageSize else 0L
+        }.getOrDefault(0L)
+        // The VM limit is per app, much smaller than the physical RAM.
+        return (if (physical > 0) physical / 64 else Runtime.getRuntime().maxMemory() / 4).toString()
     }
 
     @UsedByGodot

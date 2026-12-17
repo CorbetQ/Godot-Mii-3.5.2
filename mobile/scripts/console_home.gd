@@ -3,6 +3,12 @@ extends RefCounted
 const ART=preload("res://scripts/console_tile.gdshader")
 const COLORS=["00b3ac","ee4665","ee8b12","28a166","8152d9","3173c8"]
 
+func update_time(clock):
+	clock.text=Time.get_time_string_from_system().left(5)
+
+func focus_cover(outlines,index):
+	for i in outlines.size(): outlines[i].visible=i==index
+
 func build(ui,hub):
 	var red=ui.db.settings.console==8
 	var page=ui.page
@@ -22,13 +28,18 @@ func build(ui,hub):
 	if not red:
 		var avatar=ui.btn(page,"",x,8,44,44,ui.choose_avatar if ui.selected>=0 else ui.go.bind("Créer"),ui.card,ui.ink,14,22)
 		avatar.accessibility_name="Changer de Mii" if ui.selected>=0 else "Créer un Mii"
-		ui.highlight(avatar)
+		var clock=ui.label(page,"",w-220,6,66,47,18,ui.ink)
+		update_time(clock)
+		var tick=Timer.new()
+		clock.add_child(tick)
+		tick.timeout.connect(update_time.bind(clock))
+		tick.start(1.)
 		ui.thumbnail(avatar,person,44,44,true)
 		x+=56
 	else:
 		ui.symbol(page,"brand",x,12,36,ui.ink)
 		x+=46
-	ui.label(page,"Mii Plaza",x,4,w-173-x,52,24,ui.ink,true,0)
+	ui.label(page,"Mii Plaza",x,4,w-(173 if red else 224)-x,52,24,ui.ink,true,0)
 	var music=ui.db.settings.music
 	var song=ui.btn(page,"",w-151,8,45,44,ui.setting_home.bind("music"),"00000000")
 	song.accessibility_name="Couper la musique" if music else "Activer la musique"
@@ -47,7 +58,7 @@ func build(ui,hub):
 	ui.label(page,person.name,22,cy-78,w*.44,65,46,ui.ink,true,0)
 	var title="Reprendre  ›" if draft else ("Créer mon Mii" if first else "Modifier  ›")
 	var edit=ui.btn(page,title,22,cy+3,166,49,ui.go.bind("Créer") if first else ui.edit_featured,ui.RED,ui.WHITE,18,6)
-	ui.highlight(edit)
+	if red: ui.highlight(edit)
 	ui.btn(page,"Animations",22,cy+62,166,45,ui.performance.open.bind(ui,person),ui.card,ui.ink,16,6)
 
 	var vw=w*.55
@@ -68,10 +79,19 @@ func build(ui,hub):
 	else: ui.freeze_preview(ui.view.vp)
 
 	var actions=[ui.edit_featured,ui.open_dressing,ui.go.bind("Studio photo"),ui.go.bind("Ma Plaza"),ui.go.bind("Arcade"),ui.go.bind("Outils")]
+	var outlines=[]
 	for i in 6:
 		var tile_h=row-34
 		var b=ui.btn(page,"",20+(tile_w+12)*(i%3),end+6+row*int(i/3),tile_w,row-3,actions[i],"00000000",ui.ink,16,4)
 		b.accessibility_name=hub.TILES[i]
+		if not red:
+			var frame=ui.panel(b,-5,-5,tile_w+10,tile_h+10,ui.visuals.skin.marker,5)
+			frame.material=null
+			ui.panel(frame,3,3,tile_w+4,tile_h+4,ui.canvas_color,3).material=null
+			outlines.append(frame)
+			frame.visible=i==0
+			b.focus_entered.connect(focus_cover.bind(outlines,i))
+			b.mouse_entered.connect(focus_cover.bind(outlines,i))
 		var art=ui.panel(b,0,0,tile_w,tile_h,ui.card if red else COLORS[i],4)
 		if not ui.contrast:
 			var mat=ShaderMaterial.new()

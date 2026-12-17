@@ -564,6 +564,7 @@ const FEATURES={
 "hair_pin":["Position",12,"MiiHairBack"],"hair_part":["Attaches",25,"MiiHairParts"],
 "island_face":["Formes",16,"MiiHead"],"wrinkle_up":["Front",8,"WrinkleUpper"],"wrinkle_low":["Joues",14,"WrinkleLower"],"blush3d":["Fard",10,"MakeLower"],
 "island_eye":["Yeux",80,"Eye"],"lash":["Cils",6,"EyelashUpper"],"lid":["Plis",4,"EyelidUpper"],"sparkle":["Reflets",9,"Highlight"],
+"hide_eyeshadow":["Fard",1,["Avec fard","Transparent"]],
 "island_brow":["Formes",42,"Eyebrow"],"island_nose":["Nez",31,"MiiNose"],"island_mouth":["Bouche",55,"Mouth"],
 "island_stache":["Moustache",15,"Mustache"],"stubble3d":["Duvet",14,"BeardShort"],
 "hair_tone":["Nuances",5,["Unie","Pointes","Frange","Moitié","Racines","Nuque"]],
@@ -575,14 +576,14 @@ const FEATURES={
 "height":["Taille",127],"weight":["Corpulence",127],"shirt":["Tenue",11],
 "pose":["Pose",3,D.POSES],"mood":["Expression",4,D.MOODS],"personality":["Caractère",5,D.PERSONALITIES]}
 const LIMITS={"size":["Taille",8],"tall":["Étirement",6],"gap":["Écart",12],"rot":["Rotation",11],"y":["Hauteur",18],"x":["Position",16]}
-const PALETTES={"tips":D.HAIR,"skin":D.SKIN,"hair_color":D.HAIR,"iris":D.EYES,"brow_color":D.HAIR,"lip":D.LIPS,"frame":D.HAIR,"beard_color":D.HAIR,"color":D.COLORS}
+const PALETTES={"eyeshadow":D.EYES,"tips":D.HAIR,"skin":D.SKIN,"hair_color":D.HAIR,"iris":D.EYES,"brow_color":D.HAIR,"lip":D.LIPS,"frame":D.HAIR,"beard_color":D.HAIR,"color":D.COLORS}
 var a={}
 var history=[]
 var future=[]
 var locked=[]
 const TABS=[
 	["island_face","ears","blush3d","wrinkle_up","wrinkle_low"], ["island_hair","legacy_hair"],
-	["island_brow"], ["island_eye","lash","lid","sparkle"], ["island_nose"],
+	["island_brow"], ["island_eye","lash","lid","sparkle","hide_eyeshadow"], ["island_nose"],
 	["island_mouth","island_stache"], ["glasses3d","glass_tint","island_beard","stubble3d","mole"],
 	["height","pose","mood"], ["personality"]]
 const ADJUST={
@@ -830,6 +831,7 @@ func limit(k):
 	return LIMITS[k.get_slice("_",1)]
 
 func palette_key():
+	if key=="hide_eyeshadow": return "eyeshadow"
 	if key=="hair_tone" and a.hair_tone: return "tips"
 	if key=="island_stache": return "beard_color"
 	if key.begins_with("glass"): return "frame"
@@ -912,13 +914,14 @@ func swatch(k,i,x,y,w,h):
 	var c=D.tone(i,PALETTES[k],k)
 	var b=btn(picker,"",x,y,w,h,choose.bind(k,i),c,WHITE,15,min(16,h/2))
 	b.material=null
-	var part={"tips":"Deuxième couleur","skin":"Peau","hair_color":"Cheveux","brow_color":"Sourcils","iris":"Yeux","lip":"Lèvres","frame":"Lunettes","beard_color":"Barbe","color":"Tenue"}.get(k,"Couleur")
-	b.accessibility_name=part+", teinte "+str(i+1)
+	var part={"tips":"Deuxième couleur","skin":"Peau","hair_color":"Cheveux","brow_color":"Sourcils","iris":"Yeux","eyeshadow":"Fard","lip":"Lèvres","frame":"Lunettes","beard_color":"Barbe","color":"Tenue"}.get(k,"Couleur")
+	b.accessibility_name="Fard d’origine" if k=="eyeshadow" and i==100 else part+", teinte "+str(i+1)
 	if a[k]==i and not a.custom.has(k):
 		b.accessibility_description="Sélectionnée"
 		label(b,"✓",0,0,w,h,19,legible_on(c))
 
 const QUICK_COLORS={
+	"eyeshadow":[100,23,33,42,50,59],
 	"tips":[8,7,35,43,51,60],
 	"iris":[8,9,10,11,12,13], "lip":[1,19,20,21,22,23],
 	"frame":[8,14,15,16,17,18], "skin":[0,1,2,3,4,5],
@@ -949,7 +952,7 @@ func palette(y,w,cols):
 
 func open_colors():
 	prior_mode=detail_mode
-	color_page=int(a[palette_key()]/20)
+	color_page=0 if a[palette_key()]==100 else int(a[palette_key()]/20)
 	detail_mode="colors"
 	draw_picker()
 
@@ -974,6 +977,7 @@ func colors_panel(w,h):
 	color.pressed.connect(remember)
 	color.color_changed.connect(func(c):
 		if k=="tips" and not a.hair_tone: a.hair_tone=1
+		if k=="eyeshadow": a.hide_eyeshadow=0
 		a.custom[k]=c.to_html(false)
 		update_face())
 	color.popup_closed.connect(func(): draft(); draw_picker())
@@ -1051,6 +1055,7 @@ func apply_option(d,k,v):
 	if k=="accessory":
 		D.Outfit.set_head(d,0 if not v else D.Outfit.ACCESSORIES.hat.size()-1+v)
 		return
+	if k=="eyeshadow": d.hide_eyeshadow=0
 	if k=="hide_lipstick":
 		d.island_mouth=Island.mouth_shape(d.island_mouth)
 	elif k=="island_mouth" and d.island_mouth>55:
@@ -2046,7 +2051,7 @@ func restore_db():
 	if route!="Importation" or not pending.has("people"): return
 	if pending.people.size()>db.people.size() and not prefs.recovering:
 		var estimate=Budget.measure(pending,native)
-		if estimate.total<pending.people.size() or estimate.current+Budget.PROJECTS>estimate.memory or estimate.available<estimate.reserve+estimate.overhead:
+		if estimate.total<pending.people.size() or (estimate.memory>0 and estimate.current+Budget.PROJECTS>estimate.memory) or estimate.available<estimate.reserve+estimate.overhead:
 			return toast("Capacité insuffisante · Vérifie le stockage")
 	if not Store.replace(db,pending): return toast("Restauration impossible · Vérifie l’espace libre")
 	db=pending
@@ -2095,7 +2100,7 @@ func settings():
 func backup():
 	# Stream from the private save on Android without creating a second
 	# base64 copy on each side of the JNI bridge.
-	if native and native.has_method("exportbackup"):
+	if Budget.bridge(native,"exportbackup"):
 		if not Store.save(db): return toast("Écriture impossible · Vérifie le stockage")
 		native.exportbackup(ProjectSettings.globalize_path(Store.SAVE))
 	else:

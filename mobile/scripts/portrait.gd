@@ -9,6 +9,7 @@ static var meshes={}
 static var textures={}
 var mount_profile={}
 var hide_lipstick=false
+var eye_paint=Color("593024")
 var mask
 var lids=[]
 var brows=[]
@@ -129,7 +130,9 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK,cu
 			var glint=IRIS_CENTRES[file]+Vector2(8 if flip else -8,-9)
 			mat.set_shader_parameter("glint",glint/Vector2(tex.get_size()))
 		if mode in [3,4] and custom_file: mat.set_shader_parameter("greyscale",true)
-		if mode==1 and custom_file: mat.set_shader_parameter("island_eye",true)
+		if mode==1:
+			mat.set_shader_parameter("painted_eye",custom_file!="" or file=="Eye_20")
+			mat.set_shader_parameter("eye_paint",eye_paint)
 		if mode==1 and sparkle:
 			mat.set_shader_parameter("reflection",Island.face_tex("Highlight%02d"%(sparkle-1)))
 			mat.set_shader_parameter("shine",true)
@@ -139,7 +142,7 @@ func decal(file,x,y,sx,sy,color,flip=false,angle=0.0,mode=0,upper=Color.BLACK,cu
 		mat.set_shader_parameter("mode",mode)
 		sprite.material=mat
 	mask.add_child(sprite)
-	if mode==1: lids.append([sprite,tex,sprite.scale.y,mat_glint(sprite),sprite.position,sprite.rotation,sprite.scale.x])
+	if mode==1: lids.append([sprite,tex,sprite.scale.y,mat_glint(sprite),sprite.position,sprite.rotation,sprite.scale.x,custom_file!="" or file=="Eye_20"])
 	elif mode==2: lips=[sprite,tex,sprite.scale,sprite.position.y]
 	elif file.begins_with("Eyebrow_"): brows.append([sprite,sprite.position.y,sprite.rotation,tex,custom_file!=""])
 	return sprite
@@ -195,6 +198,7 @@ func expression(left,right,lift,slant,mouth,opening,closed=79,custom=null):
 		lid[0].rotation=lid[5]-(side*deg_to_rad(custom[28]) if custom else 0.0)
 		lid[0].position=lid[4]+(Vector2(side*custom[30],-custom[29]) if custom else Vector2.ZERO)
 		lid[0].material.set_shader_parameter("glint",glint)
+		lid[0].material.set_shader_parameter("painted_eye",not shut and (eye==20 if eye>=0 else lid[7]))
 		var brow=brows[i]
 		brow[0].texture=texture_for("Eyebrow_%d"%custom[12]) if custom and custom[12]>=0 else brow[3]
 		if brow[4]: brow[0].material.set_shader_parameter("greyscale",not custom or custom[12]<0)
@@ -227,6 +231,7 @@ static func lenses(id):
 
 func build(d,side=512):
 	hide_lipstick=Island.lipstick_hidden(d)
+	eye_paint=D.eye_paint(d)
 	var skin=D.color(d,"skin",D.SKIN)
 	var hair=D.color(d,"hair_color",D.HAIR)
 	var beard=D.color(d,"beard_color",D.HAIR)
@@ -237,6 +242,9 @@ func build(d,side=512):
 		var complexion=ShaderMaterial.new()
 		complexion.shader=preload("res://scripts/complexion.gdshader")
 		complexion.set_shader_parameter("skin",skin)
+		complexion.set_shader_parameter("classic_shadow",d.makeup in [3,6,7,8])
+		complexion.set_shader_parameter("original_paint",D.original_paint(d))
+		complexion.set_shader_parameter("eye_paint",eye_paint)
 		complexion.set_shader_parameter("pores",Palette.PORES)
 		complexion.set_shader_parameter("strands",Palette.STRANDS)
 		complexion.set_shader_parameter("flecks",Palette.FLECKS)

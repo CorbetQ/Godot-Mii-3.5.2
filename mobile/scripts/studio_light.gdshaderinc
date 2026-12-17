@@ -26,19 +26,20 @@ vec3 studio_normal(vec3 n,vec3 p) {
 vec3 console_diffuse(vec3 n,vec3 l,vec3 lamp) {
 	float k=dot(n,l);
 	// Keep a stable ink/shadow edge even in animated sets.
-	if(console_style==1) return k<0.03 ? vec3(0.73,0.61,0.61) : vec3(1.05,1.,0.975);
-	if(console_style==2) return k<-.17 ? vec3(.56,.49,.67) :
-		(k<.29 ? vec3(.78,.69,.79) : (k<.83 ? vec3(1.,.96,.98) : vec3(1.13,1.08,1.04)));
-	if(console_style==3) return vec3(k<0.01 ? .62 : 1.07);
+	if(console_style==1) return k<0.03 ? vec3(0.63,0.53,0.56) : vec3(1.05,1.,0.975);
+	if(console_style==2) return k<-.17 ? vec3(.49,.43,.70) :
+		(k<.29 ? vec3(.78,.66,.82) : (k<.83 ? vec3(1.,.96,.98) : vec3(1.13,1.08,1.04)));
+	if(console_style==3) return vec3(k<0.08 ? .54 : 1.14);
 	if(console_style==4) {
 		// One hard normal per triangle. A soft ambient term keeps the
 		// unlit side readable without adding another light or specular.
-		float level=clamp(.24+.78*k,.0,1.);
-		return mix(vec3(.48,.49,.63),vec3(1.29,1.22,1.13),level);
+		float level=floor(clamp(.21+.82*k,.0,1.)*12.+.5)/12.;
+		return mix(vec3(.43,.48,.64),vec3(1.29,1.22,1.13),level);
 	}
 	if(console_style==8) return vec3(k<-.16 ? .42 : (k<.32 ? .76 : 1.22));
-	if(console_style==9) return lamp*mix(vec3(.64,.67,.72),vec3(1.13,1.11,1.08),smoothstep(-.68,.74,k));
-	if(console_style==5) return lamp*mix(vec3(0.61,0.51,0.47),vec3(1.11,1.065,1.02),smoothstep(-0.54,0.81,k));
-	if(console_style==6) return lamp*mix(vec3(0.62,0.65,0.7),vec3(1.08),smoothstep(-0.3,0.72,k));
-	return lamp*mix(vec3(0.56,0.47,0.53),vec3(1.095,1.04,1.0),smoothstep(-0.62,0.8,k));
+	float rim=pow(1.-clamp(n.z,0.,1.),3.);
+	if(console_style==9) return lamp*mix(vec3(.68,.72,.77),vec3(1.09,1.08,1.07),smoothstep(-.68,.74,k))+vec3(.12,.15,.17)*rim;
+	if(console_style==5) return lamp*mix(vec3(0.65,0.52,0.44),vec3(1.11,1.065,1.02),smoothstep(-0.54,0.81,k));
+	if(console_style==6) return lamp*mix(vec3(.63,.67,.71),vec3(1.065),.74*smoothstep(-.31,.64,k)+.26*smoothstep(.03,.13,k));
+	return lamp*mix(vec3(0.56,0.47,0.53),vec3(1.095,1.04,1.0),smoothstep(-0.62,0.8,k))+vec3(.18,.13,.11)*rim;
 }

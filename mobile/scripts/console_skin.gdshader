@@ -18,7 +18,7 @@ float pattern(vec2 uv,vec2 p,int id) {
 		vec2 q=abs(mod(p,44.)-22.);
 		return step(q.x+q.y,5.)+.3*step(mod(p.y+p.x,44.),3.);
 	}
-	if(id==3) return mod(floor((p.y+p.x)/5.),2.);
+	if(id==3) return mod(floor(p.x/2.)+floor(p.y/2.),2.);
 	if(id==4) {
 		vec2 v=p/vec2(65.,51.);
 		v.x+=v.y*.43;
@@ -27,7 +27,8 @@ float pattern(vec2 uv,vec2 p,int id) {
 	}
 	if(id==5) {
 		float r=length((uv-vec2(.5,.53))*vec2(1.,1.32));
-		return .6*cos(r*10.)+.4*smoothstep(.88,.98,cos(40.*r));
+		vec2 q=(uv-.5)*vec2(23.,31.)/max(.48,uv.y+.2);
+		return .53*cos(r*7.)-.75*(1.-smoothstep(.18,.32,length(fract(q)-.5)));
 	}
 	if(id==6) {
 		vec2 d=uv-.5;
@@ -56,13 +57,19 @@ void fragment() {
 					float spacing=11.+z*46.;
 					float ray=abs(mod(x+spacing*.5,spacing)-spacing*.5);
 					float row=fract(log(1.+z*5.)*4.3);
-					if(ray<.68 || row<.17/(1.+z*5.)) v=.333;
+					if(ray<.74 || row<.18/(1.+z*5.)) v=.333;
+					if(role==5 && (abs(abs(x)-spacing*2.)<.98 || abs(z-.45)<.014)) v=.667;
 				} else {
 					vec2 star=floor(point/26.);
 					vec2 seed=fract(sin(vec2(dot(star,vec2(71.,81.)),dot(star,vec2(24.,37.))))*173.7);
 					vec2 pixel=abs(mod(point,26.)-seed*26.);
 					if(max(pixel.x,pixel.y)<.94) v=.667;
 					if(seed.x>.84 && min(pixel.x,pixel.y)<.8 && max(pixel.x,pixel.y)<3.) v=.667;
+				}
+				if(z<0. && z>-.5) {
+					float hill=abs(z+.18+.038*sin(.17*x)+.089*sin(.042*x));
+					if(hill<.019 && mod(floor(point.x/2.),3.)!=.0) v=.667;
+					else if(z>-.13 && mod(floor(point.x/2.)+floor(point.y/2.),4.)==.0) v=.333;
 				}
 				if(abs(z)<.012) v=.667;
 				if(role==5 && point.x<196. && z<0. && abs(point.y-extent.y*.5)<122.) v=0.;
@@ -80,6 +87,8 @@ void fragment() {
 		} else if(role==0 || role>=4) {
 			float v=pattern(uv,point,id);
 			float amount=(role==0 ? .054 : .115)*(night ? .62 : 1.);
+			if(id==6) amount*=1.33;
+			if(id==7) c+=vec3(.04,.015,.07)*smoothstep(.32,.93,uv.y);
 			c+=amount*(v-.38);
 			if(role==4 && id==4) c+=vec3(.105,.09,.05)*(1.-uv.y);
 			if(role==5) {
@@ -90,12 +99,17 @@ void fragment() {
 				c*=1.-.38*(1.-smoothstep(.02,.21,shadow));
 			}
 		} else if(role==1) {
-			float a=pattern(uv,point,id);
+			float a=id==2 ? 0.35 : pattern(uv,point,id);
 			c+=.07*(a-.35);
 			if(id<=4) {
-				c+=.045*step(uv.y,.46);
+				if(id==1 && abs(point.y-extent.y+7.)<1.6) c=vec3(.38,.7,1.);
+				else if(id==2) c+=vec3(.16,.095,.15)*(1.-floor(uv.y*5.)/5.);
+				else if(id==3 && point.y>extent.y-10.) c=vec3(.21+.41*a);
+				else c+=.045*step(uv.y,.46);
 				if(point.y>extent.y-4.) c=id==4 ? vec3(1.,.78,.09) : c*.52;
 			} else {
+				if(id==5) c+=vec3(.06,.085,.092)*exp(-25.*uv.y);
+				if(id==7) c+=vec3(.11,.12,.02)*(1.-uv.y);
 				c+=.094*(1.-smoothstep(.39,.5,uv.y))-.038*uv.y;
 				if(point.y>extent.y-3.) c=mix(c,vec3(.69,1.,.89),.55);
 			}
@@ -106,10 +120,16 @@ void fragment() {
 					if(point.y>extent.y-rim || point.x>extent.x-rim) c*=.81;
 					else c+=.16;
 				}
-				if(id==4) c+=.052*(.5-uv.y)-.025*step(1.35,uv.x+uv.y);
+				if(id==1 && bevel>3. && bevel<5. && extent.y>50.) c=mix(c,vec3(.38,.69,1.),.74);
+				if(id==2 && role==2) c+=.038*step(uv.y,.39)-.022*floor(uv.y*4.);
+				if(id==3 && bevel>3. && bevel<7.) c=mix(c,vec3(.14),.43*pattern(uv,point,id));
+				if(id==4) c+=.085*(.5-uv.y)-.052*step(1.33,uv.x+uv.y)+.035*step(uv.x+uv.y,.53);
 			} else {
 				float glass=(1.-smoothstep(.36,.54,uv.y));
 				c+=vec3(.036,.04,.044)*glass;
+				if(id==5) c+=.061*glass-.062*smoothstep(.4,.96,uv.y);
+				if(id==6 && extent.y>53.) c+=vec3(.03,.053,.036)*(pattern(uv,point,id)-.5);
+				if(id==7) c+=vec3(.063,.066,.005)*glass-.032*uv.y;
 				c-=vec3(.083,.057,.048)*uv.y*(light>.56 ? 1. : .45);
 				c+=.11*(1.-smoothstep(1.,4.,abs(bevel-3.)))*(1.-2.*uv.y);
 			}

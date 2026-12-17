@@ -45,10 +45,15 @@ static func file_size(path):
 	file.close()
 	return length
 
+# Android plugin functions are dispatched dynamically. has_method alone can
+# miss a registered JNI function even though the singleton can call it.
+static func bridge(native,method):
+	return native and (native.has_method(method) or (Engine.has_singleton("Plaza") and native==Engine.get_singleton("Plaza")))
+
 static func free_space(native):
-	if native and native.has_method("storagefree"):
+	if bridge(native,"storagefree"):
 		# The Android bridge transports a decimal string to preserve 64 bits.
-		var raw=native.storagefree()
+		var raw=str(native.storagefree()).strip_edges()
 		return raw.to_int() if raw.is_valid_int() else -1
 	var dir=DirAccess.open("user://")
 	return dir.get_space_left() if dir else -1
@@ -66,8 +71,8 @@ static func margin():
 # snapshot can coexist during a restore. Budget one byte of JSON per 64
 # physical bytes, including headroom for the renderer and other apps.
 static func memory_budget(native):
-	if native and native.has_method("backupbudget"):
-		var raw=native.backupbudget()
+	if bridge(native,"backupbudget"):
+		var raw=str(native.backupbudget()).strip_edges()
 		if raw.is_valid_int() and raw.to_int()>0: return raw.to_int()
 	var info=OS.get_memory_info()
 	var physical=int(info.get("physical",0))
@@ -89,14 +94,16 @@ func project(available,reserve_gib,primary_bytes,backup_bytes,memory_bytes):
 	var occupied=mini(current,primary_bytes)+mini(current,backup_bytes)
 	var overhead=4*(current+PROJECTS)-occupied+cache
 	var disk=maxi(0,available-reserve-overhead)/(4*unit)
-	var memory=maxi(0,memory_bytes-PROJECTS-current)/unit
-	var reason="memory" if memory<disk else "device"
+	# Disk and RAM are independent readings. Never report a disk error
+	# or a full gauge solely because the OS withheld its RAM statistics.
+	var memory=maxi(0,memory_bytes-PROJECTS-current)/unit if memory_bytes>0 else disk
+	var reason=("memory" if memory<disk else "device") if memory_bytes>0 else "disk_only"
 	var raw=count+mini(disk,memory)
 	# Round the TOTAL down, not the number of free slots. A lower reading
 	# never deletes or truncates existing profiles, including the trash.
 	var total=(raw/100)*100
 	var left=maxi(0,total-count)
-	if available<0 or memory_bytes<=0:
+	if available<0:
 		reason="unknown"
 		left=-1
 		total=-1

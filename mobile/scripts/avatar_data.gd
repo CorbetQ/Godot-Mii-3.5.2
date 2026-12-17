@@ -16,11 +16,11 @@ const LIPS=C.COMMON
 const EXTRAS={"hide_lipstick":0,"saved_cut":0,"island_hair":0,"legacy_hair":0,"island_front":0,"island_back":0,"hair_pin":0,"hair_part":0,
 	"fringe":0,"back_hair":0,"hair_tone":0,"tips":35,"ears":0,"island_beard":0,"glasses3d":0,"glass_tint":0,
 	"island_face":0,"island_nose":0,"island_eye":0,"island_brow":0,"island_mouth":0,"island_stache":0,
-	"wrinkle_up":0,"wrinkle_low":0,"stubble3d":0,"blush3d":0,"lash":0,"lid":0,"sparkle":0}
+	"wrinkle_up":0,"wrinkle_low":0,"stubble3d":0,"blush3d":0,"lash":0,"lid":0,"sparkle":0,"hide_eyeshadow":0,"eyeshadow":100}
 const EXTRA_LIMITS={"hide_lipstick":1,"saved_cut":245,"island_hair":116,"legacy_hair":129,"island_front":83,"island_back":58,"hair_pin":12,"hair_part":25,
 	"tips":99,"island_beard":13,"glasses3d":19,"glass_tint":3,
 	"island_face":16,"island_nose":31,"island_eye":80,"island_brow":42,"island_mouth":63,"island_stache":15,
-	"wrinkle_up":8,"wrinkle_low":14,"stubble3d":14,"blush3d":10,"lash":6,"lid":4,"sparkle":9}
+	"wrinkle_up":8,"wrinkle_low":14,"stubble3d":14,"blush3d":10,"lash":6,"lid":4,"sparkle":9,"hide_eyeshadow":1,"eyeshadow":100}
 const POSES = ["Debout","Coucou","Victoire","Danse"]
 const MOODS = ["Sourire","Joie","Surprise","Sérieux","Clin d’œil"]
 const PERSONALITIES = ["Rêveur","Énergique","Curieux","Sociable","Calme","Farceur"]
@@ -47,12 +47,23 @@ static func fresh(n=0):
 	return d
 
 static func tone(index,palette,key=""):
+	if index==100 and key=="eyeshadow": return Color("593024")
 	if index==8 and key in ["hair_color","brow_color","beard_color"]: return Color("1e1a18")
 	return Color(palette[index])
 
 static func color(d,k,palette):
 	if k in d.custom: return Color(d.custom[k])
 	return tone(int(d[k]),palette,k)
+
+# 100 keeps the authored tones of mixed makeup textures. Transparency
+# only affects the sampled paint, never the saved palette entry.
+static func original_paint(d):
+	return d.eyeshadow==100 and not d.custom.has("eyeshadow")
+
+static func eye_paint(d):
+	var paint=color(d,"eyeshadow",EYES)
+	paint.a=0.0 if d.hide_eyeshadow else 1.0
+	return paint
 
 static func upper_lip(d):
 	if d.custom.has("lip"): return Color(d.custom.lip).darkened(0.35)

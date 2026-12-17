@@ -32,7 +32,8 @@ const PLAZA={
 	"ears":"Oreilles","island_beard":"Barbe Île","glasses3d":"Lunettes 3D","glass_tint":"Teinte des verres",
 	"island_face":"Visage Île","island_nose":"Nez Île","island_eye":"Yeux Île","island_brow":"Sourcils Île",
 	"island_mouth":"Bouche Île","island_stache":"Moustache Île","wrinkle_up":"Rides hautes","wrinkle_low":"Rides basses",
-	"stubble3d":"Barbe naissante","blush3d":"Joues","lash":"Cils","lid":"Paupières","sparkle":"Reflet des yeux"}
+	"stubble3d":"Barbe naissante","blush3d":"Joues","lash":"Cils","lid":"Paupières","sparkle":"Reflet des yeux",
+	"hide_eyeshadow":"Fard transparent","eyeshadow":"Couleur du fard"}
 const CLOTHES={
 	"island_top":"Haut Île","island_bottom":"Bas Île","island_shoes":"Chaussures Île","island_suit":"Tenue Île","island_print":"Motif Île",
 	"hat_size":"Taille de la coiffe","hat_lift":"Hauteur de la coiffe","hat_depth":"Profondeur de la coiffe","hat_edge_dye":"Détails de la coiffe",

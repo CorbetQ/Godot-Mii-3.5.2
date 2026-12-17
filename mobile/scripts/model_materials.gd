@@ -26,7 +26,7 @@ func prepare(actor):
 			mat.shader=MAP_SHADER
 			var cloth=src.shader==CLOTH
 			mat.set_shader_parameter("textile",cloth)
-			var keys=["pattern","underlayer","tint","albedo","occlusion","coverage","metalness"] if cloth else ["skin","beard","blush","marks","stubble","has_beard","make_top","wrinkle_up","wrinkle_low","stubble3d","makeup3d"]
+			var keys=["pattern","underlayer","tint","albedo","occlusion","coverage","metalness"] if cloth else ["skin","beard","blush","marks","stubble","has_beard","make_top","eye_paint","original_paint","classic_shadow","wrinkle_up","wrinkle_low","stubble3d","makeup3d"]
 			for key in keys:
 				var val=src.get_shader_parameter(key)
 				if val!=null: mat.set_shader_parameter(key,val)

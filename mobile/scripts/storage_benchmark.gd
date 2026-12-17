@@ -86,14 +86,14 @@ func render(settings):
 	var known=r.left>=0
 	var hero=164+extra*0.25
 	settings.box(0,hero)
-	settings.line("Capacité de la bibliothèque",12,16,true,0,w,1)
+	settings.line("Estimation sur disque" if r.reason=="disk_only" else "Capacité de la bibliothèque",12,16,true,0,w,1)
 	var headline="Encore %s Mii"%number(r.left) if r.left>0 else ("0 Mii supplémentaire" if known else "Mesure indisponible")
 	ui.label(settings.p,headline,12,38+extra*0.11,w-24,45,30,settings.tint)
 	var total="Jusqu’à %s Mii au total"%number(r.total) if known else "Espace libre non communiqué"
 	if known and r.total<r.count: total="%s Mii conservés"%number(r.count)
 	settings.line(total,hero-82,17,false,0,w,1)
 	var span=w-40
-	var used=span*r.count/float(maxi(1,maxi(r.count,r.total)))
+	var used=span*r.count/float(maxi(1,maxi(r.count,r.total))) if known else 0.0
 	ui.panel(settings.p,20,hero-48,span,10,ui.surface,5)
 	if r.total>0: ui.panel(settings.p,20,hero-48,span,10,settings.soft,5)
 	if used>0: ui.panel(settings.p,20,hero-48,maxf(2,used),10,ui.accent,5)
@@ -118,6 +118,7 @@ func render(settings):
 	var why={
 		"memory":["Capacité selon la mémoire vive","Une marge protège la lecture des sauvegardes."],
 		"device":["Capacité selon le stockage","La marge choisie reste libre sur cet appareil."],
+		"disk_only":["Estimation selon le stockage","Mémoire vive non communiquée par le système."],
 		"unknown":["Mesure indisponible","Vérifie le stockage et relance la mesure."]}[r.reason]
 	if known and r.left==0:
 		why=["Aucune place disponible","Tes Mii restent accessibles et modifiables."]
@@ -134,7 +135,7 @@ func method(settings):
 	var rows=[
 		["Bibliothèque · corbeille incluse","%s places mesurées, soit %s retenues."%[number(r.raw),number(r.total)] if r.total>=0 else "Capacité indisponible.","Les 500 Mii de l’île sont une limite d’affichage."],
 		["Poids d’un Mii","La taille retenue couvre au moins 90 % des fiches." if r.count else "Bibliothèque vide, mesure des modèles de base.","Avec 25 %% de marge, on prévoit %s."%amount(r.unit)],
-		["Sauvegarde et mémoire","Budget JSON selon la RAM · "+amount(r.memory),"4 Mio de marge pour les autres projets."],
+		["Sauvegarde et mémoire","Budget JSON selon la RAM · "+amount(r.memory) if r.memory>0 else "Mémoire vive inconnue · stockage seul","4 Mio de marge pour les autres projets."],
 		["Marge sur le téléphone","%d Gio libres et quatre copies de la sauvegarde."%reserve,"Cache des portraits inclus à hauteur de 160 Mio." if r.cache else "Cache des portraits désactivé."]]
 	for i in rows.size():
 		var y=45+i*step

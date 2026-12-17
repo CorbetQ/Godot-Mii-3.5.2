@@ -12,6 +12,7 @@ uniform sampler2D marks : source_color, repeat_disable;
 uniform sampler2D stubble : source_color, repeat_disable;
 uniform bool has_beard=false;
 uniform bool new_head=false;
+#include "eye_paint.gdshaderinc"
 uniform bool make_top=false;
 uniform sampler2D face_map : hint_normal, filter_linear_mipmap;
 uniform sampler2D wrinkle_up : hint_default_black, repeat_disable;
@@ -32,7 +33,7 @@ void fragment(){
 	tier=render_tier(CAMERA_VISIBLE_LAYERS);
 	// Faceline's U coordinate goes from 0 to 2 across the two cheeks.
 	vec2 p=vec2(1.0-abs(UV.x-1.0),UV.y);
-	vec4 a=texture(blush,p);
+	vec4 a=eyelid(texture(blush,p),p);
 	vec4 b=texture(marks,p);
 	shape=studio_normal(NORMAL,VERTEX);
 	vec2 data=vec2(0.,0.8);
@@ -47,7 +48,7 @@ void fragment(){
 	vec2 high=vec2(p.x,p.y*2.);
 	vec2 low=vec2(p.x,p.y*2.-1.);
 	vec3 rouge=texture(makeup3d,make_top ? high : low).rgb;
-	rgb=mix(rgb,vec3(0.94,0.24,0.21),0.35*coverage(rouge));
+	rgb=blend_makeup(rgb,coverage(rouge),make_top);
 	rgb*=1.-0.37*(coverage(texture(wrinkle_up,high).rgb)+coverage(texture(wrinkle_low,low).rgb));
 	float beard_mask=coverage(texture(stubble3d,p).rgb);
 	rgb=mix(rgb,beard.rgb,beard_mask);

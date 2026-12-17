@@ -119,7 +119,10 @@ static func draw(ui,w,h):
 		draw_positions(ui,x,top,span,space)
 	else:
 		var count=pages(ui,k)
-		if count>1 or cat==1 or (cat in [3,5] and ui.a.mood) or k=="glass_tint":
+		if k=="hide_eyeshadow":
+			ui.label(p,"Fard à paupières",x,top,span,38,17,ui.ink)
+			start+=40
+		elif count>1 or cat==1 or (cat in [3,5] and ui.a.mood) or k=="glass_tint":
 			draw_heading(ui,x,top,span,count)
 			start+=48
 		draw_models(ui,x,start,span,h-63-start)

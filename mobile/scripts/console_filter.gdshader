@@ -23,13 +23,18 @@ vec3 console_color(vec3 rgb,vec2 cell) {
 		}
 		return vec3(floor(clamp(brightness,0.,1.)*3.+.5)/3.,0.,0.);
 	}
-	if(style==9) return mix(vec3(value(rgb)),rgb,.985);
+	if(style==9) return clamp(mix(vec3(value(rgb)),rgb,1.025)*.985+.012,0.,1.);
+	// Ordered thresholds are applied once on the actor layer. A second
+	// dither on the text or the finished frame would damage fine strokes.
+	vec2 bit=mod(cell,2.);
+	float grain=controls ? 0. : (2.*abs(bit.x-bit.y)+bit.y-1.5)/4.;
 	if(style==3) {
-		float y=value(rgb);
+		float y=value(rgb)+grain*.19;
 		return (y<0.205 ? vec3(15,56,15) : (y<0.506 ? vec3(48,98,48) :
 			(y<0.735 ? vec3(139,172,15) : vec3(188,211,60))))/255.;
 	}
 	if(style==1 || style==2) {
+		if(style==2) rgb+=grain*vec3(.026,.023,.028);
 		vec3 sample5=floor(clamp(rgb,0.,1.)*31.+0.5);
 		return textureLod(palette,(vec2(sample5.x+32.*sample5.y,sample5.z)+0.5)/vec2(1024,32),0.).rgb;
 	}
@@ -40,8 +45,8 @@ vec3 console_color(vec3 rgb,vec2 cell) {
 		float threshold=(magic[d.y*4+d.x]+.5)/8.;
 		return floor(clamp(rgb,0.,1.)*31.+threshold)/31.;
 	}
-	if(style==5) return clamp((rgb-0.5)*1.055+vec3(0.53,0.51,0.488),0.,1.);
-	if(style==6) return floor(clamp(rgb*vec3(1.035,1.,0.972),0.,1.)*63.+0.5)/63.;
+	if(style==5) return clamp((rgb-0.5)*1.055+vec3(0.524,0.508,0.483),0.,1.);
+	if(style==6) return floor(clamp(rgb*vec3(1.035,1.,0.972),0.,1.)*vec3(31.,63.,31.)+0.5)/vec3(31.,63.,31.);
 	return mix(vec3(value(rgb)),rgb,1.08);
 }
 void fragment() {
@@ -69,7 +74,11 @@ void fragment() {
 			source.a=step(.5,source.a);
 			// Deepen only the darker side of a material break, never both.
 			float contrast=max(max(value(a.rgb),value(b.rgb)),max(value(c.rgb),value(d.rgb)))-value(rgb);
-			if(style!=8) rgb=mix(rgb,ink,step(.435,contrast)*.58);
+			if(style==8) rgb=mix(rgb,vec3(1.,0.,0.),step(.42,contrast)*.34);
+			else {
+				float cut=style==2 ? .40 : .34;
+				rgb=mix(rgb,ink,step(cut,contrast)*(style==2 ? .56 : .83));
+			}
 			if(style==1 && value(rgb)<.16) rgb=ink;
 		}
 	}

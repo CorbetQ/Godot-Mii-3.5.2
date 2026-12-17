@@ -5,7 +5,7 @@ extends RefCounted
 const Hair=preload("res://scripts/island_hair.gd")
 const Island=preload("res://scripts/island.gd")
 const Portrait=preload("res://scripts/portrait.gd")
-const EYES=["island_eye","island_brow","lid","lash","sparkle"]
+const EYES=["island_eye","island_brow","lid","lash","sparkle","hide_eyeshadow"]
 const HAIR=["island_hair","legacy_hair","island_front","island_back","hair_part","hair_pin","hair_tone","flip"]
 const FRAME=preload("res://scripts/thumbnail.gdshader")
 
@@ -80,7 +80,7 @@ static func render(stage,d,key,rear):
 	# texel. Follow the actual decal pivot after size/spacing/rotation.
 	var decal=null
 	match key:
-		"island_eye","lid","lash","sparkle":
+		"island_eye","lid","lash","sparkle","hide_eyeshadow":
 			decal=face.lids[0][0]
 			span=maxf(24,absf(decal.scale.x)*40)
 		"island_brow":

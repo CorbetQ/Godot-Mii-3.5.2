@@ -8,7 +8,8 @@ uniform int quality=2;
 uniform bool greyscale=false;
 uniform bool shine=false;
 uniform bool hide_lipstick=false;
-uniform bool island_eye=false;
+uniform bool painted_eye=false;
+uniform vec4 eye_paint : source_color;
 uniform sampler2D reflection : repeat_disable;
 uniform vec2 glint = vec2(-1.0);
 void fragment() {
@@ -16,8 +17,13 @@ void fragment() {
 	// The eyes store sclera in green and iris in blue. Mouths use
 	// red for the lower lip, green for the upper lip and blue for teeth.
 	vec3 rgb = mode == 1
-		? mix(mix((island_eye ? vec3(0.35,0.19,0.14) : vec3(0.,1.,1.)) * p.r, vec3(1.), p.g), tint.rgb, p.b)
+		? mix(mix((painted_eye ? eye_paint.rgb : vec3(0.,1.,1.)) * p.r, vec3(1.), p.g), tint.rgb, p.b)
 		: mix(mix(tint.rgb * p.r, upper.rgb, p.g), vec3(1.), p.b);
+	if (mode==1 && painted_eye) {
+		// Red is paint, black is the outline. Never punch a hole in the
+		// sclera or iris when filtering the boundary between channels.
+		p.a *= 1.0 - (1.0-eye_paint.a)*p.r*(1.0-max(p.g,p.b));
+	}
 	if (mode==1 && shine) {
 		vec2 spot=(UV-vec2(0.58,0.44))*4.+0.5;
 		float gleam=texture(reflection,spot).r;

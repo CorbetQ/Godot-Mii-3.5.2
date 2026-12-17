@@ -72,6 +72,69 @@ func count_colors(image,red_only=false):
 				colors[color.to_rgba32()]=true
 	return colors.size()
 
+func eyeshadow(before):
+	var empty=ui.Store.decode(ui.Store.encode(before))
+	check(empty.hide_eyeshadow==0 and ui.D.original_paint(empty),"legacy makeup")
+	ui.change_cat(3)
+	ui.set_feature("hide_eyeshadow")
+	ui.choose("eyeshadow",42)
+	var original=ui.a.duplicate(true)
+	var hide=button("Fard Transparent")
+	if hide: hide.pressed.emit()
+	check(ui.D.eye_paint(ui.a).a==0. and ui.a.eyeshadow==42,"transparent eyelid")
+	check(ui.Store.decode(ui.Store.encode(ui.a)).hide_eyeshadow==1,"Plaza round trip")
+	check(ui.D.char_bytes(ui.a).slice(38)==ui.D.char_bytes(original).slice(38),"unchanged CharInfo traits")
+	ui.undo(false)
+	check(ui.a==original,"undo transparency")
+	ui.undo(true)
+	ui.choose("eyeshadow",33)
+	check(ui.a.hide_eyeshadow==0 and ui.a.iris==before.iris,"restore on tint")
+	var d=before.duplicate(true)
+	d.custom.eyeshadow="bb00ff"
+	var loaded=ui.Store.decode(ui.Store.encode(d))
+	check(ui.D.eye_paint(loaded).is_equal_approx(Color("bb00ff")),"custom dye")
+	# Read back the shader on a known five-channel fixture (RGBA + black ink).
+	var port=SubViewport.new()
+	port.size=Vector2i(50,10)
+	port.transparent_bg=true
+	port.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	root.add_child(port)
+	var samples=Image.create_empty(50,10,false,Image.FORMAT_RGBA8)
+	var colors=[Color.RED,Color.GREEN,Color.BLUE,Color.BLACK,Color.TRANSPARENT]
+	for i in 5: samples.fill_rect(Rect2i(i*10,0,10,10),colors[i])
+	var tile=TextureRect.new()
+	tile.texture=ImageTexture.create_from_image(samples)
+	tile.material=ShaderMaterial.new()
+	tile.material.shader=preload("res://scripts/channels.gdshader")
+	port.add_child(tile)
+	for pair in [["mode",1],["painted_eye",true],["tint",Color.BLUE],["eye_paint",ui.D.eye_paint(d)]]:
+		tile.material.set_shader_parameter(pair[0],pair[1])
+	await settle()
+	var on=port.get_texture().get_image()
+	d.hide_eyeshadow=1
+	tile.material.set_shader_parameter("eye_paint",ui.D.eye_paint(d))
+	await settle()
+	var off=port.get_texture().get_image()
+	print("Paint readback ",on.get_pixel(5,5)," -> ",off.get_pixel(5,5))
+	check(on.get_pixel(5,5).a>.99 and off.get_pixel(5,5).a<.01,"red channel alpha")
+	for x in [15,25,35,45]:
+		check(on.get_pixel(x,5)==off.get_pixel(x,5),"untouched eye channel "+str(x))
+	# FaceMake_8 carries both pigments at the same height. Exercise the
+	# flattened export path too, without depending on the 3D lights.
+	samples.fill(Color("825a5a"))
+	samples.fill_rect(Rect2i(0,0,24,10),Color("ff9988"))
+	tile.texture=ImageTexture.create_from_image(samples)
+	tile.material=ShaderMaterial.new()
+	tile.material.shader=preload("res://scripts/export_maps.gdshader")
+	var blank=Image.create_empty(1,1,false,Image.FORMAT_RGBA8)
+	blank.fill(Color.TRANSPARENT)
+	for pair in [["skin",Color.WHITE],["classic_shadow",true],["marks",ImageTexture.create_from_image(blank)],["blush",tile.texture],["eye_paint",ui.D.eye_paint(d)]]:
+		tile.material.set_shader_parameter(pair[0],pair[1])
+	await settle()
+	var exported=port.get_texture().get_image()
+	check(exported.get_pixel(20,2).g>.98 and exported.get_pixel(5,2).g<.8,"hide makeup without losing cheek colour")
+	port.queue_free()
+
 func run():
 	ui=load("res://main.tscn").instantiate()
 	root.add_child(ui)
@@ -88,6 +151,8 @@ func run():
 	for name in ui.visuals.NAMES.slice(1): button(name)
 	var before=ui.starter(0)
 	before.island_eye=3
+	ui.new_avatar("Test",before)
+	await eyeshadow(before)
 	ui.new_avatar("Test",before)
 	ui.go("Accueil")
 	await settle()
