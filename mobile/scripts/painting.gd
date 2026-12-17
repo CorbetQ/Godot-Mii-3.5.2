@@ -3,6 +3,7 @@ var kind=""
 var shade=Color.WHITE
 var dark=false
 var primary=Color("e41c36")
+var plain_stage=false
 var stage_color=Color.TRANSPARENT
 var t=0.0
 var tex
@@ -51,6 +52,9 @@ func cloud(x,y,r):
 func studio():
 	var w=size.x
 	var h=size.y
+	if plain_stage:
+		box(0,0,w,h,4,stage_color)
+		return
 	var hero=kind=="spotlight"
 	var foot=60+(h-65)*0.94 if hero else h*0.945
 	var cx=w*0.725 if hero else w/2
@@ -154,6 +158,8 @@ func _draw():
 		gradient("223656" if dark else "c3effe","17263d" if dark else "f0fbff")
 		for i in int(w/16)+1:
 			for j in int(h/16)+1: draw_circle(Vector2(i*16,j*16),1.3,Color("ffffff65"))
+	elif kind=="contact":
+		for i in range(10): oval(w*.5,h*.5,w*(.5-i*.036),h*(.5-i*.039),"0000000b" if dark else "13161d06")
 	elif kind=="shadow":
 		for i in range(7): oval(w*0.5,h*0.5,w*(0.5-i*0.042),h*(0.5-i*0.04),"2886ad0c")
 	elif kind=="star":

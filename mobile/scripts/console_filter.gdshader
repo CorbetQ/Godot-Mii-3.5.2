@@ -12,6 +12,18 @@ float value(vec3 rgb) {
 	return dot(rgb,vec3(.265,.64,.095));
 }
 vec3 console_color(vec3 rgb,vec2 cell) {
+	if(style==8) {
+		// Red-only pixels from a nested stage are already quantized.
+		float brightness=rgb.r;
+		if(rgb.b+rgb.g>.001) {
+			brightness=.78*value(rgb)+.22*max(max(rgb.r,rgb.b),rgb.g);
+			vec2 bit=mod(cell,2.);
+			float threshold=(2.*abs(bit.x-bit.y)+bit.y-1.5)/4.;
+			if(!controls) brightness+=threshold*.24;
+		}
+		return vec3(floor(clamp(brightness,0.,1.)*3.+.5)/3.,0.,0.);
+	}
+	if(style==9) return mix(vec3(value(rgb)),rgb,.985);
 	if(style==3) {
 		float y=value(rgb);
 		return (y<0.205 ? vec3(15,56,15) : (y<0.506 ? vec3(48,98,48) :
@@ -40,7 +52,7 @@ void fragment() {
 	vec2 st=(cell+0.5)*delta;
 	vec4 source=textureLod(frame,st,0.);
 	vec3 rgb=source.rgb/max(source.a,0.001);
-	if(!controls && style<=3){
+	if(!controls && (style<=3 || style==8)){
 		// Stroke outside the silhouette. The transparent backing of a Stage
 		// keeps the outline exactly one sprite pixel wide, even over scenery.
 		vec4 a=textureLod(frame,st+vec2(delta.x,0.),0.);
@@ -48,6 +60,7 @@ void fragment() {
 		vec4 c=textureLod(frame,st+vec2(0.,delta.y),0.);
 		vec4 d=textureLod(frame,st-vec2(0.,delta.y),0.);
 		vec3 ink=style==2 ? vec3(.12,.06,.22) : vec3(0.);
+		if(style==8) ink=vec3(.667,0.,0.);
 		float near_alpha=max(max(a.a,b.a),max(c.a,d.a));
 		if(source.a<.5 && near_alpha>=.5) {
 			source.a=1.;
@@ -56,7 +69,7 @@ void fragment() {
 			source.a=step(.5,source.a);
 			// Deepen only the darker side of a material break, never both.
 			float contrast=max(max(value(a.rgb),value(b.rgb)),max(value(c.rgb),value(d.rgb)))-value(rgb);
-			rgb=mix(rgb,ink,step(.435,contrast)*.58);
+			if(style!=8) rgb=mix(rgb,ink,step(.435,contrast)*.58);
 			if(style==1 && value(rgb)<.16) rgb=ink;
 		}
 	}

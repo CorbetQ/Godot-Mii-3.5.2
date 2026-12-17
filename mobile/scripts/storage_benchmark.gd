@@ -8,6 +8,7 @@ var details=false
 var result={}
 
 func open(settings):
+	reserve=Budget.margin()
 	origin="Outils" if settings.ui.route=="Outils" else settings.section
 	details=false
 	result={}
@@ -27,6 +28,8 @@ func toggle(settings):
 	settings.ui.go("Réglages")
 
 func refresh(settings,value):
+	if value!=reserve and not Store.write_file(Budget.MARGIN,str(value)):
+		return settings.ui.toast("Impossible de mémoriser la marge")
 	reserve=value
 	result={}
 	settings.ui.go("Réglages")
@@ -34,7 +37,7 @@ func refresh(settings,value):
 static func number(n):
 	var text=str(n)
 	if n<1000: return text
-	return text.left(-3)+" "+text.right(3)
+	return number(n/1000)+" "+text.right(3)
 
 static func amount(n):
 	if n<0: return "Indisponible"
@@ -66,7 +69,7 @@ func draw(settings):
 			await ui.get_tree().process_frame
 			if not is_instance_valid(root) or settings.p!=root or not root.is_inside_tree(): return
 			start=Time.get_ticks_usec()
-	result=budget.project(Budget.free_space(ui.native),reserve,Budget.file_size(Store.SAVE),Budget.file_size(Store.SAVE+".bak"))
+	result=budget.result(ui.native,reserve)
 	status.queue_free()
 	progress.queue_free()
 	render(settings)
@@ -83,19 +86,19 @@ func render(settings):
 	var known=r.left>=0
 	var hero=164+extra*0.25
 	settings.box(0,hero)
-	settings.line("Estimation pour ta bibliothèque",12,16,true,0,w,1)
+	settings.line("Capacité de la bibliothèque",12,16,true,0,w,1)
 	var headline="Encore %s Mii"%number(r.left) if r.left>0 else ("0 Mii supplémentaire" if known else "Mesure indisponible")
 	ui.label(settings.p,headline,12,38+extra*0.11,w-24,45,30,settings.tint)
 	var total="Jusqu’à %s Mii au total"%number(r.total) if known else "Espace libre non communiqué"
+	if known and r.total<r.count: total="%s Mii conservés"%number(r.count)
 	settings.line(total,hero-82,17,false,0,w,1)
 	var span=w-40
-	var used=span*r.count/float(Store.LIMIT)
-	var target=span*maxi(0,r.total)/float(Store.LIMIT)
+	var used=span*r.count/float(maxi(1,maxi(r.count,r.total)))
 	ui.panel(settings.p,20,hero-48,span,10,ui.surface,5)
-	if target>0: ui.panel(settings.p,20,hero-48,maxf(2,target),10,settings.soft,5)
+	if r.total>0: ui.panel(settings.p,20,hero-48,span,10,settings.soft,5)
 	if used>0: ui.panel(settings.p,20,hero-48,maxf(2,used),10,ui.accent,5)
 	var active="%s actifs"%number(r.active) if r.active>1 else "%s actif"%number(r.active)
-	settings.line("%s  ·  %s à la corbeille  ·  %s max."%[active,number(r.trash),number(Store.LIMIT)],hero-35,14,true,0,w,1)
+	settings.line("%s  ·  %s à la corbeille"%[active,number(r.trash)],hero-35,14,true,0,w,1)
 	var y=hero+14+extra*0.08
 	settings.line("À garder libre sur le téléphone",y,18)
 	var step=(w+8)/Budget.RESERVES.size()
@@ -113,17 +116,14 @@ func render(settings):
 		settings.line(amount(values[i]),at,16,false,w-154,138,2)
 		if i<2: ui.panel(settings.p,16,y+height*(i+1)/3,w-32,1,ui.surface,0)
 	var why={
-		"library":["Limite de la bibliothèque","La corbeille compte dans les 2 000 places."],
-		"full":["Bibliothèque pleine","La corbeille occupe aussi des places."],
-		"backup":["Marge de sauvegarde atteinte" if r.left==0 else "Limite du fichier de sauvegarde","4 Mio restent prévus pour tes autres projets."],
-		"device":["Espace du téléphone limité","Libère de la place ou ajuste la marge."],
-		"unknown":["Stockage inaccessible","Réessaie après avoir rouvert l’application."]}[r.reason]
-	if r.reason=="device" and r.left==0:
-		var missing=ceili((r.reserve+r.overhead+4*r.unit-r.available)/float(Budget.MIB))
-		why[1]="Libère %s Mio pour ajouter un Mii."%number(missing)
+		"memory":["Capacité selon la mémoire vive","Une marge protège la lecture des sauvegardes."],
+		"device":["Capacité selon le stockage","La marge choisie reste libre sur cet appareil."],
+		"unknown":["Mesure indisponible","Vérifie le stockage et relance la mesure."]}[r.reason]
+	if known and r.left==0:
+		why=["Aucune place disponible","Tes Mii restent accessibles et modifiables."]
 	settings.line(why[0],h-192,17,false,0,w,1)
 	settings.line(why[1],h-165,15,true,0,w,1)
-	settings.line("Estimation seule, sans réserver d’espace.",h-138,14,true,0,w,1)
+	settings.line("Total arrondi à la centaine inférieure.",h-138,14,true,0,w,1)
 	settings.action("Relancer la mesure",h-106,refresh.bind(settings,reserve),true)
 	ui.btn(settings.p,"Détail du calcul   ›",0,h-46,w,46,toggle.bind(settings),ui.card,ui.ink,16,15)
 
@@ -132,10 +132,10 @@ func method(settings):
 	var step=(settings.h-113)/4
 	settings.line("Comment estimer les places ?",0,21)
 	var rows=[
-		["Bibliothèque","%s Mii sur %s, corbeille incluse."%[number(r.count),number(Store.LIMIT)],"Les 500 Mii de l’île sont une limite d’affichage."],
+		["Bibliothèque · corbeille incluse","%s places mesurées, soit %s retenues."%[number(r.raw),number(r.total)] if r.total>=0 else "Capacité indisponible.","Les 500 Mii de l’île sont une limite d’affichage."],
 		["Poids d’un Mii","La taille retenue couvre au moins 90 % des fiches." if r.count else "Bibliothèque vide, mesure des modèles de base.","Avec 25 %% de marge, on prévoit %s."%amount(r.unit)],
-		["Sauvegarde portable","Sur 32 Mio, 4 Mio restent pour les autres projets.","Les tenues et les liens comptent dans la mesure."],
-		["Marge sur le téléphone","Marge de %d Gio, plus les copies de sécurité."%reserve,"Cache des portraits inclus à hauteur de 160 Mio." if r.cache else "Cache des portraits désactivé."]]
+		["Sauvegarde et mémoire","Budget JSON selon la RAM · "+amount(r.memory),"4 Mio de marge pour les autres projets."],
+		["Marge sur le téléphone","%d Gio libres et quatre copies de la sauvegarde."%reserve,"Cache des portraits inclus à hauteur de 160 Mio." if r.cache else "Cache des portraits désactivé."]]
 	for i in rows.size():
 		var y=45+i*step
 		settings.box(y,step-10)

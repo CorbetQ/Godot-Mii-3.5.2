@@ -60,12 +60,16 @@ func button(title):
 	failures.append("missing: "+title)
 	return null
 
-func count_colors(image):
+func count_colors(image,red_only=false):
 	var colors={}
 	for y in range(0,image.get_height(),2):
 		for x in range(0,image.get_width(),2):
 			var color=image.get_pixel(x,y)
-			if color.a>.99: colors[color.to_rgba32()]=true
+			if color.a>.99:
+				if red_only and (color.g8>0 or color.b8>0 or color.r8%85!=0):
+					failures.append("outside Virtual Boy palette")
+					return -1
+				colors[color.to_rgba32()]=true
 	return colors.size()
 
 func run():
@@ -76,7 +80,7 @@ func run():
 	var old=ui.db.settings.duplicate()
 	old.erase("console")
 	check(ui.Options.parse(old).console==0,"legacy backups")
-	old.console=9
+	old.console=10
 	check(ui.Options.parse(old).console==0,"unknown style")
 	ui.go("Réglages")
 	ui.prefs.open("Affichage")
@@ -90,19 +94,20 @@ func run():
 	var normal=triangles(ui.view.actors[0])
 	var full_vertices=vertices(ui.view.actors[0])
 	var original=ui.db.draft.duplicate(true)
-	for i in [1,2,3,4,5,6,7,0]:
+	for i in [1,2,3,4,5,6,7,8,9,0]:
 		ui.set_preference("console",i,"Accueil")
 		await settle()
 		check(ui.Options.parse(ui.db.settings).console==i,"parse style "+str(i))
 		check(ui.view.console==i,"viewport style "+str(i))
 		check(ui.db.draft==original,"unchanged draft "+str(i))
-		if i in [1,2,3]:
-			var cap=[0,25,256,4][i]
-			var screen=count_colors(root.get_texture().get_image())
-			var sprite=count_colors(ui.view.texture.get_image())
+		var cap={1:25,2:256,3:4,8:4}.get(i,0)
+		if cap:
+			var screen=count_colors(root.get_texture().get_image(),i==8)
+			var sprite=count_colors(ui.view.texture.get_image(),i==8)
 			print("Palette ",i," screen=",screen," actor=",sprite)
 			check(screen<=cap and screen>=4,"palette UI "+str(i))
 			check(sprite<=cap and sprite>=3,"palette Mii "+str(i))
+		if i in [1,2,3,8,9]:
 			var pic=Image.create_empty(40,40,false,Image.FORMAT_RGBA8)
 			pic.fill(Color("919293"))
 			var qr=ui.draw_qr(ui.page,pic,20,20,80,80)
@@ -110,10 +115,11 @@ func run():
 			var center=qr.get_global_rect().get_center()
 			var value=root.get_texture().get_image().get_pixelv(Vector2i(center))
 			check(absf(value.r-.569)<.012 and not qr.material,"unfiltered QR "+str(i))
+		if cap:
 			ui.scene_id=1
 			ui.go("Studio photo")
 			await settle()
-			var photo=count_colors(ui.photo_vp.get_texture().get_image())
+			var photo=count_colors(ui.photo_vp.get_texture().get_image(),i==8)
 			check(photo<=cap and photo>=4,"palette photo "+str(i))
 			check(ui.diorama.stage!=ui.scene,"separate silhouette and photo backdrop")
 			ui.move_photo(ui.photo_rect.get_center())
@@ -126,7 +132,16 @@ func run():
 			check(vertices(ui.view.actors[0])<full_vertices*0.5,"compact vertex streams")
 			check(ui.view.vp.size==Vector2i((ui.view.size*(240./432.)).round()),"native N64 raster")
 			check(not ui.view.lighting.rim.visible and not ui.view.lighting.key.shadow_enabled,"single key")
-		if i>=5:
+		if i in [8,9]:
+			ui.go("Atelier")
+			ui.change_cat(3)
+			check(not ui.visuals.editor.enabled(ui) and ui.view.console==i,"full editor "+str(i))
+			ui.choose("island_eye",14)
+			check(ui.a.island_eye==14,"custom editor selection")
+			ui.undo(false)
+			check(ui.a.island_eye==3,"custom editor undo")
+			ui.go("Accueil")
+		if i in [5,6,7]:
 			ui.go("Atelier")
 			ui.change_cat(3)
 			var next=button("Page suivante")

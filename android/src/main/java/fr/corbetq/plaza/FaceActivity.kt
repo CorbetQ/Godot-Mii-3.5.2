@@ -33,8 +33,8 @@ class FaceActivity : ComponentActivity() {
     private val main by lazy { ContextCompat.getMainExecutor(this) }
     private val accentColor by lazy { intent.getIntExtra("accent",Color.rgb(228,24,53)) }
     private val console by lazy { intent.getIntExtra("console",0) }
-    private val navy=Color.rgb(23,26,34)
-    private val mint=Color.rgb(64,245,206)
+    private val navy by lazy { when(console) { 8 -> Color.BLACK; 9 -> Color.rgb(36,37,38); else -> Color.rgb(23,26,34) } }
+    private val mint by lazy { if(console==8) Color.RED else Color.rgb(64,245,206) }
     private lateinit var preview:PreviewView
     private lateinit var frame:PortraitView
     private lateinit var hint:TextView
@@ -81,18 +81,18 @@ class FaceActivity : ComponentActivity() {
         text=textValue
         textSize=sp
         gravity=Gravity.CENTER
-        setTextColor(Color.WHITE)
+        setTextColor(if(console==8) Color.RED else Color.WHITE)
     }
     private fun button(title:String,accent:Boolean=false,action:()->Unit)=Button(this).apply {
         this.text=title
         textSize=16f
         isAllCaps=false
         gravity=Gravity.CENTER
-        setTextColor(Color.WHITE)
+        setTextColor(if(console==8) Color.RED else Color.WHITE)
         setTypeface(null,Typeface.BOLD)
         setPadding(dp(6),0,dp(6),0)
         background=GradientDrawable().apply {
-            cornerRadius=dp(when(console) { 1,2,3 -> 2; 4 -> 7; else -> 16 }).toFloat()
+            cornerRadius=dp(when(console) { 1,2,3,8 -> 2; 4,9 -> 6; else -> 16 }).toFloat()
             setColor(if(accent) accentColor else androidx.core.graphics.ColorUtils.blendARGB(navy,accentColor,.42f))
         }
         setOnClickListener { if(!busy) action() }

@@ -111,6 +111,8 @@ void light() {
 		if(is_key(LIGHT,INV_VIEW_MATRIX)){
 			DIFFUSE_LIGHT=console_diffuse(NORMAL,LIGHT,studio_lamp(LIGHT_COLOR,0.32));
 			float spot=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.);
+			if(console_style==8) SPECULAR_LIGHT=vec3(.26)*step(.89,spot);
+			if(console_style==9) SPECULAR_LIGHT=vec3(.16,.155,.145)*pow(spot,10.);
 			if(console_style==5) SPECULAR_LIGHT=vec3(0.20,0.165,0.142)*pow(spot,14.);
 			if(console_style==6) SPECULAR_LIGHT=vec3(0.102)*smoothstep(0.85,0.99,spot);
 			if(console_style==7){

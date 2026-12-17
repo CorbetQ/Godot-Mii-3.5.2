@@ -24,7 +24,7 @@ static func parse(raw):
 		if out[key] is bool and raw.get(key) is bool: out[key]=raw[key]
 	for key in ["console","theme","limit","haptic","weather","clock"]:
 		var value=raw.get(key)
-		var maximum={"console":7,"theme":4,"weather":5,"clock":3}.get(key,2)
+		var maximum={"console":9,"theme":4,"weather":5,"clock":3}.get(key,2)
 		if typeof(value) in [TYPE_INT,TYPE_FLOAT] and value>=0 and value<=maximum and value==int(value):
 			out[key]=int(value)
 	out.quality=int(raw.quality)

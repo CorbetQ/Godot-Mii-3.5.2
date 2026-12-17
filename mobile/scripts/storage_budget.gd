@@ -53,7 +53,28 @@ static func free_space(native):
 	var dir=DirAccess.open("user://")
 	return dir.get_space_left() if dir else -1
 
-func project(available,reserve_gib,primary_bytes,backup_bytes):
+# A margin is a device preference. A restored library must not dictate the
+# free space or capacity of the phone that is importing it.
+const MARGIN="user://plaza.reserve"
+static func margin():
+	if FileAccess.file_exists(MARGIN):
+		var value=FileAccess.get_file_as_string(MARGIN).to_int()
+		if value in RESERVES: return value
+	return 2
+
+# The JSON, its parsed dictionaries, the outgoing library and a recovery
+# snapshot can coexist during a restore. Budget one byte of JSON per 64
+# physical bytes, including headroom for the renderer and other apps.
+static func memory_budget(native):
+	if native and native.has_method("backupbudget"):
+		var raw=native.backupbudget()
+		if raw.is_valid_int() and raw.to_int()>0: return raw.to_int()
+	var info=OS.get_memory_info()
+	var physical=int(info.get("physical",0))
+	if physical<=0: physical=int(info.get("available",0))
+	return maxi(0,physical/64)
+
+func project(available,reserve_gib,primary_bytes,backup_bytes,memory_bytes):
 	var ordered=sizes.duplicate()
 	ordered.sort()
 	var count=ordered.size()
@@ -64,23 +85,31 @@ func project(available,reserve_gib,primary_bytes,backup_bytes):
 	# Round up by 25% and allow a JSON separator for every addition.
 	var unit=ceili(typical*1.25)+1
 	var reserve=reserve_gib*GIB
-	var slots=maxi(0,Store.LIMIT-count)
-	# Keep a portable backup, leaving room for new films, outfits and links.
-	var portable=maxi(0,Store.MAX_BYTES-PROJECTS-current)/unit
-	# At the peak of Store.replace there can be a primary, .bak, staged
-	# replacement and staged recovery. The existing recovery is never credited.
+	# At peak: primary, .bak, staged replacement and staged recovery.
 	var occupied=mini(current,primary_bytes)+mini(current,backup_bytes)
-	var overhead=4*current-occupied+cache
+	var overhead=4*(current+PROJECTS)-occupied+cache
 	var disk=maxi(0,available-reserve-overhead)/(4*unit)
-	var left=mini(slots,mini(portable,disk))
-	var reason="library"
-	if available<0:
+	var memory=maxi(0,memory_bytes-PROJECTS-current)/unit
+	var reason="memory" if memory<disk else "device"
+	var raw=count+mini(disk,memory)
+	# Round the TOTAL down, not the number of free slots. A lower reading
+	# never deletes or truncates existing profiles, including the trash.
+	var total=(raw/100)*100
+	var left=maxi(0,total-count)
+	if available<0 or memory_bytes<=0:
 		reason="unknown"
 		left=-1
-	elif slots==0: reason="full"
-	elif portable<=disk and portable<slots: reason="backup"
-	elif disk<slots: reason="device"
+		total=-1
 	return {"count":count,"trash":trash,"active":count-trash,"unit":unit,
 		"available":available,"reserve":reserve,"left":left,"reason":reason,
-		"total":count+left if left>=0 else -1,"current":current,"cache":cache,
-		"overhead":overhead,"slots":slots,"portable":portable,"disk":disk if available>=0 else -1}
+		"total":total,"current":current,"cache":cache,"memory":memory_bytes,
+		"overhead":overhead,"raw":raw if left>=0 else -1}
+
+func result(native,reserve_gib):
+	return project(free_space(native),reserve_gib,file_size(Store.SAVE),file_size(Store.SAVE+".bak"),memory_budget(native))
+
+static func measure(data,native):
+	var calc=load("res://scripts/storage_budget.gd").new()
+	calc.begin(data)
+	for person in data.people: calc.add(person)
+	return calc.result(native,margin())

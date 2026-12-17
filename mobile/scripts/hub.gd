@@ -71,13 +71,25 @@ func dock():
 		var b=ui.btn(page,"",start,4,width,68,tab.bind(i),"00000000")
 		var active=TABS[i]==ui.route
 		var tint=ui.tab_tint if active else ui.ink
-		if active and i!=2:
-			ui.panel(b,width/2-27,1,54,36,ui.muted_theme,18)
-		if i==2:
-			ui.panel(b,(width-48)/2,0,48,37,ui.RED,17)
-			ui.symbol(b,"plus",width/2-13,5,26,ui.WHITE)
+		if ui.db.settings.console==8 and active:
+			ui.panel(b,width/2-24,1,48,36,ui.ink,1)
+			ui.symbol(b,ICONS[i],width/2-14,6,28,ui.canvas_color)
+		elif ui.db.settings.console==9:
+			var disc=ui.panel(b,width/2-19,0,38,38,ui.card,20,1,1)
+			var colors=["00a692","e3494d","f8851e","0088de","727b85"]
+			if active:
+				var outline=disc.get_theme_stylebox("panel")
+				outline.border_color=Color(ui.visuals.skin.marker)
+				outline.set_border_width_all(3)
+			ui.symbol(b,ICONS[i],width/2-12,7,24,Color(colors[i]).lightened(.27 if ui.dark else 0.).to_html(false))
 		else:
-			ui.symbol(b,ICONS[i],width/2-14,6,28,tint)
+			if active and i!=2:
+				ui.panel(b,width/2-27,1,54,36,ui.muted_theme,18)
+			if i==2:
+				ui.panel(b,(width-48)/2,0,48,37,ui.RED,17)
+				ui.symbol(b,"plus",width/2-13,5,26,ui.WHITE)
+			else:
+				ui.symbol(b,ICONS[i],width/2-14,6,28,tint)
 		if active: ui.panel(b,width/2-11,62,22,3,tint,2)
 		ui.label(b,TABS[i],0,38,width,23,13,tint)
 		b.accessibility_name=TABS[i]+(", sélectionné" if active else "")
@@ -102,6 +114,7 @@ func toggle_dock(drawer):
 	if restore: ui.page.get_node("Navigation").get_child(0).get_child(0).grab_focus()
 
 func home():
+	if ui.db.settings.console in [8,9]: return ui.visuals.home.build(ui,self)
 	if ui.db.settings.console==5: return ui.visuals.editor.channel_home(ui)
 	var w=ui.W
 	var h=ui.H

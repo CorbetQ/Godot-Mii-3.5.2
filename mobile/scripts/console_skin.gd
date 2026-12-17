@@ -3,7 +3,7 @@ extends RefCounted
 # Every layout uses the same roles, including the sidebar, tools and dialogs.
 # Palette samples, photos and QR matrices have no role and stay untouched.
 const FINISH=preload("res://scripts/console_skin.gdshader")
-const PRIMARY=["","163795","493698","29432b","193e98","006e65","006950","427000"]
+const PRIMARY=["","163795","493698","29432b","193e98","006e65","006950","427000","550000","0065bd"]
 const LIGHT=[
 	[],["101b47","83b5fa","f7f8ff","c0d8ff","162555"],
 	["271a55","d9d4fa","fffaff","cdc6ff","46337d"],
@@ -11,7 +11,9 @@ const LIGHT=[
 	["112650","c6deff","f2f8ff","b5d4ff","182f6c"],
 	["203d43","d5eeee","f7fffe","bbdbda","779f9d"],
 	["133c35","ccfae8","f7fff8","a8eccf","549b80"],
-	["263a13","e4f9bd","fffff8","d0f29e","91b560"]]
+	["263a13","e4f9bd","fffff8","d0f29e","91b560"],
+	["ff0000","000000","100000","330000","aa0000"],
+	["282b30","eeeeee","ffffff","e0e3e5","d1d4d7"]]
 const NIGHT=[
 	[],["f8fbff","0b1230","17295a","253f80","7796db"],
 	["fff8ff","171234","30244e","463268","a894df"],
@@ -19,7 +21,9 @@ const NIGHT=[
 	["f6fbff","081532","192d57","23457c","6397e6"],
 	["ebffff","0c1d24","20373e","30555b","65969c"],
 	["e5fff7","09251e","163e35","215c49","56a88c"],
-	["f9ffec","152010","28391c","3d542a","87ae59"]]
+	["f9ffec","152010","28391c","3d542a","87ae59"],
+	["ff0000","000000","100000","330000","aa0000"],
+	["f8fafc","242526","343638","414448","55585b"]]
 enum Role { PAPER, HEADER, TILE, BAR, STAGE, HERO }
 var mode=0
 var edge
@@ -33,7 +37,7 @@ var signature=[]
 
 func apply(ui,id):
 	mode=id
-	indicator=["","ffe42b","ffe873","e7ffa7","ffcb16","b8fff6","bcffce","faff85"][id]
+	indicator=["","ffe42b","ffe873","e7ffa7","ffcb16","b8fff6","bcffce","faff85","ff0000","36f6df"][id]
 	var key=[id,ui.dark,ui.contrast,ui.RED]
 	if key!=signature:
 		signature=key
@@ -45,7 +49,7 @@ func apply(ui,id):
 		var sw=(NIGHT if ui.dark else LIGHT)[id]
 		edge=sw[4]
 		ui.surface=sw[3]
-		if not ui.contrast:
+		if not ui.contrast or id==8:
 			ui.ink=sw[0]
 			ui.canvas_color=sw[1]
 			ui.card=sw[2]
@@ -55,8 +59,29 @@ func apply(ui,id):
 	line=Color(ui.card).lerp(Color(ui.ink),0.28 if ui.dark else 0.18).to_html(false)
 	marker=primary.lightened(0.63).to_html(false) if ui.dark else ui.RED
 
+	if id==8:
+		marker=indicator
+		line="aa0000"
+		pressed="550000"
+	if id==9: marker="00d4ce" if ui.dark else "00bfc7"
+
 func box(s,r,shadow,border):
 	if not mode or r<=0: return
+	if mode==8:
+		s.set_corner_radius_all(0)
+		s.anti_aliasing=false
+		s.shadow_size=0
+		if border:
+			s.border_color=Color(edge)
+			s.set_border_width_all(1)
+		return
+	if mode==9:
+		s.set_corner_radius_all(5 if r>=8 and r<20 else r)
+		s.shadow_size=1 if shadow else 0
+		s.shadow_offset=Vector2(0,1)
+		s.shadow_color=Color("11182020")
+		s.border_color=Color(edge)
+		return
 	if mode<=3:
 		s.set_corner_radius_all(3 if mode==2 else 1)
 		s.anti_aliasing=false

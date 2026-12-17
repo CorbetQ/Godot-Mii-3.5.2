@@ -10,6 +10,7 @@ var folder=OS.get_environment("PLAZA_CAPTURES")
 class Volume:
 	var free="12884901888"
 	func storagefree(): return free
+	func backupbudget(): return str(128*Budget.MIB)
 	func navigationtheme(_dark,_colour): pass
 
 func _initialize():
@@ -33,38 +34,67 @@ func measure():
 func limits():
 	ui.db.people.clear()
 	var calc=measure()
-	var empty=calc.project(64*G,2,0,0)
-	check(empty.total==Store.LIMIT and empty.unit>0 and empty.active==0,"empty library")
+	var memory=128*Budget.MIB
+	var empty=calc.project(64*G,2,0,0,memory)
+	check(empty.total>2000 and empty.total%100==0 and empty.active==0,"uncapped library")
 	for i in 12:
 		var avatar=ui.demo(i%8)
 		avatar.merge({"fav":false,"trash":i<3,"group":"île 🌴","stats":{"friend_4":5}})
 		ui.db.people.append(avatar)
 	calc=measure()
-	var normal=calc.project(8*G,2,0,0)
-	check(normal.total==Store.LIMIT and normal.left==Store.LIMIT-12 and normal.trash==3,"trash takes slots")
-	check(normal.active==9 and normal.reason=="library","active")
-	check(calc.project(-1,2,0,0).left==-1,"unavailable")
-	check(calc.project(0,2,0,0).left==0 and calc.project(G,2,0,0).left==0,"reserve")
-	var boundary=2*G+normal.overhead+normal.unit*4*7
-	check(calc.project(boundary,2,0,0).left==7 and calc.project(boundary-1,2,0,0).left==6,"disk rounding")
-	check(calc.project(boundary,5,0,0).left==0,"larger reserve")
-	check(calc.project(boundary,2,calc.current,calc.current).overhead==2*calc.current+Budget.CACHE,"existing files")
+	var normal=calc.project(8*G,2,0,0,memory)
+	check(normal.total>2000 and normal.left==normal.total-12 and normal.trash==3,"trash takes slots")
+	check(normal.active==9 and normal.reason=="memory","active")
+	check(calc.project(-1,2,0,0,memory).left==-1,"unavailable")
+	check(calc.project(0,2,0,0,memory).left==0 and calc.project(G,2,0,0,memory).left==0,"reserve")
+	var boundary=2*G+normal.overhead+normal.unit*4*(300-12)
+	var exact=calc.project(boundary,2,0,0,memory)
+	var below=calc.project(boundary-1,2,0,0,memory)
+	check(exact.total==300 and exact.left==288 and below.total==200 and below.left==188,"round total by hundreds")
+	check(calc.project(boundary,5,0,0,memory).left==0,"larger reserve")
+	check(calc.project(boundary,2,calc.current,calc.current,memory).overhead==2*calc.current+Budget.CACHE+4*Budget.PROJECTS,"existing files")
 	ui.db.settings.disk=false
 	calc=measure()
-	check(calc.project(boundary,2,0,0).cache==0,"cache disabled")
+	check(calc.project(boundary,2,0,0,memory).cache==0,"cache disabled")
 	ui.db.settings.disk=true
 	ui.db.people[11].closet=[ui.db.people[11].outfit.duplicate(true)]
 	ui.db.people[10].closet=[ui.db.people[10].outfit.duplicate(true)]
 	calc=measure()
-	check(calc.project(8*G,2,0,0).unit>normal.unit,"clothing included")
-	var unit=calc.project(8*G,2,0,0).unit
-	calc.current=Store.MAX_BYTES-Budget.PROJECTS-unit*5+1
-	var small=calc.project(32*G,2,0,0)
-	check(small.reason=="backup" and small.left==4,"backup budget")
-	calc.current=Store.MAX_BYTES
-	check(calc.project(64*G,2,0,0).left==0,"backup exhausted")
-	for i in Store.LIMIT-12: calc.add(ui.db.people[0])
-	check(calc.project(64*G,2,0,0).reason=="full","library full")
+	check(calc.project(8*G,2,0,0,memory).unit>normal.unit,"clothing included")
+	check(calc.project(8*G,2,0,0,2*memory).total>normal.total,"RAM changes capacity")
+
+func large_library(volume):
+	var original=ui.db
+	ui.db=original.duplicate(true)
+	ui.db.people.clear()
+	for i in 2001:
+		var d=original.people[4].duplicate(true)
+		d.name="Profil "+str(i)
+		ui.db.people.append(d)
+	var loaded=Store.restore(JSON.stringify(ui.db))
+	check(loaded.people.size()==2001 and loaded.people.back().name=="Profil 2000","restore beyond 2000")
+	ui.db=original
+	ui.preview_backup(loaded)
+	ui.restore_db()
+	check(ui.db.people.size()==2001,"import from preview")
+	ui.a=ui.starter(0)
+	ui.edit_id=-1
+	ui.commit_avatar()
+	check(ui.db.people.size()==2002 and ui.selected==2001,"save beyond legacy limit")
+	check(Store.load_db().people.size()==2002,"reload beyond 2000")
+	volume.free="0"
+	ui.edit_id=-1
+	ui.a=ui.starter(1)
+	ui.commit_avatar()
+	check(ui.db.people.size()==2002 and ui.a!=null,"low space keeps original profiles")
+	ui.edit_id=2001
+	ui.a.name="Modifié"
+	ui.commit_avatar()
+	check(ui.db.people[2001].name=="Modifié","editing above new limit")
+	ui.db=original
+	ui.selected=-1
+	ui.edit_id=-1
+	volume.free=str(12*G)
 
 func press(title):
 	for b in ui.page.find_children("*","Button",true,false):
@@ -102,7 +132,7 @@ func run():
 	await shot("benchmark")
 	press("Capacité de stockage")
 	await shot("example")
-	check(store.result.available==12*G and store.result.left==1988 and store.reserve==2,"full precision")
+	check(store.result.available==12*G and store.result.total>2000 and store.result.left==store.result.total-12 and store.reserve==2,"full precision")
 	press("Détail du calcul")
 	await shot("method")
 	ui.navigate_back()
@@ -113,7 +143,7 @@ func run():
 	check(store.result.left==0 and store.result.reason=="device","insufficient")
 	press("1 Gio")
 	await shot("smaller")
-	check(store.result.left==1988,"reserve selection")
+	check(store.result.left>2000 and Budget.margin()==1,"reserve selection")
 	volume.free="-1"
 	press("Relancer la mesure")
 	await shot("unavailable")
@@ -135,6 +165,7 @@ func run():
 	await shot("dark")
 	press("Détail du calcul")
 	await shot("dark-method")
+	large_library(volume)
 	ui.native=null
 	ui.soundtrack.stop()
 	ui.queue_free()

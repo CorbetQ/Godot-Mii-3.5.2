@@ -19,7 +19,7 @@ func setup(w,h,ratio=2.0,profile=2):
 	size=Vector2(w,h)
 	expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	mouse_filter=MOUSE_FILTER_IGNORE
-	if Visuals.current in [1,2,3,4]: ratio=1.0
+	if Visuals.current in [1,2,3,4,8]: ratio=1.0
 	vp.size=Vector2i(size*ratio)
 	vp.transparent_bg=true
 	vp.own_world_3d=true
@@ -34,12 +34,12 @@ func setup(w,h,ratio=2.0,profile=2):
 	cam.environment=Environment.new()
 	cam.environment.background_mode=Environment.BG_COLOR
 	vp.add_child(cam)
-	lighting.setup(vp,cam.environment,0 if Visuals.current in [1,2,3,4] else quality)
+	lighting.setup(vp,cam.environment,0 if Visuals.current in [1,2,3,4,8] else quality)
 	console=Visuals.current
 	if console:
 		Visuals.attach(vp,false,minf(w,h))
-		if console<=4: texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		if console==4: mask_side=224
+		if console<=4 or console==8: texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		if console in [4,8]: mask_side=224
 	return self
 
 func put(d,x,y,pixels,angle=0.0,garment_only=false):

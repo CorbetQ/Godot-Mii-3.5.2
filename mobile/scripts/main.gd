@@ -164,6 +164,7 @@ func paint(parent,id,x,y,w,h,c=WHITE):
 	p.dark=dark
 	p.primary=Color(RED)
 	if id=="portrait_stage" and db.settings.console:
+		p.plain_stage=db.settings.console in [8,9]
 		p.stage_color=Color(surface)
 		visuals.skin.tone(self,p,surface,w,h,visuals.skin.Role.STAGE)
 	return place(parent,p,x,y,w,h)
@@ -308,7 +309,7 @@ func stage(parent,x,y,w,h,quality=db.settings.quality):
 	# backing size of offscreen atlases and export targets independent.
 	if v.console==4 and minf(w,h)>144 and v.get_viewport()==get_viewport():
 		v.vp.size=Vector2i((v.size*(240.0/432.0)).round())
-	if quality==2 and db.settings.smooth and db.settings.console not in [1,2,3,4]: v.vp.msaa_3d=Viewport.MSAA_4X
+	if quality==2 and db.settings.smooth and db.settings.console not in [1,2,3,4,8]: v.vp.msaa_3d=Viewport.MSAA_4X
 	return v
 
 func go(dst,returning=false):
@@ -338,7 +339,7 @@ func go(dst,returning=false):
 	if OS.get_name()=="Android" and not db.settings.rotate and dst not in ["Atelier","Dressing","Studio photo","Arcade","Partie","Animations"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	if not (dst=="Partie" and is_instance_valid(running_game)): layout_for_route()
 	RED=experience.BASE[db.settings.theme]
-	dark=db.settings.dark
+	dark=db.settings.dark or db.settings.console==8
 	contrast=db.settings.contrast
 	reading=db.settings.reading
 	ink="f7f8fb" if dark else INK
@@ -362,6 +363,8 @@ func go(dst,returning=false):
 	tab_tint=Color(RED).lightened(0.61).to_html(false) if dark else Color(RED).darkened(0.13).to_html(false)
 	accent=RED if db.settings.accent in ["079fe3","069fe1","e41c36"] else db.settings.accent
 	if db.settings.console: accent=RED
+	if db.settings.console==8: tab_tint=ink
+	if db.settings.console==9: tab_tint="44f5e1" if dark else "006e85"
 	if is_instance_valid(page):
 		remove_child(page)
 		page.queue_free()
@@ -369,23 +372,26 @@ func go(dst,returning=false):
 	page=place(self,Control.new(),0,0,W,size.y)
 	visuals.page_filter()
 	panel(page,0,0,W,size.y,canvas_color,0)
-	if position.y>0: panel(page,0,-position.y/scale_ui,W,position.y/scale_ui+1,RED,0)
+	var minimal=db.settings.console in [8,9]
+	var header=canvas_color if minimal else RED
+	if position.y>0: panel(page,0,-position.y/scale_ui,W,position.y/scale_ui+1,header,0)
 	if split_layout: experience.sidebar((position.x-safe_area.position.x)/scale_ui)
 	if dst=="Atelier" and visuals.editor.enabled(self): editor()
 	elif dst=="Accueil": hub.home()
 	else:
-		panel(page,0,0,W,66,RED,0)
-		btn(page,"‹",14,11,45,44,navigate_back,WHITE,INK,30).accessibility_name="Retour"
+		var head=panel(page,0,0,W,66,header,0)
+		if minimal: visuals.skin.tone(self,head,header,W,66,visuals.skin.Role.HEADER)
+		btn(page,"‹",14,11,45,44,navigate_back,card if minimal else WHITE,ink if minimal else INK,30).accessibility_name="Retour"
 		var heading=Games.NAMES[game_id] if dst=="Partie" else dst
 		if dst=="Réglages" and prefs.section: heading=prefs.section
 		if dst=="Créer": heading="Créer un Mii"
 		if dst=="Outils": heading="Tous les outils"
 		if dst=="Atelier": heading="Atelier · "+CATS[cat]
-		label(page,heading,110,5,W-220,56,24,WHITE)
+		label(page,heading,110,5,W-220,56,24,ink if minimal else WHITE)
 		if dst in ["Créer","Outils","Bibliothèque","Partage","Réglages","Fiche","Importation","Mises à jour"]:
-			var top_home=btn(page,"",W-60,11,45,44,go.bind("Accueil"),WHITE)
+			var top_home=btn(page,"",W-60,11,45,44,go.bind("Accueil"),card if minimal else WHITE)
 			top_home.accessibility_name="Accueil"
-			symbol(top_home,"home",9,8,27,RED)
+			symbol(top_home,"home",9,8,27,tab_tint if minimal else RED)
 		if menu.has(dst): menu[dst].call()
 		if has_dock: hub.dock()
 	if hub.moving_from>=0 or not db.settings.motion or not db.settings.effects: return
@@ -698,7 +704,7 @@ func editor():
 	if visuals.editor.enabled(self):
 		visuals.editor.build(self)
 		return
-	var back_to_console=db.settings.console>=5
+	var back_to_console=db.settings.console in [5,6,7]
 	var rotate_button=btn(page,"",67,12,42,42,visuals.editor.toggle.bind(self) if back_to_console else turn_screen,card,ink,18)
 	rotate_button.accessibility_name="Revenir à l’éditeur console" if back_to_console else "Pivoter"
 	symbol(rotate_button,"handheld" if back_to_console else "rotate",7,7,28,ink)
@@ -713,7 +719,8 @@ func editor():
 		avail=H-top-57
 	var vw=left-rail if wide else W
 	var vh=H-139 if wide else top-130
-	var start=70 if wide else 119
+	var lower_tools=not wide and db.settings.console in [8,9]
+	var start=70 if wide or lower_tools else 119
 	paint(page,"portrait_stage",rail+13,start+4,vw-26,vh-9)
 	view=stage(page,rail,start,vw,vh)
 	if cat in [7,8]:
@@ -724,8 +731,9 @@ func editor():
 	for i in 8:
 		var w=46 if wide else (W-16)/8
 		var bh=min(63.0,(vh-8)/4) if wide else 46
-		var b=btn(page,"",5+(i%2)*w if wide else 8+i*w,70+int(i/2)*bh if wide else 70,w-2,bh-3,change_cat.bind(i),RED if i==cat else surface,WHITE,16,10)
+		var b=btn(page,"",5+(i%2)*w if wide else 8+i*w,70+int(i/2)*bh if wide else (top-49 if lower_tools else 70),w-2,bh-3,change_cat.bind(i),RED if i==cat else surface,WHITE,16,10)
 		b.accessibility_name=CATS[i]
+		if db.settings.console in [8,9] and i==cat: highlight(b)
 		var icon=minf(30,bh-9)
 		symbol(b,PART_ICONS[i],(w-2-icon)/2,(bh-3-icon)/2,icon,WHITE if i==cat else ink)
 	btn(page,"−",rail+10,start+9,42,42,zoom_by.bind(-0.2),card,ink,26)
@@ -1120,6 +1128,14 @@ func undo(reverse):
 	draft()
 	go("Atelier")
 
+const Budget=preload("res://scripts/storage_budget.gd")
+
+func room_for_mii(notify=true):
+	var r=Budget.measure(db,native)
+	if r.left>0: return true
+	if notify: toast("Mesure indisponible · Vérifie le stockage" if r.left<0 else "Plus de place · Réglages › Sauvegardes › Stockage")
+	return false
+
 func commit_avatar(independent=false):
 	if a.name.strip_edges()=="":
 		change_cat(8)
@@ -1143,7 +1159,7 @@ func commit_avatar(independent=false):
 		if before.has("closet"): d.closet=before.closet
 		db.people[edit_id]=d
 	else:
-		if db.people.size()>=Store.LIMIT: return toast("Bibliothèque pleine · 2 000 Mii, corbeille comprise")
+		if not room_for_mii(): return
 		d.merge({"fav":false,"group":"","trash":false,"stats":{}})
 		db.people.append(d)
 	var previous_selection=db.get("selected",-1)
@@ -1891,7 +1907,8 @@ func pick(kind):
 	if kind=="extra_piece": f.filters=PackedStringArray(["*.glb ; Modèle 3D GLB"])
 	f.file_selected.connect(func(path):
 		var stream=FileAccess.open(path,FileAccess.READ)
-		if stream and stream.get_length()<=(Store.MAX_BYTES if kind=="backup" else 5000000): received(kind,Marshalls.raw_to_base64(stream.get_buffer(stream.get_length())))
+		if stream and kind=="backup": read_backup(path)
+		elif stream and stream.get_length()<=5000000: received(kind,Marshalls.raw_to_base64(stream.get_buffer(stream.get_length())))
 		else: toast("Fichier illisible ou trop volumineux")
 		f.queue_free())
 	f.canceled.connect(f.queue_free)
@@ -1913,7 +1930,27 @@ func default_music():
 	prefs.open("Son et musique")
 	toast("Musique par défaut rétablie")
 
+func read_backup(path):
+	var length=Budget.file_size(path)
+	if length<=0 or length>Budget.memory_budget(native):
+		return toast("Sauvegarde vide ou trop grande pour cet appareil")
+	preview_backup(Store.read_file(path))
+
+func preview_backup(incoming):
+	if not incoming: return toast("Sauvegarde invalide · La bibliothèque reste intacte")
+	pending=incoming
+	prefs.section="Sauvegardes"
+	prefs.recovering=false
+	import_qr=false
+	play_import=false
+	go("Importation")
+
 func received(kind,value):
+	if kind=="backup_file":
+		if value.get_file()=="plaza-incoming.json":
+			read_backup(value)
+			DirAccess.remove_absolute(value)
+		return
 	if kind=="extra_animation": return modules["QR animation"].receive_code(self,value)
 	if kind=="extra_look":
 		var raw_look=Marshalls.base64_to_raw(value.trim_prefix("LOOK1:")).decompress_dynamic(2048,FileAccess.COMPRESSION_DEFLATE)
@@ -1961,11 +1998,8 @@ func received(kind,value):
 	elif kind in ["ver3","switch2","uds"]:
 		pending=D.parse_char(raw) if raw.size()==88 and raw[40]<=1 else {}
 	elif kind=="backup":
-		if raw.size()>Store.MAX_BYTES: return toast("Sauvegarde trop volumineuse · 32 Mio maximum")
-		pending=Store.restore(raw.get_string_from_utf8())
-		if not pending: return toast("Sauvegarde invalide · La bibliothèque reste intacte")
-		prefs.section="Sauvegardes"
-		prefs.recovering=false
+		if raw.size()>Budget.memory_budget(native): return toast("Sauvegarde trop grande pour cet appareil")
+		return preview_backup(Store.restore(raw.get_string_from_utf8()))
 	elif kind=="code":
 		pending=Store.decode(raw.decompress_dynamic(8192,FileAccess.COMPRESSION_DEFLATE).get_string_from_utf8())
 	else:
@@ -2010,6 +2044,10 @@ func accept_import():
 
 func restore_db():
 	if route!="Importation" or not pending.has("people"): return
+	if pending.people.size()>db.people.size() and not prefs.recovering:
+		var estimate=Budget.measure(pending,native)
+		if estimate.total<pending.people.size() or estimate.current+Budget.PROJECTS>estimate.memory or estimate.available<estimate.reserve+estimate.overhead:
+			return toast("Capacité insuffisante · Vérifie le stockage")
 	if not Store.replace(db,pending): return toast("Restauration impossible · Vérifie l’espace libre")
 	db=pending
 	pending={}
@@ -2055,9 +2093,13 @@ func settings():
 	prefs.draw(self)
 
 func backup():
-	var raw=JSON.stringify(db).to_utf8_buffer()
-	if raw.size()>Store.MAX_BYTES: return toast("Sauvegarde trop volumineuse · 32 Mio maximum")
-	deliver("Plaza-sauvegarde.json",raw,"application/json","save")
+	# Stream from the private save on Android without creating a second
+	# base64 copy on each side of the JNI bridge.
+	if native and native.has_method("exportbackup"):
+		if not Store.save(db): return toast("Écriture impossible · Vérifie le stockage")
+		native.exportbackup(ProjectSettings.globalize_path(Store.SAVE))
+	else:
+		deliver("Plaza-sauvegarde.json",JSON.stringify(db).to_utf8_buffer(),"application/json","save")
 
 func apply_preferences():
 	experience.configure()

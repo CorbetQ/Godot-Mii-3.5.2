@@ -36,6 +36,8 @@ vec3 console_diffuse(vec3 n,vec3 l,vec3 lamp) {
 		float level=clamp(.24+.78*k,.0,1.);
 		return mix(vec3(.48,.49,.63),vec3(1.29,1.22,1.13),level);
 	}
+	if(console_style==8) return vec3(k<-.16 ? .42 : (k<.32 ? .76 : 1.22));
+	if(console_style==9) return lamp*mix(vec3(.64,.67,.72),vec3(1.13,1.11,1.08),smoothstep(-.68,.74,k));
 	if(console_style==5) return lamp*mix(vec3(0.61,0.51,0.47),vec3(1.11,1.065,1.02),smoothstep(-0.54,0.81,k));
 	if(console_style==6) return lamp*mix(vec3(0.62,0.65,0.7),vec3(1.08),smoothstep(-0.3,0.72,k));
 	return lamp*mix(vec3(0.56,0.47,0.53),vec3(1.095,1.04,1.0),smoothstep(-0.62,0.8,k));

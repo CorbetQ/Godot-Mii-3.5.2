@@ -214,6 +214,29 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     private var mode = ""
     private var output = ByteArray(0)
+    private var library: File? = null
+
+    @UsedByGodot
+    fun backupbudget(): String {
+        val manager=activity?.getSystemService(android.app.ActivityManager::class.java) ?: return "-1"
+        val info=android.app.ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(info)
+        // The parser, original library and rollback snapshot may coexist.
+        return (info.totalMem/64).toString()
+    }
+
+    @UsedByGodot
+    fun exportbackup(path:String) {
+        val a=activity ?: return
+        runOnUiThread { safe {
+            val file=File(path).canonicalFile
+            require(file.name=="plaza.json" && file.isFile &&
+                file.toPath().startsWith(a.filesDir.canonicalFile.toPath()))
+            library=file
+            a.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"Plaza-sauvegarde.json"),810)
+        } }
+    }
     override fun getPluginName() = "Plaza"
     override fun getPluginSignals() = setOf(SignalInfo("received", String::class.java, String::class.java))
     private fun send(kind:String, str:String="") = emitSignal("received", kind, str)
@@ -437,12 +460,23 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         }
         if(resultCode!=Activity.RESULT_OK || data==null) {
             if(requestCode==805) output=ByteArray(0)
+            if(requestCode==810) library=null
             return
         }
         val resolver=activity?.contentResolver ?: return
         val operation=mode
         worker.execute { safe {
             when(requestCode) {
+                810 -> {
+                    val file=checkNotNull(library)
+                    library=null
+                    file.inputStream().use { input ->
+                        checkNotNull(resolver.openOutputStream(checkNotNull(data.data),"wt")).use { out ->
+                            input.copyTo(out,32768)
+                        }
+                    }
+                    send("info","Sauvegarde enregistrée")
+                }
                 806 -> {
                     // Avoid sending large audio buffers through JNI. Only the picker
                     // can grant access to this URI, and the cache copy is temporary.
@@ -483,10 +517,34 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                     send("info","Fichier enregistré")
                 }
                 804 -> checkNotNull(resolver.openInputStream(checkNotNull(data.data))).use { input ->
+                    if (operation=="backup") {
+                        val file=File(checkNotNull(activity).cacheDir,"plaza-incoming.json")
+                        val limit=backupbudget().toLong()
+                        try {
+                            var size=0L
+                            val chunk=ByteArray(32768)
+                            file.outputStream().use { out ->
+                                while (true) {
+                                    val n=input.read(chunk)
+                                    if (n<0) break
+                                    size+=n
+                                    if (size>limit) break
+                                    out.write(chunk,0,n)
+                                }
+                            }
+                            if (size<=0 || size>limit) {
+                                file.delete()
+                                send("error","Sauvegarde vide ou trop grande pour cet appareil")
+                            } else send("backup_file",file.absolutePath)
+                        } catch (e:Exception) {
+                            file.delete()
+                            throw e
+                        }
+                        return@safe
+                    }
                     val cap=when(operation) {
                         "inspect_file" -> 16384
                         "inspect_json" -> 1024*1024
-                        "backup" -> 32*1024*1024
                         "image","extra_fabric","extra_screen" -> 20_000_000
                         else -> 5_000_000
                     }

@@ -2,26 +2,30 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.1.4](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.4)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.1.5](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.5)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.1.4.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.1.5.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-[Télécharger MiiPlaza-2.1.4.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.4/MiiPlaza-2.1.4.apk) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.4/SHA256SUMS)
+[Télécharger MiiPlaza-2.1.5.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.5/MiiPlaza-2.1.5.apk) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.5/SHA256SUMS)
 
-**Première installation, mise à jour depuis la 2.1.3 ou une version jusqu’à la 2.0.15** — Ouvre l’APK sur Android. La 2.1.4 reprend le paquet et la signature d’origine. La mise à jour conserve les données de cette installation.
+**Première installation, mise à jour depuis la 2.1.4, la 2.1.3 ou une version jusqu’à la 2.0.15** — Ouvre l’APK sur Android. La 2.1.5 reprend le paquet et la signature d’origine. La mise à jour conserve les données de cette installation.
 
 **Depuis les versions 2.1.0, 2.1.1 ou 2.1.2** — Télécharge l’APK depuis GitHub. Ces versions ont un autre identifiant Android et leur système de mise à jour refusera ce paquet. Les deux applications s’appellent **Mii Plaza** et peuvent coexister. Garde l’ancienne jusqu’à la vérification de ta bibliothèque.
 
 1. Dans la version 2.1.0 à 2.1.2, ouvre **Réglages → Sauvegardes → Exporter la sauvegarde**. Conserve le fichier JSON dans Téléchargements. Garde tes photos et ta musique séparément.
-2. Installe l’APK 2.1.4 puis touche **Ouvrir** à la fin de l’installation pour lancer la bonne application.
+2. Installe l’APK 2.1.5 puis touche **Ouvrir** à la fin de l’installation pour lancer la bonne application.
 3. Dans **Réglages → Sauvegardes → Restaurer un fichier**, sélectionne le JSON de l’étape 1. Vérifie les compteurs avant de toucher **Remplacer mes données**. Si tu as déjà des Mii dans cette installation, exporte-les d’abord sous un autre nom. La restauration remplace les données locales.
-4. Vérifie les Mii et les projets de la 2.1.4. Si tu souhaites ensuite retirer l’ancienne application, vérifie son numéro de version dans les informations Android.
+4. Vérifie les Mii et les projets de la 2.1.5. Si tu souhaites ensuite retirer l’ancienne application, vérifie son numéro de version dans les informations Android.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## [2.1.5 · Virtual Boy, Nintendo Switch et capacité mesurée](docs/releases/2.1.5.md)
+
+La bibliothèque s’adapte à ton téléphone au-delà de 2 000 Mii. Ouvre **Réglages → Sauvegardes → Stockage** pour voir la capacité estimée. Dans **Réglages → Affichage → Styles graphiques**, essaie le rouge tramé de Virtual Boy ou les tuiles colorées de Nintendo Switch. [Comparer les captures](docs/2.1.5/README.md).
 
 ## [2.1.4 · Thèmes et relief N64](docs/releases/2.1.4.md)
 
@@ -43,7 +47,7 @@ Dans **Animations**, essaie **Coucou** au ralenti, puis **Marche** de profil. Le
 
 Ouvre **Réglages → Sauvegardes → Stockage** ou **Benchmark → Capacité de stockage** pour estimer combien de Mii tu peux encore créer. Le calcul lit l’espace libre sur le volume des sauvegardes et mesure les fiches en mémoire, sans modifier la bibliothèque.
 
-La marge conseillée pour le reste du téléphone est de 2 Gio. Choisis 1, 2, 5 ou 10 Gio pour comparer les résultats pendant la session. Le calcul tient compte des copies de sécurité, du cache des portraits, de la taille maximale des exports et des **2 000 places de la bibliothèque**, corbeille comprise. La limite d’affichage de l’île reste indépendante. Aucun espace n’est réservé sur le téléphone.
+Le téléphone garde en mémoire la marge choisie de 1, 2, 5 ou 10 Gio. La valeur initiale est de 2 Gio. Le calcul tient compte du poids des fiches, des sauvegardes, du cache des portraits et de la mémoire vive. La capacité totale est arrondie à la centaine inférieure, corbeille comprise. La mesure ne réserve aucun espace et ne modifie aucun Mii. L’île affiche jusqu’à 500 Mii indépendamment de la capacité de la bibliothèque.
 
 ## 2.0.14 · Trois profils de rendu
 

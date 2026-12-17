@@ -45,7 +45,39 @@ void fragment() {
 	if(TEXTURE_PIXEL_SIZE.x>.99 && COLOR.a>.8) {
 		float light=dot(c,vec3(.25,.65,.1));
 		float bevel=min(min(point.x,point.y),min(extent.x-point.x,extent.y-point.y));
-		if(role==0 || role>=4) {
+		if(id==8) {
+			if(role>=4) {
+				// Horizon, rays and depth lines in logical pixels.
+				float z=(uv.y-.67)/.33;
+				float centre=role==5 ? .725 : .5;
+				float x=point.x-extent.x*centre;
+				float v=0.;
+				if(z>0.) {
+					float spacing=11.+z*46.;
+					float ray=abs(mod(x+spacing*.5,spacing)-spacing*.5);
+					float row=fract(log(1.+z*5.)*4.3);
+					if(ray<.68 || row<.17/(1.+z*5.)) v=.333;
+				} else {
+					vec2 star=floor(point/26.);
+					vec2 seed=fract(sin(vec2(dot(star,vec2(71.,81.)),dot(star,vec2(24.,37.))))*173.7);
+					vec2 pixel=abs(mod(point,26.)-seed*26.);
+					if(max(pixel.x,pixel.y)<.94) v=.667;
+					if(seed.x>.84 && min(pixel.x,pixel.y)<.8 && max(pixel.x,pixel.y)<3.) v=.667;
+				}
+				if(abs(z)<.012) v=.667;
+				if(role==5 && point.x<196. && z<0. && abs(point.y-extent.y*.5)<122.) v=0.;
+				c=vec3(v,0.,0.);
+			} else if(role==1 || role==3) {
+				float gap=role==1 ? extent.y-point.y : point.y;
+				if(gap<2. || (gap<6. && gap>4. && uv.x>.1 && uv.x<.9)) c=vec3(.667,0.,0.);
+				else c=vec3(0.);
+			} else if(role==2 && bevel<1. && light<.22) c=vec3(.667,0.,0.);
+		} else if(id==9) {
+			if(role==1 || role==3) {
+				if((role==1 ? extent.y-point.y : point.y)<1.25 && point.x>16. && point.x<extent.x-16.)
+					c=night ? vec3(.79) : vec3(.27);
+			}
+		} else if(role==0 || role>=4) {
 			float v=pattern(uv,point,id);
 			float amount=(role==0 ? .054 : .115)*(night ? .62 : 1.);
 			c+=amount*(v-.38);

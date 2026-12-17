@@ -17,7 +17,7 @@ var active
 var stroke
 
 func enabled(ui):
-	return ui.db.settings.console>=5 and not advanced
+	return ui.db.settings.console in [5,6,7] and not advanced
 
 func toggle(ui):
 	advanced=not advanced

@@ -2,8 +2,6 @@ extends RefCounted
 const D=preload("res://scripts/avatar_data.gd")
 const SAVE="user://plaza.json"
 const RECOVERY="user://plaza.before-restore.json"
-const LIMIT=2000
-const MAX_BYTES=32*1024*1024
 
 static func valid_avatar(value):
 	if not value is Dictionary: return {}
@@ -65,7 +63,7 @@ static func restore(s):
 	var j=JSON.parse_string(s)
 	if not j is Dictionary or j.get("version")!=1 or not j.get("people") is Array or not j.get("settings") is Dictionary: return {}
 	if not j.get("scores") is Dictionary or typeof(j.get("points")) not in [TYPE_INT,TYPE_FLOAT]: return {}
-	if j.people.size()>LIMIT or j.points<0 or j.points>1000000000: return {}
+	if j.points<0 or j.points>1000000000: return {}
 	for key in j.scores:
 		if typeof(j.scores[key]) not in [TYPE_INT,TYPE_FLOAT]: return {}
 	j.settings=preload("res://scripts/options.gd").parse(j.settings)
