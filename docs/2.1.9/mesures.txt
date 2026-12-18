@@ -1,0 +1,94 @@
+Rendu PCM et Vorbis
+00_CORE          -22.60 LUFS     -5.99 dBTP    -0.07 LU mono
+fader 01_FACE 0.879
+core + 01_FACE   -21.02 LUFS     -4.77 dBTP    -0.12 LU mono
+ogg + 01_FACE    -21.00 LUFS     -4.68 dBTP    -0.12 LU mono
+fader 02_HAIR 1.24
+core + 02_HAIR   -21.00 LUFS     -4.82 dBTP    -0.07 LU mono
+ogg + 02_HAIR    -20.97 LUFS     -4.72 dBTP    -0.07 LU mono
+fader 03_EYES 0.93
+core + 03_EYES   -21.02 LUFS     -4.89 dBTP    -0.09 LU mono
+ogg + 03_EYES    -20.99 LUFS     -4.80 dBTP    -0.10 LU mono
+fader 04_NOSE 1.24
+core + 04_NOSE   -21.00 LUFS     -5.48 dBTP    -0.09 LU mono
+ogg + 04_NOSE    -20.97 LUFS     -5.37 dBTP    -0.09 LU mono
+fader 05_MOUTH 1.48
+core + 05_MOUTH  -21.01 LUFS     -5.76 dBTP    -0.12 LU mono
+ogg + 05_MOUTH   -20.98 LUFS     -5.91 dBTP    -0.12 LU mono
+fader 06_ACCESSORIES 1.051
+core + 06_ACCESSORIES -20.98 LUFS     -4.72 dBTP    -0.10 LU mono
+ogg + 06_ACCESSORIES -20.95 LUFS     -4.61 dBTP    -0.11 LU mono
+fader 07_CLOTHES 1.085
+core + 07_CLOTHES -21.00 LUFS     -5.37 dBTP    -0.10 LU mono
+ogg + 07_CLOTHES -20.97 LUFS     -5.31 dBTP    -0.10 LU mono
+fader 08_BODY 1.034
+core + 08_BODY   -20.99 LUFS     -3.63 dBTP    -0.09 LU mono
+ogg + 08_BODY    -20.96 LUFS     -3.60 dBTP    -0.09 LU mono
+fader 09_PROFILE 1.068
+core + 09_PROFILE -20.99 LUFS     -3.44 dBTP    -0.10 LU mono
+ogg + 09_PROFILE -20.96 LUFS     -3.44 dBTP    -0.11 LU mono
+SAVE_F           -21.80 LUFS    -10.22 dBTP    -0.26 LU mono
+ogg SAVE_F       -21.76 LUFS    -10.09 dBTP    -0.26 LU mono
+SAVE_Ab          -21.80 LUFS    -11.38 dBTP    -0.14 LU mono
+ogg SAVE_Ab      -21.76 LUFS    -11.27 dBTP    -0.14 LU mono
+
+Raccord et 36 paires à mi-fondu
+01_FACE join delta 0.001068
+02_HAIR join delta 0.001068
+03_EYES join delta 0.001068
+04_NOSE join delta 0.001068
+05_MOUTH join delta 0.001066
+06_ACCESSORIES join delta 0.001068
+07_CLOTHES join delta 0.001008
+08_BODY join delta 0.001068
+09_PROFILE join delta 0.001068
+13 files and exact sum OK
+01_FACE / 02_HAIR   -20.73 LUFS   -3.84 dBTP
+01_FACE / 03_EYES   -20.76 LUFS   -5.09 dBTP
+01_FACE / 04_NOSE   -21.16 LUFS   -5.18 dBTP
+01_FACE / 05_MOUTH   -21.32 LUFS   -5.13 dBTP
+01_FACE / 06_ACCESSORIES   -20.83 LUFS   -4.70 dBTP
+01_FACE / 07_CLOTHES   -20.84 LUFS   -5.05 dBTP
+01_FACE / 08_BODY   -20.64 LUFS   -3.15 dBTP
+01_FACE / 09_PROFILE   -20.88 LUFS   -3.39 dBTP
+02_HAIR / 03_EYES   -20.70 LUFS   -4.64 dBTP
+02_HAIR / 04_NOSE   -21.22 LUFS   -4.47 dBTP
+02_HAIR / 05_MOUTH   -21.16 LUFS   -5.50 dBTP
+02_HAIR / 06_ACCESSORIES   -21.07 LUFS   -3.85 dBTP
+02_HAIR / 07_CLOTHES   -21.13 LUFS   -4.23 dBTP
+02_HAIR / 08_BODY   -20.57 LUFS   -3.28 dBTP
+02_HAIR / 09_PROFILE   -20.87 LUFS   -3.16 dBTP
+03_EYES / 04_NOSE   -20.75 LUFS   -5.14 dBTP
+03_EYES / 05_MOUTH   -20.98 LUFS   -5.00 dBTP
+03_EYES / 06_ACCESSORIES   -21.09 LUFS   -4.91 dBTP
+03_EYES / 07_CLOTHES   -21.06 LUFS   -5.43 dBTP
+03_EYES / 08_BODY   -20.62 LUFS   -4.54 dBTP
+03_EYES / 09_PROFILE   -20.61 LUFS   -4.43 dBTP
+04_NOSE / 05_MOUTH   -20.85 LUFS   -6.02 dBTP
+04_NOSE / 06_ACCESSORIES   -20.97 LUFS   -4.49 dBTP
+04_NOSE / 07_CLOTHES   -21.03 LUFS   -4.88 dBTP
+04_NOSE / 08_BODY   -21.08 LUFS   -3.96 dBTP
+04_NOSE / 09_PROFILE   -20.82 LUFS   -3.88 dBTP
+05_MOUTH / 06_ACCESSORIES   -21.11 LUFS   -5.24 dBTP
+05_MOUTH / 07_CLOTHES   -21.13 LUFS   -5.79 dBTP
+05_MOUTH / 08_BODY   -21.08 LUFS   -4.78 dBTP
+05_MOUTH / 09_PROFILE   -20.75 LUFS   -4.65 dBTP
+06_ACCESSORIES / 07_CLOTHES   -20.93 LUFS   -4.91 dBTP
+06_ACCESSORIES / 08_BODY   -20.81 LUFS   -3.38 dBTP
+06_ACCESSORIES / 09_PROFILE   -20.58 LUFS   -3.27 dBTP
+07_CLOTHES / 08_BODY   -20.85 LUFS   -3.80 dBTP
+07_CLOTHES / 09_PROFILE   -20.63 LUFS   -3.68 dBTP
+08_BODY / 09_PROFILE   -21.34 LUFS   -3.21 dBTP
+
+Godot 4.7.2 à 48 kHz, position de lecture anticipée de 128 trames
+Loop 1 end 4188963 delta 4188964
+Loop 2 end 8378054 delta 4189091
+Loop 3 end 12567145 delta 4189091
+Loop 4 end 16756236 delta 4189091
+Loop 5 end 20945327 delta 4189091
+Loop 6 end 25134418 delta 4189091
+Loop 7 end 29323509 delta 4189091
+Loop 8 end 33512600 delta 4189091
+Loop 9 end 37701691 delta 4189091
+Loop 10 end 41890782 delta 4189091
+Decoder failures: []

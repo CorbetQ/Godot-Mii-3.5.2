@@ -434,8 +434,8 @@ func start(i):
 		wav.data=sound_data()
 		monitor.stream=wav
 		p.add_child(monitor)
-		muted_music=ui.soundtrack.playing
-		if muted_music: ui.soundtrack.stream_paused=true
+		muted_music=true
+		ui.soundtrack.monitor_movie(true)
 		monitor.play()
 	playing=true
 	frame=0
@@ -494,7 +494,7 @@ func stop_audio():
 		monitor.queue_free()
 		monitor=null
 	if muted_music:
-		ui.soundtrack.stream_paused=false
+		ui.soundtrack.monitor_movie(false)
 		muted_music=false
 
 func stop():

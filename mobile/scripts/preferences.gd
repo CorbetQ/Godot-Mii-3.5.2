@@ -17,6 +17,7 @@ var guide_term=""
 var guide_page=0
 var guide_holder
 const TERMS={
+	"Son et musique":"adaptative atelier dressing audio mp3 ogg effets volume jingle",
 	"Affichage":"nes snes game boy gameboy n64 mii channel wii u 3ds retro shader ecran pixel flou",
 	"Explorateur":"json code tableur fichier miiplaza donnees charinfo wii u 3ds switch 2 qr",
 	"Accessibilité":"lecture contraste texte agrandi mouvement flou animations lisibilite",
@@ -262,17 +263,18 @@ func plaza():
 		["photo","Studio photo","Préparer une scène",ui.go.bind("Studio photo")]])
 
 func audio():
-	var height=125+extra*0.19
+	var height=116+extra*0.16
 	volume(0,height,"Musique","music","music")
 	var y=height+14+extra*0.1
 	volume(y,height,"Effets sonores","sounds","sound")
-	y+=height+23+extra*0.12
-	line("Musique de fond",y,20)
-	var top=y+39
+	y+=height+12+extra*0.08
+	var row=72+extra*0.12
+	toggle(y,row,"Musique adaptative","Atelier et dressing","editor_music")
+	var top=y+row+12+extra*0.08
 	box(top,h-top)
-	badge(p,"music",16,top+18,50)
-	line(ui.soundtrack.title,top+15,18,false,80,w-98)
-	line("Morceau importé" if ui.soundtrack.custom else "Musique par défaut",top+42,15,true,80,w-98)
+	badge(p,"music",16,top+12,44)
+	line(ui.soundtrack.title,top+9,18,false,80,w-98)
+	line("Morceau importé" if ui.soundtrack.custom else "Musique par défaut",top+35,15,true,80,w-98)
 	line("MP3 ou Ogg Vorbis · 32 Mio maximum",h-168,15,true,0,w,1)
 	ui.btn(p,"Importer une musique",15,h-126,w-30,50,ui.pick.bind("music"),ui.accent,ui.WHITE)
 	var reset=ui.btn(p,"Revenir à la musique par défaut",15,h-64,w-30,48,open.bind("Retirer le morceau"),ui.surface,ui.ink,15)

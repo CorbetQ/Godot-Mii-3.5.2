@@ -2,26 +2,30 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.1.8](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.8)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.1.9](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.9)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.1.8.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.1.9.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-[Télécharger MiiPlaza-2.1.8.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.8/MiiPlaza-2.1.8.apk) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.8/SHA256SUMS)
+[Télécharger MiiPlaza-2.1.9.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.9/MiiPlaza-2.1.9.apk) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.9/SHA256SUMS)
 
-**Première installation, mise à jour depuis les versions 2.1.3 à 2.1.7 ou depuis une version jusqu’à la 2.0.15** — Ouvre l’APK sur Android. La 2.1.8 reprend le paquet et la signature d’origine. La mise à jour conserve les données de cette installation.
+**Première installation, mise à jour depuis les versions 2.1.3 à 2.1.8 ou depuis une version jusqu’à la 2.0.15** — Ouvre l’APK sur Android. La 2.1.9 reprend le paquet et la signature d’origine. La mise à jour conserve les données de cette installation.
 
 **Depuis les versions 2.1.0, 2.1.1 ou 2.1.2** — Télécharge l’APK depuis GitHub. Ces versions ont un autre identifiant Android et leur système de mise à jour refusera ce paquet. Les deux applications s’appellent **Mii Plaza** et peuvent coexister. Garde l’ancienne jusqu’à la vérification de ta bibliothèque.
 
 1. Dans la version 2.1.0 à 2.1.2, ouvre **Réglages → Sauvegardes → Exporter la sauvegarde**. Conserve le fichier JSON dans Téléchargements. Garde tes photos et ta musique séparément.
-2. Installe l’APK 2.1.8 puis touche **Ouvrir** à la fin de l’installation pour lancer la bonne application.
+2. Installe l’APK 2.1.9 puis touche **Ouvrir** à la fin de l’installation pour lancer la bonne application.
 3. Dans **Réglages → Sauvegardes → Restaurer un fichier**, sélectionne le JSON de l’étape 1. Vérifie les compteurs avant de toucher **Remplacer mes données**. Si tu as déjà des Mii dans cette installation, exporte-les d’abord sous un autre nom. La restauration remplace les données locales.
-4. Vérifie les Mii et les projets de la 2.1.8. Si tu souhaites ensuite retirer l’ancienne application, vérifie son numéro de version dans les informations Android.
+4. Vérifie les Mii et les projets de la 2.1.9. Si tu souhaites ensuite retirer l’ancienne application, vérifie son numéro de version dans les informations Android.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## [2.1.9 · Musique adaptative de l’Atelier](docs/releases/2.1.9.md)
+
+**A Little More Like You** accompagne les gestes de création. Passe des **Yeux** aux **Cheveux** pour entendre les bulles et le marimba céder la phrase à la basse funk. **Profil** fait jouer les instruments à tour de rôle. [Écouter les deux extraits et explorer la partition](docs/2.1.9/README.md).
 
 ## [2.1.8 · Nouveau Studio photo](docs/releases/2.1.8.md)
 
@@ -527,9 +531,11 @@ Dans **Décors**, choisis un lieu ou le fond **Transparent**. **Effets** regroup
 
 ## Musique
 
+Dans **Réglages → Son et musique**, laisse **Musique adaptative** activée pour entendre les neuf arrangements de l’Atelier et du dressing. Le morceau habituel reprend à la sortie. Désactive cette option pour le garder pendant la création. Le jingle de validation nécessite la musique adaptative et les effets sonores. [Instruments, contrôles et exemple de transition](docs/2.1.9/README.md).
+
 Dans **Réglages → Son et musique → Importer une musique**, choisir un fichier MP3 ou Ogg Vorbis de 32 Mio maximum. Le morceau joue en boucle. Utiliser la note de musique en haut de l’accueil pour mettre en pause ou reprendre, ou **Revenir à la musique par défaut** dans cette rubrique pour retirer la copie importée et revenir au morceau intégré. Le fichier d’origine reste intact. La musique personnelle reste sur cet appareil et ne figure ni dans les QR ni dans la sauvegarde de la bibliothèque.
 
-La version publique du code joue la mélodie Plaza quand aucun morceau n’est fourni. Pour une compilation locale avec un morceau par défaut, placer le MP3 dans `mobile/art/default.mp3` avant l’import Godot. Le MP3 et son fichier d’import sont ignorés par Git. Une première installation active la musique et une mise à jour conserve le réglage de l’utilisateur.
+En dehors de la musique adaptative, la version publique joue la mélodie Plaza quand aucun morceau n’est fourni. Pour une compilation locale avec un morceau par défaut, placer le MP3 dans `mobile/art/default.mp3` avant l’import Godot. Le MP3 et son fichier d’import sont ignorés par Git. Une première installation active la musique et une mise à jour conserve le réglage de l’utilisateur.
 
 ## Mode d’emploi
 

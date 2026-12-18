@@ -338,6 +338,7 @@ func go(dst,returning=false):
 	if route=="Partage" and dst!="Partage": clear_qr()
 	inbox_requested=false
 	route=dst
+	if route!="Atelier": soundtrack.scene(route,cat,db.settings)
 	if OS.get_name()=="Android" and not db.settings.rotate and dst not in ["Atelier","Dressing","Studio photo","Arcade","Partie","Animations"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	if not (dst=="Partie" and is_instance_valid(running_game)): layout_for_route()
 	RED=experience.BASE[db.settings.theme]
@@ -703,6 +704,7 @@ func editor():
 		begin_editor(1 if db.draft else 3)
 		edit_id=int(db.get("draft_index",-1)) if db.draft else -1
 		if edit_id>=db.people.size(): edit_id=-1
+	soundtrack.scene(route,cat,db.settings)
 	offset=last_page.get(key,EditorCatalog.page_of(self,key))
 	if visuals.editor.enabled(self):
 		visuals.editor.build(self)
@@ -1178,6 +1180,7 @@ func commit_avatar(independent=false):
 		else: db.people.pop_back()
 		db.draft=draft_before
 		return toast("Enregistrement impossible · Vérifie l’espace libre")
+	if route=="Atelier": soundtrack.editor.confirm()
 	if edit_id<0: edit_id=db.people.size()-1
 	selected=edit_id
 	a={}
@@ -2122,6 +2125,7 @@ func apply_preferences():
 	shot_size=db.settings.photo_size
 	soundtrack.volume_db=-10+volume_offset(db.settings.music_level)
 	soundtrack.set_enabled(db.settings.music)
+	soundtrack.scene(route,cat,db.settings)
 
 func volume_offset(level):
 	return linear_to_db(maxf(1,level)/80.0)
@@ -2463,6 +2467,7 @@ func tone(f,music=false):
 	var player=AudioStreamPlayer.new()
 	add_child(player)
 	player.stream=sounds[id]
+	if music: soundtrack.track_note(player)
 	player.volume_db=(-9 if music else -3)+volume_offset(db.settings.music_level if music else db.settings.sounds_level)
 	player.finished.connect(player.queue_free)
 	player.play()
@@ -2472,8 +2477,10 @@ func _process(dt):
 	else: experience.adapt(dt)
 	if route in modules: modules[route].tick(dt)
 	if route=="Animations": performance.tick()
-	if soundtrack.enabled!=db.settings.music: soundtrack.set_enabled(db.settings.music)
-	if db.settings.music and not soundtrack.stream and not (route=="Cinéma" and is_instance_valid(modules["Cinéma"].monitor)):
+	if soundtrack.enabled!=db.settings.music:
+		soundtrack.set_enabled(db.settings.music)
+		soundtrack.scene(route,cat,db.settings)
+	if db.settings.music and not soundtrack.stream and not soundtrack.editor.active and not soundtrack.monitoring:
 		music_time-=dt
 		if music_time<=0:
 			tone([392,494,587,740,659,494,440,523,659,784,659,523,440,392,330,294][note%16],true)

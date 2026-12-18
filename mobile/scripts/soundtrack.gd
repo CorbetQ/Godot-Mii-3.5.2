@@ -7,8 +7,13 @@ const LIMIT=32*1024*1024
 var title=""
 var custom=false
 var enabled=false
+var editor=preload("res://scripts/adaptive_score.gd").new()
+var fallback_notes=[]
+var monitoring=false
 
 func _ready():
+	add_child(editor)
+	editor.released.connect(_background)
 	volume_db=-10
 	var file=FileAccess.open(TRACK,FileAccess.READ)
 	if file and file.get_length()<=LIMIT+1024:
@@ -29,9 +34,37 @@ func use_default():
 
 func set_enabled(value):
 	enabled=value
+	if not enabled: editor.stop_all()
+	_background()
+
+func scene(route,category,opts):
+	editor.level_db=volume_db+7.0
+	editor.effect_db=-3.0+linear_to_db(maxf(opts.sounds_level,1)/80.0)
+	editor.allow_cue=opts.sounds and opts.sounds_level>0
+	if not opts.editor_music or not enabled:
+		editor.stop_all()
+	else:
+		editor.select(editor.Grid.layer(route,category))
+	_background()
+
+func _background():
+	var audible=enabled and not monitoring and not editor.active
+	if not audible:
+		for note in fallback_notes:
+			if is_instance_valid(note): note.queue_free()
+		fallback_notes.clear()
 	if not stream: return
-	if enabled and not playing: play()
-	stream_paused=not enabled
+	if audible and not has_stream_playback(): play()
+	stream_paused=not audible
+
+func track_note(player):
+	fallback_notes=fallback_notes.filter(is_instance_valid)
+	fallback_notes.append(player)
+
+func monitor_movie(value):
+	monitoring=value
+	if monitoring: editor.stop_all()
+	_background()
 
 func decode(bytes):
 	if bytes.size()<32 or bytes.size()>LIMIT: return null
