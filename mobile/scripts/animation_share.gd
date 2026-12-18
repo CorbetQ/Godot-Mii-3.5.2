@@ -69,7 +69,7 @@ func open_archive():
 func archive():
 	var collection=ui.db.get("received_clips",[])
 	title("Les animations de tes amis",81,22)
-	title("Tes 24 dernières animations acceptées par QR",125,15)
+	title("Tes 24 dernières animations acceptées",125,15)
 	var step=(h-345)/6
 	if not collection:
 		title("Aucune animation reçue",h*0.42,19)

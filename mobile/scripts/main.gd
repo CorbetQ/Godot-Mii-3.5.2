@@ -88,6 +88,7 @@ func setup_modules():
 	add_module(preload("res://scripts/party.gd").new(),["Mii Party","Qui est-ce ?"])
 	add_module(preload("res://scripts/memes.gd").new(),["Mèmes"])
 	add_module(preload("res://scripts/screen_reader.gd").new(),["Console2Mii"])
+	add_module(preload("res://scripts/local_share.gd").new(),["Wi-Fi local"])
 	add_module(preload("res://scripts/pass.gd").new(),["PlazaPass"])
 	add_module(duo,["Entre amis","Voisins","Souvenirs","Défis"])
 	add_module(life,["Ma Plaza","Maison","Caractère","Journal","Collection"])
@@ -1585,6 +1586,7 @@ func _notification(what):
 		preload("res://scripts/body.gd").cache.clear()
 		preload("res://scripts/portrait.gd").textures.clear()
 	if what==NOTIFICATION_APPLICATION_PAUSED and page:
+		if route=="Wi-Fi local": modules[route].suspend()
 		if route=="Partie" and is_instance_valid(running_game): running_game.pause_game()
 		save()
 
@@ -1651,6 +1653,7 @@ func console_code():
 
 var inbox_requested=false
 func open_inbox():
+	if route=="Partage": return select_share(1)
 	inbox_requested=true
 	go("Partage")
 
@@ -1677,12 +1680,14 @@ func sharing():
 	if share_tab==model_share.TAB: return model_share.draw(self,d)
 	var room=H-220
 	if share_tab==1:
-		var y=140+room*0.43
-		symbol(page,"receive",W/2-42,140+room*0.16-42,84)
+		var y=140+room*0.34
+		symbol(page,"receive",W/2-42,140+room*0.105-36,72)
 		label(page,"Mii, tenue ou animation",8,y-69,W-16,40,22,ink)
 		label(page,"QR Plaza, Switch 2, Wii U et 3DS",8,y-33,W-16,30,15,ink,false)
+		var stride=room*0.16
+		action_row("wifi","Recevoir en Wi-Fi local",y+8,stride-10,modules["Wi-Fi local"].open.bind(self,true))
 		for i in 3:
-			action_row(["scan","gallery","file"][i],["Scanner un QR","QR en image","Ouvrir un fichier"][i],y+12+i*room*0.17,room*0.17-11,pick.bind(["camera","image","avatar"][i]))
+			action_row(["scan","gallery","file"][i],["Scanner un QR","QR en image","Ouvrir un fichier"][i],y+8+(i+1)*stride,stride-10,pick.bind(["camera","image","avatar"][i]))
 		return
 	if share_tab==3:
 		console_preview(d)
@@ -1690,7 +1695,7 @@ func sharing():
 	if share_tab in [2,4]:
 		show_qr(d,share_tab==4)
 		return
-	var h=room*0.315
+	var h=room*0.265
 	var preview=glass(page,16,140,W-32,h,choose_avatar)
 	paint(preview,"portrait_stage",6,6,W-44,h-59)
 	var portrait=stage(preview,0,2,W-32,h-50)
@@ -1708,6 +1713,7 @@ func sharing():
 		for i in 2:
 			btn(page,["‹","›"][i],27 if i==0 else W-73,140+h/2-26,46,48,cycle_share.bind(-1 if i==0 else 1),card,ink,25)
 	var rows=[
+		["wifi","Envoyer en Wi-Fi local",modules["Wi-Fi local"].open.bind(self,false)],
 		["qr","QR Mii Plaza",select_share.bind(2)],
 		["gallery","QR d’animation",go.bind("QR animation")],
 		["handheld","QR Nintendo Switch 2",open_console.bind(true)],
@@ -1719,7 +1725,7 @@ func sharing():
 	var step=(H-242-h)/rows.size()
 	for i in rows.size():
 		var entry=rows[i]
-		action_row(entry[0],entry[1],153+h+i*step,step-7,entry[2])
+		action_row(entry[0],entry[1],153+h+i*step,step-6,entry[2])
 
 const ConsoleMii=preload("res://scripts/console_mii.gd")
 var console_gender=0

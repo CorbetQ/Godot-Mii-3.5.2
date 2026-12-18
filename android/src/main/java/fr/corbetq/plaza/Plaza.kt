@@ -114,6 +114,44 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         runOnUiThread { update?.install() }
     }
 
+    @Volatile private var local: NearbySession? = null
+
+    @UsedByGodot
+    fun localstop() {
+        val old = local
+        local = null
+        old?.close()
+    }
+
+    override fun onMainPause() {
+        localstop()
+        super.onMainPause()
+    }
+
+    override fun onMainDestroy() {
+        localstop()
+        stoppass()
+        super.onMainDestroy()
+    }
+
+    @UsedByGodot
+    fun localstart(id: Int, payload: String, invitation: String) {
+        localstop()
+        val app = activity?.applicationContext ?: return send("extra_local_wifi", "$id:")
+        lateinit var task: NearbySession
+        task = NearbySession(app, payload) { kind, value ->
+            if (task === local) send("extra_local_$kind", "$id:$value")
+        }
+        local = task
+        task.start(invitation)
+    }
+
+    @UsedByGodot
+    fun localchoose(name: String) { local?.choose(name) }
+
+    @UsedByGodot
+    fun localreply(reply: String) { local?.reply(reply) }
+
     @Volatile private var pass: PlazaPass? = null
     @UsedByGodot
     fun stoppass() {
@@ -308,7 +346,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         }
         mode = type
         runOnUiThread { safe {
-            if (type=="camera") {
+            if (type=="camera" || type=="nearby") {
                 IntentIntegrator(a).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
                     .setPrompt("Place le QR dans le cadre").setBeepEnabled(false)
                     .setOrientationLocked(false).initiateScan()
@@ -469,6 +507,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
             return
         }
         if(resultCode!=Activity.RESULT_OK || data==null) {
+            if (requestCode==IntentIntegrator.REQUEST_CODE && mode=="nearby") send("extra_scan_local")
             if(requestCode==805) output=ByteArray(0)
             if(requestCode==810) library=null
             return
@@ -591,7 +630,11 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                         else -> send(operation,encode(raw))
                     }
                 }
-                IntentIntegrator.REQUEST_CODE -> qr(data.getStringExtra("SCAN_RESULT") ?: "",data.getByteArrayExtra("SCAN_RESULT_BYTE_SEGMENTS_0"))
+                IntentIntegrator.REQUEST_CODE -> {
+                    val text = data.getStringExtra("SCAN_RESULT").orEmpty()
+                    if (operation == "nearby") send("extra_scan_local", text.take(49))
+                    else qr(text, data.getByteArrayExtra("SCAN_RESULT_BYTE_SEGMENTS_0"))
+                }
             }
         } }
     }

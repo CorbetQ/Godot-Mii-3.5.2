@@ -67,7 +67,7 @@ func run():
 	tap("Aide et infos")
 	tap("Guides illustrés")
 	var book=ui.prefs.handbook
-	check(book.rows.size()==76,"catalogue")
+	check(book.rows.size()==77,"catalogue")
 	await shot("guides")
 	layout()
 	tap("Atelier")
@@ -102,7 +102,7 @@ func run():
 	await process_frame
 	check(ui.prefs.section=="Aide et infos" and ui.native.files.size()==2,"cancel export on departure")
 	tap("Guides illustrés")
-	await export_check("Mii-Plaza-Manuel.pdf",77)
+	await export_check("Mii-Plaza-Manuel.pdf",78)
 	ui.db.settings.merge({"dark":true,"reading":true,"contrast":true},true)
 	ui.go("Réglages")
 	await shot("guides-nuit")

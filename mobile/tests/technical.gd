@@ -125,7 +125,7 @@ func run():
 	ui.navigate_back()
 	check(ui.prefs.section=="Aide et infos","back to help")
 	press("Guides illustrés")
-	check(not book.technical and book.rows.size()==76,"user manual preserved")
+	check(not book.technical and book.rows.size()==77,"user manual preserved")
 	ui.soundtrack.stop()
 	ui.queue_free()
 	await create_timer(0.35).timeout
