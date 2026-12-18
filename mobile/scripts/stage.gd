@@ -99,3 +99,7 @@ func _fit(actor,subject,area,offset_y):
 	var offset=(origin-bounds.get_center())*fit
 	actor.scale*=fit
 	actor.position=Vector3(offset.x,offset.y+offset_y/units,actor.position.z)
+
+# Leave an even margin around a floating head, or room for shoulders below it.
+func fit_studio(actor,head_only):
+	_fit(actor,actor.head,Vector2(364,364) if head_only else Vector2(310,276),0 if head_only else 41)

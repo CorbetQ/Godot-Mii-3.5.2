@@ -314,6 +314,7 @@ func stage(parent,x,y,w,h,quality=db.settings.quality):
 	return v
 
 func go(dst,returning=false):
+	if route=="Studio photo": photo_tools.cancel_timer()
 	if route=="Partage": model_share.leave()
 	if prefs.bench.running: prefs.bench.stop()
 	if route in ["Réglages","Choisir un Mii"] and dst not in ["Réglages","Choisir un Mii"]: prefs.inspector.select(-1)
@@ -1543,6 +1544,7 @@ func navigate_back():
 		DisplayServer.virtual_keyboard_hide()
 		return
 	if route in modules: return modules[route].back()
+	if route=="Studio photo" and photo_tools.back(): return
 	match route:
 		"Choisir un Mii": go(picker_origin)
 		"Outils":
@@ -1587,6 +1589,7 @@ func _notification(what):
 		preload("res://scripts/portrait.gd").textures.clear()
 	if what==NOTIFICATION_APPLICATION_PAUSED and page:
 		if route=="Wi-Fi local": modules[route].suspend()
+		if route=="Studio photo": photo_tools.cancel_timer()
 		if route=="Partie" and is_instance_valid(running_game): running_game.pause_game()
 		save()
 
@@ -1596,21 +1599,19 @@ func _input(event):
 		navigate_back()
 		return
 	if is_instance_valid(hub.dialog): return
-	if event is InputEventMouseButton and not event.pressed and photo_moved:
-		photo_moved=false
 	if route=="Ma Plaza" and is_instance_valid(life.city): life.city.gesture(event)
 	if event is InputEventScreenTouch:
 		if event.pressed: touches[event.index]=event.position
 		else: touches.erase(event.index)
 	if event is InputEventScreenDrag:
-		if touches.size()==2 and route=="Atelier" and touches.has(event.index):
+		if touches.size()==2 and route in ["Atelier","Studio photo"] and touches.has(event.index):
 			var other=touches.values()[0] if touches.keys()[0]!=event.index else touches.values()[1]
 			var delta=event.position.distance_to(other)-touches[event.index].distance_to(other)
-			zoom_by(delta/scale_ui/200.0)
+			if route=="Studio photo": photo_tools.pinch(event.position,other,touches[event.index])
+			else: zoom_by(delta/scale_ui/200.0)
 		touches[event.index]=event.position
 	if event is InputEventMouseMotion and event.button_mask&1 and touches.size()<2:
 		var p=(event.position-position)/scale_ui
-		if route=="Studio photo": move_photo(p)
 		if route=="Atelier" and view.get_rect().has_point(p):
 			angle+=event.relative.x/scale_ui*0.018
 			model.rotation.y=angle
@@ -2068,7 +2069,6 @@ func restore_db():
 	hub.trail.clear()
 	cast.clear()
 	who=0
-	next_person=0
 	caption=""
 	a={}
 	edit_id=-1
@@ -2171,10 +2171,12 @@ var scene
 var caption_label
 var taking=false
 var photo_tab=1
-var photo_bar
-var next_person=0
+var photo_tools=preload("res://scripts/photo_studio.gd").new()
 
 func add_actor(d):
+	if not cast:
+		photo_tools.mode=photo_tools.SCENE
+		photo_tools.reset_camera()
 	cast.append({"d":d.duplicate(true),"x":210.0,"y":365.0,"h":285.0,"angle":0.0})
 	who=cast.size()-1
 
@@ -2192,11 +2194,7 @@ func studio():
 	if cast.is_empty():
 		add_actor(current())
 		arrange()
-	var wide=W>H
-	var edge=min(W-26,H-417) if not wide else H-88
-	var left=(W-edge)/2 if not wide else 14.0
-	photo_rect=Rect2(left,73,edge,edge)
-	panel(page,left-5,68,edge+10,edge+10,surface,13,2)
+	photo_tools.enter(self)
 	photo_vp=SubViewport.new()
 	photo_vp.size=Vector2i(840,840)
 	photo_vp.transparent_bg=true
@@ -2208,13 +2206,12 @@ func studio():
 	var screen=TextureRect.new()
 	screen.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	screen.texture=photo_vp.get_texture()
-	place(page,screen,left,73,edge,edge)
-	photo_bar=place(page,Control.new(),edge+26 if wide else 9,72 if wide else edge+85,W-edge-36 if wide else W-18,H-76 if wide else H-edge-90)
+	place(page,screen,photo_rect.position.x,photo_rect.position.y,photo_rect.size.x,photo_rect.size.y)
+	screen.gui_input.connect(photo_tools.pointer)
+	screen.accessibility_name="Aperçu de la photo"
+	screen.accessibility_description="Glisser pour déplacer. Pincer pour zoomer."
 	render_scene()
 	draw_controls()
-	btn(page,"Pivoter",W-100,11,86,44,turn_screen,card,ink,14)
-	btn(page,"‹",left+7,83,42,42,select_photo_person.bind(-1),card,ink,22)
-	btn(page,"›",left+edge-49,83,42,42,select_photo_person.bind(1),card,ink,22)
 
 func turn_screen():
 	if OS.get_name()=="Android": DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE if W<H else DisplayServer.SCREEN_PORTRAIT)
@@ -2226,41 +2223,46 @@ func render_scene():
 		n.queue_free()
 	scene=stage(canvas,0,0,420,420)
 	scene.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
-	if scene_id==5: scene.lighting.photo(scene_id,lighting)
-	for p in cast: scene.put(p.d,p.x,p.y,p.h,p.angle)
+	var solo=photo_tools.mode!=photo_tools.SCENE
+	var subjects=[cast[who]] if solo else cast
+	if solo and scene.mask_side>256:
+		scene.mask_side=1024 if not taking else mini(1536,shot_size)
+	scene.lighting.photo(scene_id,lighting)
+	for p in subjects: scene.put(p.d,p.x,p.y,p.h,p.angle)
 	diorama=null
 	if scene_id!=5:
 		diorama=Diorama.new()
-		# Ink is computed on transparent pixels. In a fully opaque set the
-		# silhouette would disappear against a similarly coloured prop.
-		# Keep the tabletop and its contact shadows on a separate plane.
+		# A separate scene keeps the subject free of floor intersections and
+		# foot shadows in close-ups. Pixel ink also needs an alpha silhouette.
 		var scenery=scene
-		if visuals.pixels():
+		if visuals.pixels() or solo:
 			scenery=stage(canvas,0,0,420,420)
-			scenery.actors=scene.actors.duplicate()
+			if not solo: scenery.actors=scene.actors.duplicate()
 			canvas.move_child(scenery,0)
 		scenery.vp.add_child(diorama)
 		diorama.build(scenery,scene_id,lighting)
 		if scenery!=scene:
-			scene.vp.get_child(0).transform=scenery.vp.get_child(0).transform
-			scene.lighting.photo(scene_id,lighting)
+			if not solo: scene.vp.get_child(0).transform=scenery.vp.get_child(0).transform
 			freeze_preview(scenery.vp)
-	for i in cast.size():
-		if cast[i].get("clip",-1)<0 and cast[i].has("custom_pose"):
-			Creator.apply_pose(scene.actors[i],cast[i].custom_pose)
-		if cast[i].get("clip",-1)>=0:
+	for i in subjects.size():
+		var member=subjects[i]
+		var clip=member.get("clip",-1)
+		if clip>=0:
 			var movement=scene.actors[i].animate()
 			movement.paused=true
-			movement.sample(cast[i].clip,cast[i].phase)
+			movement.sample(clip,member.phase)
+		elif member.has("custom_pose"):
+			Creator.apply_pose(scene.actors[i],member.custom_pose)
+	if solo:
+		photo_tools.fit_actor(scene.actors[0])
+		scene.vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	if effect and scene_id!=5: panel(canvas,0,0,420,420,["00000000","ffbf7433","4370eb30","ef639622"][effect],0)
 	if frame_id:
 		var frame=panel(canvas,0,0,420,420,"00000000",1,0,11)
 		frame.get_theme_stylebox("panel").border_color=Color(["ffffff","fffaf7","f5c641","352e56"][frame_id])
 	if sticker:
 		for q in [Vector2(19,31),Vector2(350,331),Vector2(308,359)]: paint(canvas,"star",q.x,q.y,36,36,"ffcf34")
-	caption_label=label(canvas,caption,16,366,388,46,25,WHITE)
-	caption_label.add_theme_color_override("font_outline_color",Color("3c305c"))
-	caption_label.add_theme_constant_override("outline_size",6)
+	photo_tools.update_caption()
 
 	freeze_preview(scene.vp)
 
@@ -2271,16 +2273,9 @@ func freeze_preview(viewport):
 	if is_instance_valid(viewport):
 		viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
 
-func select_photo_person(delta):
-	if taking: return
-	var list=active()
-	next_person=posmod(next_person+delta,list.size() if list else 8)
-	cast[who].clip=-1
-	cast[who].d=(list[next_person] if list else demo(next_person)).duplicate(true)
-	render_scene()
-	draw_controls()
-
 func select_photo_tab(index):
+	if taking: return
+	photo_tools.detail=""
 	photo_tab=index
 	draw_controls()
 
@@ -2294,79 +2289,8 @@ func choose_set(id):
 	render_scene()
 	draw_controls()
 
-func set_picker(w,step):
-	var tw=(w-126)/2
-	var h=step-5
-	for i in 6:
-		var on=scene_id==i
-		var b=btn(photo_bar,"",122+i%2*tw,step+int(i/2)*step,tw-6,h,choose_set.bind(i),card,ink,14,12)
-		var pw=tw-18
-		if i<5:
-			var preview=TextureRect.new()
-			preview.texture=SET_THUMBS[i]
-			preview.mouse_filter=MOUSE_FILTER_IGNORE
-			preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-			preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			place(b,preview,6,4,pw,h-24)
-		else:
-			for z in 40:
-				panel(b,6+z%10*pw/10,5+int(z/10)*(h-27)/4,pw/10+0.5,(h-27)/4+0.5,"b6c8d6" if (z+int(z/10))%2 else "e5eef5",0)
-		var title="Espace · 5 ★" if i==4 and db.points<5 else SET_NAMES[i]
-		label(b,title,2,h-22,tw-10,22,14,ink)
-		if on:
-			highlight(b)
-			panel(b,8,7,21,21,RED,11)
-			label(b,"✓",8,7,21,21,14,WHITE)
-			b.accessibility_name=title+", sélectionné"
-
 func draw_controls():
-	for n in photo_bar.get_children():
-		photo_bar.remove_child(n)
-		n.queue_free()
-	var w=photo_bar.size.x
-	var step=clampf((photo_bar.size.y-103)/4,49,68)
-	var d=cast[who].d
-	var controls=[
-		"%d/%d  ·  %s"%[who+1,cast.size(),d.name.left(11)],"+ Ajouter","Retirer",
-		SET_NAMES[scene_id],
-		"Mème" if d.has("meme_id") and d.pose==0 else D.POSES[d.pose],
-		"Mème" if d.has("meme_id") and d.mood==0 else D.MOODS[d.mood],
-		["Jour","Soleil","Soir"][lighting],["Sans filtre","Chaud","Froid","Rosé"][effect],["Sans cadre","Blanc","Or","Indigo"][frame_id],
-		"− Taille","+ Taille","Tourner","Étoiles "+("✓" if sticker else "–"),"3 s "+("✓" if timer_on else "–"),str(shot_size)+" px"]
-	var heading=SET_NAMES[scene_id] if photo_tab==1 else d.name
-	var frozen=cast[who].get("clip",-1)
-	if photo_tab==0 and cast[who].has("custom_pose"):
-		heading+=" · Pose personnalisée"
-		controls[4]="Rétablir"
-		controls[5]="Rétablir"
-	if photo_tab==0 and frozen>=0:
-		heading+=" · "+performance.Motion.NAMES[frozen]
-		controls[4]="Rétablir"
-		controls[5]="Rétablir"
-	label(photo_bar,heading,9,0,w-138,step-5,19,ink,true,0)
-	if photo_tab==0:
-		btn(photo_bar,"Animer",w-112,0,102,step-7,performance.open.bind(self,d),accent,WHITE,15)
-	else: label(photo_bar,["%d / %d"%[who+1,cast.size()],"%d / 6"%(scene_id+1),str(shot_size)+" px"][photo_tab],w-122,0,110,step-5,15,ink,false,2)
-	for i in 3:
-		tab(photo_bar,["Personnages","Décors","Effets"][i],4,step*(i+1),109,step-6,select_photo_tab.bind(i),photo_tab==i,true)
-	if photo_tab==1: set_picker(w,step)
-	var rows=[[[0,1,2],[4,5],[9,10,11]],[],[[6,7],[8,12],[13,14]]][photo_tab]
-	for row in rows.size():
-		var ids=rows[row]
-		var tw=(w-126)/ids.size()
-		for j in ids.size():
-			var id=ids[j]
-			var txt=controls[id]
-			if id==0: txt="Suivant"
-			if id in [4,5,6,7,8]: txt=["Pose","Humeur","Lumière","Filtre","Cadre"][id-4]+" · "+txt
-			var b=btn(photo_bar,txt,122+j*tw,(row+1)*step,tw-6,step-6,photo_action.bind(id),card,ink,14,12)
-			if id==0: b.accessibility_name="Personnage suivant"
-			if (id in [0,2] and cast.size()==1) or (id==7 and scene_id==5):
-				b.disabled=true
-				b.modulate.a=0.56
-	field(photo_bar,caption,"Texte de la photo",5,step*4+4,w-10,func(t): caption=t; caption_label.text=t)
-	btn(photo_bar,"Partager",4,step*4+52,w*0.4-8,47,capture.bind("share"),card,ink)
-	btn(photo_bar,"Photo PNG",w*0.4+4,step*4+52,w*0.6-8,47,capture.bind("photo"),accent,WHITE)
+	photo_tools.draw()
 
 func photo_action(id):
 	if taking: return
@@ -2378,42 +2302,44 @@ func photo_action(id):
 		draw_controls()
 		return
 	match id:
-		0: who=(who+1)%cast.size()
+		0: return photo_tools.select(1)
 		1:
 			if cast.size()==8: return toast("8 Mii maximum")
 			var list=active()
-			next_person+=1
-			add_actor(list[next_person%list.size()] if list else demo(next_person))
+			add_actor(list[cast.size()%list.size()] if list else demo(cast.size()))
+			photo_tools.mode=photo_tools.SCENE
 			arrange()
 		2:
 			if cast.size()>1:
 				cast.remove_at(who)
-				who=0
+				who=mini(who,cast.size()-1)
+				photo_tools.reset_camera()
 				arrange()
 		4: p.d.pose=(int(p.d.pose)+1)%4
 		5: p.d.mood=(int(p.d.mood)+1)%5
 		6: lighting=(lighting+1)%3
 		7: effect=(effect+1)%4
 		8: frame_id=(frame_id+1)%4
-		9,10: p.h=clampf(p.h+(-20 if id==9 else 20),70,450)
+		9,10: return photo_tools.zoom_by(1.12 if id==10 else 1./1.12)
 		11: p.angle+=PI/8
 		12: sticker=not sticker
 		13: timer_on=not timer_on
 		14: shot_size=2160 if shot_size==1080 else 1080
 	if id==13: set_preference("timer",timer_on,"")
 	elif id==14: set_preference("photo_size",shot_size,"")
-	elif id!=0: render_scene()
+	else: render_scene()
 	draw_controls()
 
-var photo_moved=false
 func move_photo(pos):
-	if not photo_rect.has_point(pos) or taking: return
-	photo_moved=true
-	scene.vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+	if not photo_rect.has_point(pos) or taking or photo_tools.mode!=photo_tools.SCENE: return
 	var p=cast[who]
 	var q=(pos-photo_rect.position)/photo_rect.size*420
 	p.x=q.x
 	p.y=clampf(q.y+p.h/2,50,430)
+	position_photo_actor(p)
+
+func position_photo_actor(p):
+	scene.vp.render_target_update_mode=SubViewport.UPDATE_ONCE
 	if diorama:
 		diorama.position_actor(who,p.x,p.y)
 		if diorama.stage!=scene: diorama.stage.vp.render_target_update_mode=SubViewport.UPDATE_ONCE
@@ -2424,17 +2350,23 @@ func capture(op):
 	taking=true
 	var start=page
 	if timer_on:
+		var countdown=photo_tools.start_timer()
 		for i in [3,2,1]:
-			toast("Photo dans %d…"%i)
+			photo_tools.digits.text=str(i)
 			await get_tree().create_timer(1).timeout
-			if not is_instance_valid(start) or start!=page:
-				taking=false
-				return
+			if not is_instance_valid(countdown) or countdown!=photo_tools.countdown: return
+		countdown.queue_free()
+		photo_tools.countdown=null
+	var shield=place(page,Control.new(),0,0,W,H)
+	shield.mouse_filter=MOUSE_FILTER_STOP
 	render_scene()
 	photo_vp.size=Vector2i.ONE*shot_size
 	canvas.scale=Vector2.ONE*shot_size/420.0
 	scene.vp.size=photo_vp.size
 	scene.vp.msaa_3d=Viewport.MSAA_DISABLED
+	if diorama and diorama.stage!=scene:
+		diorama.stage.vp.size=photo_vp.size
+		diorama.stage.vp.msaa_3d=Viewport.MSAA_DISABLED
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	if is_instance_valid(start) and start==page:
@@ -2442,7 +2374,9 @@ func capture(op):
 		photo_vp.size=Vector2i(840,840)
 		canvas.scale=Vector2.ONE*2
 		render_scene()
-		deliver("Plaza-%d.png"%int(Time.get_unix_time_from_system()),bytes,"image/png",op)
+		shield.mouse_filter=MOUSE_FILTER_IGNORE
+		shield.queue_free()
+		deliver("Plaza-%d.png"%int(Time.get_unix_time_from_system()*1000),bytes,"image/png",op)
 	taking=false
 
 const Games=preload("res://scripts/arcade.gd")

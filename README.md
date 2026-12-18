@@ -2,26 +2,30 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.1.7](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.7)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 2.1.8](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.8)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
 De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
 
-[Notes de version](docs/releases/2.1.7.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+[Notes de version](docs/releases/2.1.8.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
 
 ## Installation
 
-[Télécharger MiiPlaza-2.1.7.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.7/MiiPlaza-2.1.7.apk) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.7/SHA256SUMS)
+[Télécharger MiiPlaza-2.1.8.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.8/MiiPlaza-2.1.8.apk) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.8/SHA256SUMS)
 
-**Première installation, mise à jour depuis les versions 2.1.3 à 2.1.6 ou depuis une version jusqu’à la 2.0.15** — Ouvre l’APK sur Android. La 2.1.7 reprend le paquet et la signature d’origine. La mise à jour conserve les données de cette installation.
+**Première installation, mise à jour depuis les versions 2.1.3 à 2.1.7 ou depuis une version jusqu’à la 2.0.15** — Ouvre l’APK sur Android. La 2.1.8 reprend le paquet et la signature d’origine. La mise à jour conserve les données de cette installation.
 
 **Depuis les versions 2.1.0, 2.1.1 ou 2.1.2** — Télécharge l’APK depuis GitHub. Ces versions ont un autre identifiant Android et leur système de mise à jour refusera ce paquet. Les deux applications s’appellent **Mii Plaza** et peuvent coexister. Garde l’ancienne jusqu’à la vérification de ta bibliothèque.
 
 1. Dans la version 2.1.0 à 2.1.2, ouvre **Réglages → Sauvegardes → Exporter la sauvegarde**. Conserve le fichier JSON dans Téléchargements. Garde tes photos et ta musique séparément.
-2. Installe l’APK 2.1.7 puis touche **Ouvrir** à la fin de l’installation pour lancer la bonne application.
+2. Installe l’APK 2.1.8 puis touche **Ouvrir** à la fin de l’installation pour lancer la bonne application.
 3. Dans **Réglages → Sauvegardes → Restaurer un fichier**, sélectionne le JSON de l’étape 1. Vérifie les compteurs avant de toucher **Remplacer mes données**. Si tu as déjà des Mii dans cette installation, exporte-les d’abord sous un autre nom. La restauration remplace les données locales.
-4. Vérifie les Mii et les projets de la 2.1.7. Si tu souhaites ensuite retirer l’ancienne application, vérifie son numéro de version dans les informations Android.
+4. Vérifie les Mii et les projets de la 2.1.8. Si tu souhaites ensuite retirer l’ancienne application, vérifie son numéro de version dans les informations Android.
 
 La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+
+## [2.1.8 · Nouveau Studio photo](docs/releases/2.1.8.md)
+
+Choisis **Scène**, **Portrait** ou **Tête**. Isole la tête avec ses accessoires, incline le visage, puis exporte un PNG sur fond transparent. Les réglages restent accessibles en portrait comme en paysage. [Voir le guide illustré](docs/2.1.8/README.md).
 
 ## [2.1.7 · Partage en Wi-Fi local](docs/releases/2.1.7.md)
 
@@ -515,12 +519,11 @@ Dans **Motif**, partir d’un des six modèles ou dessiner sur la grille de 12 �
 
 ## Studio photo
 
-Choisir **Décors** pour passer de la plage au parc, aux toits de la ville, au studio ou à l’espace, débloqué à cinq étoiles. Le damier représente le fond transparent. Dans **Personnages**, toucher le prénom pour sélectionner un sujet, puis utiliser les flèches pour lui attribuer un autre Mii. Glisser le sujet actif dans l’image. **Effets** regroupe la lumière, les filtres, les cadres, les étoiles, le retardateur et la résolution. Un filtre coloré est suspendu sur le fond transparent.
+Choisis **Scène** pour composer une photo de groupe avec un à huit Mii, **Portrait** pour le visage et le buste ou **Tête** pour la tête seule avec ses accessoires. Dans **Personnages**, touche le prénom pour changer de Mii, ou **+ Ajouter** pour choisir un autre portrait. Glisse et pince dans l’aperçu pour ajuster le cadrage.
 
-<p>
-<img src="docs/rouge/plage.png" width="35%" alt="Sélecteur et aperçu de la plage">
-<img src="docs/rouge/decors.png" width="32%" alt="La ville au crépuscule">
-</p>
+Dans **Décors**, choisis un lieu ou le fond **Transparent**. **Effets** regroupe la lumière, les filtres et le cadre. **Texte** permet de légender la photo et d’ajouter des étoiles. En bas se trouvent le retardateur, la résolution, **Photo PNG** et le partage. [Guide du studio](docs/2.1.8/README.md).
+
+<img src="docs/2.1.8/fiche-trio.png" width="30%" alt="Scène avec trois Mii"> <img src="docs/2.1.8/fiche-buste.png" width="30%" alt="Portrait en ville"> <img src="docs/2.1.8/fiche-tete.png" width="30%" alt="Tête isolée sur fond transparent">
 
 ## Musique
 
