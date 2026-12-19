@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Load us 127448 bytes 4829745
+share_drums cycles 10 next 28799872 us 2675511 worst block us 7590 seam block max derivative 0.01139865536243
+share_bass cycles 10 next 28799872 us 1525919 worst block us 4956 seam block max derivative 0.00265074172057
+share_ensemble cycles 10 next 28799872 us 2377338 worst block us 5958 seam block max derivative 0.00480983126909
+share_reading cycles 10 next 38399872 us 3299997 worst block us 5688 seam block max derivative 0.00381030025892
+Decoder wall usec 9878765 allocated delta 4829745 errors []

@@ -10,9 +10,79 @@ var enabled=false
 var editor=preload("res://scripts/adaptive_score.gd").new()
 var fallback_notes=[]
 var monitoring=false
+const Share=preload("res://scripts/share_music.gd")
+var sharing=Share.new()
+var sfx=preload("res://scripts/share_sfx.gd").new()
+var screen=Share.OFF
+var share_enabled=false
+var backgrounded=false
+var unfocused=false
+var audio_loss=false
+var unplugged=false
+var held=false
+var qr_key=""
+var guide_open=false
+
+func _notification(what):
+	if not is_node_ready(): return
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED: backgrounded=true
+		NOTIFICATION_APPLICATION_RESUMED:
+			backgrounded=false
+			_hold.call_deferred()
+		NOTIFICATION_APPLICATION_FOCUS_OUT: unfocused=true
+		NOTIFICATION_APPLICATION_FOCUS_IN: unfocused=false
+		_: return
+	_hold()
+
+func audio_event(event):
+	match event:
+		"noisy": unplugged=true
+		"lost": audio_loss=true
+		"gain": audio_loss=false
+	_hold()
+
+func _hold():
+	held=backgrounded or unfocused or audio_loss or unplugged
+	sharing.pause(held)
+	if held: sfx.silence()
+	sfx.muted=held
+	editor.suspended=held
+	if editor.active:
+		editor.score.stream_paused=held
+		editor.cue.stream_paused=held
+	_background()
+
+func feedback(text):
+	if unplugged:
+		unplugged=false
+		_hold()
+	if not screen: return false
+	if text in ["Annuler","Refuser","Arrêter la réception"]: sfx.event("cancel")
+	elif text in ["‹","Retour","Fermer"]: sfx.event("back")
+	elif screen==Share.CHOICE: sfx.event("channel")
+	elif screen==Share.CONFIG: sfx.event("adjust")
+	return true
+
+func sync(ui):
+	var next=Share.view(ui)
+	var guide=ui.route=="Partage" and ui.share_tab==5 and ui.link.step>=0
+	if guide and not guide_open: sfx.event("guide")
+	guide_open=guide
+	if not ui.audio_qr and next!=Share.READING: qr_key=""
+	if next!=screen: scene(ui.route,ui.cat,ui.db.settings,next)
+
+func qr_visible(key,ok=true):
+	if not ok: key+=":failed"
+	if key!=qr_key:
+		qr_key=key
+		sfx.event("qr" if ok else "failure")
 
 func _ready():
 	add_child(editor)
+	add_child(sharing)
+	add_child(sfx)
+	sharing.unavailable.connect(_background)
 	editor.released.connect(_background)
 	volume_db=-10
 	var file=FileAccess.open(TRACK,FileAccess.READ)
@@ -34,21 +104,28 @@ func use_default():
 
 func set_enabled(value):
 	enabled=value
-	if not enabled: editor.stop_all()
+	if not enabled:
+		sharing.stop_all()
+		editor.stop_all()
 	_background()
 
-func scene(route,category,opts):
+func scene(route,category,opts,destination=-1):
+	if destination>=0: screen=destination
+	sfx.configure(opts)
+	sharing.level=-1.1+linear_to_db(maxi(1,opts.music_level)/100.0)
+	share_enabled=opts.music_level>0 and opts.share_music
+	sharing.request(screen if enabled and share_enabled and not monitoring else Share.OFF)
 	editor.level_db=volume_db+7.0
 	editor.effect_db=-3.0+linear_to_db(maxf(opts.sounds_level,1)/80.0)
 	editor.allow_cue=opts.sounds and opts.sounds_level>0
-	if not opts.editor_music or not enabled:
+	if screen or not opts.editor_music or not enabled or monitoring:
 		editor.stop_all()
 	else:
 		editor.select(editor.Grid.layer(route,category))
 	_background()
 
 func _background():
-	var audible=enabled and not monitoring and not editor.active
+	var audible=enabled and not held and not monitoring and not editor.active and not sharing.state
 	if not audible:
 		for note in fallback_notes:
 			if is_instance_valid(note): note.queue_free()
@@ -63,7 +140,10 @@ func track_note(player):
 
 func monitor_movie(value):
 	monitoring=value
-	if monitoring: editor.stop_all()
+	if monitoring:
+		sharing.stop_all()
+		editor.stop_all()
+	elif enabled and share_enabled: sharing.request(screen)
 	_background()
 
 func decode(bytes):

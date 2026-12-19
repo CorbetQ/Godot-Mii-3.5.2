@@ -68,7 +68,7 @@ func signal_press(text,primary):
 	if text in ["‹","Annuler","Retour","Fermer","−"]: tone=400
 	elif text in ["+","›","Suivant"]: tone=830
 	elif "nregistrer" in text or "ppliquer" in text: tone=990
-	ui.tone(tone)
+	if not ui.soundtrack.feedback(text): ui.tone(tone)
 	if ui.native and ui.native.has_method("feedback") and ui.db.settings.haptic:
 		ui.native.feedback(ui.db.settings.haptic)
 

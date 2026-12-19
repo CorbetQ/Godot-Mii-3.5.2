@@ -177,6 +177,7 @@ func start(invitation=""):
 	stop()
 	if not ui.native:
 		state="result"
+		ui.soundtrack.sfx.event("failure")
 		outcome="Ouvre Mii Plaza sur Android pour échanger."
 		return ui.go(ROUTE)
 	outgoing="" if receiver else encode()
@@ -370,6 +371,7 @@ func receive(kind,value):
 				return
 		"saved","duplicate","refused","lost","wifi","timeout":
 			outcome=stored if stored else event
+			ui.soundtrack.sfx.event("success" if outcome in ["saved","duplicate"] else ("cancel" if outcome=="refused" else "failure"))
 			stop()
 			state="result"
 		_: return

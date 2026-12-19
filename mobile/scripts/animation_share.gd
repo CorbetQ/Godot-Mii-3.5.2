@@ -213,7 +213,9 @@ func accept():
 	if not Store.save(ui.db):
 		ui.db.sequences[slot]=old
 		ui.db.received_clips=previous
+		ui.soundtrack.sfx.event("failure")
 		return ui.toast("Écriture impossible")
+	ui.soundtrack.sfx.event("success")
 	if archived:
 		archived=false
 		incoming=false

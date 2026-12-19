@@ -1,0 +1,701 @@
+{
+  "buses": {
+    "bass0": [
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/A#.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/A.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/B.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/C#.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/C.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/D#.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/D.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/G.flac"
+    ],
+    "bass1": [
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/A#.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/A.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/B.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/C#.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/C.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/D#.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/D.flac",
+      "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/G.flac"
+    ],
+    "drums0": [
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_08.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_18.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_19.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/217.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/218.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/Claves/01.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/Claves/02.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/Claves/03.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/Claves/04.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_02.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_03.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_04.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_05.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_06.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_07.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_08.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_09.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_10.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_11.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_12.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_01.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_02.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_03.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_04.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_05.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_06.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_07.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_08.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_09.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_10.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_11.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_12.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_13.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_14.wav",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_02.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_03.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_05.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_06.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_07.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_08.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_09.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/02_02.flac",
+      "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/02_05.flac"
+    ],
+    "nylon0": [
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G#3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G4.flac"
+    ],
+    "nylon1": [
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G#3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G3.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G4.flac"
+    ],
+    "keys0": [],
+    "keys1": [],
+    "question0": [],
+    "question1": [],
+    "answer0": [
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G4.flac",
+      "raw/VlnEns_Pizz_A3_v2_rr1.wav",
+      "raw/VlnEns_Pizz_C4_v2_rr1.wav",
+      "raw/VlnEns_Pizz_C4_v2_rr2.wav",
+      "raw/VlnEns_Pizz_E4_v2_rr1.wav",
+      "raw/VlnEns_Pizz_E4_v2_rr2.wav",
+      "raw/VlnEns_Pizz_F#3_v2_rr1.wav",
+      "raw/VlnEns_Pizz_F#3_v2_rr2.wav",
+      "raw/VlnEns_Pizz_G4_v2_rr1.wav",
+      "raw/VlnEns_Pizz_G4_v2_rr2.wav"
+    ],
+    "answer1": [
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#4.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#5.flac",
+      "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G4.flac",
+      "raw/susvib_B3_v3_1.wav",
+      "raw/susvib_D4_v3_1.wav",
+      "raw/susvib_F4_v3_1.wav",
+      "raw/susvib_G3_v3_1.wav"
+    ],
+    "glint0": [],
+    "glint1": [],
+    "air0": [],
+    "air1": []
+  },
+  "used": {
+    "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/A#.flac": {
+      "flags": [
+        "clip"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/A.flac": {
+      "flags": [
+        "clip"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/B.flac": {
+      "flags": [
+        "clip"
+      ],
+      "full_scale_run": 2,
+      "mono_loss_db": 0.0
+    },
+    "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/C#.flac": {
+      "flags": [
+        "clip"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/C.flac": {
+      "flags": [
+        "clip"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/D#.flac": {
+      "flags": [
+        "clip"
+      ],
+      "full_scale_run": 2,
+      "mono_loss_db": 0.0
+    },
+    "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/D.flac": {
+      "flags": [
+        "clip"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/FingerBassYR SFZ+FLAC-20190930/samples/finger/G.flac": {
+      "flags": [
+        "clip"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#3.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#4.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A3.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A4.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B3.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B4.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#4.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#5.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C4.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C5.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#4.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#5.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D3.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D4.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D5.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E3.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E4.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E5.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#3.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#4.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#5.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G#3.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G3.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G4.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_08.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_18.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_19.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/217.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/218.flac": {
+      "flags": [
+        "clip"
+      ],
+      "full_scale_run": 2,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/Claves/01.flac": {
+      "flags": [
+        "clip",
+        "edge"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/Claves/02.flac": {
+      "flags": [
+        "clip",
+        "edge"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/Claves/03.flac": {
+      "flags": [
+        "clip",
+        "edge"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/Claves/04.flac": {
+      "flags": [
+        "clip",
+        "edge"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_02.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_03.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_04.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_05.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_06.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_07.flac": {
+      "flags": [
+        "clip",
+        "edge"
+      ],
+      "full_scale_run": 1,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_08.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_09.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_10.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_11.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_12.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_01.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_02.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_03.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_04.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_05.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_06.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_07.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_08.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_09.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_10.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_11.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_12.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_13.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_14.wav": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_02.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_03.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_05.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_06.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_07.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_08.flac": {
+      "flags": [
+        "edge"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_09.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/02_02.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "native/WorldPercussion SFZ+FLAC-20200905/samples/HandClap/02_05.flac": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": 0.0
+    },
+    "raw/VlnEns_Pizz_A3_v2_rr1.wav": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": -0.89
+    },
+    "raw/VlnEns_Pizz_C4_v2_rr1.wav": {
+      "flags": [
+        "phase"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": -3.7
+    },
+    "raw/VlnEns_Pizz_C4_v2_rr2.wav": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": -3.1
+    },
+    "raw/VlnEns_Pizz_E4_v2_rr1.wav": {
+      "flags": [
+        "phase"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": -4.62
+    },
+    "raw/VlnEns_Pizz_E4_v2_rr2.wav": {
+      "flags": [
+        "phase"
+      ],
+      "full_scale_run": 0,
+      "mono_loss_db": -5.04
+    },
+    "raw/VlnEns_Pizz_F#3_v2_rr1.wav": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": -2.95
+    },
+    "raw/VlnEns_Pizz_F#3_v2_rr2.wav": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": -2.29
+    },
+    "raw/VlnEns_Pizz_G4_v2_rr1.wav": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": -3.34
+    },
+    "raw/VlnEns_Pizz_G4_v2_rr2.wav": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": -3.45
+    },
+    "raw/susvib_B3_v3_1.wav": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": -2.59
+    },
+    "raw/susvib_D4_v3_1.wav": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": -2.29
+    },
+    "raw/susvib_F4_v3_1.wav": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": -2.94
+    },
+    "raw/susvib_G3_v3_1.wav": {
+      "flags": [],
+      "full_scale_run": 0,
+      "mono_loss_db": -1.63
+    }
+  }
+}

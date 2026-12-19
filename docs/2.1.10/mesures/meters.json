@@ -1,0 +1,61 @@
+{
+  "mixes": {
+    "A": {
+      "lufs": -22.0,
+      "true_peak": -6.27,
+      "mono": -22.0
+    },
+    "B": {
+      "lufs": -20.0,
+      "true_peak": -3.26,
+      "mono": -20.09
+    },
+    "C": {
+      "lufs": -23.0,
+      "true_peak": -8.78,
+      "mono": -23.19
+    }
+  },
+  "encoding": {
+    "share_drums": {
+      "160": {
+        "bytes": 846084,
+        "snr_db": 27.62
+      },
+      "192": {
+        "bytes": 1027034,
+        "snr_db": 29.04
+      }
+    },
+    "share_bass": {
+      "160": {
+        "bytes": 238303,
+        "snr_db": 29.09
+      },
+      "192": {
+        "bytes": 290155,
+        "snr_db": 31.11
+      }
+    },
+    "share_ensemble": {
+      "160": {
+        "bytes": 845016,
+        "snr_db": 32.08
+      },
+      "192": {
+        "bytes": 979605,
+        "snr_db": 33.96
+      }
+    },
+    "share_reading": {
+      "160": {
+        "bytes": 1212943,
+        "snr_db": 27.78
+      },
+      "192": {
+        "bytes": 1408768,
+        "snr_db": 29.71
+      }
+    }
+  }
+}

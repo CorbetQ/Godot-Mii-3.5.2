@@ -1,0 +1,2024 @@
+[
+  {
+    "id": "SpanishClassicalGuitar",
+    "author": "Roberto / FreePats",
+    "page": "https://freepats.zenvoid.org/Guitar/acoustic-guitar.html",
+    "version": "2019-06-18",
+    "acquired": "2026-12-19",
+    "license": "CC0-1.0",
+    "proof": [
+      {
+        "name": "SpanishClassicalGuitar-cc0.txt",
+        "source_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "member": "SpanishClassicalGuitar-SFZ+FLAC-20190618/cc0.txt"
+      },
+      {
+        "name": "SpanishClassicalGuitar-readme.txt",
+        "source_sha256": "4791887358f865119705b0c2dd9b604be626a06462d37d287edd1b2607d80efb",
+        "sha256": "4791887358f865119705b0c2dd9b604be626a06462d37d287edd1b2607d80efb",
+        "member": "SpanishClassicalGuitar-SFZ+FLAC-20190618/readme.txt"
+      }
+    ],
+    "scope": "Recordings and bank. SFZ used for mapping only. No images. picture.jpg in WorldPercussion is CC BY 4.0, excluded.",
+    "downloads": [
+      {
+        "name": "SpanishClassicalGuitar-SFZ+FLAC-20190618.7z",
+        "url": "https://freepats.zenvoid.org/Guitar/SpanishClassicalGuitar/SpanishClassicalGuitar-SFZ+FLAC-20190618.7z",
+        "sha256": "903916921a21662d2237ade7f0e98e55de93cb7b86da219e4e10f4ad385b8f5e",
+        "bytes": 4713892,
+        "extract": [
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/SpanishClassicalGuitar-20190618.sfz",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/cc0.txt",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/readme.txt",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#1.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#3.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A1.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A2.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A3.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B1.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B2.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B3.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#2.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C2.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C3.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C6.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#2.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D2.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D3.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E2.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E3.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#3.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F2.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F3.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G#1.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G#3.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G#5.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G1.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G2.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G3.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G4.flac",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G5.flac"
+        ],
+        "member_sha256": {
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/SpanishClassicalGuitar-20190618.sfz": "7edec559c98c0658e9ad9e38156ef16346f81049fab96c6166fbb872f3f7d92e",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/cc0.txt": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/readme.txt": "4791887358f865119705b0c2dd9b604be626a06462d37d287edd1b2607d80efb",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#1.flac": "c00a81011c1a3b1ae44768021f56c1732f49392cb5035b939cbf6a2a6e6d64fc",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#3.flac": "41f39ff65aa2ba1ec3db52f17a88970a905cbb9d374c3b3e0e489413f7dc6db5",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#4.flac": "2d69375350528ea02dbe078ab4e66bc37da0117ee1969ec8667c21ea770f959c",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A#5.flac": "7043ece80f1027b712dce4b9b0195893ca74eaef7fab62761bd8dcda7ae37a80",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A1.flac": "1f1e96a5f182f51bf9cedef97f5c7bcbb5aa1d459b32e320ca650b69eb8c7604",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A2.flac": "692be630714f59824b612502034b53e9c376374386cb255b81a0bd3c4cdcdd92",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A3.flac": "08d2e90e80839bdb77342d7dcc8a73e0ec8849607d1a750ce433f9e7f0789e06",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A4.flac": "bac918520eb26172cd734e79df9c53fc206e5aab60884583dd7d9ab5b17d16d1",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/A5.flac": "a0111ff90a40a7d68155803d0708c3c025cc1db44c3e222270c900d56b845a43",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B1.flac": "28d643b0a8003000b021dddb39b5d7fa260ae3b1690474358a074054ad6fd227",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B2.flac": "fa2881b3cbeec65770890b16f74bcec8c0295952292b52ab3ffe95d130c0e879",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B3.flac": "eb1c29a7ab345357ef5f783c581adc6a0e3c8164b712c723c1716b906567306a",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B4.flac": "ca2b8e768bd7ce5b0037c3645b4c60aeaf077bb128ce3dd8eef98fcd3a36f778",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/B5.flac": "0c417e8aa71eb880d612e298285e78dc9762277a46227f9b04345e8be7d17066",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#2.flac": "de24503cc86d6619cf253443915aa6a1f9629c2ab4c06a256d6ab5d5db9177e4",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#4.flac": "fb19d94abb7a70ff13d4cdd33e27f77dd05f627cf65ee496d0caf1257518bc78",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C#5.flac": "3004eac9668ec8d8858a54f8962ab6dec25ccc773c4d7d08b2b7d6e2dbb61e3b",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C2.flac": "6997c7134ce02d437717dc3e279af9f390cefa87aa7f11fa2f350e9b9de50810",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C3.flac": "eac0fe1fc03225d81f813667babee072662c101800bc5ad7fb12d9ef3324b986",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C4.flac": "e8fcd63c262ebef3e84d1f24242918cc578f8b0db54049ad109815b01d1226f0",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C5.flac": "84b8a00c7caff015d8b7165330f0c868fd73d300adb3199cb15452841d1c5444",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/C6.flac": "3de4c476b133858e67f701f28caf249598ffd37e25c9aba1301000a345c5293f",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#2.flac": "3e0417158950d47e4cc83980966dc4225d9886a96f59563b41b30840b4b7863e",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#4.flac": "7df36cee17712043580d868ec292076321e586fac46799c15bc147d9a3f6f0a8",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D#5.flac": "9fa313d7dd5d00c84947552e0bdcdc9f92be9fd80b68bf0d641b92ead1d99dad",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D2.flac": "5d98684b41724026109468f8b5ab9489f5bfee1311d3db1aae7d18631e0c0e7c",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D3.flac": "c4c08268b1147446afcd7c872355aa71d03822c12fb1b56c7f275617ab2b01a1",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D4.flac": "1fe411c50d107374e59bc6a89e6513d32f4608783c8be8c36f0b81fdab5dd321",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/D5.flac": "611132fb0b34979c9681a7a4d826a12f36dd678447e83e5689837e4c2e11221d",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E2.flac": "18ce73f4243991132901b47efe3affa155c1b934d838cf02a29df5c62c8706a8",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E3.flac": "f8cc3192a328f10cdb774ff3bf5efb06d1015e64c5ae141c1c31143bb329c915",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E4.flac": "b8882fbba2b6a9d0cbae02867be4273aa8f0fddd00bc6f3d993dff6c77997246",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/E5.flac": "f8323fb0fb66dd655683e1944f0073281e44a6244fdb3f2922851a9cb120bc81",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#3.flac": "e948bee94ac13c463de192d4d03589fe249d2bf425055be0142d6864541d4b59",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#4.flac": "bff470dc100007504ffa6f4e1dc0ced43962b4f37a1904f616e92d09edd636d0",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F#5.flac": "10c4a73031ad13aba597453053382bce13bc7c4beee6ee845e69ab269857b0b6",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F2.flac": "12da0a9f876a3feaa2ec8960f13f1465a3da04d662d1bf5518bab97908411c8a",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F3.flac": "ea752040ff5373601d41eaf55127b294b5e9f3524f23ddbbd21f1b5edbd0e5ea",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F4.flac": "8d66344aa2f261aec62d984370a39e479f33398be887df30543430fb5812f1e1",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/F5.flac": "e4096ad0b1812adf7e3f71f231c18d3c356658cc688f058f5bc05a92e2996a0e",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G#1.flac": "cc38eedf15892f79515972192b55889d3c39415caa17f86ef610a1069fc3302c",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G#3.flac": "47a68a55575dd6159525189ad1bd26e0d66e04d49b5efc0775a3719c31298756",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G#5.flac": "76c833e28076431b23c21e40ad1348a36ed37b4fa12d90ffccf97dc44ff948dc",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G1.flac": "c0821f508a325de97aaba935484705501b972ffeee6d730f20f32cf1705174d9",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G2.flac": "71e69e5eff738f668b4e3e2f53f72de7725fd3b7969339bb44aba8e7c1df78d2",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G3.flac": "d4f3277f48067a3b7e1818b34d08eeec66d727101c744554632397aeb7dd844d",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G4.flac": "5e3423ab0440fe8cc337ada529c2bb1696914e4465b336d3635630b4ea7b4916",
+          "SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/G5.flac": "0d887f7f14d526e5af1a1aa7060af92c49e3dc57f1e534c215ce93b8e3f31cc8"
+        }
+      }
+    ],
+    "derived": "zones.json, audit.json, catalogue previews",
+    "renders": [
+      "share_ensemble",
+      "share_reading"
+    ],
+    "recordings": 48,
+    "native_formats": [
+      "FLAC PCM_16 / 44100 Hz / 1 ch"
+    ],
+    "derivatives": [
+      "zones.json",
+      "audit.json",
+      "preview WAV (local)",
+      "share_ensemble",
+      "share_reading"
+    ]
+  },
+  {
+    "id": "FingerBassYR",
+    "author": "Andrea Biasior, Roberto / FreePats",
+    "page": "https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html",
+    "version": "2019-09-30",
+    "acquired": "2026-12-19",
+    "license": "CC0-1.0",
+    "proof": [
+      {
+        "name": "FingerBassYR-LICENSE.txt",
+        "source_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "member": "FingerBassYR SFZ+FLAC-20190930/LICENSE.txt"
+      },
+      {
+        "name": "FingerBassYR-README.txt",
+        "source_sha256": "5a5cba6c7c44bdebd3ca195e4e3077c477bbfbee7947a6a37da52b2249649c2f",
+        "sha256": "5a5cba6c7c44bdebd3ca195e4e3077c477bbfbee7947a6a37da52b2249649c2f",
+        "member": "FingerBassYR SFZ+FLAC-20190930/README.txt"
+      }
+    ],
+    "scope": "Recordings and bank. SFZ used for mapping only. No images. picture.jpg in WorldPercussion is CC BY 4.0, excluded.",
+    "downloads": [
+      {
+        "name": "FingerBassYR-SFZ+FLAC-20190930.7z",
+        "url": "https://github.com/freepats/electric-bass-YR/releases/download/2019-09-30/FingerBassYR-SFZ+FLAC-20190930.7z",
+        "sha256": "36f87ec9eb086ef25050312522aacf71213c582f46989e0c5a12681304596587",
+        "bytes": 3252347,
+        "extract": [
+          "FingerBassYR SFZ+FLAC-20190930/FingerBassYR 20190930.sfz",
+          "FingerBassYR SFZ+FLAC-20190930/LICENSE.txt",
+          "FingerBassYR SFZ+FLAC-20190930/README.txt",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/A#.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/A.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/B.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/C#.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/C.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/D#.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/D.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/E.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/F#.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/F.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/G#.flac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/G.flac"
+        ],
+        "member_sha256": {
+          "FingerBassYR SFZ+FLAC-20190930/FingerBassYR 20190930.sfz": "ba8c6ad0cd3c26f908382fa6331debedc578c4fc210d6e6bfd65d99775c70d90",
+          "FingerBassYR SFZ+FLAC-20190930/LICENSE.txt": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+          "FingerBassYR SFZ+FLAC-20190930/README.txt": "5a5cba6c7c44bdebd3ca195e4e3077c477bbfbee7947a6a37da52b2249649c2f",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/A#.flac": "561c1c7dacf11e30ad0170cf8dd2027deb81d90b8043fc7fa8935f6be371f0b8",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/A.flac": "c7efb91b6f7a668939b3237e8ca82955697cc7c6c59736768d02c535169dd7e2",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/B.flac": "a06bf84c78e0e001280c540561ff973756753eed2fc82edb8cf2f29efc69f286",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/C#.flac": "be3b898339dea26b5e7627e87dd353401d66273827599a0e7404017ff6b057fc",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/C.flac": "e612eaeec3e502fa6a90382c698b2c4fa41d9ca5ed8f775a9a207beb9609a6f9",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/D#.flac": "f0ed805d30d9db76b59152162ea8d33cf43866b41b270ee9049243b501dcbc22",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/D.flac": "bd93958974c455a09d9b887479285535374729a45fb544c8a4bff8206d8158ac",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/E.flac": "1e6ccfc378443626e2d581ea8ff7c8c455e55467fccdb85d8321344a43e26d46",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/F#.flac": "a314889f2f58f87c5db479b88fb19448d83fab6aa7023094d8ddfeb0a4dc3b36",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/F.flac": "1ae547465673989bc6d99a4a109fc39a06bad130f6bfb9e1142cb5cb7e1fbcbf",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/G#.flac": "0e3093804ce12bfeff996aa3dd5a304aa18e29e22bfd3dfa1b7b7edc4874910d",
+          "FingerBassYR SFZ+FLAC-20190930/samples/finger/G.flac": "48c14de530c005366b51a534fd7d3179a8765a4fa3c12dd3194c0eab4f87bb51"
+        }
+      }
+    ],
+    "derived": "zones.json, audit.json, catalogue previews",
+    "renders": [
+      "share_bass",
+      "share_reading"
+    ],
+    "recordings": 12,
+    "native_formats": [
+      "FLAC PCM_24 / 44100 Hz / 1 ch"
+    ],
+    "derivatives": [
+      "zones.json",
+      "audit.json",
+      "preview WAV (local)",
+      "share_bass",
+      "share_reading"
+    ]
+  },
+  {
+    "id": "WorldPercussion",
+    "author": "Xavimart, Gonzalo, Roberto, Versilian Studios / FreePats",
+    "page": "https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html",
+    "version": "2020-09-05",
+    "acquired": "2026-12-19",
+    "license": "CC0-1.0",
+    "proof": [
+      {
+        "name": "WorldPercussion-LICENSE.txt",
+        "source_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "member": "WorldPercussion SFZ+FLAC-20200905/LICENSE.txt"
+      },
+      {
+        "name": "WorldPercussion-README.txt",
+        "source_sha256": "b24e433686aa99d3960c2608780c446e53bd6353cd4e6d3daf2c318922922151",
+        "sha256": "b24e433686aa99d3960c2608780c446e53bd6353cd4e6d3daf2c318922922151",
+        "member": "WorldPercussion SFZ+FLAC-20200905/README.txt"
+      }
+    ],
+    "scope": "Recordings and bank. SFZ used for mapping only. No images. picture.jpg in WorldPercussion is CC BY 4.0, excluded.",
+    "downloads": [
+      {
+        "name": "WorldPercussion-SFZ+FLAC-20200905.7z",
+        "url": "https://github.com/freepats/world-percussion/releases/download/2020-09-05/WorldPercussion-SFZ+FLAC-20200905.7z",
+        "sha256": "6e103538dc729a52122911d9ed1006a7e156e62cc12f916a91fe18e5b891d2f6",
+        "bytes": 6972087,
+        "extract": [
+          "WorldPercussion SFZ+FLAC-20200905/LICENSE.txt",
+          "WorldPercussion SFZ+FLAC-20200905/README.txt",
+          "WorldPercussion SFZ+FLAC-20200905/WorldPercussion 20200905.sfz",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_03.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_04.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_06.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_08.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_09.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_10.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_11.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_12.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_13.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_03.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_04.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_06.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_08.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_09.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_10.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_11.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_12.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_13.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_14.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_15.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_16.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_17.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_18.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_19.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_20.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/101.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/102.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/103.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/104.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/105.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/106.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/107.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/109.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/110.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/111.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/115.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/201.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/202.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/203.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/204.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/205.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/206.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/207.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/208.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/209.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/210.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/211.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/212.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/214.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/216.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/217.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/218.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/219.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/220.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/221.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/222.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/03.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/04.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/06.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/08.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/09.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/10.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/11.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/12.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/13.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/14.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/15.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/16.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Claves/01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Claves/02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Claves/03.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Claves/04.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v2_01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v2_01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v2_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v2_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v3_01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v3_01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v3_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v3_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_03.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_04.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_06.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_08.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_09.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_10.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_11.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_12.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_03.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_04.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_03.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_04.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_06.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_03.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_04.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_06.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_08.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_09.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_10.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_11.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_12.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_03.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_06.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_08.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_09.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/02_05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v2_01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v2_01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v2_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v2_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v3_01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v3_01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v3_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v3_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v3_01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v3_01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v3_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v3_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v4_01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v4_01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_03.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_04.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_06.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_08.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_04.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_06.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_08.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_09.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_10.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_12.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/High_v2_01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/High_v2_01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/High_v2_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/High_v2_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/v1_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/v1_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/v2_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/v2_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v3_01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v3_01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v3_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v3_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v4_01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v4_01_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v4_02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v4_02_02.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/01_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/02_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/03_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/04_01.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/05.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/06.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/07.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/08.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/09.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/10.flac",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_05.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_01.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_02.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_03.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_04.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_05.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_06.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_07.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_08.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_09.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_10.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_11.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_12.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_13.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_14.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_01.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_02.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_03.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_04.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_05.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_06.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_07.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_08.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_09.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_10.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_11.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_12.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_13.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_14.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_03.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_11.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_03.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_04.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_05.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_06.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_07.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_08.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_09.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_10.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_11.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_12.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_13.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_14.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_15.wav",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_16.wav"
+        ],
+        "member_sha256": {
+          "WorldPercussion SFZ+FLAC-20200905/LICENSE.txt": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+          "WorldPercussion SFZ+FLAC-20200905/README.txt": "b24e433686aa99d3960c2608780c446e53bd6353cd4e6d3daf2c318922922151",
+          "WorldPercussion SFZ+FLAC-20200905/WorldPercussion 20200905.sfz": "3117cd3bdaed4d4554dad2373e54a72632b2da717a94c3b3e8f9880c0b3d84c8",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_01.flac": "05d7d9fbf716d3f568663e558afec01a91b95211f788424b363dd7af73a7f2fb",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_02.flac": "4a95feb4f8a8550207531fad7768310cc9361e8a4cebf1808289a5b1453dff38",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_03.flac": "43dbb312607e4f934472f3b860362f5e501204cde9280d7b3a868d499b99ef07",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_04.flac": "6f8ead839eec3b463c8907e53fc5a2485348a565e1071dbe7c359001bb215894",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_05.flac": "7953e526a33757240ac0da3dc1dc20c22761282dfd80f08ac89386dfc276c68c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_06.flac": "c170fd776e3cd00410b9cd27bf941104f40efab42b99a345128b8eb6a58b018e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_07.flac": "8290a6bfd829314910d00fc22c0ad507d3165e7c1f1119819c2477cdf8b7834b",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_08.flac": "4bbdd002950fba6f2a184a29c8a3e4e74f2efdcea73f0c5235640c9de5cda72e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_09.flac": "40f7c5fe9ca9fd41062a53866912838380bc8ed9a7e5b71afbc97166c210d9be",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_10.flac": "73dfade31b4e16835b9ad9c817c53bd970a7cbdda012bde2cb23ef1ba521ae15",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_11.flac": "5478f6d9a6fcaf64dd29575ab1fb99ce4cf0701356873dc583bbdb79d9948eb8",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_12.flac": "eb7994a2b4f5d3601eab14a0c6c1b87b696dd2df16ed602eef33420f2a4cee60",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/1_13.flac": "f1fc6e780b51501569deaa0640be4c5530f6430c13ce8ebdc99d9cf078712415",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_01.flac": "75dad3072f41071af7ed445e7ad0d9ce52e049892d8bc4f127d26a25279fba12",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_02.flac": "9968df935afb41593c2a791000fd70ec7b4d00791c873f1b828943aaece9992d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_03.flac": "e12d30a4ea48c200ab3e9bfcbfd44698703ae381e5213a42a6145ad70d1dea41",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_04.flac": "08e6fe22535a06adf013b71d579d0b6f1aa95489605374b136677b4889783583",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_05.flac": "e87aefd28720eaab5fd2e41d457d8812d7314f811f9866a9dbbe5412245986ab",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_06.flac": "ae9c6561fae3d9c916c145cfdac4b129f2c09318f57776b9fde5032f009d77c7",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_07.flac": "92eef5350740a452445bb9a5d34c5bc010d4b5f8189d924f31744a5006e2e393",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_08.flac": "783e26763fd69d0d4871f2f369963b8ec9add7ee987764b9ad06774ee5118d1d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_09.flac": "08957c9c85c5d61fded0587999d71e8dc94837a994912a79181bcd1cbb8b5b00",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_10.flac": "536cfe9f4542934a9d31b289fea9041cb949c8501a7baaf9870a378d46ef8420",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_11.flac": "375bb68d161d32bd5fc74fee2f29cacc9bdb54d858540ffce6186c7719015c5f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_12.flac": "ed5cb2373ddf762d382d5e2adc86f99e55f54145a9cef8b296cc621fe77979b6",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_13.flac": "38d175b1ed5155f83b5dee64e59b1a26b56a07706a9f1fed7c1dfaf9396bb553",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_14.flac": "db6a5b6f352b7c497c1134f7faa14f0ab6cb08c5d9e114ee32d0fe4ee614910f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_15.flac": "d9d0f032428573f54477f1e4dfc1e9128ba98e5fa6abaae1584a1b82dcd3ddf0",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_16.flac": "c85843f574a3e535f708bb428c076ef08a5578a727fca7186b7e80e02c96291a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_17.flac": "3a3524d4af652adc82e1569bbf58d7b937a9e5efb7aa9aa4e0b239d1b9b0623b",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_18.flac": "6bccec66bb671e885408c40cd2ed2d81e13201c0551d248b5dddf6d89a199eb9",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_19.flac": "23525eb9ccdd5e15d11624fde2fe5e20022f91513c4bc929da7aaaafbc56ef60",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Bongos/2_20.flac": "f950ba136bdb8d7fd65d08efdec4ee43d4a2bec961fa1c47b50ac6a51da8767c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/101.flac": "c3fc40f9952aee1dbf9ca9e4ca2e716481df5a45cb97c08942363264d84a72fe",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/102.flac": "a89cfe7e67b5e5dff834e9dd1f726731efec393c992fd0bd1836baa1e4091029",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/103.flac": "7574c97ab27bb265ce062a9a4fda446022ecd34701eafdd5e29543b0e645338a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/104.flac": "f16676923be546814ecaaa45d716ad95890b1f9e8da9dae686987094237f975a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/105.flac": "d6beeeee64737b44e4118ffd7f5448c1223c3be8f0d92a39a2cb9228c7b57e85",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/106.flac": "f7abf7a573392f4d29c6de1f35f583b3e9a56047d26c8811e2ac6dc8bdc0cbff",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/107.flac": "19c7960b568fa6faa65e699d310c67d67a1b7053aad4a5d3358bf07a77f08b72",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/109.flac": "84016c437d6e3e1d87891e62fa04e44d3d02d113c1987b67cb6b0d513c42055e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/110.flac": "5e7961ac1b341c0247c1258050a027dbca4c21433060da5726957c8c74eda689",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/111.flac": "c77260993b4ea252c3b62eb23539033d9f3f192bceab50479d5671888eec2344",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/115.flac": "4f7361870f093727500d8072c63785a67ceaef45c8feb6a694ed3507f1714e4f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/201.flac": "c1de4dfd250ebd68e79b4f419af6b7626f7ec24817b34a1dfca84496e65e39d9",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/202.flac": "895340c574ee7e11214774ce7547b4f1a43c67dc193e226d15a01d40a0b06a2e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/203.flac": "38d19f957ef9f4dc99c478992216758958e3ba6368e4d491fa91e396348335d2",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/204.flac": "f4a9b218d2631d321207ba1eb0de035a2b7bdb6a3d133eb1862f94e6a32efe67",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/205.flac": "9919bcf874de826bf30cef7b56f821eaff60e4bac6214f36bb7ad1646dc89ce4",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/206.flac": "35e057ab9572d2f08a0fd492d33c816da3cf645aa52093af680ab4cb0bc29b40",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/207.flac": "0f29ed737e3ebac19cda324027493a349cd005b70e00308132e0dcdffc33722c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/208.flac": "5d4486e4860b05e378c1e1572ec935f7be8108795f4fb016d2fb7aa5490fb2a0",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/209.flac": "568906867d4441cf23e8cd01ac0f027edddffabd08f32808e7eb57fe1f2aaf5c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/210.flac": "2fe0fd83a371510ca00df2833e67bc109df176e13f255797c344d0ce476750e5",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/211.flac": "c87f5e9e4a8631edba6375ec4275e19d5c43bb8ea032b45014d5d3f295acb9eb",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/212.flac": "a7dd2267475bc10ce2a1a8e6b10a7003c2abd358c4b42ace89e960f4fe28d86e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/214.flac": "3efc1c9efa39d2fb75f6ada7acdf9b66cf3fc35eb8d008c86d5ddc012112da8f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/216.flac": "1b09da0d7a7b6958a475080de3fdca7d5e5e004fc5684cf3c566573fb185ef93",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/217.flac": "00bb55717050d68e2bda28dd5613c4a4af429565ecc3c026980789dcac48e1c9",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/218.flac": "4796a2fa9976f358383e8857303f190289e4a2bdaff92b9643609fff2247d3aa",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/219.flac": "4c96d77131d63d9415169724ce62cee67dd2f5f1ac1fe6df218e2a02c522584d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/220.flac": "ebc702385f88a14106065553a012d0122b39d069a47eec745f9822cc6ec7ed59",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/221.flac": "991e721c402caa2638e5d3c22a3dd2b381d89b59f6be542c65bc84379ea2b810",
+          "WorldPercussion SFZ+FLAC-20200905/samples/CajonFlamenco/222.flac": "857b973cfba9adea54f43b9b97ca976081e288387aea7d77d6edf321cb62bdf9",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/01.flac": "7350a715e632e4e2c6e1fd669d2dede1d65d9aa40fab333c1d51c13bd8cf9bb2",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/02.flac": "3a6a7c091cc1675e678a75347be1d65d1a0a7c1f257500e8f982eb712eaa1704",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/03.flac": "71976456f529eb0b2b0532f7e178509efd70c06431cc4f3151eb21f4549c2ad7",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/04.flac": "0633ee7a7274c75e6944d18b0b0aee04d879b149bf72ac8c472db1c062178280",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/05.flac": "a93cd0e76e3de1d5a7d3dfce377a3c11d57da55a6a4a201bca6e16e9a63619a4",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/06.flac": "eaa2bfb94034fdeb05d086e370f963db29973ef4465762a2941e85c488d40e4d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/07.flac": "e3d219b89e370a2768e73d2e2c0b3b5a9269d2a3dd849642cb4485e4a8854c9d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/08.flac": "06c1301d99baf8d67d89d5a609e97f26ab56e2721bed18afe052a406f7853a2f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/09.flac": "202be2574a2111deef2faf52c42505ab2db83f4f61e272cd899020f1eba15f12",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/10.flac": "84ff3c386728639597564bd174561dd06a2f8ff3f45ee92c64ef88457b0cf638",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/11.flac": "c2712a16df58485e0c08dbe3af932ef3363cb55bf23e976749c357656164b75e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/12.flac": "2a4fce187014e48b50832d96eaae5288b70ffeac0dff2c9aac8f1b5e11ece83d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/13.flac": "90a2e1212a4736c5731b9e1c423bc1250cd017e2dc25ea72653290bfb4d89da0",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/14.flac": "86ee13f17d4e4a32a13d43df9be416afc7f3eb45217e2ee0cf8aee5db87039ee",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/15.flac": "8b3cfb76d3dd43d344162dfb75b02cf95e0b7aa2fa1d0dcd7a45f6b7b2a6e480",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Castanets/16.flac": "68f5498d36d28788b2068c0253166a464b70c91f7f83bf365e55176fc83186d8",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Claves/01.flac": "5f15d355859547965fc3b57cbebb78706b727994ba49a3c23d702c64cf89c616",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Claves/02.flac": "8a4c694936d931691d05a292750433b4270ec5ee0dff831b0db8cd0db6859311",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Claves/03.flac": "4ed9862670a7a3d0516b97d1ca6818630453bc1b9acbc855e1582a06903242e4",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Claves/04.flac": "4b5c76550b3dadf50ff70b5fb9d6a9b472fcc758855a0807dd6298082d5e0ee4",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v2_01_01.flac": "594ce4d352a8ec1406cadb34dc66cfe7dc5eaa6c48d2699bdc472d3ee71ceb09",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v2_01_02.flac": "a2a4f3a0a93fbe79a8496e4828896de1a14d7e2fcfa2ba298919b2cb8440d576",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v2_02_01.flac": "883659dff826a081f5fdd242b3974b203d3a674e65406a281c45f00942f8f343",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v2_02_02.flac": "834291db786abe3a855540d23ee96209badb6fb6bad57a7fb36c374f95bf3d2d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v3_01_01.flac": "1ddedeaa57605940f3cfd5e37542af0ea6f8c69eeafd0bd83d6e2c8a77a8aa48",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v3_01_02.flac": "41aebfa43ea3aee060d50829e1edf6de45d21bf5966deeeae95dd8c60cb6ba2a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v3_02_01.flac": "8d1337a02ba1250cdf8ccd6668eacfe9f2036752f2a499d6c322ec5866e7309d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Conga/v3_02_02.flac": "349bd1a5ff2b039123c2ab847ad03fa0d11a4a378c1b5351de358fcf48398c41",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_01.flac": "aa74848f02bd48a8c425b5294c6c195e23334859437f8ceecb3ae33e32875239",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_02.flac": "9f9552d8bf2236cf38f371c2eb3bb30f9059ebb03a266992152139d6d9337af5",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_03.flac": "5c0ea996981b8f9b635b178dddda2753c7a2ecfc5cfe881b84ce06742fd07d14",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_04.flac": "d95d079083c32b4cacfe33aa578bb1d68dc11418bb2de9075df514df1a08d85e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_05.flac": "cb226afac167f1de06c44805815ccab1ca70cfa758bd47336a3d2b450d881fb9",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_06.flac": "51dccc559974d134bec48928b843b2685ebe073d4da31afaa42ee36e23e7ca21",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_07.flac": "71a979ee954fe81ae072e726b92d447a28e94c54f66218a9a4210d9eac6b37ce",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_08.flac": "81d16ad3896ec6d58c81add62f7c32e973e045497702c70b41bf3bca2e5f43bf",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_09.flac": "8ed2d8e24fa30507bb79fc6fc966f3f3cf48d6b8c9e2ef4bc507d815d172bcc0",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_10.flac": "322c614b8fdac752e1ae1cd20448a21fae3b9c8dac631d620eea1e4cfdd58ef4",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_11.flac": "a8927d2dc6e2a3b647fbb8dfde962a29b0f6f7ea0cd143c3d57d1e860ee72445",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/doom_01_12.flac": "144f6e1b0b88e6090fe2ab6a3ea226e38854d109d68945bac91b1d776189a99a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_01.flac": "37a67a8a56003d65dacdbdacea3063134ef945d68a81aa64abeb0f704ac5f998",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_02.flac": "6242f0e9d5332c529565bfe186bff027502585e5beeea2d3ad2e15f309e2784a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_03.flac": "2acce38d931cd000b9f10e2aef85eec5ee4d9a574446fce08d98001de47df6b5",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_04.flac": "bb3d1008e8c61dbb619fb1e2d26c30d6bb1f275253a0c7a72ae9fb2e1ff55eee",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_05.flac": "37df736f04cf66f293fc52b7c30efe461f2ada488a2d90252754118d33c07879",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/pa_03_07.flac": "d35a4cf1ba942b295d80384bb97c11fe3ebebd547b8b73b46989757bd59eb6b3",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_01.flac": "f0cd311bc94c5508330712f6e8153496a5a4c5e1d0cd0143b52bcfcfd9d9d37d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_02.flac": "f7f4e9b69b04c508e8bcb56973184bede6c50fb62daab45776ae2e181358adaf",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_03.flac": "d22fd8d7c627ddfd25f253205511439dc7eb1451258fe444a8f7d6b1deb4f57a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_04.flac": "91c11d0eda94e4c04f92e45a828f01553692e5c0cbb78f3fd4667da257836021",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_05.flac": "4f1f22c83f3de6d0c80fc11aae79ea50b0ba05ae84d3f893baa0efb764b1c3ef",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_06.flac": "77ad034a3bd52478b4b8fec9c79ec82b2174b29401e840093264d50c50cb10c3",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Darbuka/tak_02_07.flac": "8362832744e3b2e96d644695444de02cd054a2ffd3b43a6b967171a71052bcab",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_01.flac": "fbcca3c038ce2fd2cd8f8d051b696c3cfa76ee10696bfef4bb8fa099ef9527e2",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_02.flac": "9e696defad497d57c85c51cc78ffdcf36639533f9a930b6786cec17f49986856",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_03.flac": "4a21a00c01e8d4b7f36de657ba1746899c7f7e51c17aa5e60edc1a9ec8b36c82",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_04.flac": "0a24691d0980093f536c465a83bb190a4353dcb6d73b4be9dfd34f0324771032",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_06.flac": "eb4a93c52955c4eb8503a03925b1b5ec8a1b58005524e5a7999bcc6b4f69f6dd",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_07.flac": "d294659036d068427ca3f278c2cefee86004a696922da1471be6cd2b02e00b3e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_08.flac": "d48d7ee6595c5093ab923e109b04029c30f63616436a461a7ffaea028284695d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_09.flac": "ab4a217232788891c1c4684fa1a858251185c190773bcfab576f2a3b45171cf5",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_10.flac": "25e567885bc984102e76b7cc9b20a83b2092eb91e2492e1eea98a689c768884f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_11.flac": "f7761f8cf7c7521f93c50cd4b9e1301a23b0ea3d1966eaf5dc21f279613aaeb9",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_12.flac": "a9af29082c7e6cdc42a0713eb18f9b2c8ecd9cd5849e0a251e27b55f8ebec0b1",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_02.flac": "7250c9c9cadadbd77550ae1067b3966a914b1c8c19d64b520b9a04040f20fb7d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_03.flac": "1439af84cdd2418a2c90f39337b05558f11ec2751b29e3d4391f273dfb034341",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_05.flac": "369243d3a42d6bbbc9d370aca0365f590270aa0a2bdaef58b2280f3f71aaafb5",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_06.flac": "4f50c13699ee7d141dc89669ddf845ff9c5c5bc2c7eb06a4449eda390377070a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_07.flac": "b0912dd1f95c66e52acb26405e3c8c7750f4b2744b07a2a36ee4a5254af1bd69",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_08.flac": "7bdb01071998b43276b037441183e30079131bb84a82e01b90a2b24c58e7eb25",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/01_09.flac": "6d1529f9bee6d4e4edefa85bd717c5ba9b4e647cf330b4deb3454ee74b6d284a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/02_02.flac": "12b0fb61e881df36bc02f13a72e176f879354d4d5710bd3ba797fdb723c3faec",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HandClap/02_05.flac": "f4990d6a0cef7c85df3d2d663e598bc018510f2e182c615cad7d5567b7031cc8",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v2_01_01.flac": "b13b95b46df6b5fa7e4fddb5f60e45850e2c32edb60aea52117665ddd420eb6b",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v2_01_02.flac": "8dcd15ee777f912f3b1914b5b8470281bd5b224c7418cead63eb4edb800bd1ba",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v2_02_01.flac": "f15eb3f0da8b45135db33640a5d05b5443bcfdd743a55688993e75b6029dcee1",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v2_02_02.flac": "dec7ecd91f240d867da4627598960e5ae9acaeacc051735a8c9cd4b29055ecbe",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v3_01_01.flac": "e6a29be1a076be6a34cb4a247e8412528808f8cd292fc4997c07ebde0c35ef21",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v3_01_02.flac": "daa6bf79d3ce28886204bc8dd86b5ddc18b3ad5d00ada587b4fa437ccfd16bf7",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v3_02_01.flac": "c6e44c72d6dbfb67fe5543a0e306064f8f934f73113c8f6c4e6389379da798e0",
+          "WorldPercussion SFZ+FLAC-20200905/samples/HighConga/v3_02_02.flac": "0a33736111396e92ab8c5826582ffbb819f4c70935c6c6a069dce308bfc7843f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v3_01_01.flac": "e4c3bea9a8021069980ff9fc63f7d3642d2e19cc81d1107f1bb3c9647775944b",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v3_01_02.flac": "a6e0d133c7d2401c04cfda705e48b77d652a31bc036c0102da1e8fb8c12f2306",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v3_02_01.flac": "829be81ca8e93cde0ccb2807e99050337defbec738e29b31e588080be409c1e5",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v3_02_02.flac": "f1d21b31d57960285b3886b29ad2d99a586bfd58edbad6090a2243d5174d7f02",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v4_01_01.flac": "e59424a9aa3e1abed383285f9a58e16d4f83990ba6f063728dabafcbd008fe33",
+          "WorldPercussion SFZ+FLAC-20200905/samples/LowConga/v4_01_02.flac": "ba21a7c1719270cc2263992ba2100c6d31871e25ef45b5c9a708dd2acb337e6d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_01.flac": "d6b97acc149e0fc9b9113ad72b80798412e59ae193c1517a4150ef9160a914ad",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_02.flac": "75629c23ceeab67ff91f0ebbd21257dc85e14622240466fc1b68c61e72656467",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_03.flac": "b22488959c07843f843144d183a9bace62c16b398950e3b41357c38f5a1f8910",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_04.flac": "19a0872c63df98ff2a5a28010f21e2352c496970b9b30319bbfd82b48467af2e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_05.flac": "eba2664292159f676b54682f87b44975339ee7251b183ced8bd2d0ce4bf91794",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_06.flac": "079957b397727bafb4caf0cad01edd95af6bc399a5a6ced9a8bae98def3802be",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_07.flac": "3d545655e1b2d3f719f08593a341b07a4d5be771261f4b525f3590cd60b5ad17",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/01_08.flac": "bae969304eaa78b2f92707eb191b7f233e5b35c861cc6eb2a7113a56a2bad03a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_01.flac": "222bc69f5c4912b6adabbed6c8803f4b1a5010a64025f26084766399f16d530f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_02.flac": "84a942012beb1bdd28ab5451b63a73ec057953f5222f7710e204873b5df6b4f0",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_04.flac": "2001484e36373718a86f39695243a4d43266caf03cc5bcfa54476c0e59f55608",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_05.flac": "3f3b504c9b8b960415d6ec8226476805944c601f26ac8e59a25df797a1e74d2d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_06.flac": "6882c62255c7cc554565ef160f75ec7d505bfdbd208e92f9317b0e94c9aee641",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_07.flac": "7483aa8ced97e7c271be48b0f540642a5280104133dd78aa0c31462183cd18ec",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_08.flac": "e889281945495ba4161d8cefee6590316cf2bf22a47f32ac6dbadaf867143080",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_09.flac": "9d1ff23c0c7286392855656e4aed0e7f7fbb2437cb85c0551502e6ba566e0008",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_10.flac": "927b3e6afd5346290f3e1403a619d86ceec78910f1d9388bd92846b74ec9c596",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_12.flac": "90fdf311f5d7dc602117107f04b65e69ce25f1fead1a659f7eaf988e83e7e67c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/High_v2_01_01.flac": "15b53f628cf725c9a898ec8521e3d4744a1602af639603f0faa8aa20636512a9",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/High_v2_01_02.flac": "9a0ef3fd16bb4d4b208e8c98e0549a91e78682670401fd0fa8a61f21fcbe2d1d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/High_v2_02_01.flac": "55a530e8c311eee2707cef534b54d13c58e9877fbd6afc8ae6dd779b02f68d3e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/High_v2_02_02.flac": "ea093cf28b5faabf2f9d482b139568fdbc3e104359aff8e940d035b2f434343a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/v1_02_01.flac": "63d1664e6281ded03fa0259b3e05763fd5147bb7e494d19de241f0a39df69bd4",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/v1_02_02.flac": "f7f7e243abce4e3244f098eb2b69f7569cfc02bfcca5165909633439a7d1702e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/v2_02_01.flac": "0c1b9a34a8a20c8a2a6e54f8a77f75622e53055dc969885554947c5952552461",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedConga/v2_02_02.flac": "8eef67b8c02cde86d62db7cd5bde098d589beec8275247eccee164389f05f0f5",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v3_01_01.flac": "42b36186fd66b1f433204daacda49db60d315e0f8beea0e5eb34b256e1a09bd5",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v3_01_02.flac": "044c777f64c5ef55917f4b0826d0466f55ee681611a1cc465fb9f7f6e595be70",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v3_02_01.flac": "a772582e923a94a6180383e468f197315cb236564c6e8257921f9ffa9b2debab",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v3_02_02.flac": "23e4de481bd479b7dc6e41181720dfe0e4677db7645845616295bbf16340a474",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v4_01_01.flac": "036cd42e4178d0418fe639749423ba9590fc45afaf54fa147ba9969873de954c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v4_01_02.flac": "382f06d0f239c060a3d14b458d6f322cab6a3c0105709398cfb3d183eb916ea3",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v4_02_01.flac": "82445d7951ae1e76ae5f295aefb2a24e4ffbe41aafd7748d6db3abeee10fc26e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/MutedLowConga/v4_02_02.flac": "97e4652999aaa9df2d8dc827653f51e8d7423b42139d040e8bbcc1e28eacfb7a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/01_01.flac": "0d3fcf5187f9d9d14f7f7d2f34020952a927c29b4c4aa0ab17c4c93e1e4710ae",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/02_01.flac": "e0a76b18c7d094895225c173256cd3ce9c1b9c41f8bd151f5e7fc90e2affc617",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/03_01.flac": "1b72b844ff3530e3174d3a38b81fb8036a5ff49088b20df45cec7170fe9e650d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/04_01.flac": "5414eee07538031d813a184e867804a26201cd3d63b93a1394eb233cf70c4746",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/05.flac": "b6c08f86401a95d02435686ae55c546125efe666feced70dab868c30e069879d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/06.flac": "dda36d5d53ae89fe9f98fa6a8f5f115c4c6635388a671b7f23da7e6ce6ce354f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/07.flac": "819a6fd11d7be632561b1aaa1beb04d1b5556f23ad6603b2524fd15f07b5344b",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/08.flac": "cd8338726da007f1f132d1fe822419c0d0f2a71c41092e8018cb58821eb0fe33",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/09.flac": "c1fb65c707a4a40a34611c45e5517c452352f33348796fe7115063563a4d3df5",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/10.flac": "a4146b75171cecea83a4012ebb130c10d2b74038e410be474ca5c50c0639e477",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/fast_05.wav": "23ec25e775321e32a52e291e79f16403dbd78cd84c3d0b3b43542c94a2c01abf",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_01.wav": "9ac1d94ec1e947ed78adda780c5b234b1febad7635dbe4270c6937bfd6126e7f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_02.wav": "153f061afa9bec7459d1aafb9c11ca26592501e3e5e6405022237e7d67476161",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_03.wav": "1140b9f11f01019bbf208293fdf918f717c55fd053d71e3d82dcee71cbc6ec63",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_04.wav": "73119f64c38e6f8fbb77ae788d0d57e31ce0bf074fa6aa6397fa44d8e5aabf55",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_05.wav": "74243bcabf90e98729dc5fbefa3594cdaa2226fffacc2b59494cb1d8814c7112",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_06.wav": "ee6d8ce97da11fa93f8035f026d5ae55f7fb3752a466a5aa7edb13bd939b410e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_07.wav": "a2c88cc75a6baae74fde2814805ce30096f4ab7ac52b71959335c22e3fd86362",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_08.wav": "3c009e8dcf469385c2b7cdc9c824fcefd872245952bacfedb6e82909c4c5519c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_09.wav": "f65f381419f872eab71e93251169866d2564fd9606cf0b3d85132ef86554473f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_10.wav": "80cfa0b17db4729529d20733780f75687135bdbc45325e667e7dea9a44d5f14b",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_11.wav": "e46e549c88f2802f0fb742c9ae167aa367792ed9d9d0ab7291f16fc6df71205c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_12.wav": "5273d942fadfc2ef9e7a91f2ca3af31ca21cfb4dbde2521ea37a054c26f00d7a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_13.wav": "456254d8e67257bcd16b52be04615cf0c165244f3fd5880160afb8ba4993ebd2",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/slow_14.wav": "1fd51486e3131ec55cbd5863991ce00812cb74d31b97c2de5bb6edc03c5a86fd",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_01.wav": "23f5501752ed6fb9c28bd216a600d71813723ba0d82b767360e85ded70e13d9d",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_02.wav": "4c47ac014a44347cb30e2bce41b3a42dfe3aadd0d3e79901eae09d4a0ed226b6",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_03.wav": "146973323b61ee84edc696ca8dec6f7cf71aee7ef1b16365db7bee437bb73248",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_04.wav": "84d0642c7491e3fc698a168950a99d0807695ca155aa37ff0f24f05038df9b0f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_05.wav": "560190e63add823ca314bc5d0dca441fb81454a0874f10e717889f9ba18d985c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_06.wav": "64d2ead7c96b37378a7486cf4410c79c60898748c2b0d15beb63a653f84fee11",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_07.wav": "9d825085ef5e55060e35010cebb0e66708d123c65d49f31424dec54eb522cd16",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_08.wav": "cb71854aa0d36aced8506a98d4405398847af4a31c0878967b54974e4fd832df",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_09.wav": "a499194567560fdea8464f9e861dd3d21d64db1d434064451e33b3239e81ce1a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_10.wav": "5bea24167dbbbf88e726924bda0a7567261507826b795a5d2c5bd52c0e5c5991",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_11.wav": "085ca21378cf914c2bcfa349993e4a4e44b7da480604a092fd23d37c93872c72",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_12.wav": "962e85fdc4d7852be9a72739ef939325e96428614195cd0cdd1695c8f6e2aa89",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_13.wav": "fa1bef7ddf0f07f3e922531b999b814ca9e1ec6110869042651c68faa6556f83",
+          "WorldPercussion SFZ+FLAC-20200905/samples/EggShaker/soft_14.wav": "825eb5ad0d7247966b7b1ef657820d79cf7493671161a530c5ebeef96af78460",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_03.wav": "d654e43991df098e1e6a11a182706d6fa99dc578619976f5d229ea3b216807c9",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Maracas/02_11.wav": "3c7c9a15ed94e14944a78c81c47d6d468ff861d847dac3d9025c8d223ca88e2e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_03.wav": "ab437f0e384634255092b23d1a8d8e0165e75ba5d96ceb0a247d8873743f3b25",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_04.wav": "fb735476647acdb30686f0235c2c3017dd29db0159a9afba5db3a90b5322ffdd",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_05.wav": "eeedb5e516ba9edb17af69271064c2d28ff2a3e8777297389b65399a9cb78d7f",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_06.wav": "2a6f189203b2241d3110c9e8e20aade29cf987e27500729304b70143c612910c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_07.wav": "129aa54e4dc466c13bf66958d2d7fad03faa13ec790624c198f4b0041f6739d5",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_08.wav": "22d493ff16508ad2b077d518d409fa8cb4b7f8159b22edb76b336a67007d4a5e",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_09.wav": "80c62931194f47d2658d4a3dd584623d2e59bc6f25c84d7b092ad4be2f5d37df",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_10.wav": "688ee3ce8f175f1409f625a1a4a9338d2dda544b3079802608527a91401d2e9a",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_11.wav": "40bd2cef88636e6bffd6156acb4d0d509b9180e32c8f78671316a156d3b82c3b",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_12.wav": "dab403b41cb83314fca9023cec8cb3f3c8e7ada1ba68a179fbb3e6cdbc2bae03",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_13.wav": "23c3195585bf7f3acb07c5e120b726140f7fa415b88dbddb6cb508d0a13f944c",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_14.wav": "40c3a441f2b21fb57e912f2ff1d39687f6f81a17c1038622c2a6075a38ddcaea",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_15.wav": "af352eba46e94689cdd8bce36acdff66a13fb9f7f11b5afc2ba22b571e7e8ea8",
+          "WorldPercussion SFZ+FLAC-20200905/samples/Tambourine/fast_16.wav": "5653500b3b269f62ac5c220c0c96bbe2b109de772d38a87fd261bcd36d174f17"
+        }
+      }
+    ],
+    "derived": "zones.json, audit.json, catalogue previews",
+    "renders": [
+      "share_drums"
+    ],
+    "recordings": 231,
+    "native_formats": [
+      "FLAC PCM_16 / 44100 Hz / 1 ch",
+      "FLAC PCM_24 / 44100 Hz / 1 ch",
+      "FLAC PCM_24 / 48000 Hz / 1 ch",
+      "WAV PCM_24 / 48000 Hz / 1 ch"
+    ],
+    "derivatives": [
+      "zones.json",
+      "audit.json",
+      "preview WAV (local)",
+      "share_drums"
+    ]
+  },
+  {
+    "id": "VSCO2CE",
+    "author": "Versilian Studios, Sam Gossner, Simon Dalzell, Elan Hickler / Soundemote",
+    "page": "https://versilian-studios.com/vsco-community/",
+    "version": "Raw WAV 1.1.0 · 440300901dfe9275fd84e0b7763af1f8443ae62e",
+    "acquired": "2026-12-19",
+    "license": "CC0-1.0",
+    "proof": [
+      {
+        "name": "VSCO2CE-vsco-LICENSE",
+        "source_sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673",
+        "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+      },
+      {
+        "name": "VSCO2CE-vsco-Readme.txt",
+        "source_sha256": "101ddb88eb013900cc911834ecbdfbd49497bcd913bf09417160b9677952bb38",
+        "sha256": "93b461a40f9732035c0b430b955626fc7e6f3e47ace6e39e2367ac28b01714ab",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Readme.txt"
+      },
+      {
+        "name": "VSCO2CE-vsco-README.md",
+        "source_sha256": "8fbf399338661e6c76585ad9e75eb10324f823935168e0567553293a83f200a0",
+        "sha256": "8fbf399338661e6c76585ad9e75eb10324f823935168e0567553293a83f200a0",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/README.md"
+      }
+    ],
+    "scope": "Selected recordings only. No software or images.",
+    "downloads": [
+      {
+        "name": "Marimba_hit_Outrigger_B2_loud_01.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Marimba/Marimba_hit_Outrigger_B2_loud_01.wav",
+        "sha256": "a329138008daae1c03652822d7079c0e1e9941071b8c22195e1985f0c685fdeb",
+        "bytes": 1585778,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 264289
+        }
+      },
+      {
+        "name": "Marimba_hit_Outrigger_B4_loud_01.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Marimba/Marimba_hit_Outrigger_B4_loud_01.wav",
+        "sha256": "d04aed26222822d14435fa61b88cdcce95606a5e94bb5e7167d266875343a39c",
+        "bytes": 694454,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 115735
+        }
+      },
+      {
+        "name": "Marimba_hit_Outrigger_C2_loud_01.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Marimba/Marimba_hit_Outrigger_C2_loud_01.wav",
+        "sha256": "bfad3b0e57d04c31e6079aba11fb0a6c5c84627fd4bc46e4e0923663586c460c",
+        "bytes": 2236004,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 372660
+        }
+      },
+      {
+        "name": "Marimba_hit_Outrigger_C4_loud_01.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Marimba/Marimba_hit_Outrigger_C4_loud_01.wav",
+        "sha256": "4af539d47a452d7fad26e171b1c8adcca272cee97191f040d192680462c880b8",
+        "bytes": 1016564,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 169420
+        }
+      },
+      {
+        "name": "Marimba_hit_Outrigger_C6_loud_01.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Marimba/Marimba_hit_Outrigger_C6_loud_01.wav",
+        "sha256": "2e42b1b6f6923f32e3daadc12b063e94d15af20fa410ddcb267eb906fd6e0e89",
+        "bytes": 472142,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 78683
+        }
+      },
+      {
+        "name": "Marimba_hit_Outrigger_F1_loud_01.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Marimba/Marimba_hit_Outrigger_F1_loud_01.wav",
+        "sha256": "c5cb5ce59540b0a23628a919e90153a6cee9bb35325b056e0710c12b64f0b193",
+        "bytes": 972392,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 162058
+        }
+      },
+      {
+        "name": "Marimba_hit_Outrigger_F3_loud_01.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Marimba/Marimba_hit_Outrigger_F3_loud_01.wav",
+        "sha256": "379e749add43b12959fae06cc272f1871899cc05460faf41ead77b93e5d01843",
+        "bytes": 1589876,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 264972
+        }
+      },
+      {
+        "name": "Marimba_hit_Outrigger_F5_loud_01.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Marimba/Marimba_hit_Outrigger_F5_loud_01.wav",
+        "sha256": "a434c15978b2ea4b8921feeb3fd1f177447324d06c177801e0e46c12a97abc86",
+        "bytes": 551306,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 91877
+        }
+      },
+      {
+        "name": "Marimba_hit_Outrigger_G2_loud_01.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Marimba/Marimba_hit_Outrigger_G2_loud_01.wav",
+        "sha256": "3bd173f56481e537c3489a94d1e4dd59c304f9f98679c7c90890fc9f5795c25d",
+        "bytes": 1855448,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 309234
+        }
+      },
+      {
+        "name": "Marimba_hit_Outrigger_G4_loud_01.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Marimba/Marimba_hit_Outrigger_G4_loud_01.wav",
+        "sha256": "36f39f9f24789001add2b4c440defb7641178b0e8449c5cb7f1960bccaf0aaaf",
+        "bytes": 800102,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 133343
+        }
+      },
+      {
+        "name": "susvib_A2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_A2_v1_1.wav",
+        "sha256": "c97a003184fdcb153d6b6c0bae8d82a90592a1b04b06bd7caaeda8b9776d5284",
+        "bytes": 2336738,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 389449
+        }
+      },
+      {
+        "name": "susvib_A2_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_A2_v3_1.wav",
+        "sha256": "b7f226f19b9616abe5fa4a27ef50116667e19eb0127f30eacfa6d1a83e9149f0",
+        "bytes": 3082676,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 513772
+        }
+      },
+      {
+        "name": "susvib_B1_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_B1_v1_1.wav",
+        "sha256": "4f95c087c4b8d87ee591e9d39c3c9caf085c6f1b9125eac3ca9e4e637da628ee",
+        "bytes": 2372492,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 395408
+        }
+      },
+      {
+        "name": "susvib_B1_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_B1_v3_1.wav",
+        "sha256": "8331a0e13f41243efab111f9b5e9185524c27ee48631269acecafc954ab7eaa8",
+        "bytes": 3372962,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 562153
+        }
+      },
+      {
+        "name": "susvib_B3_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_B3_v1_1.wav",
+        "sha256": "bd25d66c1c4e73f5827bf3b931244e51ec8388594d8004529a762be81258097f",
+        "bytes": 1690082,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 281673
+        }
+      },
+      {
+        "name": "susvib_B3_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_B3_v3_1.wav",
+        "sha256": "1c8b571516ac503df871bbea74756dfc3813b4bc10a76921d231afb0175cdbf1",
+        "bytes": 2865086,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 477507
+        }
+      },
+      {
+        "name": "susvib_C1_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_C1_v1_1.wav",
+        "sha256": "abdcea431f384e135c469b0f3e4ac2a437f282f521dc5bcbe22abc221536e8de",
+        "bytes": 2347376,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 391222
+        }
+      },
+      {
+        "name": "susvib_C1_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_C1_v3_1.wav",
+        "sha256": "19195ab85ab71626bd11e7100febdaeeba1c237ff5887b934fd0ffd8dfad82cb",
+        "bytes": 3335948,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 555984
+        }
+      },
+      {
+        "name": "susvib_C3_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_C3_v1_1.wav",
+        "sha256": "a614ee7ca821b44660236e47b89620cf914ec6ad27a99bc0d9764f47dbe512e1",
+        "bytes": 2444174,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 407355
+        }
+      },
+      {
+        "name": "susvib_C3_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_C3_v3_1.wav",
+        "sha256": "51e884d54eea3bf4ba7ee35289a09f15ddb6a52cd849248d01bf18477ccbd07b",
+        "bytes": 3019394,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 503225
+        }
+      },
+      {
+        "name": "susvib_D2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_D2_v1_1.wav",
+        "sha256": "e8640dec9febc6e39fcf06b19d2c95a85d5ff8c38f13c9879e69f551eaf38ab8",
+        "bytes": 2550956,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 425152
+        }
+      },
+      {
+        "name": "susvib_D2_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_D2_v3_1.wav",
+        "sha256": "fc946615cd6550570c8f05d61c0d59b9079bf9daba8bf25be7943487fea5a7ae",
+        "bytes": 3291368,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 548554
+        }
+      },
+      {
+        "name": "susvib_D4_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_D4_v1_1.wav",
+        "sha256": "b4aa3a7fec1f0e783fa560f493868c17045feb271738e3d6834d1b00594b1c38",
+        "bytes": 2153228,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 358864
+        }
+      },
+      {
+        "name": "susvib_D4_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_D4_v3_1.wav",
+        "sha256": "2ea7f580738dbcf143b9c9f72703071aa7a8f6bfa33cdd2c2e5da961df1805bb",
+        "bytes": 2801210,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 466861
+        }
+      },
+      {
+        "name": "susvib_E1_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_E1_v1_1.wav",
+        "sha256": "de31a61b02d4e1d5a79b8bc432b0f35fe2e434290ad34402cc0f2dd7dc278cde",
+        "bytes": 2468348,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 411384
+        }
+      },
+      {
+        "name": "susvib_E1_v1_2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_E1_v1_2.wav",
+        "sha256": "3f8c250028d5364fc9c5584ad204d7a1d4c8c02ae41e90ad482e7b0d7d1bc674",
+        "bytes": 2439512,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 406578
+        }
+      },
+      {
+        "name": "susvib_E1_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_E1_v3_1.wav",
+        "sha256": "ee190b95be4f2416b9f41d248d255a4d7067b722f9b21482b30bc9872a9bb0d1",
+        "bytes": 3080426,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 513397
+        }
+      },
+      {
+        "name": "susvib_E3_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_E3_v1_1.wav",
+        "sha256": "d2f961e30bf64021cf4acbd88e0e7a1fd1840943ae78c62a711bcce3d109216e",
+        "bytes": 2456672,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 409438
+        }
+      },
+      {
+        "name": "susvib_E3_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_E3_v3_1.wav",
+        "sha256": "24a7ffdc23087026c4ef2d421441253c71490df9cf0757e93ffb14b4e61481ef",
+        "bytes": 3278270,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 546371
+        }
+      },
+      {
+        "name": "susvib_F2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_F2_v1_1.wav",
+        "sha256": "162054eab4ba118924f8f8986cf1b17ccfd65211d1945743ffbae30b4953f901",
+        "bytes": 2186012,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 364328
+        }
+      },
+      {
+        "name": "susvib_F2_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_F2_v3_1.wav",
+        "sha256": "d965197faf2e6ab8675f1d65505e5ba934a5ab769412d314bad94133e18f24d0",
+        "bytes": 3062696,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 510442
+        }
+      },
+      {
+        "name": "susvib_F4_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_F4_v1_1.wav",
+        "sha256": "a9888547b4b684c7649a882e693d61964848f18401a18e4646a8449b40c08bad",
+        "bytes": 1922948,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 320484
+        }
+      },
+      {
+        "name": "susvib_F4_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_F4_v3_1.wav",
+        "sha256": "24ea4a0f892cb60c4a52d6a5b1ef8281e4e9a9f78b5f938e078da7cbbfd5ba19",
+        "bytes": 2726342,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 454383
+        }
+      },
+      {
+        "name": "susvib_G1_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_G1_v1_1.wav",
+        "sha256": "9e5d24e8e28d6c7f650f9bb2b33d43c13e341a8bd33124c64e23881378b181ba",
+        "bytes": 2161700,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 360276
+        }
+      },
+      {
+        "name": "susvib_G1_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_G1_v3_1.wav",
+        "sha256": "e4c61d4ab855ec20ddb69ff608a1c066ff8a779ddd08d1dfe1d534d3a4563ad0",
+        "bytes": 3370496,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 561742
+        }
+      },
+      {
+        "name": "susvib_G3_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_G3_v1_1.wav",
+        "sha256": "8d658346b8d2054fd534b3222b5d7a23196d22a83a68c3a04ffb76b21853a3db",
+        "bytes": 2431598,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 405259
+        }
+      },
+      {
+        "name": "susvib_G3_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_G3_v3_1.wav",
+        "sha256": "17df597c259a849870aa25e9fbfa6093371851f83ba7b9deb9cb9e1ec11463a7",
+        "bytes": 3335768,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 555954
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_A2_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_A2_v1_rr1.wav",
+        "sha256": "056e2e28e989446da8cdda21f62211a7a30699ea03f4ea074045e85c708a0ea8",
+        "bytes": 220926,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 55220
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_A2_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_A2_v1_rr2.wav",
+        "sha256": "3f795534c596db359e7675f99b877a3b05bf8475e0a392cc1dc258e16c75e282",
+        "bytes": 247290,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 61811
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_A2_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_A2_v2_rr1.wav",
+        "sha256": "75a9bbd0120e03affffe89dd711e5a088507917362e0a197019ff9eff8101340",
+        "bytes": 187354,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 46827
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_A2_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_A2_v2_rr2.wav",
+        "sha256": "da100ff90d5c4568b9d1787627ecf2114fc08f140f2d8481e547572ff5404a42",
+        "bytes": 315758,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 78928
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_A3_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_A3_v1_rr1.wav",
+        "sha256": "6807c9f8a2b8851e866e1f9bb92e9809982693e3593882673d0fe6dedf9b7a96",
+        "bytes": 163490,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 40861
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_A3_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_A3_v1_rr2.wav",
+        "sha256": "aa4d92ddd001ca80737ffcd3aa6a10f6e1b27192bb47a184c05f183475343385",
+        "bytes": 180382,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 45084
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_A3_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_A3_v2_rr1.wav",
+        "sha256": "631720219cbd7b11718b393bdacf04eb512ef5071f9e5d0d73d74b3f17179ec2",
+        "bytes": 194010,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 48491
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_A3_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_A3_v2_rr2.wav",
+        "sha256": "aa6e4d7c84536837e6b9b19203b701a83263b2f4005fc44bd0959321e80c91a5",
+        "bytes": 205482,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 51359
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_B2_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_B2_v1_rr1.wav",
+        "sha256": "6c6e279b3013700f7b0d47042b58679c5d4788637860f6a4788ee6ae7fa25940",
+        "bytes": 124886,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 31210
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_B2_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_B2_v1_rr2.wav",
+        "sha256": "f01036c3a58c277e487070603c81658ff07e9e1ca8bdfa0e22dd1c9f65c2b432",
+        "bytes": 116098,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 29013
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_B2_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_B2_v2_rr1.wav",
+        "sha256": "71aaf7c111d427e76d91a58efc4cf661880cae85ec91123f8f57d421fe36cd06",
+        "bytes": 180134,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 45022
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_B2_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_B2_v2_rr2.wav",
+        "sha256": "4b9b81daa260704f90fb5883263a9fdbe4cb3c74389346b0592ef85f479d5e1c",
+        "bytes": 292378,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 73083
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_B4_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_B4_v1_rr1.wav",
+        "sha256": "69296888a511f280644945ac4aa2890ed90913308a12e7e1f5b7a1cabeffbd6a",
+        "bytes": 88054,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 22002
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_B4_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_B4_v1_rr2.wav",
+        "sha256": "f737d67995a452003352e9d85eb1357c99354b7e040a44cb6c4ac5b57a0d1d20",
+        "bytes": 92066,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 23005
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_B4_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_B4_v2_rr1.wav",
+        "sha256": "ec6f6320f9403a5e0bbb1d0c534abe667a6a2093654343a389b26cf083d513d2",
+        "bytes": 106362,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 26579
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_B4_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_B4_v2_rr2.wav",
+        "sha256": "a316a9761252799f7d5aa64987076432e57b2b4ba31a572e390c4f294ff114f2",
+        "bytes": 126302,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 31564
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_C4_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_C4_v1_rr1.wav",
+        "sha256": "7002bd5b93f26bb773ff77e349fbb3b5aa059404889706ddda9673da7488886c",
+        "bytes": 105914,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 26467
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_C4_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_C4_v1_rr2.wav",
+        "sha256": "738c073c13a365f5dcc75f07ef5c540eb15c228e493dc406b9467168af894421",
+        "bytes": 122922,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 30719
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_C4_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_C4_v2_rr1.wav",
+        "sha256": "909eb79fc2c9076909680fa3c2dabdbbd15870f674a883ddab33bbcd0dac965a",
+        "bytes": 184590,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 46136
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_C4_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_C4_v2_rr2.wav",
+        "sha256": "f7ca78a98e4d7dae1ad0a1e1d7f20d9696aedb22751748a3b28f5c4ec2df7de2",
+        "bytes": 197238,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 49298
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_D3_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_D3_v1_rr1.wav",
+        "sha256": "fb8819b3626d141393a6bd25daaba728dade39b9f611e6ec449d9018fb3f699c",
+        "bytes": 280306,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 70065
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_D3_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_D3_v1_rr2.wav",
+        "sha256": "82cca3cf7e1d9893cedc42b23c5ee4cfcfce1f9d764936e5f72977857c998e13",
+        "bytes": 375514,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 93867
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_D3_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_D3_v2_rr1.wav",
+        "sha256": "772b8e3bf0f0143cd9aa73dbf64607a41776c0f124c62ef3fecb835f3510ce6a",
+        "bytes": 391226,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 97795
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_D3_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_D3_v2_rr2.wav",
+        "sha256": "386de13448544594429d903be5603ff6b302b2582a6734ec0d754c3cbf284efd",
+        "bytes": 410238,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 102548
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_D5_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_D5_v1_rr1.wav",
+        "sha256": "47e1b6e331e8fd51f820f3676ecbd046b194a240334009d891fe183b32613ab7",
+        "bytes": 122870,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 30706
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_D5_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_D5_v1_rr2.wav",
+        "sha256": "e9ac949d9d0e90cd98e00b6ace9e66ea42352920b6de744ae8ae1816cd0e20ee",
+        "bytes": 77634,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 19397
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_D5_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_D5_v2_rr1.wav",
+        "sha256": "50445c5f94fe25272ed98dd03d5af1c34b555f24aa2a7803653aa3b51ed929fc",
+        "bytes": 113286,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 28310
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_D5_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_D5_v2_rr2.wav",
+        "sha256": "cbb872a715f93bba14d7913000015e89aefd477e3c1a7535c8e864e8fa6c0583",
+        "bytes": 125806,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 31440
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_E4_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_E4_v1_rr1.wav",
+        "sha256": "415fce1c81bcaad3a0eac27d328f0c9c0963f7a639823faba9f430bf6d8d5f81",
+        "bytes": 109318,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 27318
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_E4_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_E4_v1_rr2.wav",
+        "sha256": "93ca0b47eb68569f71ab6c9506f776014d05fc5d88763eec64e7b2704a623231",
+        "bytes": 150326,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 37570
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_E4_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_E4_v2_rr1.wav",
+        "sha256": "1e1dcef99c3961a601ed0c8336fbf4819fd432ab783445fe4f44fc488e598993",
+        "bytes": 146742,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 36674
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_E4_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_E4_v2_rr2.wav",
+        "sha256": "7d30e264bdb4884d9d6fe1e6a36e87ada920fa9c630576208510e27f3b2cd22b",
+        "bytes": 167882,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 41959
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_F#3_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_F%233_v1_rr1.wav",
+        "sha256": "a4b60e0fe3090df0282dfd78eb74ac0a4977d8029ed69dd1d67d736e76d33362",
+        "bytes": 197422,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 49344
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_F#3_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_F%233_v1_rr2.wav",
+        "sha256": "bfbdce2c919c8959ec11b49224736af943253b31427577ff6e073f0a20f90b74",
+        "bytes": 135562,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 33879
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_F#3_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_F%233_v2_rr1.wav",
+        "sha256": "2c6093daad3f6f7a977ac9775660b57227429651d35d489d6f98e617067e8ea6",
+        "bytes": 157066,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 39255
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_F#3_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_F%233_v2_rr2.wav",
+        "sha256": "fef269022693eef0b318c1db1a03658f1063ee4d7e3b3bb25e29add97bad6cdc",
+        "bytes": 176738,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 44173
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_G2_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_G2_v1_rr1.wav",
+        "sha256": "7e424e4d35016be590f352eb9961e9175d6ecfceb31c010dd9f38d5905e518f6",
+        "bytes": 409242,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 102299
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_G2_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_G2_v1_rr2.wav",
+        "sha256": "80df42a5f496d3f41a13345239baa41ab454bf000c95272eb1690e1a2905a3a7",
+        "bytes": 459646,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 114900
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_G2_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_G2_v2_rr1.wav",
+        "sha256": "8de544d9df9ced1fc296d8c4589d354112339802f722361f8625a604ccfd556b",
+        "bytes": 532010,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 132991
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_G2_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_G2_v2_rr2.wav",
+        "sha256": "85f4cdeff82491f0c6d1b881f5403aa178ac08b538498ba5179fd2c9c7004157",
+        "bytes": 437694,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 109412
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_G4_v1_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_G4_v1_rr1.wav",
+        "sha256": "5e3c5dad3385efc081975f7fc76b7574699d836fe01a714afffa2ef1054f8ef8",
+        "bytes": 148766,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 37180
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_G4_v1_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_G4_v1_rr2.wav",
+        "sha256": "2071d0fc7be9b89ad20f646e02acfe6c8fb9aa93f105cfd224c496669adf0ebe",
+        "bytes": 82618,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 20643
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_G4_v2_rr1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_G4_v2_rr1.wav",
+        "sha256": "46d42acdbfe83337f6c6775e03fa99ac99275fd357bdd2d4fa73702c4c7be542",
+        "bytes": 184102,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 46014
+        }
+      },
+      {
+        "name": "VlnEns_Pizz_G4_v2_rr2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Pizz/VlnEns_Pizz_G4_v2_rr2.wav",
+        "sha256": "ac6f949c0f4882274371c49aecc29cf2e91c7e8d741c559dee60107bd25829ab",
+        "bytes": 170178,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_16",
+          "channels": 2,
+          "frames": 42533
+        }
+      },
+      {
+        "name": "LDFlute_susNV_A3_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_A3_v1_1.wav",
+        "sha256": "6fc8d707afddfaaf3003551b95a83b52f514adbe488bfea1c8c5250080a07278",
+        "bytes": 2706216,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 450927
+        }
+      },
+      {
+        "name": "LDFlute_susNV_A3_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_A3_v3_1.wav",
+        "sha256": "8a24758e25e1b6036fc8ca55cdff129d18d70b0719cdb63f6eb6dc756b41cfc7",
+        "bytes": 2765718,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 460844
+        }
+      },
+      {
+        "name": "LDFlute_susNV_A4_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_A4_v1_1.wav",
+        "sha256": "c8fd15bb561dbdac6d35ffd9c5e49413131d96f8948d5bdf03d4a03fa344c5c0",
+        "bytes": 3460842,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 576698
+        }
+      },
+      {
+        "name": "LDFlute_susNV_A4_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_A4_v3_1.wav",
+        "sha256": "9958014f58a16b5b28b8a8b3afe2e28a9f5af5b68c9bc9057ea2cbdfcadbf4df",
+        "bytes": 2147490,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 357806
+        }
+      },
+      {
+        "name": "LDFlute_susNV_A5_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_A5_v1_1.wav",
+        "sha256": "d35c9b6cc3fa887cb93042b901ddaa6a05c72eb9040bd125d82a0940366f9022",
+        "bytes": 2885970,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 480886
+        }
+      },
+      {
+        "name": "LDFlute_susNV_A5_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_A5_v3_1.wav",
+        "sha256": "36f09bd6d712c9c55d4e32e15bca12966f0dc96206973c8aa25088036f662513",
+        "bytes": 2100774,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 350020
+        }
+      },
+      {
+        "name": "LDFlute_susNV_C3_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_C3_v1_1.wav",
+        "sha256": "4f221909317e257e4d0bc49f10479643c80cb213a0486455c1bdc1d6ed13a450",
+        "bytes": 2642490,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 440306
+        }
+      },
+      {
+        "name": "LDFlute_susNV_C3_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_C3_v3_1.wav",
+        "sha256": "8e0549fb44827c7379b74bba4d8402671c863e483cc1ea85a73407ce27ca3bd6",
+        "bytes": 2729730,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 454846
+        }
+      },
+      {
+        "name": "LDFlute_susNV_C4_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_C4_v1_1.wav",
+        "sha256": "105a6dbced98de7ae04a317bdd3ba1a5c6b90dc94034439b68cce6635e2781df",
+        "bytes": 2722056,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 453567
+        }
+      },
+      {
+        "name": "LDFlute_susNV_C4_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_C4_v3_1.wav",
+        "sha256": "9e09ce606f8fe31c8dd071c717de54d40c38029e3c2e947500defac474e8cd7d",
+        "bytes": 2539512,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 423143
+        }
+      },
+      {
+        "name": "LDFlute_susNV_C5_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_C5_v1_1.wav",
+        "sha256": "46a335b804c9b2f081efa8e6c695f155d05b3700c69bf73950cc9cb40ed53d41",
+        "bytes": 2491416,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 415127
+        }
+      },
+      {
+        "name": "LDFlute_susNV_C5_v2_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_C5_v2_1.wav",
+        "sha256": "7c9414267bade75f432e38aa893edea9fb7146b5b1b3e0ae1f97a475fa89db0f",
+        "bytes": 2382720,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 397011
+        }
+      },
+      {
+        "name": "LDFlute_susNV_C6_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_C6_v1_1.wav",
+        "sha256": "0d1c902873564fac780ded78ce54788745bc81b0b3113b311169cfee9fdf9357",
+        "bytes": 1618152,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 269583
+        }
+      },
+      {
+        "name": "LDFlute_susNV_E3_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_E3_v1_1.wav",
+        "sha256": "87c667c2af888ed86dff87f2452248de3e3d958fc93848a4426b7c16f85f09da",
+        "bytes": 2874126,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 478912
+        }
+      },
+      {
+        "name": "LDFlute_susNV_E3_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_E3_v3_1.wav",
+        "sha256": "3226ecd95142e09f1c1b6db0834265da845ea0ce48ea2570131c558eb8ad8f66",
+        "bytes": 2814822,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 469028
+        }
+      },
+      {
+        "name": "LDFlute_susNV_E4_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_E4_v1_1.wav",
+        "sha256": "b609d37fb577e2a0f64f20800fba4bed067151375349bf713c0d4e803f862580",
+        "bytes": 2591256,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 431767
+        }
+      },
+      {
+        "name": "LDFlute_susNV_E4_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_E4_v3_1.wav",
+        "sha256": "670c72afcd4d437236f0a9f33a532c46fd56145615aad775eb7aab1c5ab6c24d",
+        "bytes": 2449278,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 408104
+        }
+      },
+      {
+        "name": "LDFlute_susNV_E5_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_E5_v1_1.wav",
+        "sha256": "660df172b551dfd7859dade283cb1e8dd6eac8095ccaabb5b19416caaacdef87",
+        "bytes": 2956800,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 492691
+        }
+      },
+      {
+        "name": "LDFlute_susNV_E5_v2_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susNV/LDFlute_susNV_E5_v2_1.wav",
+        "sha256": "c9617b571d5a40e70b1a1c93120e6ab37691c98902ce319b0a8ca50705858594",
+        "bytes": 2121246,
+        "native": {
+          "rate": 44100,
+          "pcm": "PCM_24",
+          "channels": 2,
+          "frames": 353432
+        }
+      }
+    ],
+    "derived": "zones.json, audit.json, catalogue previews",
+    "renders": [
+      "share_ensemble (violin)",
+      "share_reading (cello)",
+      "preview only (flute and marimba)"
+    ],
+    "recordings": 100,
+    "native_formats": [
+      "WAV PCM_16 / 44100 Hz / 2 ch",
+      "WAV PCM_24 / 44100 Hz / 2 ch"
+    ],
+    "derivatives": [
+      "zones.json",
+      "audit.json",
+      "preview WAV (local)",
+      "share_ensemble (violin)",
+      "share_reading (cello)",
+      "preview only (flute and marimba)"
+    ]
+  }
+]

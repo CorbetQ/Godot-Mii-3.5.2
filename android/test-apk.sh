@@ -10,7 +10,7 @@ trap 'rm -rf "$test_dir"' EXIT
 unzip -qo "$apk" 'assets/*' -d "$test_dir"
 (cd "$test_dir/assets" && zip -n .pack -qr ../project.zip .)
 export PLAZA_TEST=1
-for suite in music wardrobe smoke touch layout photos silhouettes library_updates plaza130 plaza139 arrivals friends keyframes preferences journeys vision evolution materials lighting profiles console_styles local_share plaza_lod accessories guide handbook technical lab storage model explorer; do
+for suite in music share_music wardrobe smoke touch layout photos silhouettes library_updates plaza130 plaza139 arrivals friends keyframes preferences journeys vision evolution materials lighting profiles console_styles local_share plaza_lod accessories guide handbook technical lab storage model explorer; do
     XDG_DATA_HOME="$test_dir/$suite" timeout 180 "$engine" --audio-driver Dummy \
         --resolution 432x768 --main-pack "$test_dir/project.zip" --script "$PWD/../mobile/tests/$suite.gd"
 done

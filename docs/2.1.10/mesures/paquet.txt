@@ -1,0 +1,26 @@
+Size in APK 3675965 unpacked 3874053
+assets/.godot/imported/adjust.wav-caaeac9a9e2fc2d96d5cbda46d4cd163.sample 1121
+assets/.godot/imported/back.wav-f4b7baa1783561c6dc7775e28712bc84.sample 2472
+assets/.godot/imported/cancel.wav-93ff4a1149417ed69cb96e860ee8efe0.sample 3319
+assets/.godot/imported/channel.wav-978f3f8bade211e9f3fbab74609a476f.sample 1526
+assets/.godot/imported/failure.wav-d693a399af8b2c02f76c95a28cb7f6ea.sample 5134
+assets/.godot/imported/guide.wav-e42ee32a433c4f4480a807e4321abbd7.sample 3794
+assets/.godot/imported/qr.wav-61a02f0c287ca89b222a209f994a8dcd.sample 4722
+assets/.godot/imported/share_bass.ogg-f3ccb2210d0470ee0739929f0ea02126.oggvorbisstr 265724
+assets/.godot/imported/share_drums.ogg-41616b826f207d145566864354ad4ed4.oggvorbisstr 1033060
+assets/.godot/imported/share_ensemble.ogg-16fae6c49d6fed24b18b4a4b4b3016a3.oggvorbisstr 956137
+assets/.godot/imported/share_reading.ogg-2240cc37d6e66d8bd9ecc53f78660df5.oggvorbisstr 1387628
+assets/.godot/imported/success.wav-bbea78d2e32dd4fef87caca252a95691.sample 9657
+assets/art/hand/adjust.wav.import 135
+assets/art/hand/back.wav.import 136
+assets/art/hand/cancel.wav.import 136
+assets/art/hand/channel.wav.import 137
+assets/art/hand/failure.wav.import 137
+assets/art/hand/guide.wav.import 132
+assets/art/hand/qr.wav.import 131
+assets/art/hand/share_bass.ogg.import 146
+assets/art/hand/share_drums.ogg.import 147
+assets/art/hand/share_ensemble.ogg.import 148
+assets/art/hand/share_reading.ogg.import 149
+assets/art/hand/success.wav.import 137
+SHA256 9781acc1c67d0f3ab3dbcc96fb275280914899625607c3d28e419d372ed29065

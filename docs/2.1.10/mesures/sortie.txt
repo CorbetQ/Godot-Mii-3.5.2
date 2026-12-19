@@ -1,0 +1,21 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Player ready ms 96.967
+Event [1.5, 2] mixer 69632 frame 65536 start 67500
+Event [3, 3] mixer 143360 frame 139264 start 186965
+Event [4, 2] mixer 188416 frame 232021 start 173056
+Event [5, 1] mixer 237568 frame 222207 start 225000
+Event [6, 3] mixer 282624 frame 267263 start 357631
+Event [7, 1] mixer 331776 frame 406783 start 304127
+Event [8, 2] mixer 376832 frame 349182 start 360000
+Event [8.04, 3] mixer 380928 frame 353278 start 472317
+Event [8.1, 2] mixer 380928 frame 472316 start 353278
+Event [8.14, 1] mixer 385024 frame 357374 start 357374
+Event [8.22, 3] mixer 389120 frame 361470 start 480508
+Frames 454656 dropped 0 longest frame us 47495
+Bus failures []
+Host CPU s 0.845 RSS KiB 89544
+Signal starts ms 86.70833333333333 peak dBTP -8.391182899475098
+First second SNR vs bass and drums 135.69841
+Longest digital gap (frames) 0
+B SNR against full take 135.44125

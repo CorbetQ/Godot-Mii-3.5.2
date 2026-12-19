@@ -1,0 +1,30 @@
+SHA-256 OK for all files or verified offline members
+395 zones 391 recordings Counter({'clip': 134, 'edge': 112, 'phase': 20, 'pitch': 2, 'lead': 1}) {'SpanishClassicalGuitar-20190618.sfz': [], 'FingerBassYR 20190930.sfz': [], 'WorldPercussion 20200905.sfz': []}
+bass 128 -20.97 0.3544
+drums 128 -28.69 0.2398
+nylon 128 -25.72 0.2802
+keys 128 -30.26 0.1174
+question 128 -26.62 0.1054
+answer 128 -22.93 0.549
+glint 128 -36.31 0.0629
+air 128 -41.84 0.0204
+bass 96 -22.07 0.2672
+nylon 96 -28.35 0.1605
+keys 96 -32.73 0.103
+question 96 -27.36 0.1131
+answer 96 -23.65 0.3883
+glint 96 -42.7 0.0303
+air 96 -40.77 0.0232
+{'mixes': {'A': {'lufs': -22.0, 'true_peak': -6.27, 'mono': -22.0}, 'B': {'lufs': -20.0, 'true_peak': -3.26, 'mono': -20.09}, 'C': {'lufs': -23.0, 'true_peak': -8.78, 'mono': -23.19}}, 'encoding': {}}
+{'share_drums': {160: {'bytes': 846084, 'snr_db': 27.62}, 192: {'bytes': 1027034, 'snr_db': 29.04}}, 'share_bass': {160: {'bytes': 238303, 'snr_db': 29.09}, 192: {'bytes': 290155, 'snr_db': 31.11}}, 'share_ensemble': {160: {'bytes': 845016, 'snr_db': 32.08}, 192: {'bytes': 979605, 'snr_db': 33.96}}, 'share_reading': {160: {'bytes': 1212943, 'snr_db': 27.78}, 192: {'bytes': 1408768, 'snr_db': 29.71}}}
+Signal tests passed {'A': {'lufs': -21.97, 'true_peak': -6.26, 'mono': -21.97}, 'B': {'lufs': -19.96, 'true_peak': -3.23, 'mono': -20.05}, 'C': {'lufs': -22.98, 'true_peak': -8.86, 'mono': -23.17}} -3.0890081619051566
+SFZ / 395 zones / velocity layers / alternation / loop / 4 engines / 12 routes / 22 effects OK
+127.0.0.1 - - [19/Dec/2026 21:16:25] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:16:25] "GET /bank HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:16:25] "POST /render HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:16:25] "POST /render HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:16:25] "POST /render HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:16:25] "POST /render HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:16:25] "POST /render HTTP/1.1" 200 -
+HTTP, solo, bypass, raw/processed/context, A/B difference LU 0.0
+Offline reconstruction verified

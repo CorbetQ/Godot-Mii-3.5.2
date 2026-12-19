@@ -1,6 +1,12 @@
 package fr.corbetq.plaza
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
@@ -123,12 +129,74 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         old?.close()
     }
 
+    // Owned by the activity thread. Never restart playback just because a cable was removed.
+    private var resumed = false
+    private var wantsMusic = false
+    private var owner: Context? = null
+    private var request: AudioFocusRequest? = null
+    private val unplug = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) send("audio_focus", "noisy")
+        }
+    }
+
+    @UsedByGodot
+    fun audioplayback(enabled: Boolean) {
+        activity?.runOnUiThread {
+            wantsMusic = enabled
+            updateFocus()
+        }
+    }
+
+    private fun updateFocus() {
+        val ctx = owner ?: activity ?: return
+        val audio = ctx.getSystemService(AudioManager::class.java) ?: return
+        if (!resumed || !wantsMusic) {
+            owner?.unregisterReceiver(unplug)
+            owner = null
+            request?.let { audio.abandonAudioFocusRequest(it) }
+            request = null
+            if (resumed) send("audio_focus", "gain")
+            return
+        }
+        if (owner != null) return
+        val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        if (Build.VERSION.SDK_INT >= 33) {
+            ctx.registerReceiver(unplug, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            ctx.registerReceiver(unplug, filter)
+        }
+        owner = ctx
+        val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setWillPauseWhenDucked(true)
+            .setAcceptsDelayedFocusGain(true)
+            .setOnAudioFocusChangeListener { change ->
+                if (owner != null) send("audio_focus", if (change > 0) "gain" else "lost")
+            }.build()
+        request = focus
+        val granted = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        send("audio_focus", if (granted) "gain" else "lost")
+    }
+
+    override fun onMainResume() {
+        super.onMainResume()
+        resumed = true
+        updateFocus()
+    }
+
     override fun onMainPause() {
+        resumed = false
+        updateFocus()
         localstop()
         super.onMainPause()
     }
 
     override fun onMainDestroy() {
+        resumed = false
+        updateFocus()
         localstop()
         stoppass()
         super.onMainDestroy()
@@ -508,6 +576,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         }
         if(resultCode!=Activity.RESULT_OK || data==null) {
             if (requestCode==IntentIntegrator.REQUEST_CODE && mode=="nearby") send("extra_scan_local")
+            else if (requestCode==IntentIntegrator.REQUEST_CODE || requestCode==804) send("audio_cancel")
             if(requestCode==805) output=ByteArray(0)
             if(requestCode==810) library=null
             return

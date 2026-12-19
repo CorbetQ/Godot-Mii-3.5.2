@@ -2,14 +2,17 @@ extends "res://scripts/console_recipe.gd"
 
 const Book=preload("res://scripts/console_book.gd")
 var step=-1
+var editing=false
 var generating=false
 
 func open(ui):
+	editing=false
 	step=-1
 	if not ui.console_tab: ui.console_gender=Console.gender(ui.current())
 	ui.select_share(5)
 
 func select(ui,id):
+	editing=false
 	target=id
 	step=-1
 	ui.go("Partage")
@@ -61,6 +64,7 @@ func export_pdf(ui,operation):
 	var owner=ui.page
 	var button=owner.get_node("GuidePDF")
 	var name="Fiche-Mii-"+slug()+"-"+GENDERS[ui.console_gender].left(1)+".pdf"
+	editing=true
 	generating=true
 	button.disabled=true
 	var bytes=await Book.new().generate(owner,ui.current(),target,ui.console_gender,ui.RED,button)
@@ -69,6 +73,7 @@ func export_pdf(ui,operation):
 	button.disabled=false
 	button.text="Exporter en PDF"
 	if bytes.is_empty():
+		ui.soundtrack.sfx.event("failure")
 		ui.toast("Portrait indisponible. Réessaie ou utilise la fiche texte.")
 		return
 	ui.deliver(name,bytes,"application/pdf",operation)

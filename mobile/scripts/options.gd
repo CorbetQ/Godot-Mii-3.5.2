@@ -8,7 +8,7 @@ const DEFAULTS={
 	"console":0,"crowd_limit":500,"theme":0,"limit":1,"haptic":1,"collapse":false,"rotate":false,"adaptive":true,
 	"effects":true,"disk":true,"occlusion":true,"smooth":true,"weather":0,"clock":0,
 	"contrast":false,"reading":false,"dark":false,"motion":true,"music":true,"sounds":true,"quality":1,"accent":"e41c36",
-	"editor_music":true,"music_level":80,"sounds_level":80,"live":false,"blur":true,"photo_size":1080,"timer":false
+	"share_music":true,"editor_music":true,"music_level":80,"sounds_level":80,"live":false,"blur":true,"photo_size":1080,"timer":false
 }
 
 static func parse(raw):

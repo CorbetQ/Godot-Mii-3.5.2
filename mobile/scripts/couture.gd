@@ -46,7 +46,11 @@ func accept():
 	if look in ui.db.looks: return ui.toast("Tenue déjà enregistrée")
 	if ui.db.looks.size()>=Data.Outfit.MAX_SAVED: return ui.toast("Mes tenues est plein")
 	ui.db.looks.push_front(look)
-	ui.save()
+	if not ui.save():
+		ui.db.looks.pop_front()
+		ui.soundtrack.sfx.event("failure")
+		return
+	ui.soundtrack.sfx.event("success")
 	back()
 	ui.toast("Ajoutée dans Mes tenues")
 

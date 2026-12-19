@@ -7,6 +7,7 @@ var ui
 var actor
 var neutral=false
 var busy=false
+var failed=false
 var angle=0.0
 var file
 var output=PackedByteArray()
@@ -22,6 +23,7 @@ func open(app):
 
 func leave():
 	serial+=1
+	failed=false
 	busy=false
 	controls.clear()
 	actor=null
@@ -92,6 +94,7 @@ func set_pose(value):
 func send(op):
 	if busy or not is_instance_valid(actor): return
 	if output.is_empty():
+		failed=false
 		busy=true
 		var token=serial
 		for b in controls: b.disabled=true
@@ -110,6 +113,8 @@ func send(op):
 		for b in controls: b.disabled=false
 		busy=false
 		if output.is_empty():
+			failed=true
+			ui.soundtrack.sfx.event("failure")
 			caption.text="Export impossible. "+writer.problem
 			return
 		caption.text="%s   ·   %d triangles   ·   %d Kio"%[file,writer.triangles,ceili(output.size()/1024.0)]

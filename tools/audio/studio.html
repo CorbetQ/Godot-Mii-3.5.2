@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De main en main · Instruments</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:24px;color:#202538;background:#f5f4ed;font:15px system-ui}
+header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.05em;margin:3px 0 14px}
+small{font-weight:750;color:#b11d3b;letter-spacing:.11em}button,select,input,a{font:inherit;max-width:100%;accent-color:#c91d48}
+button,select,input:not([type=checkbox],[type=range]),a{padding:9px 12px;border:1px solid #d5d7de;border-radius:10px;background:white;color:#212337;text-decoration:none}
+button,a{cursor:pointer;font-weight:625}button:hover,a:hover{border-color:#b11d3b;color:#b11d3b}button:active,.hot,.hot:hover{background:#c91d48;color:white}
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:15px}section,nav{background:white;border:1px solid #dcdce4;border-radius:18px;padding:18px;min-width:0}
+nav{margin:0 0 14px;background:#1a2035;gap:14px;color:#fff}audio{height:36px;width:min(100%,290px)}
+details{padding:13px 0;border-bottom:1px solid #e6e5ec}summary{cursor:pointer;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;padding:12px 0 2px}
+.grid label{display:grid;gap:4px;color:#525b73;font-size:13px}input[type=range]{width:100%;margin:1px 0}
+#keys{height:120px;display:grid;grid-template-columns:repeat(15,1fr);margin:14px 0;gap:2px;position:relative}
+#keys button{grid-row:1;padding:0 0 6px;display:flex;align-items:end;justify-content:center;background:#fff;border-radius:5px;font-size:12px}
+#keys .black{background:#1e2234;color:white;height:64%;width:68%;transform:translateX(96%);z-index:1}
+#keys button.on,#keys button:active{background:#df2048;color:white}
+#list{width:100%;padding:5px;margin:12px 0;font:13px monospace}option{padding:5px}
+#meta{font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.6}
+#search{width:100%}textarea{width:100%;min-height:180px;border:1px solid #dedde4;padding:8px;font-size:13px}
+h2{font-size:20px;margin-top:8px}p{color:#5d6478;line-height:1.5}#status{font-size:13px}#fx .row{margin-top:8px}
+@media(max-width:860px){main{grid-template-columns:1fr}body{padding:10px}}
+</style>
+<header><div><small>MII PLAZA　 /　 ATELIER SONORE</small><h1>De main en main</h1></div>
+<div class="row"><button id="save">Sauver</button><button id="copy">Dupliquer</button><button id="reset">Réinitialiser</button><button id="json">Preset JSON</button></div></header>
+<nav><audio controls id="listen"></audio><button id="play" class="hot">Jouer</button><a id="download" hidden download="plaza.wav">WAV ↓</a>
+<label><input id="solo" type="checkbox" checked> Solo</label><label><input id="bypass" type="checkbox"> Sans effets</label>
+<label><input id="match" type="checkbox" checked> Niveau égal</label><span id="status" role="status">Prêt</span></nav>
+<main><section>
+<div class="row"><select id="instrument" aria-label="Instrument"></select><button id="a">A</button><button id="b">B</button><button id="clone">A → B</button></div>
+<div id="keys"></div>
+<div class="row"><label>Octave <input id="oct" type="number" min="1" max="5" value="4"></label>
+<label>Vélocité <input id="vel" type="number" value="84" min="1" max="127"></label>
+<label>Tempo <input id="tempo" type="number" min="40" max="240" value="128"></label>
+<label>Durée <input id="gate" type="number" min=".05" max="3" value=".72" step=".05"> s</label></div>
+<p>Touches A Z E R T Y U I pour jouer. Décoche Solo pour ajouter la basse et les percussions du thème.</p>
+<div id="panel"></div>
+<details><summary>Chaîne d’effets</summary><div id="fx"></div><p class="row"><select id="effect" aria-label="Effet"></select><button id="add">Ajouter</button><button id="hall">Hall Lecture</button></p></details>
+<details><summary>Matrice et paramètres complets</summary><p>Chaque route contient la source, la destination, la profondeur signée et la courbe. Jusqu’à 48 routes.</p><textarea id="editor" spellcheck="false"></textarea><button id="apply">Appliquer le JSON</button></details>
+</section>
+<section><small id="count"></small><h2>Banque de prises</h2>
+<input type="search" id="search" placeholder="Instrument, articulation, matière, registre, usage…" aria-label="Filtrer les prises">
+<select size="12" id="list" aria-label="Prises"></select>
+<div class="row"><button id="raw">Brut</button><button id="zone">Traité</button><button id="context" class="hot">En contexte</button></div>
+<p id="meta"></p><p>Le mode brut garde la résolution et le niveau d’origine. Le mode traité utilise la note racine, la durée et la vélocité du clavier. Le contexte ajoute la section rythmique.</p></section></main>
+<script type="module">
+const $=id=>document.getElementById(id),copy=structuredClone,db=await (await fetch('/bank')).json()
+const shelf=JSON.parse(localStorage.getItem('plaza1')||'{}'),all={...db.patches,...shelf}
+const entry=(parent,text,value)=>parent.add(new Option(text,value))
+const field=(tag,parent,text='')=>{let e=document.createElement(tag);parent.append(e);e.textContent=text;return e}
+let id='piano',slot=0,ab,note=62,seq=0,url
+for(let [k,obj] of Object.entries(all))entry($('instrument'),obj.name,k)
+for(let type of db.effects)entry($('effect'),type,type)
+function requestId(){return all[id].base||id}
+async function render(mode='patch',context=!$('solo').checked){
+ let my=++seq
+ $('status').textContent='Rendu…'
+ try{
+ let config={id:requestId(),note,mode,seconds:+$('gate').value,bpm:+$('tempo').value,velocity:+$('vel').value,context,
+ zone:+$('list').value,bypass:$('bypass').checked,match:$('match').checked,edit:ab[slot]}
+ let r=await fetch('/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)})
+ if(!r.ok)throw Error('Réglages invalides')
+ let blob=await r.blob()
+ if(my!==seq)return
+ if(url)URL.revokeObjectURL(url)
+ url=URL.createObjectURL(blob)
+ $('download').hidden=false;$('download').href=url;$('listen').src=url
+ $('status').textContent=mode==='patch'?'Note '+note+' · '+('AB'[slot]):'Prise '+(config.zone+1)
+ await $('listen').play()
+ }catch(e){if(my===seq)$('status').textContent=e.message}
+}
+function key(i){
+ note=12*(+$('oct').value+1)+i
+ for(let b of $('keys').children)b.classList.toggle('on',b.value==i)
+ render()
+}
+let column=0
+for(let i=0;i<25;i++){
+ let black=[1,3,6,8,10].includes(i%12)
+ if(!black)column++
+ let b=field('button',$('keys'),black?'':['Do','Ré','Mi','Fa','Sol','La','Si'][(column-1)%7])
+ b.className=black?'black':'';b.value=i;b.style.gridColumn=column;b.onclick=()=>key(i);b.ariaLabel='Demi-ton '+i
+}
+onkeydown=e=>{if(e.repeat||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return
+ let n='azertyui'.indexOf(e.key);if(n>=0)key([0,2,4,5,7,9,11,12][n])}
+const current=()=>ab[slot],edit=()=>{$('editor').value=JSON.stringify(current(),null,2)}
+function slider(box,obj,k,label,spec=db.schema[k]){
+ const [unit,min,max,base]=spec
+ let l=field('label',box),caption=field('span',l),bar=field('input',l)
+ bar.type='range';bar.min=min;bar.max=max;bar.step=['Hz','voices','semitones'].includes(unit)?1:.0001;bar.value=obj[k]??base
+ const refresh=()=>caption.textContent=label+' · '+Number(bar.value)+' '+unit
+ bar.oninput=()=>{obj[k]=+bar.value;refresh();edit()};refresh()
+}
+function family(name){
+ let d=field('details',$('panel'));field('summary',d,name);let box=field('div',d);box.className='grid';return box
+}
+function draw(){
+ $('a').className=slot?'':'hot';$('b').className=slot?'hot':''
+ $('panel').replaceChildren();$('fx').replaceChildren()
+ let p=current()
+ for(let [name,keys] of [['Voix et accord','db semi fine pan width unison spread poly glide'],['Filtre et timbre','cutoff drive resonance tracking morph breath damping pluck']]){
+ let box=family(name);for(let k of keys.split(' '))if(k in p)slider(box,p,k,k)
+ }
+ for(let [k,n] of [['amp','Amplitude'],['tone','Filtre'],['pitch','Hauteur']]){
+ let box=family(n+' · ADSR')
+ ;['Attaque','Déclin','Maintien','Relâchement','Courbe'].forEach((a,i)=>slider(box,p[k],i,a,[[ 's',.0001,10,0],['s',.0001,20,0],['',0,1,1],['s',.0001,20,0],['',.15,6,1]][i]))
+ }
+ p.lfo.forEach((v,i)=>{let b=family('LFO '+(i+1)+' · '+v.shape);for(let k of ['rate','delay','fade','phase','sync'])slider(b,v,k,k,k==='rate'?['Hz',.01,30,1]:[k==='sync'?'temps':k==='phase'?'cycle':'s',0,k==='phase'?1:8,0])})
+ for(let [k,label] of [['osc','Oscillateur'],['ops','Opérateur FM']])p[k]?.forEach((v,i)=>{
+ let b=family(label+' '+(i+1));for(let name of Object.keys(v))if(typeof v[name]==='number')slider(b,v,name,name,
+ ({fixed:['Hz',0,12000,0],ratio:['×',.1,16,1],feedback:['',-.79,.79,0],semi:db.schema.semi,cents:db.schema.fine})[name]||['',-1,2,0])})
+ p.fx.forEach((v,i)=>{
+ let r=field('div',$('fx'));r.className='row'
+ let c=field('input',r);c.type='checkbox';c.checked=v.enabled!==false;c.ariaLabel=v.type;c.onchange=()=>{v.enabled=c.checked;edit()}
+ slider(r,v,'mix',v.type,['',0,1,1])
+ for(let [txt,m] of [['↑',-1],['↓',1],['×',0]])field('button',r,txt).onclick=()=>{p.fx.splice(i,1);if(m)p.fx.splice(Math.max(0,i+m),0,v);draw()}
+ })
+ edit()
+}
+function choose(k){id=k;$('instrument').value=id;ab=[copy(all[k]),copy(all[k])];slot=0;draw()}
+$('instrument').onchange=e=>choose(e.target.value)
+$('play').onclick=()=>render()
+for(let i of [0,1])$('ab'[i]).onclick=()=>{slot=i;draw();render()}
+$('clone').onclick=()=>{ab[1]=copy(ab[0]);slot=1;draw()}
+$('apply').onclick=()=>{let prev=current();try{let v=JSON.parse($('editor').value);ab[slot]=v;draw()}catch{ab[slot]=prev;draw();$('status').textContent='Preset invalide'}}
+$('reset').onclick=()=>{ab[slot]=copy(db.patches[requestId()]);draw()}
+$('add').onclick=()=>{current().fx.push({type:$('effect').value,mix:.22});draw()}
+$('hall').onclick=()=>{current().fx.push(copy(db.buses.hall));draw()}
+function save(duplicate){
+ let v=copy(current());v.base=requestId();let k=id
+ if(duplicate){v.name=prompt('Nom de la copie',v.name+' II');if(!v.name)return;k='user'+Date.now();entry($('instrument'),v.name,k)}
+ shelf[k]=all[k]=v;localStorage.setItem('plaza1',JSON.stringify(shelf))
+ if(duplicate)choose(k)
+ $('status').textContent='Sauvé sur cet appareil'
+}
+$('save').onclick=()=>save(false);$('copy').onclick=()=>save(true)
+$('json').onclick=()=>{let link=document.createElement('a');link.download=id+'.json';link.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,base:requestId(),patch:current()},null,2)]));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
+function describe(){let z=db.zones[$('list').value];$('meta').textContent=z?[z.path,z.source+' · '+z.material+' · '+z.usage,'Racine '+z.root+' · '+z.register+' · Vélocités '+z.vel.join('–')+' · '+z.gain+' dB'].join('\n'):''}
+function filter(){
+ let q=$('search').value.toLowerCase().trim().split(/\s+/),list=$('list')
+ list.replaceChildren()
+ db.zones.forEach((z,i)=>{let s=Object.values(z).join(' ').toLowerCase();if(q.every(word=>s.includes(word)))entry(list,(i+1)+' · '+z.instrument+' · '+z.articulation+' · '+z.root+' · '+z.vel.join('–'),i)})
+ if(list.length)list.selectedIndex=0
+ for(let b of ['raw','zone','context'])$(b).disabled=!list.length
+ $('count').textContent=list.length+' / '+db.zones.length+' ZONES';describe()
+}
+$('search').oninput=filter;$('list').onchange=describe;$('raw').onclick=()=>render('raw',false)
+$('zone').onclick=()=>render('zone',false);$('context').onclick=()=>render('zone',true)
+choose(id);filter()
+</script></html>

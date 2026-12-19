@@ -1,0 +1,50 @@
+{
+  "share_drums-160.ogg": {
+    "snr_db": 28.53,
+    "lag_frames": 0,
+    "frames": 192000,
+    "bytes": 846084
+  },
+  "share_drums-192.ogg": {
+    "snr_db": 29.78,
+    "lag_frames": 0,
+    "frames": 192000,
+    "bytes": 1027034
+  },
+  "share_bass-160.ogg": {
+    "snr_db": 29.28,
+    "lag_frames": 0,
+    "frames": 192000,
+    "bytes": 238303
+  },
+  "share_bass-192.ogg": {
+    "snr_db": 31.16,
+    "lag_frames": 0,
+    "frames": 192000,
+    "bytes": 290155
+  },
+  "share_ensemble-160.ogg": {
+    "snr_db": 32.98,
+    "lag_frames": 0,
+    "frames": 192000,
+    "bytes": 845016
+  },
+  "share_ensemble-192.ogg": {
+    "snr_db": 34.71,
+    "lag_frames": 0,
+    "frames": 192000,
+    "bytes": 979605
+  },
+  "share_reading-160.ogg": {
+    "snr_db": 28.36,
+    "lag_frames": 0,
+    "frames": 192000,
+    "bytes": 1212943
+  },
+  "share_reading-192.ogg": {
+    "snr_db": 30.32,
+    "lag_frames": 0,
+    "frames": 192000,
+    "bytes": 1408768
+  }
+}

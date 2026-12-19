@@ -263,28 +263,29 @@ func plaza():
 		["photo","Studio photo","Préparer une scène",ui.go.bind("Studio photo")]])
 
 func audio():
-	var height=116+extra*0.16
+	var height=108+extra*0.16
 	volume(0,height,"Musique","music","music")
-	var y=height+14+extra*0.1
+	var y=height+9+extra*0.1
 	volume(y,height,"Effets sonores","sounds","sound")
-	y+=height+12+extra*0.08
-	var row=72+extra*0.12
+	y+=height+9+extra*0.08
+	var row=64+extra*0.12
 	toggle(y,row,"Musique adaptative","Atelier et dressing","editor_music")
-	var top=y+row+12+extra*0.08
+	y+=row+9
+	toggle(y,row,"Musique du partage","Envoi et réception · De main en main","share_music")
+	var top=y+row+9+extra*0.08
 	box(top,h-top)
 	badge(p,"music",16,top+12,44)
 	line(ui.soundtrack.title,top+9,18,false,80,w-98)
-	line("Morceau importé" if ui.soundtrack.custom else "Musique par défaut",top+35,15,true,80,w-98)
-	line("MP3 ou Ogg Vorbis · 32 Mio maximum",h-168,15,true,0,w,1)
+	line("MP3 ou Ogg Vorbis · 32 Mio max.",top+35,14,true,80,w-98)
 	ui.btn(p,"Importer une musique",15,h-126,w-30,50,ui.pick.bind("music"),ui.accent,ui.WHITE)
 	var reset=ui.btn(p,"Revenir à la musique par défaut",15,h-64,w-30,48,open.bind("Retirer le morceau"),ui.surface,ui.ink,15)
 	reset.disabled=not ui.soundtrack.custom
 
 func volume(y,height,title,key,id):
 	box(y,height)
-	var header=ui.btn(p,"",1,y,w-2,64,ui.setting.bind(key),"00000000")
-	ui.symbol(header,id,17,18,28,tint)
-	ui.label(header,title,59,0,w-150,64,18,ui.ink,true,0)
+	var header=ui.btn(p,"",1,y,w-2,54,ui.setting.bind(key),"00000000")
+	ui.symbol(header,id,17,13,28,tint)
+	ui.label(header,title,59,0,w-150,54,18,ui.ink,true,0)
 	var bar=ui.place(p,HSlider.new(),18,y+height-59,w-107,46)
 	ui.style_slider(bar)
 	bar.value=opts[key+"_level"]
@@ -296,7 +297,7 @@ func volume(y,height,title,key,id):
 	header.add_child(mark)
 	var refresh=func():
 		for n in mark.get_children(): n.queue_free()
-		ui.switch_icon(mark,w-66,19,opts[key])
+		ui.switch_icon(mark,w-66,14,opts[key])
 		value.text=("%d %%"%bar.value) if opts[key] else "Coupé"
 		header.accessibility_name=title+", "+value.text
 	refresh.call()

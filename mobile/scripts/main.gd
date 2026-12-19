@@ -70,6 +70,7 @@ func _ready():
 		experience.configure()
 		# Wait for the next Godot frame. A document picker can return before the GL surface resumes.
 		native.connect("received",received,CONNECT_DEFERRED)
+		update_focus()
 	add_child(updates)
 	updates.setup(self)
 	resize_ui()
@@ -337,8 +338,10 @@ func go(dst,returning=false):
 		console_tab=false
 	if route=="Partage" and dst!="Partage": clear_qr()
 	inbox_requested=false
+	if route!=dst: audio_scanning=false
+	audio_qr=false
 	route=dst
-	if route!="Atelier": soundtrack.scene(route,cat,db.settings)
+	if route!="Atelier": soundtrack.scene(route,cat,db.settings,soundtrack.Share.view(self))
 	if OS.get_name()=="Android" and not db.settings.rotate and dst not in ["Atelier","Dressing","Studio photo","Arcade","Partie","Animations"] and W>H: DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	if not (dst=="Partie" and is_instance_valid(running_game)): layout_for_route()
 	RED=experience.BASE[db.settings.theme]
@@ -397,6 +400,7 @@ func go(dst,returning=false):
 			symbol(top_home,"home",9,8,27,tab_tint if minimal else RED)
 		if menu.has(dst): menu[dst].call()
 		if has_dock: hub.dock()
+	soundtrack.sync(self)
 	if hub.moving_from>=0 or not db.settings.motion or not db.settings.effects: return
 	if not has_dock:
 		page.position.y=8.0
@@ -617,7 +621,9 @@ var load_queue=[]
 var baking=false
 
 func save():
-	if not Store.save(db): toast("Écriture impossible")
+	if Store.save(db): return true
+	toast("Écriture impossible")
+	return false
 
 func celebrate(parent,at,span,hearts=false):
 	if db.settings.motion:
@@ -704,7 +710,7 @@ func editor():
 		begin_editor(1 if db.draft else 3)
 		edit_id=int(db.get("draft_index",-1)) if db.draft else -1
 		if edit_id>=db.people.size(): edit_id=-1
-	soundtrack.scene(route,cat,db.settings)
+	soundtrack.scene(route,cat,db.settings,0)
 	offset=last_page.get(key,EditorCatalog.page_of(self,key))
 	if visuals.editor.enabled(self):
 		visuals.editor.build(self)
@@ -1179,8 +1185,10 @@ func commit_avatar(independent=false):
 		if edit_id>=0: db.people[edit_id]=before
 		else: db.people.pop_back()
 		db.draft=draft_before
+		if soundtrack.screen: soundtrack.sfx.event("failure")
 		return toast("Enregistrement impossible · Vérifie l’espace libre")
 	if route=="Atelier": soundtrack.editor.confirm()
+	elif route in ["Importation","PlazaPass"]: soundtrack.sfx.event("success")
 	if edit_id<0: edit_id=db.people.size()-1
 	selected=edit_id
 	a={}
@@ -1582,7 +1590,9 @@ func navigate_back():
 		_: hub.back()
 
 func _notification(what):
-	if what==NOTIFICATION_WM_GO_BACK_REQUEST: navigate_back()
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		if soundtrack.screen: soundtrack.sfx.event("back")
+		navigate_back()
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_OS_MEMORY_WARNING] and prefs.bench.running:
 		prefs.bench.cancel()
 	if what==NOTIFICATION_OS_MEMORY_WARNING:
@@ -1640,7 +1650,9 @@ func cycle_share(delta):
 	selected=ids[posmod(ids.find(selected)+delta,ids.size())]
 	db.selected=selected
 	save()
-	if share_tab==5: console_gender=ConsoleMii.gender(current())
+	if share_tab==5:
+		link.editing=true
+		console_gender=ConsoleMii.gender(current())
 	go("Partage")
 
 var model_share=preload("res://scripts/model_share.gd").new()
@@ -1650,6 +1662,8 @@ var import_system=""
 var import_qr=false
 var play_import=false
 var share_tab=0
+var audio_qr=false
+var audio_scanning=false
 
 func console_code():
 	console_switch2=link.target==link.SWITCH_2
@@ -1741,6 +1755,7 @@ func open_console(switch2=false):
 	select_share(3)
 
 func set_console_gender(id):
+	if share_tab==5: link.editing=true
 	console_gender=id
 	go("Partage")
 
@@ -1791,6 +1806,11 @@ func draw_qr(parent,image,x,y,w,h):
 	qr.mouse_filter=MOUSE_FILTER_IGNORE
 	place(parent,qr,x,y,w,h)
 	visuals.protect(qr)
+	# A SubViewport may contain a QR during export. Only the displayed code counts.
+	if parent==page and route in ["Partage","Wi-Fi local","Couture","QR animation","PlazaPass"]:
+		audio_qr=true
+		soundtrack.qr_visible(route+str(share_tab))
+		soundtrack.sync(self)
 	return qr
 
 func make_card(avatar):
@@ -1885,6 +1905,7 @@ func show_qr(d,console):
 		save_qr.disabled=false
 		share.disabled=false
 	else:
+		if native: soundtrack.qr_visible(route+str(share_tab),false)
 		symbol(page,"qr",W/2-38,top+height/2-61,76,RED)
 		label(page,"Conversion impossible" if native else "QR sur Android",x,top+height/2+27,width,34,15,INK)
 
@@ -1898,6 +1919,9 @@ func save_code(op):
 
 func pick(kind):
 	if native:
+		if kind in ["camera","image","avatar","nearby"] and route in ["Partage","Wi-Fi local"]:
+			audio_scanning=true
+			soundtrack.sync(self)
 		native.pick(kind)
 		return
 	if kind=="music":
@@ -1961,6 +1985,16 @@ func preview_backup(incoming):
 	go("Importation")
 
 func received(kind,value):
+	if kind=="audio_focus":
+		soundtrack.audio_event(value)
+		return
+	if audio_scanning and kind in ["error","audio_cancel","uds","extra_pair","code","ver3","switch2","avatar","extra_look","extra_animation","extra_scan_local","file"]:
+		audio_scanning=false
+		soundtrack.sync(self)
+	if kind=="audio_cancel":
+		if soundtrack.screen: soundtrack.sfx.event("cancel")
+		return
+	if kind=="error" and soundtrack.screen: soundtrack.sfx.event("failure")
 	if kind=="backup_file":
 		if value.get_file()=="plaza-incoming.json":
 			read_backup(value)
@@ -2020,6 +2054,7 @@ func received(kind,value):
 	else:
 		pending=D.parse_char(raw) if raw.size()==88 else Store.decode(raw.get_string_from_utf8())
 	if pending.is_empty():
+		if soundtrack.screen: soundtrack.sfx.event("failure")
 		toast("Données invalides ou format non pris en charge")
 		return
 	import_qr=kind in ["code","ver3","switch2"]
@@ -2115,7 +2150,12 @@ func backup():
 	else:
 		deliver("Plaza-sauvegarde.json",JSON.stringify(db).to_utf8_buffer(),"application/json","save")
 
+func update_focus():
+	if native and native.has_method("audioplayback"):
+		native.audioplayback(db.settings.music and db.settings.music_level>0)
+
 func apply_preferences():
+	update_focus()
 	experience.configure()
 	visuals.install(self)
 	RenderingServer.global_shader_parameter_set("contact_light",1.0 if db.settings.occlusion else 0.0)
@@ -2449,7 +2489,7 @@ func play():
 
 var sounds={}
 func tone(f,music=false):
-	if not music and not db.settings.sounds: return
+	if not music and (not db.settings.sounds or soundtrack.held or soundtrack.screen): return
 	var id=str(f)+str(music)
 	if not sounds.has(id):
 		var sample=AudioStreamWAV.new()
@@ -2477,10 +2517,11 @@ func _process(dt):
 	else: experience.adapt(dt)
 	if route in modules: modules[route].tick(dt)
 	if route=="Animations": performance.tick()
+	soundtrack.sync(self)
 	if soundtrack.enabled!=db.settings.music:
 		soundtrack.set_enabled(db.settings.music)
 		soundtrack.scene(route,cat,db.settings)
-	if db.settings.music and not soundtrack.stream and not soundtrack.editor.active and not soundtrack.monitoring:
+	if db.settings.music and not soundtrack.held and not soundtrack.sharing.state and not soundtrack.stream and not soundtrack.editor.active and not soundtrack.monitoring:
 		music_time-=dt
 		if music_time<=0:
 			tone([392,494,587,740,659,494,440,523,659,784,659,523,440,392,330,294][note%16],true)

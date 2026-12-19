@@ -1,0 +1,45 @@
+Godot 4.7.2 · Données décompressées de l’APK signé 2.1.10 · GL logiciel, pilote audio Dummy
+Music failures: []
+Share music failures: []
+Wardrobe failures: []
+Smoke failures: []
+Touch failures: []
+Layout failures: []
+Photo failures: []
+Silhouette failures: []
+Library and update failures: []
+Plaza 1.3 failures: []
+Plaza 1.3.9 failures: []
+Arrivals failures: []
+Friends failures: []
+Keyframes failures: []
+Preferences failures: []
+Journeys failures: []
+Vision failures: []
+Evolution failures: []
+Materials failures: []
+Lighting failures: []
+Profiles failures: []
+Console styles failures: []
+Local share failures: []
+LOD failures: []
+Accessories failures: []
+Guide failures: []
+Handbook failures: []
+Technical failures: []
+Lab failures: []
+Storage failures: []
+Model failures: []
+Explorer failures: []
+
+Kotlin · JUnit
+fr.corbetq.plaza.AnimationQrTest · 2 tests · 0 erreurs · 0 échecs · 0 ignorés
+fr.corbetq.plaza.FaceAppearanceTest · 6 tests · 0 erreurs · 0 échecs · 0 ignorés
+fr.corbetq.plaza.FaceGeometryTest · 3 tests · 0 erreurs · 0 échecs · 0 ignorés
+fr.corbetq.plaza.GifWriterTest · 1 tests · 0 erreurs · 0 échecs · 0 ignorés
+fr.corbetq.plaza.ImageSampleTest · 2 tests · 0 erreurs · 0 échecs · 0 ignorés
+fr.corbetq.plaza.LegacyTest · 7 tests · 0 erreurs · 0 échecs · 0 ignorés
+fr.corbetq.plaza.NearbyWireTest · 6 tests · 0 erreurs · 0 échecs · 0 ignorés
+fr.corbetq.plaza.PlazaPassTest · 2 tests · 0 erreurs · 0 échecs · 0 ignorés
+fr.corbetq.plaza.SingleUseTest · 2 tests · 0 erreurs · 0 échecs · 0 ignorés
+fr.corbetq.plaza.UpdateTest · 1 tests · 0 erreurs · 0 échecs · 0 ignorés

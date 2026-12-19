@@ -1,0 +1,11 @@
+share_ensemble-160.ogg c2.android.vorbis.decoder frames 192000 first_ms 1251 total_ms 21384 client_cpu_ms 8731 {channel-mask=3, sample-rate=48000, mime=audio/raw, channel-count=2}
+share_ensemble-192.ogg c2.android.vorbis.decoder frames 192000 first_ms 3306 total_ms 36360 client_cpu_ms 8156 {channel-mask=3, sample-rate=48000, mime=audio/raw, channel-count=2}
+share_drums-160.ogg c2.android.vorbis.decoder frames 192064 first_ms 616 total_ms 14563 client_cpu_ms 5283 {channel-mask=3, sample-rate=48000, mime=audio/raw, channel-count=2}
+share_drums-192.ogg c2.android.vorbis.decoder frames 192064 first_ms 277 total_ms 55547 client_cpu_ms 12550 {channel-mask=3, sample-rate=48000, mime=audio/raw, channel-count=2}
+share_reading-160.ogg c2.android.vorbis.decoder frames 192960 first_ms 768 total_ms 30668 client_cpu_ms 9373 {channel-mask=3, sample-rate=48000, mime=audio/raw, channel-count=2}
+share_reading-192.ogg c2.android.vorbis.decoder frames 192960 first_ms 748 total_ms 15641 client_cpu_ms 7046 {channel-mask=3, sample-rate=48000, mime=audio/raw, channel-count=2}
+share_bass-160.ogg c2.android.vorbis.decoder frames 192064 first_ms 906 total_ms 13687 client_cpu_ms 6489 {channel-mask=3, sample-rate=48000, mime=audio/raw, channel-count=2}
+share_bass-192.ogg c2.android.vorbis.decoder frames 192064 first_ms 738 total_ms 10465 client_cpu_ms 4146 {channel-mask=3, sample-rate=48000, mime=audio/raw, channel-count=2}
+FORTIFY: pthread_mutex_lock called on a destroyed mutex
+share_bass-160.ogg c2.android.vorbis.decoder frames 192064 first_ms 2685 total_ms 42621 client_cpu_ms 10091 {channel-mask=3, sample-rate=48000, mime=audio/raw, channel-count=2}
+share_bass-192.ogg c2.android.vorbis.decoder frames 192064 first_ms 1234 total_ms 20335 client_cpu_ms 11184 {channel-mask=3, sample-rate=48000, mime=audio/raw, channel-count=2}

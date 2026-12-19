@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Cue [7.5, 2, "channel"] at 360448 source frame 356352 target origin 360000
+Cue [15, 3, "qr"] at 720896 source frame 716800 target origin 957013
+Cue [25, 2, "back"] at 1200128 source frame 1436245 target origin 1076224
+Cue [32.5, 1, "back"] at 1560576 source frame 1436671 target origin 1440000
+Cue [37.5, 3, "guide"] at 1802240 source frame 1678335 target origin 2239060
+SFX count 5 dropped 0
+{'lufs': -22.7, 'true_peak': -4.33, 'mono': -22.79, 'longest_zero_run': 0}
