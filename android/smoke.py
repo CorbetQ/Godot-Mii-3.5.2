@@ -42,7 +42,7 @@ def start():
 try:
     start()
     home=shot("accueil")
-    tap(home,"Créer mon Mii")
+    tap(home,"Modifier " if any(n.get("content-desc","").startswith("Modifier ") for n in home.iter()) else "Créer mon Mii")
     editor=shot("atelier")
     tap(editor,"Enregistrer")
     profile=shot("fiche")

@@ -9,7 +9,7 @@ pub struct Part {
     pub vertices: Vec<f32>,
     pub indices: Vec<u32>,
     /// sRGB factor and opacity
-    pub color: [f32;4],
+    pub color: [f32; 4],
     pub roughness: f32,
     pub metallic: f32,
     pub albedo: Option<Texture>,
@@ -17,12 +17,12 @@ pub struct Part {
     pub orm: Option<Texture>,
 }
 
-pub mod model;
-pub mod render;
-pub mod app;
-pub mod create;
-pub mod share;
-pub mod session;
-pub mod scene;
 #[cfg(target_os = "android")]
 mod android;
+pub mod app;
+pub mod create;
+pub mod model;
+pub mod render;
+pub mod scene;
+pub mod session;
+pub mod share;

@@ -2,7 +2,7 @@
 //! rotations precede non-uniform scaling, so moving a hand never flattens it.
 use super::*;
 
-fn transformed(part: &mut Part, start: usize, basis: Mat4) {
+pub(super) fn transformed(part: &mut Part, start: usize, basis: Mat4) {
     let n = basis.inverse().transpose();
     for p in part.vertices[start..].chunks_exact_mut(8) {
         let xyz = basis.transform_point3(Vec3::from_slice(p));
@@ -380,6 +380,7 @@ pub(super) fn build(a: &mut Avatar) -> Mat4 {
         }
     }
     accessories::body(a, jersey);
+    piece::attach(a, head, jersey);
     head
 }
 

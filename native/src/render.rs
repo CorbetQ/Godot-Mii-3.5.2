@@ -483,7 +483,12 @@ impl Renderer {
         let image = self.backdrop.filter(|_| option("backdrop"));
         unit(ctx, 0, image.map(|i| i.0));
         ctx.uniform_1_f32(p.loc("image_aspect"), image.map_or(0., |i| i.1));
-        ctx.draw_arrays(gl::TRIANGLES, 0, 3);
+        if cfg["transparent"] == true {
+            ctx.clear_color(0., 0., 0., 0.);
+            ctx.clear(gl::COLOR_BUFFER_BIT);
+        } else {
+            ctx.draw_arrays(gl::TRIANGLES, 0, 3);
+        }
         ctx.enable(gl::DEPTH_TEST);
         let p = &self.pipelines[1];
         ctx.use_program(Some(p.id));

@@ -39,7 +39,7 @@ impl Pbuffer {
         );
         // ES 3, pbuffer, 24-bit depth, 8 bits per primary.
         let attrs = [
-            0x3040, 64, 0x3033, 1, 0x3025, 24, 0x3024, 8, 0x3023, 8, 0x3022, 8, END,
+            0x3040, 64, 0x3033, 1, 0x3025, 24, 0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3021, 8, END,
         ];
         let (mut n, mut config) = (0, 0);
         assert_ne!(
@@ -140,6 +140,10 @@ fn matrix() -> Vec<(String, Value)> {
     // The full rebuild must match the first frame after reusing and
     // discarding camera targets, material maps and another cast's geometry.
     list.push(("reloaded".into(), list[0].1.clone()));
+    list.push((
+        "alpha".into(),
+        json!({"avatar":app::fresh(1),"view":"head","quality":2,"transparent":true}),
+    ));
     list
 }
 fn validate_sources(assets: &Path) -> Result<(), String> {
@@ -263,6 +267,10 @@ fn main() -> Result<(), String> {
             image::imageops::flip_vertical_in_place(&mut frame);
             if verify {
                 let first = *frame.get_pixel(0, 0);
+                if name == "alpha" {
+                    assert_eq!(first[3], 0);
+                    assert!(frame.pixels().any(|pixel| pixel[3] == 255));
+                }
                 assert!(frame.pixels().any(|p| p != &first), "{name}: uniform frame");
                 if expanded && name == "style-satin" {
                     reference = Some(frame.clone());

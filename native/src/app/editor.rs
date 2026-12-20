@@ -487,6 +487,13 @@ pub(super) fn update(s: &mut Value, action: &str, arg: &str) {
             classics(&mut d);
             d["outfit"]["art"] = json!(String::from_utf8(raw).unwrap());
         }
+        "piece"
+            if arg.is_empty()
+                || (arg.len() == 64 && arg.bytes().all(|b| b.is_ascii_hexdigit())) =>
+        {
+            d["outfit"]["model"] = json!(arg);
+            s["feature"] = json!("outfit.anchor");
+        }
         "pattern.clear" => d["outfit"]["art"] = json!(""),
         "set.name" | "set.nick" | "set.birthday" => {
             let key = &action[4..];

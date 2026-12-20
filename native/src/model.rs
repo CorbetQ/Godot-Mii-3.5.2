@@ -12,8 +12,10 @@ mod data;
 mod decals;
 mod glb;
 mod head;
+mod piece;
 use data::*;
 pub use glb::glb;
+pub use piece::valid_glb;
 
 type Color = [f32; 4];
 const WHITE: Color = [1.; 4];

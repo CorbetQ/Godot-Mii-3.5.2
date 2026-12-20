@@ -50,6 +50,8 @@ pub(super) fn screen(s: &Value) -> Value {
                         "view":if mode==2{"head"}else{"body"},
                         "yaw":yaw,"pitch":pitch,"zoom":zoom as f32*if mode==1{0.014}else{0.01},
                         "exposure":exposure as f32*0.01,"quiet":p["quiet"]==true});
+    scene["alpha_export"] = json!(p["alpha"] == true);
+    scene["timer"] = json!(p["timer"] == true);
     scene["caption"] = json!(label(&p["caption"]));
     let backdrop = idx(&p["backdrop"]).min(5);
     if backdrop > 0 {
@@ -131,6 +133,12 @@ pub(super) fn screen(s: &Value) -> Value {
             slider("Rotation (°)", "create.photo.yaw", yaw, -180, 180),
             slider("Inclinaison (°)", "create.photo.pitch", pitch, -35, 35),
             btn("Recentrer", "create.photo.center", ""),
+            toggle(
+                "Retardateur de 3 secondes",
+                "create.photo.timer",
+                p["timer"] == true,
+            ),
+            toggle("PNG sans fond", "create.photo.alpha", p["alpha"] == true),
         ]),
         2 => items.extend([
             tabs(
@@ -210,7 +218,7 @@ pub(super) fn update(s: &mut Value, key: &str, arg: &str) {
             s["studio"]["quiet"] = json!(arg == "true");
             s["studio"]["backdrop"] = json!(0);
         }
-        "post" | "shadow" | "bloom" | "fxaa" | "vignette" => {
+        "timer" | "alpha" | "post" | "shadow" | "bloom" | "fxaa" | "vignette" => {
             s["studio"][key] = json!(arg == "true")
         }
         "query" | "caption" => s["studio"][key] = json!(arg.chars().take(24).collect::<String>()),

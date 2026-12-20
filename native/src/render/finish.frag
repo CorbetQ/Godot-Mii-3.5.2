@@ -60,7 +60,8 @@ vec3 retro(ivec2 cell){
 }
 void main(){
     if(style>=7){
-        color=vec4(retro(ivec2(uv/texel)),1.);
+        float coverage=texture(scene,uv).a;
+        color=vec4(retro(ivec2(uv/texel))*coverage,coverage);
         return;
     }
     vec3 c=sample_rgb(uv);
@@ -92,5 +93,6 @@ void main(){
         vec2 p=uv-.5;
         c*=1.-.087*smoothstep(.12,.57,dot(p,p));
     }
-    color=vec4(c,1.);
+    float coverage=texture(scene,uv).a;
+    color=vec4(min(c,vec3(coverage)),coverage);
 }

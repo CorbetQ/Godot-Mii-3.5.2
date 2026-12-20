@@ -20,6 +20,7 @@ import kotlin.math.*
 internal object Bridge {
     init { System.loadLibrary("plaza") }
     external fun step(path:String, event:String, arg:String, free:Long, ram:Long, frames:Long):String
+    external fun validatePiece(bytes:ByteArray):Boolean
     external fun glb(assets:AssetManager,spec:String):ByteArray?
     external fun start():String
     external fun frame(assets:AssetManager, scene:String, width:Int, height:Int, time:Float):Int

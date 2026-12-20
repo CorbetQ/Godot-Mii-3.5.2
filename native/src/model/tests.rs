@@ -160,3 +160,88 @@ fn packed_portrait_and_island_glb() {
         std::fs::remove_dir_all(&root).unwrap();
     }
 }
+
+fn triangle() -> Vec<u8> {
+    let mut p = blank("piece", WHITE);
+    p.vertices = vec![
+        -1., -1., 0., 0., 0., 1., 0., 0., 1., -1., 0., 0., 0., 1., 1., 0., 0., 1., 0., 0., 0., 1.,
+        0.5, 1.,
+    ];
+    p.indices = vec![0, 1, 2];
+    p.albedo = Some(texture(RgbaImage::from_pixel(
+        2,
+        2,
+        image::Rgba([22, 88, 123, 255]),
+    )));
+    glb(&[p])
+}
+
+fn replace_json(data: &[u8], edit: impl FnOnce(&mut Value)) -> Vec<u8> {
+    let end = 20 + u32::from_le_bytes(data[12..16].try_into().unwrap()) as usize;
+    let mut doc: Value = serde_json::from_slice(&data[20..end]).unwrap();
+    edit(&mut doc);
+    let mut text = serde_json::to_vec(&doc).unwrap();
+    while text.len() % 4 != 0 {
+        text.push(b' ');
+    }
+    let mut out = data[..20].to_vec();
+    out.extend_from_slice(&text);
+    out.extend_from_slice(&data[end..]);
+    let len = out.len() as u32;
+    out[8..12].copy_from_slice(&len.to_le_bytes());
+    out[12..16].copy_from_slice(&(text.len() as u32).to_le_bytes());
+    out
+}
+
+#[test]
+fn glb_accessory_rejects_external_resources_and_invalid_structure() {
+    let raw = triangle();
+    assert!(valid_glb(&raw));
+    for size in [0, 1, 12, 24, 48, raw.len() - 1] {
+        assert!(!valid_glb(&raw[..size]));
+    }
+    for edit in [
+        (|v: &mut Value| v["buffers"][0]["uri"] = json!("a.bin")) as fn(&mut Value),
+        |v| v["images"][0]["uri"] = json!("outside.png"),
+        |v| v["animations"] = json!([]),
+        |v| v["nodes"][1]["children"] = json!([0]),
+        |v| v["nodes"][1]["scale"] = json!([0, 0, 0]),
+        |v| v["bufferViews"][0]["byteOffset"] = json!(u64::MAX),
+        |v| v["accessors"][0]["count"] = json!(60001),
+        |v| v["meshes"][0]["primitives"][0]["indices"] = json!(0),
+        |v| v["images"][0]["bufferView"] = json!(999),
+        |v| v["accessors"][1]["byteOffset"] = json!(128),
+    ] {
+        assert!(!valid_glb(&replace_json(&raw, edit)));
+    }
+}
+
+#[test]
+fn private_accessory_requires_matching_digest_and_follows_anchor() {
+    use sha2::{Digest, Sha256};
+    let raw = triangle();
+    let id = format!("{:x}", Sha256::digest(&raw));
+    let path = format!("pieces/{id}.glb");
+    let read = |s: &str| (s == path).then(|| raw.clone());
+    let mut d = json!({"outfit":{"model":id,"anchor":0}});
+    let hat = build(&d, &read);
+    let y = |kind: &str, parts: &[Part]| {
+        let p = parts.iter().find(|p| p.name == kind).unwrap();
+        p.vertices.chunks_exact(8).map(|p| p[1]).sum::<f32>() / (p.vertices.len() / 8) as f32
+    };
+    assert!(y("hat", &hat) > 2.);
+    d["outfit"]["anchor"] = json!(1);
+    let badge = build(&d, &read);
+    assert!(y("piece", &badge) < 1.2);
+    d["outfit"]["rise3d"] = json!(90);
+    let higher = build(&d, &read);
+    assert!((y("piece", &higher) - y("piece", &badge) - 0.262).abs() < 0.005);
+    d["outfit"]["model"] = json!("0".repeat(64));
+    let mismatch = build(&d, &|s| s.starts_with("pieces/").then(|| raw.clone()));
+    assert!(!mismatch.iter().any(|p| p.name == "piece"));
+    d["outfit"]["model"] = json!("../private");
+    let _ = build(&d, &|s| {
+        assert!(!s.starts_with("pieces/"));
+        None
+    });
+}

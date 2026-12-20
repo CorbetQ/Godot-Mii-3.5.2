@@ -577,6 +577,17 @@ pub(super) fn page(s: &Value) -> Value {
             .map(|(i, &txt)| chosen(button(txt, action, i), i == selected))
             .collect(),
     ));
+    if wardrobe && ward == 5 {
+        items.push(icon(
+            "Importer un accessoire GLB",
+            "native.piece",
+            "",
+            "file",
+        ));
+        if !text(&d["outfit"]["model"]).is_empty() {
+            items.push(button("Retirer mon accessoire 3D", "piece", ""));
+        }
+    }
     if groups.len() > 1 {
         items.push(tabs(
             groups
