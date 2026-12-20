@@ -1,0 +1,38 @@
+{
+  "bass": {
+    "raw": {
+      "n": 207,
+      "onset_p95_ms": 14.0,
+      "onset_max_ms": 16.0,
+      "median_abs_cents": 3.4,
+      "p95_abs_cents": 7.99,
+      "max_abs_cents": 11.36
+    },
+    "tuned": {
+      "n": 207,
+      "onset_p95_ms": 16.0,
+      "onset_max_ms": 16.0,
+      "median_abs_cents": 1.4,
+      "p95_abs_cents": 1.94,
+      "max_abs_cents": 3.94
+    }
+  },
+  "guitar": {
+    "raw": {
+      "n": 304,
+      "onset_p95_ms": 24.0,
+      "onset_max_ms": 24.0,
+      "median_abs_cents": 9.85,
+      "p95_abs_cents": 19.01,
+      "max_abs_cents": 19.86
+    },
+    "tuned": {
+      "n": 304,
+      "onset_p95_ms": 6.0,
+      "onset_max_ms": 6.0,
+      "median_abs_cents": 0.43,
+      "p95_abs_cents": 6.98,
+      "max_abs_cents": 6.98
+    }
+  }
+}

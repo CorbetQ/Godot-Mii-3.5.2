@@ -1,7 +1,7 @@
 import os, subprocess, resource, json
 from pathlib import Path
 import numpy as np
-from scipy import signal
+from continuity import verify, locate
 from render import CACHE, MOBILE, decode, peak, RATE as R
 
 subprocess.run(
@@ -20,16 +20,11 @@ res = resource.getrusage(resource.RUSAGE_CHILDREN)
 x = np.fromfile(CACHE / "bus.f32", "<f").reshape(-1, 2)
 print("Host CPU s", round(res.ru_utime + res.ru_stime, 3), "RSS KiB", res.ru_maxrss)
 dry = sum(decode(MOBILE / ("share_" + k + ".ogg"))[:R] for k in ["drums", "bass"]) * 10 ** (-1.1 / 20)
-off = np.argmax(signal.correlate(x[: R * 2, 0], dry[:, 0], "valid", method="fft"))
+off = locate(x[: R * 2, 0], dry[:, 0])
 print("Signal starts ms", off / 48, "peak dBTP", peak(x))
 snr = 10 * np.log10(np.mean(dry**2) / np.mean((dry - x[off : off + R]) ** 2))
 print("First second SNR vs bass and drums", snr)
-# The bass includes deliberate rests. Count runs of zero PCM rather than
-# failing on a musical rest that happens to lie below an arbitrary gate.
-nonzero = np.flatnonzero(abs(x).max(axis=1) > 0)
-gap = int(np.diff(nonzero).max()) - 1
-print("Longest digital gap (frames)", gap)
-assert gap < 48 and nonzero[-1] >= len(x) - 48
+print("Matched rests", verify(x[off:]))
 b = sum(
     decode(MOBILE / ("share_" + k + ".ogg"))[: 3 * R] for k in ["drums", "bass", "ensemble"]
 ) * 10 ** (-1.1 / 20)

@@ -13,8 +13,11 @@ def run(script, *params):
 
 
 run("bank", *(["--offline"] if args.offline else []))
+run("harmony")
 run("cues")
 run("render")
 run("review")
 run("check")
+run("continuity")
 run("takes")
+run("tuning_test")

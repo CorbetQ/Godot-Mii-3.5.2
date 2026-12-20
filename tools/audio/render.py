@@ -86,7 +86,8 @@ def bus(item):
     x = rack.track(events(track, slow), [60, 80][slow], bpm)
     fx = PRESETS["buses"]
     wet = fx["hall" if slow else "room"] | {"mix": SCORE["wet"][track][slow]}
-    x = loop_fx(x, [*fx["mix"], wet], bpm)
+    chain = [*fx["mix"], *fx.get("tracks", {}).get(track, []), wet]
+    x = loop_fx(x, chain, bpm)
     print(track, bpm, round(float(meter(x)), 2), round(float(abs(x).max()), 4), flush=True)
     np.save(CACHE / f"{track}{slow}.npy", x)
     save(CACHE / f"{track}{slow}.json", sorted(rack.sampler.used))
@@ -130,7 +131,9 @@ def finish():
     harmony = [k for k in SCORE["tracks"] if k not in ("drums", "bass")]
     other = sum(group(k) for k in harmony)
     slow = sum(group(k, 1) for k in harmony) + 0.68 * group("bass", 1)
-    fast_gain = float(gain(-22 - meter(drums + bass)))
+    # Leave space for the nylon and high mids to come forward in B. Apply
+    # the same gain once for both rhythm tracks in both arrangements.
+    fast_gain = float(gain(-22.9 - meter(drums + bass)))
     drums *= fast_gain
     bass *= fast_gain
     a = drums + bass

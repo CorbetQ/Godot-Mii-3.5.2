@@ -1,0 +1,63 @@
+{
+  "lufs": -22.77,
+  "true_peak": -7.59,
+  "mono": -23.35,
+  "longest_zero_run": 0,
+  "matched_rests": [],
+  "alignment": [
+    {
+      "at": 2,
+      "mix": "A",
+      "frame_offset": 0,
+      "correlation": 0.99865
+    },
+    {
+      "at": 10,
+      "mix": "B",
+      "frame_offset": 0,
+      "correlation": 0.99953
+    },
+    {
+      "at": 16,
+      "mix": "C",
+      "frame_offset": 213,
+      "correlation": 0.99978
+    },
+    {
+      "at": 23,
+      "mix": "C",
+      "frame_offset": 213,
+      "correlation": 0.99981
+    },
+    {
+      "at": 26,
+      "mix": "B",
+      "frame_offset": 191,
+      "correlation": 0.99952
+    },
+    {
+      "at": 31,
+      "mix": "B",
+      "frame_offset": 191,
+      "correlation": 0.99939
+    },
+    {
+      "at": 34,
+      "mix": "A",
+      "frame_offset": 191,
+      "correlation": 0.99949
+    },
+    {
+      "at": 38,
+      "mix": "C",
+      "frame_offset": 915,
+      "correlation": 0.99973
+    },
+    {
+      "at": 43,
+      "mix": "C",
+      "frame_offset": 915,
+      "correlation": 0.99976
+    }
+  ]
+}

@@ -48,13 +48,22 @@ def osc(w, phase, hz, duty=0.5):
     return tab[i] + (tab[i + 1] - tab[i]) * frac
 
 
-def analog(p, hz, t, m, rng):
+def fundamental_phase(y, hz):
+    """Estimate the sine phase in cycles from the body of a recorded attack."""
+    end = min(len(y), round(0.135 * R))
+    window = np.hanning(end)
+    ref = np.exp(-1j * TAU * np.cumsum(hz[:end] / R))
+    # A sine of zero phase projects onto the negative imaginary axis.
+    return np.angle(1j * np.sum(window * y[:end].mean(axis=1) * ref)) / TAU
+
+
+def analog(p, hz, t, m, rng, phase_offset=0):
     # Two-times oversampling for oscillator sync followed by a polyphase filter.
     sync = any(a.get("sync") for a in p["osc"])
     rate = R * (2 if sync else 1)
     f = np.repeat(hz, 2) if sync else hz
     time = np.arange(len(f)) / rate
-    root = np.cumsum(f / rate)
+    root = np.cumsum(f / rate) + phase_offset
     x = np.zeros_like(f)
     for a in p["osc"][:3]:
         ratio = 2 ** ((a.get("semi", 0) + a.get("cents", 0) / 100) / 12)
@@ -177,17 +186,18 @@ class Rack:
                 p.get("zone"),
             )
             if np.any(bend):
-                position = np.cumsum(2 ** (bend / 12)) - 1
+                position = np.r_[0, np.cumsum(2 ** (bend[:-1] / 12))]
                 y = np.stack(
                     [np.interp(position, np.arange(len(y)), c, left=0, right=0) for c in y.T], axis=1
                 )
             dry[: min(length, len(y))] = y[:length] * p.get("sample_gain", 1)
         voices = int(clip(p.get("unison", 1), 1, 8))
+        phase = fundamental_phase(dry, f) if p.get("align_phase") and "sample" in p else 0
         for det in np.linspace(-1, 1, voices) if voices > 1 else [0]:
             hz = f * 2 ** (det * p.get("spread", 0) / 1200)
             kind = p["engine"]
             if kind == "analog":
-                y = analog(p, hz, t, m, rng)
+                y = analog(p, hz, t, m, rng, phase)
             elif kind == "wave":
                 y = wave(p, hz, t, m, rng)
             elif kind == "fm":

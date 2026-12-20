@@ -32,7 +32,11 @@ Après le rendu, lancer `python tools/audio/studio.py`, puis ouvrir [l’atelier
 | Commande depuis la racine | Résultat |
 |---|---|
 | `python tools/audio/bank.py` | Acquisition HTTPS avec SHA-256, extraction sélective et audit dans PLAZA_BANK |
-| `python tools/audio/bank.py --offline` | Contrôle du cache et reconstruction de zones.json, audit.json et ignored.json |
+| `python tools/audio/bank.py --offline` | Contrôle du cache et reconstruction de zones.json, intonation.json, audit.json et ignored.json |
+| `python tools/audio/harmony.py` | Contrôle d’accords, d’attaques, de durées et de retours du motif aux deux tempos |
+| `python tools/audio/tuning_test.py` | Mesure des notes effectivement jouées avec et sans étalonnage, hors glissés |
+| `python tools/audio/continuity.py` | Vérifie que le détecteur distingue une respiration écrite de trois coupures artificielles |
+| `python tools/audio/compare.py /chemin/anciens-masters` | Crée Comparaison.wav et un lecteur HTML autonome à partir des deux jeux de masters A.wav, B.wav et C.wav |
 | `python tools/audio/cues.py` | Huit sons, masters PCM 24 bits, recette et PCM 16 bits pour le téléphone |
 | `python tools/audio/render.py` | Interprétation, pistes de travail, MIDI à 960 divisions par noire, WAV 24 bits, comparaison 160/192 et quatre flux dans mobile/art/hand |
 | `python tools/audio/render.py --mix` | Nouveau mix à partir des pistes .npy existantes, après un simple changement de gains |
@@ -43,9 +47,17 @@ Après le rendu, lancer `python tools/audio/studio.py`, puis ouvrir [l’atelier
 | `python tools/audio/bus_test.py` | Enregistrement et comparaison de la sortie réelle du mélangeur Godot sur Linux |
 | `python tools/audio/listen.py` | Démonstration de 45 secondes enregistrée sur le bus de sortie Godot après import, dans masters/Godot.wav |
 | `python tools/audio/takes.py` | Liste des prises réellement jouées par piste, crêtes et corrélations |
-| `bash android/test-apk.sh /chemin/absolu/MiiPlaza-2.1.10.apk` | Parcours sur les données du paquet signé, avec un écran GL ou Xvfb |
+| `bash android/test-apk.sh /chemin/absolu/MiiPlaza-2.1.11.apk` | Parcours sur les données du paquet signé, avec un écran GL ou Xvfb |
 
 Les commandes facultatives `python tools/audio/compose.py` et `python tools/audio/patches.py` **remplacent** respectivement la partition et les presets par les versions écrites dans les générateurs. Sauvegarder les éditions manuelles avant de les lancer. Le rendu ordinaire ne les appelle jamais. Le calcul du niveau utilise la pondération K de [l’Atelier](../../audio/like-you/render.py). L’éventuel numéro de série du conteneur Vorbis ne sert pas au contrôle de reproductibilité. Comparer les PCM décodés.
+
+## Vérifier la justesse et le rythme
+
+Le catalogue conserve les prises originales. `intonation.py` recherche un début de note soutenu et garde jusqu’à 4 ms d’amorce pour les attaques. Il mesure les cinq premiers partiels sur trois fenêtres à partir de la fréquence théorique de la zone. La médiane donne une correction en cents, appliquée pendant la transposition du sampler. Les percussions gardent leur hauteur. Les cordes restent disponibles dans le catalogue pour d’autres projets. La partition du partage ne les utilise plus. Le rendu de démonstration de chaque preset est indépendant de la musique livrée dans l’APK.
+
+`tuning_test.py` rejoue les gestes de la partition à travers le rack de production, aux vélocités et aux durées écrites. Pour chaque note, il chronomètre la première tranche de 2 ms qui atteint 20 % du niveau efficace maximal, puis estime la hauteur du partiel dominant en mono. Les notes volontairement glissées restent hors des statistiques. Le témoin sans correction utilise les points de départ de la version 2.1.10 sur la nouvelle partition.
+
+`listen.py` enregistre le mix Godot et recherche neuf extraits de la capture dans les masters. Les offsets doivent rester constants entre deux changements de tempo. Le test vérifie les silences numériques de 48 trames ou plus dans le signal décodé en comparant également le contexte stéréo qui les précède.
 
 ## Lire les sources
 

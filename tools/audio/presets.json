@@ -199,6 +199,24 @@
         0,
         0.3,
         0.032
+      ],
+      "lookahead_ms": [
+        "ms",
+        0,
+        50,
+        0
+      ],
+      "hold_ms": [
+        "ms",
+        0,
+        100,
+        12
+      ],
+      "reflection": [
+        "ratio",
+        0,
+        0.65,
+        0
       ]
     },
     "fm": {
@@ -248,10 +266,119 @@
     "bass": {
       "amp": [
         0.006,
-        0.41,
-        0.69,
-        0.085,
-        1.65
+        0.62,
+        0.64,
+        0.092,
+        1.41
+      ],
+      "tone": [
+        0.004,
+        0.182,
+        0.08,
+        0.08,
+        1.5
+      ],
+      "pitch": [
+        0.001,
+        0.08,
+        0,
+        0.1,
+        2
+      ],
+      "semi": 0,
+      "fine": 0,
+      "pan": 0,
+      "width": 0,
+      "poly": 12,
+      "mode": "mono",
+      "priority": "oldest",
+      "unison": 1,
+      "spread": 4,
+      "glide": 0.011,
+      "filter": "lowpass",
+      "cutoff": 1070,
+      "slope": 12,
+      "resonance": 0.707,
+      "drive": 1.12,
+      "tracking": 0.18,
+      "lfo": [
+        {
+          "shape": "sine",
+          "rate": 4.8,
+          "delay": 0.22,
+          "fade": 0.13,
+          "phase": 0,
+          "sync": 0
+        },
+        {
+          "shape": "triangle",
+          "rate": 0.37,
+          "delay": 0,
+          "fade": 0.2,
+          "phase": 0,
+          "sync": 0
+        },
+        {
+          "shape": "random",
+          "rate": 0.62,
+          "delay": 0,
+          "fade": 0.42,
+          "phase": 0,
+          "sync": 0
+        }
+      ],
+      "routes": [
+        [
+          "tone",
+          "cutoff",
+          0.89,
+          1
+        ]
+      ],
+      "fx": [],
+      "name": "Basse Feutre",
+      "engine": "analog",
+      "db": -11,
+      "sample": "bass",
+      "synth_gain": 0.04,
+      "align_phase": true,
+      "osc": [
+        {
+          "wave": "sine",
+          "level": 1,
+          "semi": 0,
+          "pw": 0.42,
+          "cents": 0,
+          "phase": 0,
+          "sync": false
+        },
+        {
+          "wave": "sine",
+          "level": 0.49,
+          "semi": 12,
+          "pw": 0.42,
+          "cents": 0,
+          "phase": 0,
+          "sync": false
+        },
+        {
+          "wave": "square",
+          "level": 0.18,
+          "semi": 0,
+          "pw": 0.42,
+          "cents": 0,
+          "phase": 0,
+          "sync": false
+        }
+      ]
+    },
+    "guitar": {
+      "amp": [
+        0.004,
+        0.53,
+        0.74,
+        0.19,
+        1.42
       ],
       "tone": [
         0.003,
@@ -270,18 +397,93 @@
       "semi": 0,
       "fine": 0,
       "pan": 0,
-      "width": 0,
+      "width": 1,
       "poly": 12,
-      "mode": "mono",
+      "mode": "poly",
       "priority": "oldest",
       "unison": 1,
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 1850,
+      "cutoff": 7000,
       "slope": 12,
       "resonance": 0.707,
-      "drive": 1.6,
+      "drive": 0.83,
+      "tracking": 0,
+      "lfo": [
+        {
+          "shape": "sine",
+          "rate": 4.8,
+          "delay": 0.22,
+          "fade": 0.13,
+          "phase": 0,
+          "sync": 0
+        },
+        {
+          "shape": "triangle",
+          "rate": 0.37,
+          "delay": 0,
+          "fade": 0.2,
+          "phase": 0,
+          "sync": 0
+        },
+        {
+          "shape": "random",
+          "rate": 0.62,
+          "delay": 0,
+          "fade": 0.42,
+          "phase": 0,
+          "sync": 0
+        }
+      ],
+      "routes": [],
+      "fx": [],
+      "name": "Guitare Papier",
+      "engine": "sample",
+      "db": -12.5,
+      "sample": "nylon",
+      "strum_ms": [
+        8,
+        18
+      ]
+    },
+    "piano": {
+      "amp": [
+        0.005,
+        1.4,
+        0.24,
+        0.181,
+        1.8
+      ],
+      "tone": [
+        0.003,
+        0.205,
+        0,
+        0.064,
+        1.85
+      ],
+      "pitch": [
+        0.001,
+        0.08,
+        0,
+        0.1,
+        2
+      ],
+      "semi": 0,
+      "fine": 0,
+      "pan": 0,
+      "width": 1,
+      "poly": 12,
+      "mode": "poly",
+      "priority": "oldest",
+      "unison": 1,
+      "spread": 4,
+      "glide": 0.024,
+      "filter": "lowpass",
+      "cutoff": 1180,
+      "slope": 12,
+      "resonance": 0.707,
+      "drive": 0.53,
       "tracking": 0.18,
       "lfo": [
         {
@@ -315,195 +517,25 @@
           "cutoff",
           0.75,
           1
+        ],
+        [
+          "tone",
+          "index",
+          0.2,
+          1
         ]
       ],
-      "fx": [],
-      "name": "Basse Feutre",
-      "engine": "analog",
-      "db": -11,
-      "sample": "bass",
-      "synth_gain": 0.122,
-      "osc": [
-        {
-          "wave": "sine",
-          "level": 1,
-          "semi": 0,
-          "pw": 0.42,
-          "cents": 0,
-          "phase": 0,
-          "sync": false
-        },
-        {
-          "wave": "triangle",
-          "level": 0.13,
-          "semi": 12,
-          "pw": 0.42,
-          "cents": 0,
-          "phase": 0,
-          "sync": false
-        },
-        {
-          "wave": "square",
-          "level": 0.02,
-          "semi": 0,
-          "pw": 0.42,
-          "cents": 0,
-          "phase": 0,
-          "sync": false
-        }
-      ]
-    },
-    "guitar": {
-      "amp": [
-        0.001,
-        0.47,
-        0.72,
-        0.23,
-        1.5
-      ],
-      "tone": [
-        0.003,
-        0.24,
-        0.1,
-        0.13,
-        2
-      ],
-      "pitch": [
-        0.001,
-        0.08,
-        0,
-        0.1,
-        2
-      ],
-      "semi": 0,
-      "fine": 0,
-      "pan": 0,
-      "width": 1,
-      "poly": 12,
-      "mode": "poly",
-      "priority": "oldest",
-      "unison": 1,
-      "spread": 4,
-      "glide": 0.024,
-      "filter": "lowpass",
-      "cutoff": 7100,
-      "slope": 12,
-      "resonance": 0.707,
-      "drive": 0.83,
-      "tracking": 0.18,
-      "lfo": [
-        {
-          "shape": "sine",
-          "rate": 4.8,
-          "delay": 0.22,
-          "fade": 0.13,
-          "phase": 0,
-          "sync": 0
-        },
-        {
-          "shape": "triangle",
-          "rate": 0.37,
-          "delay": 0,
-          "fade": 0.2,
-          "phase": 0,
-          "sync": 0
-        },
-        {
-          "shape": "random",
-          "rate": 0.62,
-          "delay": 0,
-          "fade": 0.42,
-          "phase": 0,
-          "sync": 0
-        }
-      ],
-      "routes": [],
-      "fx": [],
-      "name": "Guitare Papier",
-      "engine": "sample",
-      "db": -14,
-      "sample": "nylon",
-      "strum_ms": [
-        8,
-        18
-      ]
-    },
-    "piano": {
-      "amp": [
-        0.005,
-        1.4,
-        0.15,
-        0.22,
-        2
-      ],
-      "tone": [
-        0.003,
-        0.24,
-        0.1,
-        0.13,
-        2
-      ],
-      "pitch": [
-        0.001,
-        0.08,
-        0,
-        0.1,
-        2
-      ],
-      "semi": 0,
-      "fine": 0,
-      "pan": 0,
-      "width": 1,
-      "poly": 12,
-      "mode": "poly",
-      "priority": "oldest",
-      "unison": 1,
-      "spread": 4,
-      "glide": 0.024,
-      "filter": "lowpass",
-      "cutoff": 6800,
-      "slope": 12,
-      "resonance": 0.707,
-      "drive": 0.83,
-      "tracking": 0.18,
-      "lfo": [
-        {
-          "shape": "sine",
-          "rate": 4.8,
-          "delay": 0.22,
-          "fade": 0.13,
-          "phase": 0,
-          "sync": 0
-        },
-        {
-          "shape": "triangle",
-          "rate": 0.37,
-          "delay": 0,
-          "fade": 0.2,
-          "phase": 0,
-          "sync": 0
-        },
-        {
-          "shape": "random",
-          "rate": 0.62,
-          "delay": 0,
-          "fade": 0.42,
-          "phase": 0,
-          "sync": 0
-        }
-      ],
-      "routes": [],
       "fx": [
         {
           "type": "chorus",
-          "mix": 0.105,
-          "rate": 0.55,
-          "depth": 0.32
+          "mix": 0.072,
+          "rate": 0.39,
+          "depth": 0.092
         }
       ],
       "name": "Piano Velours",
       "engine": "fm",
-      "db": -24,
+      "db": -26,
       "ops": [
         {
           "env": [
@@ -522,7 +554,7 @@
           "out": 0.94,
           "from": [
             0,
-            0.34,
+            0.18,
             0.085,
             0
           ]
@@ -579,13 +611,13 @@
             0.18,
             2
           ],
-          "ratio": 6.96,
+          "ratio": 7,
           "fixed": 0,
           "level": 1,
           "velocity": 0.7,
           "track": -0.12,
           "feedback": 0.06,
-          "out": 0.016,
+          "out": 0.012,
           "from": [
             0,
             0,
@@ -597,11 +629,11 @@
     },
     "flute": {
       "amp": [
-        0.042,
-        0.32,
-        0.78,
-        0.118,
-        1.1
+        0.026,
+        0.49,
+        0.7,
+        0.135,
+        1.25
       ],
       "tone": [
         0.003,
@@ -628,11 +660,11 @@
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 6400,
+      "cutoff": 1260,
       "slope": 12,
       "resonance": 0.707,
-      "drive": 0.83,
-      "tracking": 0.18,
+      "drive": 0.5,
+      "tracking": 0,
       "lfo": [
         {
           "shape": "sine",
@@ -663,40 +695,40 @@
         [
           "lfo1",
           "pitch",
-          0.065,
+          0.025,
           1
         ],
         [
           "lfo3",
           "morph",
-          0.11,
+          0.07,
           1
         ],
         [
           "tone",
           "noise",
-          0.04,
+          0.022,
           1
         ]
       ],
       "fx": [],
       "name": "Flûte Horizon",
       "engine": "wave",
-      "db": -20,
+      "db": -22.5,
       "tables": [
-        "air",
-        "reed"
+        "sine",
+        "air"
       ],
-      "breath": 0.043,
-      "morph": 0.11
+      "breath": 0.021,
+      "morph": 0.25
     },
     "ask": {
       "amp": [
-        0.004,
-        0.15,
-        0.03,
-        0.0675,
-        2
+        0.007,
+        0.4,
+        0.39,
+        0.136,
+        1.32
       ],
       "tone": [
         0.003,
@@ -714,7 +746,7 @@
       ],
       "semi": 0,
       "fine": 0,
-      "pan": -0.21,
+      "pan": -0.12,
       "width": 1,
       "poly": 12,
       "mode": "poly",
@@ -723,10 +755,10 @@
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 5200,
+      "cutoff": 1900,
       "slope": 12,
       "resonance": 0.707,
-      "drive": 0.83,
+      "drive": 0.53,
       "tracking": 0.18,
       "lfo": [
         {
@@ -758,12 +790,12 @@
       "fx": [],
       "name": "Bulle Aller",
       "engine": "fm",
-      "db": -19,
+      "db": -20,
       "ops": [
         {
           "env": [
             0.001,
-            0.16,
+            0.63,
             0.68,
             0.18,
             2
@@ -777,7 +809,7 @@
           "out": 0.94,
           "from": [
             0,
-            0.055,
+            0.08,
             0.085,
             0
           ]
@@ -785,17 +817,17 @@
         {
           "env": [
             0.001,
-            0.5,
-            0.06,
-            0.18,
-            2
+            0.104,
+            0.015,
+            0.044,
+            2.4
           ],
           "ratio": 2,
           "fixed": 0,
           "level": 1,
           "velocity": 0.7,
           "track": -0.12,
-          "feedback": 0.08,
+          "feedback": 0,
           "out": 0,
           "from": [
             0,
@@ -807,18 +839,18 @@
         {
           "env": [
             0.001,
-            0.19,
-            0.04,
-            0.18,
-            2
+            0.065,
+            0,
+            0.025,
+            2.7
           ],
-          "ratio": 3,
+          "ratio": 4,
           "fixed": 0,
           "level": 1,
           "velocity": 0.7,
           "track": -0.12,
           "feedback": 0,
-          "out": 0.055,
+          "out": 0.11,
           "from": [
             0,
             0,
@@ -829,18 +861,18 @@
         {
           "env": [
             0.001,
-            0.07,
-            0,
-            0.18,
-            2
+            0.46,
+            0.36,
+            0.085,
+            1.53
           ],
-          "ratio": 6.96,
+          "ratio": 2,
           "fixed": 0,
           "level": 1,
           "velocity": 0.7,
           "track": -0.12,
-          "feedback": 0.06,
-          "out": 0.016,
+          "feedback": 0,
+          "out": 0.24,
           "from": [
             0,
             0,
@@ -849,16 +881,16 @@
           ]
         }
       ],
-      "sweep": 5,
-      "sweep_s": 0.042
+      "sweep": 0.32,
+      "sweep_s": 0.025
     },
     "reply": {
       "amp": [
-        0.004,
-        0.32,
-        0.03,
-        0.14400000000000002,
-        2
+        0.007,
+        0.61,
+        0.39,
+        0.2074,
+        1.32
       ],
       "tone": [
         0.003,
@@ -876,7 +908,7 @@
       ],
       "semi": 0,
       "fine": 0,
-      "pan": 0.32,
+      "pan": 0.17,
       "width": 1,
       "poly": 12,
       "mode": "poly",
@@ -885,10 +917,10 @@
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 3150,
+      "cutoff": 1450,
       "slope": 12,
       "resonance": 0.707,
-      "drive": 0.83,
+      "drive": 0.53,
       "tracking": 0.18,
       "lfo": [
         {
@@ -925,7 +957,7 @@
         {
           "env": [
             0.001,
-            0.16,
+            0.63,
             0.68,
             0.18,
             2
@@ -939,7 +971,7 @@
           "out": 0.94,
           "from": [
             0,
-            0.055,
+            0.045,
             0.085,
             0
           ]
@@ -947,17 +979,17 @@
         {
           "env": [
             0.001,
-            0.5,
-            0.06,
-            0.18,
-            2
+            0.104,
+            0.015,
+            0.044,
+            2.4
           ],
           "ratio": 2,
           "fixed": 0,
           "level": 1,
           "velocity": 0.7,
           "track": -0.12,
-          "feedback": 0.08,
+          "feedback": 0,
           "out": 0,
           "from": [
             0,
@@ -969,18 +1001,18 @@
         {
           "env": [
             0.001,
-            0.19,
-            0.04,
-            0.18,
-            2
+            0.065,
+            0,
+            0.025,
+            2.7
           ],
-          "ratio": 3,
+          "ratio": 4,
           "fixed": 0,
           "level": 1,
           "velocity": 0.7,
           "track": -0.12,
           "feedback": 0,
-          "out": 0.055,
+          "out": 0.04,
           "from": [
             0,
             0,
@@ -991,18 +1023,18 @@
         {
           "env": [
             0.001,
-            0.07,
-            0,
-            0.18,
-            2
+            0.46,
+            0.36,
+            0.085,
+            1.53
           ],
-          "ratio": 6.96,
+          "ratio": 2,
           "fixed": 0,
           "level": 1,
           "velocity": 0.7,
           "track": -0.12,
-          "feedback": 0.06,
-          "out": 0.016,
+          "feedback": 0,
+          "out": 0.24,
           "from": [
             0,
             0,
@@ -1011,86 +1043,15 @@
           ]
         }
       ],
-      "sweep": -0.8,
-      "sweep_s": 0.042
+      "sweep": 0.06,
+      "sweep_s": 0.025
     },
     "strings": {
       "amp": [
-        0.002,
-        0.39,
-        0.78,
-        0.23,
-        1
-      ],
-      "tone": [
         0.003,
-        0.24,
-        0.1,
-        0.13,
-        2
-      ],
-      "pitch": [
-        0.001,
-        0.08,
-        0,
-        0.1,
-        2
-      ],
-      "semi": 0,
-      "fine": 0,
-      "pan": 0,
-      "width": 1,
-      "poly": 12,
-      "mode": "poly",
-      "priority": "oldest",
-      "unison": 1,
-      "spread": 4,
-      "glide": 0.024,
-      "filter": "lowpass",
-      "cutoff": 8600,
-      "slope": 12,
-      "resonance": 0.707,
-      "drive": 0.83,
-      "tracking": 0.18,
-      "lfo": [
-        {
-          "shape": "sine",
-          "rate": 4.8,
-          "delay": 0.22,
-          "fade": 0.13,
-          "phase": 0,
-          "sync": 0
-        },
-        {
-          "shape": "triangle",
-          "rate": 0.37,
-          "delay": 0,
-          "fade": 0.2,
-          "phase": 0,
-          "sync": 0
-        },
-        {
-          "shape": "random",
-          "rate": 0.62,
-          "delay": 0,
-          "fade": 0.42,
-          "phase": 0,
-          "sync": 0
-        }
-      ],
-      "routes": [],
-      "fx": [],
-      "name": "Cordes Courtes",
-      "engine": "sample",
-      "db": -0.5,
-      "sample": "violin"
-    },
-    "bow": {
-      "amp": [
-        0.105,
-        0.48,
-        0.8,
-        0.44,
+        0.27,
+        0.46,
+        0.12,
         1
       ],
       "tone": [
@@ -1151,17 +1112,17 @@
       ],
       "routes": [],
       "fx": [],
-      "name": "Archet",
+      "name": "Cordes Courtes",
       "engine": "sample",
-      "db": -4,
-      "sample": "cello"
+      "db": -2.5,
+      "sample": "violin"
     },
-    "pad": {
+    "bow": {
       "amp": [
-        0.32,
-        0.42,
-        0.76,
-        0.58,
+        0.048,
+        0.51,
+        0.73,
+        0.24,
         1.1
       ],
       "tone": [
@@ -1185,11 +1146,89 @@
       "poly": 12,
       "mode": "poly",
       "priority": "oldest",
+      "unison": 1,
+      "spread": 4,
+      "glide": 0.024,
+      "filter": "lowpass",
+      "cutoff": 2000,
+      "slope": 12,
+      "resonance": 0.707,
+      "drive": 0.83,
+      "tracking": 0.09,
+      "lfo": [
+        {
+          "shape": "sine",
+          "rate": 4.8,
+          "delay": 0.22,
+          "fade": 0.13,
+          "phase": 0,
+          "sync": 0
+        },
+        {
+          "shape": "triangle",
+          "rate": 0.37,
+          "delay": 0,
+          "fade": 0.2,
+          "phase": 0,
+          "sync": 0
+        },
+        {
+          "shape": "random",
+          "rate": 0.62,
+          "delay": 0,
+          "fade": 0.42,
+          "phase": 0,
+          "sync": 0
+        }
+      ],
+      "routes": [],
+      "fx": [
+        {
+          "type": "eq",
+          "db": -3,
+          "hz": 2070,
+          "q": 0.8
+        }
+      ],
+      "name": "Archet",
+      "engine": "sample",
+      "db": -9,
+      "sample": "cello"
+    },
+    "pad": {
+      "amp": [
+        0.32,
+        0.82,
+        0.79,
+        0.39,
+        1.3
+      ],
+      "tone": [
+        0.003,
+        0.24,
+        0.1,
+        0.13,
+        2
+      ],
+      "pitch": [
+        0.001,
+        0.08,
+        0,
+        0.1,
+        2
+      ],
+      "semi": 0,
+      "fine": 0,
+      "pan": 0,
+      "width": 1.65,
+      "poly": 12,
+      "mode": "poly",
+      "priority": "oldest",
       "unison": 2,
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 2600,
+      "cutoff": 1560,
       "slope": 12,
       "resonance": 0.707,
       "drive": 0.83,
@@ -1224,24 +1263,19 @@
         [
           "lfo2",
           "morph",
-          0.25,
-          1
-        ],
-        [
-          "lfo3",
-          "pitch",
-          0.022,
+          0.19,
           1
         ]
       ],
       "fx": [],
       "name": "Nappe Lecture",
       "engine": "wave",
-      "db": -33,
+      "db": -30,
       "tables": [
-        "triangle",
+        "sine",
         "air"
       ],
+      "morph": 0.53,
       "breath": 0.012
     },
     "wood": {
@@ -1277,7 +1311,7 @@
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 5100,
+      "cutoff": 2600,
       "slope": 12,
       "resonance": 0.707,
       "drive": 0.83,
@@ -1312,35 +1346,35 @@
       "fx": [],
       "name": "Bois Tactile",
       "engine": "physical",
-      "db": -17,
+      "db": -14,
       "model": "modal",
       "modes": [
         [
           1,
           1,
-          0.022
+          0.032
         ],
         [
           1.81,
-          0.59,
-          0.009
+          0.47,
+          0.011
         ]
       ]
     },
     "kick": {
       "amp": [
-        0.0012,
+        0.0008,
         0.155,
         0,
         0.005,
-        2.1
+        1.8
       ],
       "tone": [
-        0.003,
-        0.24,
-        0.1,
-        0.13,
-        2
+        0.0004,
+        0.015,
+        0,
+        0.005,
+        1.8
       ],
       "pitch": [
         0.001,
@@ -1360,11 +1394,11 @@
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 790,
+      "cutoff": 860,
       "slope": 12,
       "resonance": 0.707,
-      "drive": 0.83,
-      "tracking": 0.18,
+      "drive": 1.55,
+      "tracking": 0,
       "lfo": [
         {
           "shape": "sine",
@@ -1391,11 +1425,24 @@
           "sync": 0
         }
       ],
-      "routes": [],
+      "routes": [
+        [
+          "tone",
+          "noise",
+          0.33,
+          1
+        ],
+        [
+          "tone",
+          "cutoff",
+          1.4,
+          1
+        ]
+      ],
       "fx": [],
       "name": "Grosse Caisse",
       "engine": "analog",
-      "db": -12,
+      "db": -16,
       "osc": [
         {
           "wave": "sine",
@@ -1405,10 +1452,28 @@
           "cents": 0,
           "phase": 0,
           "sync": false
+        },
+        {
+          "wave": "sine",
+          "level": 0.38,
+          "semi": 12,
+          "pw": 0.42,
+          "cents": 0,
+          "phase": 0,
+          "sync": false
+        },
+        {
+          "wave": "sine",
+          "level": 0.12,
+          "semi": 24,
+          "pw": 0.42,
+          "cents": 0,
+          "phase": 0,
+          "sync": false
         }
       ],
       "sweep": 12.3,
-      "sweep_s": 0.053
+      "sweep_s": 0.034
     },
     "glass": {
       "amp": [
@@ -1560,13 +1625,13 @@
             0.18,
             2
           ],
-          "ratio": 6.96,
+          "ratio": 7,
           "fixed": 0,
           "level": 1,
           "velocity": 0.7,
           "track": -0.12,
           "feedback": 0.06,
-          "out": 0.016,
+          "out": 0.012,
           "from": [
             0,
             0,
@@ -1746,11 +1811,11 @@
         1.2
       ],
       "tone": [
-        0.003,
-        0.24,
-        0.1,
-        0.13,
-        2
+        0.002,
+        0.178,
+        0,
+        0.065,
+        1.25
       ],
       "pitch": [
         0.001,
@@ -1762,17 +1827,17 @@
       "semi": 0,
       "fine": 0,
       "pan": 0,
-      "width": 1,
+      "width": 1.7,
       "poly": 12,
       "mode": "poly",
       "priority": "oldest",
-      "unison": 1,
-      "spread": 4,
+      "unison": 2,
+      "spread": 0,
       "glide": 0.024,
-      "filter": "lowpass",
-      "cutoff": 11500,
+      "filter": "bandpass",
+      "cutoff": 4580,
       "slope": 12,
-      "resonance": 0.707,
+      "resonance": 0.82,
       "drive": 0.83,
       "tracking": 0.18,
       "lfo": [
@@ -1801,14 +1866,22 @@
           "sync": 0
         }
       ],
-      "routes": [],
+      "routes": [
+        [
+          "tone",
+          "noise",
+          0.35,
+          1
+        ]
+      ],
       "fx": [],
       "name": "HandClap",
-      "engine": "sample",
-      "db": -17,
+      "engine": "analog",
+      "db": -15,
       "sample": "HandClap",
       "group": 1,
-      "off_by": 1
+      "off_by": 1,
+      "osc": []
     },
     "EggShaker": {
       "amp": [
@@ -1843,7 +1916,7 @@
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 11500,
+      "cutoff": 11100,
       "slope": 12,
       "resonance": 0.707,
       "drive": 0.83,
@@ -1878,7 +1951,7 @@
       "fx": [],
       "name": "EggShaker",
       "engine": "sample",
-      "db": -19,
+      "db": -14,
       "sample": "EggShaker",
       "group": 1,
       "off_by": 1
@@ -1916,7 +1989,7 @@
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 11500,
+      "cutoff": 5100,
       "slope": 12,
       "resonance": 0.707,
       "drive": 0.83,
@@ -1951,7 +2024,7 @@
       "fx": [],
       "name": "Claves",
       "engine": "sample",
-      "db": -22,
+      "db": -24,
       "sample": "Claves",
       "group": 1,
       "off_by": 1
@@ -1989,7 +2062,7 @@
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 11500,
+      "cutoff": 11100,
       "slope": 12,
       "resonance": 0.707,
       "drive": 0.83,
@@ -2024,7 +2097,7 @@
       "fx": [],
       "name": "Bongos",
       "engine": "sample",
-      "db": -20,
+      "db": -21,
       "sample": "Bongos",
       "group": 1,
       "off_by": 1
@@ -2062,7 +2135,7 @@
       "spread": 4,
       "glide": 0.024,
       "filter": "lowpass",
-      "cutoff": 11500,
+      "cutoff": 11100,
       "slope": 12,
       "resonance": 0.707,
       "drive": 0.83,
@@ -2097,7 +2170,7 @@
       "fx": [],
       "name": "CajonFlamenco",
       "engine": "sample",
-      "db": -25,
+      "db": -23,
       "sample": "CajonFlamenco",
       "group": 1,
       "off_by": 1
@@ -2115,9 +2188,11 @@
     },
     "room": {
       "type": "room",
-      "decay": 0.43,
-      "pre": 0.012,
-      "mix": 0.105
+      "decay": 1.5,
+      "pre": 0.017,
+      "hp": 165,
+      "lp": 7300,
+      "mix": 0.2
     },
     "mix": [
       {
@@ -2126,10 +2201,130 @@
       },
       {
         "type": "eq",
-        "hz": 290,
-        "db": -0.9,
-        "q": 0.7
+        "hz": 565,
+        "db": 2.3,
+        "q": 0.64
       }
-    ]
+    ],
+    "tracks": {
+      "drums": [
+        {
+          "type": "highpass",
+          "hz": 89
+        },
+        {
+          "type": "compress",
+          "db": -13,
+          "ratio": 1.8,
+          "lookahead_ms": 5,
+          "hold_ms": 18
+        }
+      ],
+      "bass": [
+        {
+          "type": "highpass",
+          "hz": 89
+        },
+        {
+          "type": "eq",
+          "hz": 135,
+          "db": -3.3,
+          "q": 0.69
+        },
+        {
+          "type": "compress",
+          "db": -14,
+          "ratio": 2.3,
+          "lookahead_ms": 11,
+          "hold_ms": 28
+        },
+        {
+          "type": "eq",
+          "hz": 710,
+          "db": 6.6,
+          "q": 0.63
+        }
+      ],
+      "nylon": [
+        {
+          "type": "highpass",
+          "hz": 116
+        },
+        {
+          "type": "eq",
+          "hz": 1040,
+          "db": 5.3,
+          "q": 0.66
+        },
+        {
+          "type": "compress",
+          "db": -18,
+          "ratio": 2.2,
+          "lookahead_ms": 7
+        },
+        {
+          "type": "width",
+          "amount": 1.1,
+          "reflection": 0.22
+        }
+      ],
+      "keys": [
+        {
+          "type": "highpass",
+          "hz": 108
+        },
+        {
+          "type": "compress",
+          "db": -17,
+          "ratio": 1.8,
+          "lookahead_ms": 9
+        },
+        {
+          "type": "width",
+          "amount": 1.1,
+          "reflection": 0.36
+        }
+      ],
+      "air": [
+        {
+          "type": "highpass",
+          "hz": 143
+        },
+        {
+          "type": "width",
+          "amount": 1.4,
+          "reflection": 0.4
+        }
+      ],
+      "question": [
+        {
+          "type": "highpass",
+          "hz": 195
+        },
+        {
+          "type": "width",
+          "amount": 1.5,
+          "reflection": 0.48
+        }
+      ],
+      "answer": [
+        {
+          "type": "highpass",
+          "hz": 170
+        },
+        {
+          "type": "compress",
+          "db": -15,
+          "ratio": 2.2,
+          "lookahead_ms": 7,
+          "hold_ms": 20
+        },
+        {
+          "type": "width",
+          "amount": 1.34,
+          "reflection": 0.43
+        }
+      ]
+    }
   }
 }

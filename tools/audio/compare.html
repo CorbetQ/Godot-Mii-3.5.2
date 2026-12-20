@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De main en main · Écoute comparative</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f3ef;color:#212437;font:1rem/1.5 system-ui,sans-serif}
+main{width:min(95%,620px);margin:clamp(18px,7vh,80px) auto;padding:10px}
+header{display:flex;align-items:center;gap:12px;color:#c81734;font-size:.81rem;font-weight:850;letter-spacing:.1em}
+svg{background:#d41636;padding:8px;border-radius:13px;width:42px}
+h1{font-size:clamp(1.95rem,7vw,3rem);line-height:1.04;letter-spacing:-.05em;margin:24px 0 10px}
+p{margin:0 0 22px}
+aside,small,p{color:#55586a}
+section{padding:clamp(13px,4vw,25px);background:white;border-radius:24px;box-shadow:0 8px 26px #1622340d}
+button{color:inherit;background:#f2f3f6;border:0;border-radius:15px;cursor:pointer;font:inherit;font-weight:700;min-height:48px;display:block;flex:1;padding:8px 1px}
+button:focus-visible{outline:3px solid #1263af;outline-offset:2px}
+button[aria-pressed=true]{background:#212437;color:white}
+nav,.versions,footer{display:flex;gap:6px;align-items:center}
+.versions button{padding:13px 0}
+.versions small{color:inherit;font-weight:550;display:block}
+.versions button[aria-pressed=true],#go{background:#cb1535;color:white}
+#go{width:100%;margin-top:15px;font-size:1.06rem}
+#scope{display:flex;gap:2px;align-items:center;height:98px;margin:12px 0}
+i{flex:1;background:#dfe0e6;border-radius:4px}
+i.past{background:#cb1535}
+footer{justify-content:space-between;font-size:.84rem;margin-top:16px;font-weight:650;font-variant-numeric:tabular-nums}
+aside{padding:20px 4px;line-height:1.5}
+#label{font-weight:750;color:#282b3c}
+@media(max-width:420px){nav{font-size:.87rem}#scope{gap:1px}}
+</style>
+<main>
+<header><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9 22 2 15 22 10 14 2 9M10 14 22 2"/></svg>MII PLAZA · PARTAGE</header>
+<h1>De main en main</h1>
+<p>Écoute quatre mesures en boucle. Bascule entre les deux versions sans perdre le tempo.</p>
+<section>
+<nav aria-label="Écran du partage">
+<button>Choix</button><button>Réglages</button><button>Lecture</button>
+</nav>
+<footer><span id="tempo"></span><span id="meter"></span></footer>
+<div id="scope" aria-hidden="true"></div>
+<div class="versions" role="group" aria-label="Enregistrement">
+<button>Avant<small>2.1.10</small></button>
+<button>Après<small>2.1.11</small></button>
+</div>
+<button id="go">Écouter</button>
+</section>
+<aside aria-live="polite"><div id="label"></div><span id="tip"></span></aside>
+<small>Extraits stéréo ramenés à −22 LUFS avant encodage. Lecture locale, sans connexion.</small>
+</main>
+<script>
+const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('nav button')], variants=[...document.querySelectorAll('.versions button')];
+const peaks=__PEAKS__, starts=[0,7.75,15.5,23.25,31,41.25];
+const tips=[
+  ['Basse et percussions','Suis la basse. La grosse caisse marque le premier temps et laisse respirer la fin de la quatrième mesure.'],
+  ['Question et réponse','Repère la flûte puis la réponse à la guitare. Sur la troisième mesure, écoute la place laissée à la mélodie.'],
+  ['Lecture du QR et des notices','Compare les cordes entre 5 et 7 secondes. Elles soutiennent désormais la phrase sous la guitare.']
+];
+let ctx,buff,scene=1,version=1,offset=0,startTime=0,nodes=[],frame=0;
+const duration=()=>scene===2?10:7.5;
+const phase=()=>nodes.length?Math.max(0,ctx.currentTime-startTime)%duration():offset;
+const bars=peaks[0].map(()=>$('#scope').appendChild(document.createElement('i')));
+function draw(){
+  let f=phase()/duration();
+  $('#meter').textContent='Mesure '+(1+Math.floor(f*4))+' / 4';
+  bars.forEach((b,i)=>b.classList.toggle('past',i<bars.length*f));
+  if(nodes.length)frame=requestAnimationFrame(draw);
+}
+function refresh(){
+  cancelAnimationFrame(frame);
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===scene)));
+  variants.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===version)));
+  $('#tempo').textContent=(scene===2?'96':'128')+' BPM';
+  $('#label').textContent=tips[scene][0];
+  $('#tip').textContent=tips[scene][1];
+  $('#go').textContent=nodes.length?'Pause':'Écouter';
+  bars.forEach((b,i)=>b.style.height=peaks[scene*2+version][i]+'%');
+  draw();
+}
+function pause(){
+  offset=phase();
+  for(const [src,g] of nodes){
+    g.gain.cancelScheduledValues(ctx.currentTime);
+    g.gain.setTargetAtTime(0,ctx.currentTime,.005);
+    src.stop(ctx.currentTime+.035);
+  }
+  nodes=[];
+}
+function play(){
+  const when=ctx.currentTime+.025;
+  startTime=when-offset;
+  nodes=variants.map((_,i)=>{
+    const src=ctx.createBufferSource(),g=ctx.createGain();
+    src.buffer=buff;src.loop=true;
+    src.loopStart=starts[scene*2+i];src.loopEnd=src.loopStart+duration();
+    src.connect(g).connect(ctx.destination);
+    g.gain.setValueAtTime(0,when);
+    g.gain.linearRampToValueAtTime(i===version?1:0,when+.012);
+    src.start(when,src.loopStart+offset);
+    return [src,g];
+  });
+}
+tabs.forEach((b,i)=>b.onclick=()=>{
+  if(scene===i)return;
+  const live=nodes.length>0;
+  if(live)pause();
+  offset=0;scene=i;
+  if(live)play();
+  refresh();
+});
+variants.forEach((b,i)=>b.onclick=()=>{
+  version=i;
+  nodes.forEach(([,g],k)=>{
+    g.gain.cancelScheduledValues(ctx.currentTime);
+    g.gain.setTargetAtTime(i===k?1:0,ctx.currentTime,.009);
+  });
+  refresh();
+});
+$('#go').onclick=async()=>{
+  if(nodes.length){pause();refresh();return}
+  $('#go').disabled=true;
+  try{
+    ctx??=new AudioContext();
+    await ctx.resume();
+    if(!buff){
+      const bin=atob('__AUDIO__');
+      buff=await ctx.decodeAudioData(Uint8Array.from(bin,ch=>ch.charCodeAt(0)).buffer);
+    }
+    play();refresh();
+  }catch(err){$('#tip').textContent='Ouvre ce fichier dans un navigateur compatible avec Web Audio.'}
+  finally{$('#go').disabled=false}
+};
+refresh();
+</script>
+</html>

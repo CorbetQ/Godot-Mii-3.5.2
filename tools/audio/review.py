@@ -181,6 +181,10 @@ def proof():
         before, after = events(track, 0), events(track, 1)
         assert [e["note"] for e in before] == [e["note"] for e in after], track
         assert not percussion.intersection(e["id"] for e in after)
+        # Keep the optional string library available for the studio only.
+        for note in before + after:
+            preset = PRESETS["patches"][note["id"]] | note.get("patch", {})
+            assert preset.get("sample") not in {"violin", "cello"}, (track, note)
         notes += len(before)
     stems = [decode(MOBILE / (n + ".ogg")) for n in NAMES]
     assert [len(x) for x in stems] == [2880000] * 3 + [3840000]

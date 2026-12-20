@@ -9,6 +9,7 @@ from scipy import signal
 import soundfile as sf
 from fractions import Fraction
 import py7zr
+from intonation import calibrate
 
 ROOT = Path(__file__).resolve().parent
 CACHE = Path(os.environ.get("PLAZA_BANK", Path.home() / ".cache/plaza-instruments")).resolve()
@@ -294,6 +295,12 @@ def catalogue():
         )
         i = layers.index(z["layer"])
         z["vel"] = [1 + 127 * i // len(layers), 127 * (i + 1) // len(layers)]
+    calibration = {}
+    for z in zones:
+        details = calibrate(z, *read(z["path"]))
+        if details is not None:
+            calibration[z["path"]] = details
+    save(CACHE / "intonation.json", calibration)
     save(CACHE / "zones.json", zones)
     save(CACHE / "audit.json", report)
     save(CACHE / "ignored.json", unsupported)

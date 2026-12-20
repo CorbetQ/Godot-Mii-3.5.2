@@ -1,7 +1,7 @@
 """48 kHz offline DSP. Envelopes in seconds, frequencies in Hz, gains in dB."""
 
 import numpy as np
-from scipy import signal
+from scipy import ndimage, signal
 from bank import RATE as R
 from functools import lru_cache
 
@@ -152,11 +152,32 @@ def block(x, b, bpm, side=None):
             ratio = clip(b.get("ratio", 2), 1, 30)
             if mode == "limit":
                 f = np.minimum(1, threshold / (level + 1e-8))
+            elif b.get("lookahead_ms", 0) > 0:
+                # Offline stereo-linked peak control. Hold the loudest nearby
+                # transient, then round both shoulders of its gain envelope.
+                # Symmetric filtering changes the gain, never the event position.
+                lead = round(R * clip(b["lookahead_ms"], 0.1, 50) * 0.001)
+                hold = round(R * clip(b.get("hold_ms", 12), 0, 100) * 0.001)
+                detector = ndimage.maximum_filter1d(level, 2 * lead + 1 + hold, origin=hold // 2)
+                f = np.minimum(1, (threshold / (detector + 1e-8)) ** (1 - 1 / ratio))
+                for _ in range(2):
+                    f = ndimage.uniform_filter1d(f, lead + 1)
             else:
                 f = np.minimum(1, (threshold / (track(b.get("attack_ms", 10)) + 1e-8)) ** (1 - 1 / ratio))
         return x * f[:, None]
     if mode == "width":
-        return pan_width(x, b.get("amount", 1))
+        y = pan_width(x, b.get("amount", 1))
+        reflection = clip(b.get("reflection", 0), 0, 0.65)
+        if reflection:
+            # Early side reflections, above the bass register. The centre
+            # stays sample-identical when folded down to a mono speaker.
+            centre = filt(filt(x.mean(axis=1), 227, "highpass"), 4900)
+            for delay_ms, weight in ((8.3, 0.75), (13.7, -0.5), (21.5, 0.43)):
+                lag = round(delay_ms * R / 1000)
+                tap = centre[:-lag] * (reflection * weight)
+                y[lag:, 0] += tap
+                y[lag:, 1] -= tap
+        return y
     if mode in ("room", "hall", "plate"):
         ir = impulse(
             mode,
@@ -229,11 +250,16 @@ def loop_fx(x, chain, bpm):
         pad = size
     previous = np.zeros_like(x[-pad:])
     for index in range(3):
-        ahead = x[:pad] if index < 2 else np.zeros_like(x[:pad])
+        # Feed the next downbeat to lookahead detectors on the verification
+        # pass as well. A held note can span the last and first measures.
+        ahead = x[:pad]
         wet = effects(np.concatenate([previous, x, ahead]), chain, bpm)[pad : pad + size].astype("f")
         if index == 1:
             centre = wet
-        if index == 2 and all(b["type"] in ("eq", "highpass", "room", "hall") for b in chain):
+        if index == 2 and all(
+            b["type"] in ("eq", "highpass", "lowpass", "room", "hall", "compress", "width")
+            for b in chain
+        ):
             if not np.allclose(centre, wet, atol=2e-6):
                 raise ValueError("Unsettled effect return")
         previous = x[-pad:]

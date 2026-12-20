@@ -10,6 +10,31 @@ from studio import Desk, HTTPServer, FX
 from render import meter, CACHE, events
 
 
+def timing():
+    from synth import fundamental_phase
+    from dsp import block, TAU, gain
+    from render import PRESETS, RATE
+
+    t = np.arange(10000) / RATE
+    for f in (58.27, 73.416, 110.0):
+        for phase in np.linspace(-0.48, 0.48, 17):
+            ref = np.sin(TAU * (f * (t + 1 / RATE) + phase))
+            est = fundamental_phase(np.column_stack([ref, ref]), np.full(len(t), f))
+            assert abs(phase - est) < 0.00025, (phase, est)
+
+    for chain in PRESETS["buses"]["tracks"].values():
+        for settings in chain:
+            if settings["type"] != "compress" or not settings.get("lookahead_ms"):
+                continue
+            x = np.zeros((RATE, 2))
+            x[RATE // 2] = [1, 0.5]
+            y = block(x, settings, 128)
+            assert np.all(np.argmax(abs(y), axis=0) == RATE // 2)
+            expected = gain(settings["db"] * (1 - 1 / settings["ratio"]))
+            assert np.allclose(y[RATE // 2], expected * x[RATE // 2])
+    print("Bass phase and stereo compressor timing OK")
+
+
 def tests():
     rows, unsupported = sfz("<group> lovel=20 hivel=62 <region> sample=a key=64 arbitrary=3")
     assert unsupported == ["arbitrary"] and rows[0]["vel"] == [20, 62] and rows[0]["root"] == 64
@@ -113,5 +138,6 @@ def http():
 
 
 if __name__ == "__main__":
+    timing()
     tests()
     http()
