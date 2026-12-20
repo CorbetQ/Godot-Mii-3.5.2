@@ -1,5 +1,5 @@
 """Fresh CI emulator only. Exercise installed APK and collect diagnostic captures."""
-import json, os, re, subprocess as sp, sys, time
+import re, subprocess as sp, sys, time
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -49,6 +49,7 @@ try:
     adb("shell","am","force-stop",package)
     start()
     home=shot("reprise")
+    assert any(n.get("content-desc", "").startswith("Modifier ") for n in home.iter()), "Mii absent après redémarrage"
     tap(home,"Bibliothèque")
     library=shot("bibliotheque")
     tap(library,"Partage")

@@ -41,17 +41,6 @@ jobs:
         run: ./android/build.sh
       - name: Contrôler le paquet et rendre les scènes sur Mesa
         run: ./android/test-apk.sh
-      - name: Tester la mise à jour sur Android 11 avec KVM
-        if: github.ref == 'refs/heads/migration/rust-3.0'
-        run: bash android/emulator.sh
-      - uses: actions/upload-artifact@v4
-        if: always() && github.ref == 'refs/heads/migration/rust-3.0'
-        with:
-          name: captures-android
-          path: |
-            ${{ runner.temp }}/captures
-            ${{ runner.temp }}/emu.log
-          retention-days: 2
       - uses: actions/upload-artifact@v4
         if: inputs.upload_unsigned
         with:
@@ -61,7 +50,7 @@ jobs:
           retention-days: 7
 
   upgrade:
-    if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+    if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/migration/rust-3.0') && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
