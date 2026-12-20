@@ -12,7 +12,17 @@ tag="v$version"
 apk="MiiPlaza-$version.apk"
 git fetch origin refs/heads/android-downloads
 base=$(git rev-parse FETCH_HEAD)
-if git cat-file -e "$base:$tag" 2>/dev/null; then
+# Permit another test build only until its tag exists. Revisions are additive
+# commits. The previous binary and its digest remain addressable by commit ID.
+revise=false
+if [[ "${PLAZA_REVISE_CANDIDATE:-0}" == 1 ]]; then
+    tags=$(git ls-remote --tags origin "refs/tags/$tag")
+    if [[ -n "$tags" ]]; then echo "Version publiée, révision refusée." >&2; exit 1; fi
+    git cat-file -e "$base:$tag/$apk"
+    test "$(stat -c %s "$folder/$apk")" -lt 104857600
+    revise=true
+fi
+if ! $revise && git cat-file -e "$base:$tag" 2>/dev/null; then
     git show "$base:$tag/SHA256SUMS" | cmp - "$folder/SHA256SUMS"
     if git cat-file -e "$base:$tag/$apk" 2>/dev/null; then
         git show "$base:$tag/$apk" | cmp - "$folder/$apk"

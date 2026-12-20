@@ -175,13 +175,25 @@ internal class Pictures(private val context:Context) {
     fun export(task:()->Unit){handler.post { try { task() } finally { close() } }}
     fun render(scene:String,n:Int,time:Float):Bitmap {
         handler.removeCallbacks(cleanup)
-        handler.postDelayed(cleanup,3500L)
+        try {
+            return readFrame(scene,n,time)
+        } finally {
+            handler.postDelayed(cleanup,3500L)
+        }
+    }
+    private fun readFrame(scene:String,n:Int,time:Float):Bitmap {
         ensure(n)
+        // Inspect only errors from this draw, independently of capability probes.
+        for(i in 0..7) if(glGetError()==GL_NO_ERROR)break
         check(Bridge.frame(context.assets,scene,n,n,time)==1)
         Bridge.frames.incrementAndGet()
         val bytes=ByteBuffer.allocateDirect(n*n*4)
+        val drawError = glGetError()
+        if(drawError!=GL_NO_ERROR)android.util.Log.w("Portrait","GLES draw error $drawError")
         glReadPixels(0,0,n,n,GL_RGBA,GL_UNSIGNED_BYTE,bytes)
-        check(glGetError()==GL_NO_ERROR)
+        val readError = glGetError()
+        check(readError==GL_NO_ERROR){"GLES read error $readError"}
+        bytes.rewind()
         val raw=Bitmap.createBitmap(n,n,Bitmap.Config.ARGB_8888)
         raw.copyPixelsFromBuffer(bytes)
         val out=Bitmap.createBitmap(raw,0,0,n,n,Matrix().apply{setScale(1f,-1f)},false)
@@ -197,16 +209,17 @@ internal class Pictures(private val context:Context) {
             .put("quality",1).put("quiet",true).put("post",false).toString()
         val bmp=cache.get(scene)
         if(bmp!=null){target.setImageBitmap(bmp);return}
-        target.post {
-            if(token!=generation || !target.isAttachedToWindow)return@post
-            handler.post {
-                if(token==generation) runCatching {
-                    val bitmap=cache.get(scene)?:render(scene,160,0f).also{cache.put(scene,it)}
-                    target.post { if(token==generation)target.setImageBitmap(bitmap) }
-                }.onFailure {android.util.Log.w("Portrait","Rendu hors écran",it)}
-            }
+        // The views are populated before the first layout. Queue the request on
+        // the worker immediately and publish the result on the main looper.
+        handler.post {
+            if(token!=generation)return@post
+            runCatching {
+                val bitmap=cache.get(scene)?:render(scene,160,0f).also{cache.put(scene,it)}
+                main.post { if(token==generation)target.setImageBitmap(bitmap) }
+            }.onFailure {android.util.Log.w("Portrait","Rendu hors écran",it)}
         }
     }
+    private val main=Handler(Looper.getMainLooper())
     @Volatile private var testing=false
     fun benchmark(avatar:String,result:(String)->Unit){
         if(testing)return

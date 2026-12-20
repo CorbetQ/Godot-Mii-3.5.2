@@ -23,15 +23,10 @@ extern "C" {
     fn AAsset_read(asset: *mut c_void, buf: *mut c_void, count: usize) -> i32;
     fn AAsset_close(asset: *mut c_void);
 }
-#[link(name = "EGL")]
-extern "C" {
-    fn eglGetProcAddress(name: *const c_char) -> *const c_void;
-}
 #[link(name = "dl")]
 extern "C" {
     fn dlopen(path: *const c_char, mode: i32) -> *mut c_void;
     fn dlsym(lib: *mut c_void, name: *const c_char) -> *const c_void;
-    fn dlclose(lib: *mut c_void) -> i32;
 }
 
 static FILES: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
@@ -106,22 +101,18 @@ extern "system" fn Java_fr_corbetq_plaza_Bridge_step(
 #[no_mangle]
 extern "system" fn Java_fr_corbetq_plaza_Bridge_start(env: JNIEnv, _: JObject) -> jstring {
     let result = std::panic::catch_unwind(|| unsafe {
-        // Resolve core symbols as well as extension entry points. Android's
-        // GLES dispatch remains resident while this context exists.
-        let lib = dlopen(c"libGLESv3.so".as_ptr(), 2);
+        // GLES 3.0 core functions are exported by Android's public NDK library.
+        // Keep its single handle alive for all contexts. Querying every desktop GL
+        // extension through the EGL driver causes thousands of useless lookups.
+        static GLES: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+        let lib = *GLES.get_or_init(|| dlopen(c"libGLESv3.so".as_ptr(), 2) as usize) as *mut c_void;
         if lib.is_null() {
             return Err("OpenGL ES 3 indisponible".to_string());
         }
         let gl = glow::Context::from_loader_function(|name| {
             let name = CString::new(name).unwrap();
-            let symbol = dlsym(lib, name.as_ptr());
-            if symbol.is_null() {
-                eglGetProcAddress(name.as_ptr())
-            } else {
-                symbol
-            }
+            dlsym(lib, name.as_ptr())
         });
-        dlclose(lib);
         let scene = Scene::new(gl)?;
         GL.with(|s| *s.borrow_mut() = Some(scene));
         Ok::<(), String>(())

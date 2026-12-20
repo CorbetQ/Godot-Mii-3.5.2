@@ -37,7 +37,7 @@ EOF
 : "${SIGNED_APK:?Missing verified release APK}"
 test -s "$SIGNED_APK"
 sudo apt-get update -qq
-sudo apt-get install -y --no-install-recommends libpulse0 libx11-xcb1 libnss3 libgl1 libxkbcommon0 libxcomposite1 libxcursor1 libxi6 libxkbfile1
+sudo apt-get install -y --no-install-recommends python3-pil libpulse0 libx11-xcb1 libnss3 libgl1 libxkbcommon0 libxcomposite1 libxcursor1 libxi6 libxkbfile1
 sudo chgrp "$(id -gn)" /dev/kvm
 sudo chmod g+rw /dev/kvm
 adb start-server
@@ -72,7 +72,7 @@ timeout 90 adb install --no-streaming -r "$RUNNER_TEMP/prior.apk"
 mkdir -p "$RUNNER_TEMP/captures"
 measure() {
     timeout 45 adb shell am start -W -n fr.corbetq.plaza/.MainActivity
-    sleep 12
+    if [[ "$1" == v2 ]]; then sleep 34; else sleep 12; fi
     adb exec-out screencap -p > "$RUNNER_TEMP/captures/$1.png"
     adb shell dumpsys meminfo fr.corbetq.plaza > "$RUNNER_TEMP/captures/$1-memory.txt"
     adb shell dumpsys SurfaceFlinger --list | grep -i 'SurfaceView.*fr.corbetq.plaza' | head -1 > "$RUNNER_TEMP/layer" || true
@@ -91,4 +91,4 @@ measure() {
 measure v2
 timeout 90 adb install --no-streaming -r "$SIGNED_APK"
 measure v3
-python3 android/smoke.py "$RUNNER_TEMP/captures"
+/usr/bin/python3 android/smoke.py "$RUNNER_TEMP/captures"

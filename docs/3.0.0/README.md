@@ -46,7 +46,7 @@ Le projet Godot initial et les scripts historiques 2.x restent consultables dans
 
 | Comparaison | Référence | Nouvelle mesure |
 |---|---:|---:|
-| Taille de l’APK public, toutes architectures | 171 160 092 octets en 2.1.11 | 85 845 857 octets en 3.0.0 |
+| Taille de l’APK public, toutes architectures | 171 160 092 octets en 2.1.11 | 85 841 761 octets en 3.0.0 |
 | Lectures de ressources sur 48 poses, même moteur Rust | 1 200 sans cache | 22 avec cache |
 | Volume lu pendant ces poses | 18 088 272 octets | 368 988 octets |
 | Préparation CPU médiane d’une pose | 5,932 ms | 2,688 ms |

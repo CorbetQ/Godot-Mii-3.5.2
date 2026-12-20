@@ -1,6 +1,7 @@
 """Fresh CI emulator only. Exercise installed APK and collect diagnostic captures."""
-import re, subprocess as sp, sys, time
+import io, re, subprocess as sp, sys, time
 from pathlib import Path
+from PIL import Image
 import xml.etree.ElementTree as ET
 
 package = "fr.corbetq.plaza"
@@ -20,7 +21,23 @@ def dump():
 
 def shot(name):
     time.sleep(1.6)
-    (out / (name+".png")).write_bytes(adb("exec-out", "screencap","-p",binary=True))
+    for attempt in range(12):
+        data = adb("exec-out", "screencap","-p",binary=True)
+        (out / (name+".png")).write_bytes(data)
+        if name not in ("atelier","bibliotheque","reprise","graphismes"):
+            break
+        # The default character has a warm complexion. Exclude its full-size
+        # stage when checking the editor tiles and exclude captions in all views.
+        im = Image.open(io.BytesIO(data)).convert("RGB")
+        im.thumbnail((180,370))
+        area = im.crop((0,int(im.height*.70),im.width,im.height)) if name=="atelier" else im
+        warm = sum(1 for r,g,b in area.getdata() if r>g+15 and g>b+17 and g>84)
+        if warm>100:
+            print(name, "portrait visible", attempt, warm)
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("Portrait non rendu dans "+name)
     tree=dump()
     ET.ElementTree(tree).write(out / (name+".xml"),encoding="utf-8")
     assert any(n.get("package")==package for n in tree.iter()),name
@@ -63,4 +80,4 @@ try:
     start()
     shot("apres-pause")
 finally:
-    (out/"logcat.txt").write_text(adb("logcat","-d","-t","1000"))
+    (out/"logcat.txt").write_text(adb("logcat","-d","-t","5500"))

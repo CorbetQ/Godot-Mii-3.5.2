@@ -191,7 +191,7 @@ class Ui(
 
     private fun top(page: JSONObject) {
         header.removeAllViews()
-        header.inset(margin, if (wide) 4 else 9)
+        header.inset(margin, if (wide) 4 else 7)
         val back = page.optBoolean("back", true)
         val home = pageId == "home"
         if (back) {
@@ -233,7 +233,7 @@ class Ui(
         if (active.isEmpty()) return
         footer.setBackgroundColor(card)
         footer.elevation = dp(5).toFloat()
-        footer.inset(4, if (wide) 3 else 7)
+        footer.inset(4, if (wide) 3 else 5)
         val entries = listOf(
             Triple("home", "home", "Accueil"), Triple("library", "library", "Bibliothèque"),
             Triple("new", "plus", "Créer"), Triple("share", "share", "Partage"),
@@ -275,13 +275,17 @@ class Ui(
             if (!split && config.screenWidthDp > 720) dp(720) else MATCH_PARENT,
             WRAP_CONTENT, Gravity.CENTER_HORIZONTAL
         )
-        list.inset(margin, 12)
+        list.inset(margin, if (pageId == "home") 8 else 10)
         if (spec == null) return
 
         val hero = page.optJSONObject("hero")
-        val extra = if (hero == null) 0 else 28
+        // Keep the action below the avatar's shoes. Reserve four shortcut
+        // rows on compact phones, including when a draft is available.
+        val extra = if (hero == null) 0 else 48
         val room = (config.screenHeightDp - 260 - extra - if (page.has("nav")) 68 else 0).coerceAtLeast(116)
-        val height = spec.optInt("height", 260).coerceIn(116, room)
+        val draft = if (page.items().firstOrNull()?.optString("action") == "resume") 65 else 0
+        val maxHeight = if (pageId == "home") (config.screenHeightDp - 536 - draft).coerceAtLeast(156) else room
+        val height = spec.optInt("height", 260).coerceIn(116, min(room, maxHeight))
         frame.layoutParams = if (split) size(0, MATCH_PARENT, 1f).apply {
             marginStart = dp(margin)
             bottomMargin = dp(12)
@@ -323,7 +327,7 @@ class Ui(
         if (hero != null) {
             val edit = button(hero, Mode.HERO)
             edit.elevation = dp(4).toFloat()
-            frame.addView(edit, FrameLayout.LayoutParams(WRAP_CONTENT, dp(52), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            frame.addView(edit, FrameLayout.LayoutParams(WRAP_CONTENT, dp(48), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
                 setMargins(dp(14), 0, dp(14), dp(4))
             })
         }
@@ -356,7 +360,8 @@ class Ui(
         val tab = mode == Mode.TAB
         val hero = mode == Mode.HERO
         val single = mode == Mode.FULL
-        val vertical = mode == Mode.CELL && (avatar || narrow || (symbol.isNotEmpty() && pageId != "home")) ||
+        val shortcut = pageId == "home" && mode == Mode.CELL && !avatar
+        val vertical = mode == Mode.CELL && !shortcut && (avatar || narrow || symbol.isNotEmpty()) ||
             (mode == Mode.ROW && narrow && symbol.isNotEmpty())
         val compact = tab || mode == Mode.ROW || hero
         val item = if (vertical) column() else row()
@@ -378,24 +383,34 @@ class Ui(
         if (!enabled) item.alpha = 0.48f
         val hPad = when {
             hero -> 22
-            tab -> 15
+            tab -> if (panelDp < 350) 10 else 14
+            shortcut -> if (narrow) 7 else 9
             vertical || narrow -> 7
             mode == Mode.CELL -> 11
             else -> 14
         }
         item.minimumHeight = dp(when {
             pageId == "games.1" && mode == Mode.CELL -> 135
+            shortcut || (pageId == "home" && single) -> 55
             tab || compact -> 48
             primary -> 54
+            mode == Mode.CELL && symbol.isEmpty() && !avatar -> 54
             mode == Mode.CELL -> 69
             else -> 62
         })
-        item.inset(hPad, if (tab || hero || avatar) 7 else 11)
+        item.inset(hPad, if (tab || hero || avatar || pageId == "home") 7 else 10)
+        if (mode == Mode.ROW && caption in listOf("‹","›")) {
+            val previous = caption == "‹"
+            item.contentDescription = if (previous) "Précédent" else "Suivant"
+            item.addView(mark(false, textColor, previous), size(dp(21), dp(21)))
+            return item
+        }
         val graphic = when {
             avatar -> portrait(data, if (vertical) 0 else 48)
             symbol.isEmpty() -> null
             primary -> icon(symbol, 22, Color.WHITE)
             compact -> icon(symbol, 21, if (selected) accent else muted)
+            shortcut -> chipIcon(symbol, if (narrow) 28 else if (panelDp <= 330) 32 else 36)
             else -> chipIcon(symbol, if (narrow) 34 else 38)
         }
         if (graphic != null) item.addView(graphic)
@@ -407,7 +422,12 @@ class Ui(
                 mode == Mode.CELL -> 15
                 else -> 16
             }, textColor)
-            title.limit(if (hero || tab) 1 else 3)
+            title.limit(if (hero || tab || shortcut) 1 else 3)
+            if (shortcut || hero || (mode == Mode.ROW && narrow && !reading)) {
+                val max = if (hero) 17 else if (shortcut && !narrow) 15 else 14
+                title.setAutoSizeTextTypeUniformWithConfiguration(
+                    if (hero) 13 else 11, max, 1, TypedValue.COMPLEX_UNIT_SP)
+            }
             if (center) title.gravity = Gravity.CENTER
             copy.addView(title)
             if (detail.isNotEmpty()) {
@@ -418,7 +438,7 @@ class Ui(
             val lp = if (center) size(WRAP_CONTENT) else fill()
             if (graphic != null) {
                 if (vertical) lp.topMargin = dp(5)
-                else lp.marginStart = dp(if (tab || mode == Mode.CELL) 7 else 10)
+                else lp.marginStart = dp(if (shortcut) 5 else if (tab || mode == Mode.CELL) 7 else 10)
             }
             item.addView(copy, lp)
         }
@@ -575,10 +595,15 @@ class Ui(
         ripple(line, shape(card, 18, edge))
         line.inset(15, 10)
         val copy = column()
-        copy.addView(label(title, 13, muted, false))
-        copy.addView(label(value.ifBlank { "Saisir…" }, 16).apply { limit(2) })
+        val search = data.optString("action") == "search"
+        line.minimumHeight = dp(50)
+        if (search && value.isBlank()) copy.addView(label(title, 16, muted, false))
+        else {
+            copy.addView(label(title, 13, muted, false))
+            copy.addView(label(value.ifBlank { "Saisir…" }, 16).apply { limit(2) })
+        }
         line.addView(copy, fill())
-        line.addView(icon(data.optString("icon", "editor"), 24, accent))
+        line.addView(icon(data.optString("icon", if (search) "search" else "editor"), 24, accent))
         line.click("$title, $value") {
             val popup = Dialog(activity)
             popup.requestWindowFeature(Window.FEATURE_NO_TITLE)
