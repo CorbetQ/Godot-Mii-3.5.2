@@ -41,7 +41,7 @@ jobs:
         run: ./android/build.sh
       - name: Contrôler le paquet et rendre les scènes sur Mesa
         run: ./android/test-apk.sh
-      - name: Essai Android sur un émulateur éphémère
+      - name: Tester la mise à jour sur Android 11 avec KVM
         if: github.ref == 'refs/heads/migration/rust-3.0'
         run: bash android/emulator.sh
       - uses: actions/upload-artifact@v4

@@ -5,6 +5,7 @@ use serde_json::Value;
 pub struct Scene {
     renderer: Renderer,
     current: Value,
+    cache: model::Cache,
     backdrop: Value,
 }
 impl Scene {
@@ -14,6 +15,7 @@ impl Scene {
         Ok(Self {
             renderer: Renderer::new(gl)?,
             current: Value::Null,
+            cache: Default::default(),
             backdrop: Value::Null,
         })
     }
@@ -35,9 +37,10 @@ impl Scene {
             create::pose(&mut avatar, &cfg["track"], elapsed);
         }
         let parts = if self.current != avatar || self.current.is_null() {
-            let mut parts = model::build(&avatar, read);
+            let cached = |path: &str| self.cache.file(path, read);
+            let mut parts = model::build_cached(&avatar, &cached, Some(&self.cache));
             if avatar["guests"].is_array() {
-                create::group(&mut parts, &avatar, read);
+                create::group(&mut parts, &avatar, &cached, &self.cache);
             }
             self.current = avatar;
             Some(parts)

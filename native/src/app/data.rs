@@ -733,6 +733,12 @@ pub fn valid_db(d: &Value) -> bool {
                 .is_some_and(|a| a.len() <= 12 && a.iter().all(valid_look))
         })
         && d.get("draft").is_none_or(|d| {
+            if d["name"].as_str().is_some_and(|n| n.trim().is_empty()) {
+                // In 2.x clearing the name autosaved the unfinished draft.
+                let mut draft = d.clone();
+                draft["name"] = serde_json::json!("Mii");
+                return valid_avatar(&draft);
+            }
             d.is_null() || d.as_object().is_some_and(|m| m.is_empty()) || valid_avatar(d)
         })
 }

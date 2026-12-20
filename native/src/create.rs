@@ -211,7 +211,12 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
 
 /// Build a small group in one static batch. Vertices and normals are rotated
 /// together. No recurring animation work is scheduled for a group shot.
-pub fn group(parts: &mut Vec<Part>, avatar: &Value, read: &dyn Fn(&str) -> Option<Vec<u8>>) {
+pub fn group(
+    parts: &mut Vec<Part>,
+    avatar: &Value,
+    read: &dyn Fn(&str) -> Option<Vec<u8>>,
+    cache: &crate::model::Cache,
+) {
     let Some(guests) = avatar["guests"].as_array() else {
         return;
     };
@@ -250,7 +255,7 @@ pub fn group(parts: &mut Vec<Part>, avatar: &Value, read: &dyn Fn(&str) -> Optio
             if !other.is_object() {
                 continue;
             }
-            parts.extend(crate::model::build(other, read));
+            parts.extend(crate::model::build_cached(other, read, Some(cache)));
         }
         let (sin, cos) = (-x * 0.4).sin_cos();
         for part in &mut parts[start..] {

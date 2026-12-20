@@ -20,15 +20,7 @@ const MIB: u64 = 1 << 20;
 const GIB: u64 = 1024 * MIB;
 
 fn valid(raw: &str) -> bool {
-    serde_json::from_str::<Value>(raw).is_ok_and(|v| {
-        v["version"].as_f64() == Some(1.0)
-            && v["settings"].is_object()
-            && v["people"].as_array().is_some_and(|p| {
-                p.iter().all(|a| {
-                    a["name"].is_string() && a["face"].is_number() && a["hair"].is_number()
-                })
-            })
-    })
+    serde_json::from_str::<Value>(raw).is_ok_and(|v| app::valid_db(&v))
 }
 fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let tmp = path.with_added_extension("new");
@@ -99,20 +91,27 @@ impl Session {
         if self.free < required {
             return Err(io::Error::other("Espace libre insuffisant"));
         }
-        if let Ok(prev) = fs::read_to_string(&path) {
-            if valid(&prev) {
-                // Keep one immutable pre-migration copy even after many edits.
-                let backup = self.root.join("plaza.before-3.json");
-                if !backup.exists() {
-                    replace(&backup, prev.as_bytes())?;
-                }
-                if restore {
-                    replace(
-                        &self.root.join("plaza.before-restore.json"),
-                        prev.as_bytes(),
-                    )?;
-                }
-                replace(&self.root.join("plaza.json.bak"), prev.as_bytes())?;
+        if self.bytes > 0 {
+            // Validate before rotating. An interrupted write may have left only
+            // the .bak, which must be snapshotted before the next edit, too.
+            let fallback = self.root.join("plaza.json.bak");
+            let primary = fs::read_to_string(&path).ok().filter(|v| valid(v));
+            let recovered = primary.is_none();
+            let prev = primary
+                .or_else(|| fs::read_to_string(&fallback).ok().filter(|v| valid(v)))
+                .ok_or_else(|| io::Error::other("Aucune copie saine. Fichiers préservés."))?;
+            let backup = self.root.join("plaza.before-3.json");
+            if !backup.try_exists()? {
+                replace(&backup, prev.as_bytes())?;
+            }
+            if restore {
+                replace(
+                    &self.root.join("plaza.before-restore.json"),
+                    prev.as_bytes(),
+                )?;
+            }
+            if !recovered {
+                replace(&fallback, prev.as_bytes())?;
             }
         }
         replace(&path, raw.as_bytes())?;
@@ -285,6 +284,30 @@ mod tests {
         let r = Session::open(&root).unwrap();
         assert_eq!(r.state["db"]["people"][0]["fav"], true);
         assert_ne!(r.state["db"]["people"][0]["trash"], true);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn incomplete_primary_and_untitled_draft() {
+        let root = folder("incomplete");
+        let mut old = app::initial("")["db"].clone();
+        old["people"] = json!([app::fresh(1)]);
+        old["draft"] = app::fresh(0);
+        old["draft"]["name"] = json!("");
+        let b = old.to_string();
+        fs::write(
+            root.join("plaza.json"),
+            r#"{"version":1,"people":[],"settings":{}}"#,
+        )
+        .unwrap();
+        fs::write(root.join("plaza.json.bak"), &b).unwrap();
+        let mut s = Session::open(&root).unwrap();
+        assert_eq!(s.count, 1);
+        s.free = 24 * GIB;
+        s.save(true).unwrap();
+        step(&mut s, "favorite", "0");
+        for name in ["plaza.before-3.json", "plaza.before-restore.json"] {
+            assert_eq!(fs::read_to_string(root.join(name)).unwrap(), b);
+        }
         fs::remove_dir_all(root).unwrap();
     }
     #[test]

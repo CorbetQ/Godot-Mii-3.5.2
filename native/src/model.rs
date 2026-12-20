@@ -8,6 +8,8 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 mod accessories;
 mod body;
+mod cache;
+pub use cache::Cache;
 mod data;
 mod decals;
 mod glb;
@@ -66,6 +68,7 @@ fn rotate(x: f32, y: f32, z: f32) -> Mat4 {
 }
 
 struct Avatar<'a> {
+    cache: Option<&'a Cache>,
     data: &'a Value,
     read: &'a dyn Fn(&str) -> Option<Vec<u8>>,
     parts: Vec<Part>,
@@ -128,10 +131,16 @@ impl Avatar<'_> {
         self.dye("top", self.color("color"))
     }
     fn png(&self, path: &str) -> Option<RgbaImage> {
-        let bytes = (self.read)(&format!("{path}.png"))?;
-        image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
-            .ok()
-            .map(|im| im.into_rgba8())
+        let load = || {
+            let bytes = (self.read)(&format!("{path}.png"))?;
+            image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
+                .ok()
+                .map(|im| im.into_rgba8())
+        };
+        match self.cache {
+            Some(c) => c.png(path, load),
+            None => load(),
+        }
     }
     fn model(&mut self, path: &str, name: &str, color: Color, matrix: Mat4) -> Option<&mut Part> {
         let mut item = geo(
@@ -244,6 +253,13 @@ fn geo(bytes: &[u8], name: &str, color: Color, bones: &[Mat4]) -> Option<Vec<Par
 }
 
 pub fn build(avatar: &Value, read: &dyn Fn(&str) -> Option<Vec<u8>>) -> Vec<Part> {
+    build_cached(avatar, read, None)
+}
+pub fn build_cached(
+    avatar: &Value,
+    read: &dyn Fn(&str) -> Option<Vec<u8>>,
+    cache: Option<&Cache>,
+) -> Vec<Part> {
     let mut v = [
         12., 12., 0., 0., 0., 0., 0., 0., -1., 100., -1., -1., -1., 0., 0., 0., 0., 0., 0., 0., 0.,
         0., 0., 0., 100., 0., 0., 100., 0., 0., 0., 0., 0., 0., 0., 0.,
@@ -268,6 +284,7 @@ pub fn build(avatar: &Value, read: &dyn Fn(&str) -> Option<Vec<u8>>) -> Vec<Part
         }
     }
     let mut a = Avatar {
+        cache,
         data: avatar,
         read,
         v,

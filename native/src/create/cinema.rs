@@ -259,6 +259,8 @@ fn shot(s: &Value, p: &Value, at: usize, playing: bool) -> Value {
     scene
 }
 
+const CAST_PAGE: usize = 8;
+
 pub(super) fn screen(s: &Value) -> Value {
     let p = project(s);
     let at = idx(&s["film"]["at"]).min(2);
@@ -301,17 +303,45 @@ pub(super) fn screen(s: &Value) -> Value {
         ("clip", "host", host, "Premier rôle"),
         ("reply", "guest", guest, "Second rôle"),
     ] {
-        items.push(section(title));
-        let mut choices = Vec::new();
-        if key == "guest" {
-            choices.push(btn("Sans invité", "create.film.guest", "-1"));
-        }
-        for (i, d) in people(s)
+        let other = if key == "host" { guest } else { host };
+        let eligible: Vec<_> = people(s)
             .iter()
             .enumerate()
-            .filter(|(i, d)| active(d) && Some(*i) != if key == "host" { guest } else { host })
-            .take(32)
-        {
+            .filter(|(i, d)| active(d) && Some(*i) != other)
+            .collect();
+        let pages = eligible.len().div_ceil(CAST_PAGE).max(1);
+        let current = eligible
+            .iter()
+            .position(|(i, _)| Some(*i) == id)
+            .unwrap_or(0)
+            / CAST_PAGE;
+        let page = s["film"]["pages"][key]
+            .as_u64()
+            .map_or(current, |n| n as usize)
+            .min(pages - 1);
+        if let Some(i) = id {
+            items.push(section(format!(
+                "{title}   ·   {}",
+                label(&people(s)[i]["name"])
+            )));
+        } else {
+            items.push(section(title));
+        }
+        if pages > 1 {
+            let action = format!("create.film.page.{key}");
+            items.push(row([
+                btn("‹", &action, (page + pages - 1) % pages),
+                btn(&format!("{} / {pages}", page + 1), &action, current),
+                btn("›", &action, (page + 1) % pages),
+            ]));
+        }
+        let mut choices = Vec::new();
+        if key == "guest" {
+            let mut none = btn("Sans invité", "create.film.guest", "-1");
+            none["selected"] = json!(id.is_none());
+            choices.push(none);
+        }
+        for (i, d) in eligible.into_iter().skip(page * CAST_PAGE).take(CAST_PAGE) {
             let mut b = btn(label(&d["name"]), &format!("create.film.{key}"), i);
             b["selected"] = json!(id == Some(i));
             choices.push(b);
@@ -406,12 +436,19 @@ pub(super) fn update(s: &mut Value, key: &str, arg: &str) {
         "caption" => p["cuts"][at]["text"] = json!(arg.trim().chars().take(30).collect::<String>()),
         "camera" if value < 3 => p["cuts"][at]["camera"] = json!(value),
         "set_id" if value < 5 => p["cuts"][at]["set_id"] = json!(value),
-        "guest" if arg == "-1" => p["guest"] = json!(-1),
+        "page.host" | "page.guest" if value < people(s).len() => {
+            s["film"]["pages"][&key[5..]] = json!(value);
+        }
+        "guest" if arg == "-1" => {
+            p["guest"] = json!(-1);
+            s["film"]["pages"] = Value::Null;
+        }
         "guest" | "host" if people(s).get(value).is_some_and(active) => {
             if num(&p[if key == "host" { "guest" } else { "host" }], -1) == value as i32 {
                 return;
             }
             p[key] = json!(value);
+            s["film"]["pages"] = Value::Null;
         }
         "clip" | "reply" if value < 30 => {
             let file = format!("{key}_track");
@@ -436,6 +473,7 @@ pub(super) fn update(s: &mut Value, key: &str, arg: &str) {
                 return notify(s, "Restaure d’abord les acteurs depuis la corbeille.");
             }
             p = other.clone();
+            s["film"]["pages"] = Value::Null;
             s["film"]["at"] = json!(0);
         }
         "save" | "replace" if value < 3 => {
@@ -475,6 +513,43 @@ pub(super) fn update(s: &mut Value, key: &str, arg: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn casting_reaches_every_active_index_and_restores_selected_page() {
+        let mut s = super::super::tests::roster(77);
+        s["route"] = json!("create.cinema");
+        s["db"]["people"][35]["trash"] = json!(true);
+        let ids = |s: &Value, role: &str| {
+            let action = format!("create.film.{role}");
+            let page = screen(s);
+            page["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|row| row["items"].as_array())
+                .flatten()
+                .filter(|b| b["action"] == action)
+                .filter_map(|b| arg_index(label(&b["arg"])))
+                .collect::<Vec<_>>()
+        };
+        let mut seen = Vec::new();
+        for n in 0..10 {
+            update(&mut s, "page.guest", &n.to_string());
+            let batch = ids(&s, "guest");
+            assert!(batch.len() <= CAST_PAGE);
+            seen.extend(batch);
+        }
+        assert_eq!(seen, (1..77).filter(|i| *i != 35).collect::<Vec<_>>());
+        update(&mut s, "guest", "76");
+        update(&mut s, "page.host", "9");
+        assert!(ids(&s, "host").contains(&75));
+        assert!(!ids(&s, "host").contains(&76));
+        update(&mut s, "host", "75");
+        update(&mut s, "save", "0");
+        update(&mut s, "page.host", "0");
+        update(&mut s, "load", "0");
+        assert!(ids(&s, "host").contains(&75));
+        assert!(ids(&s, "guest").contains(&76));
+    }
     #[test]
     fn projects_preserve_cast_timelines_and_cuts() {
         for n in 0..24 {
