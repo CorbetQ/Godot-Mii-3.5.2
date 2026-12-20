@@ -1,8 +1,8 @@
 name: Android — Mii Plaza
 on:
   push:
-    branches: [main]
-    paths: ['.github/android-release.json']
+    branches: [main, migration/rust-3.0]
+    paths: ['.github/android-release.json', '.github/workflows/android.yml']
   workflow_dispatch:
     inputs:
       upload_unsigned:
@@ -28,20 +28,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Installer le SDK Android et Godot
+      - name: Installer le SDK Android, le NDK et Rust
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.1.0"
-          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o "$RUNNER_TEMP/godot.zip"
-          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/godot.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
-          chmod +x "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64"
-          echo "GODOT=$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" >> "$GITHUB_ENV"
-      - name: Compiler et tester les ressources et les QR
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.1.0" "ndk;27.3.13750724"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+          rustup toolchain install 1.91.1 --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          echo "RUSTUP_TOOLCHAIN=1.91.1" >> "$GITHUB_ENV"
+          python3 -m pip install cairosvg==2.8.2
+      - name: Compiler les trois architectures et tester Rust et Android
         run: ./android/build.sh
-      - name: Tester le premier démarrage, le dressing et la bibliothèque depuis l’APK
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a ./android/test-apk.sh
+      - name: Contrôler le paquet et rendre les scènes sur Mesa
+        run: ./android/test-apk.sh
+      - name: Essai Android sur un émulateur éphémère
+        if: github.ref == 'refs/heads/migration/rust-3.0'
+        run: bash android/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref == 'refs/heads/migration/rust-3.0'
+        with:
+          name: captures-android
+          path: |
+            ${{ runner.temp }}/captures
+            ${{ runner.temp }}/emu.log
+          retention-days: 2
       - uses: actions/upload-artifact@v4
         if: inputs.upload_unsigned
         with:

@@ -6,12 +6,14 @@ android {
     namespace 'fr.corbetq.plaza'
     compileSdk 36
     packaging { jniLibs.useLegacyPackaging = true }
+    sourceSets.main.assets.srcDirs = ['build/stage']
+    sourceSets.main.jniLibs.srcDirs = ['build/rust']
     defaultConfig {
         applicationId 'fr.corbetq.plaza'
         minSdk 26
         targetSdk 36
-        versionCode 52
-        versionName '2.1.11'
+        versionCode 53
+        versionName '3.0.0'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
     }
     compileOptions {
@@ -19,14 +21,11 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     androidResources {
-        // Inner ZIP entries are compressed individually. Android must be
-        // able to seek to an entry without inflating the entire collection.
-        noCompress += ['pack']
+        noCompress += ['ogg','wav']
         ignoreAssetsPattern '!.svn:!.git:!CVS:!thumbs.db:!picasa.ini:!*~'
     }
 }
 dependencies {
-    implementation files('libs/godot.aar')
     implementation files("libs/litert-1.4.0.aar","libs/litert-api-1.4.0.aar")
     implementation 'androidx.camera:camera-camera2:1.4.2'
     implementation 'androidx.camera:camera-lifecycle:1.4.2'

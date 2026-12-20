@@ -11,7 +11,7 @@ apk="MiiPlaza-$version.apk"
 cd "$folder"
 sha256sum "$apk" | diff - SHA256SUMS
 unzip -Z1 "$apk" > /dev/null
-if unzip -Z1 "$apk" | grep -Ei 'default[.]mp3|[.]mp3(str)?$'; then
+if unzip -Z1 "$apk" | grep -Ei 'godot|[.]pck$|[.]gd[c]?$|[.]import$|default[.]mp3|[.]mp3(str)?$'; then
     echo 'La piste personnelle doit rester hors de GitHub.' >&2
     exit 1
 fi

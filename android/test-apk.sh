@@ -1,16 +1,38 @@
 #!/usr/bin/env bash
-# Run UI tests against the exported project, without access to the editor's
-# source folder or the developer's avatar library. Requires a GL display.
+# Verify packaged code, all ABI variants and run actual GLES draws against its assets.
 set -euo pipefail
 cd "$(dirname "$0")"
-engine="${GODOT:-godot}"
 apk="${1:-build/outputs/apk/release/MiiPlaza-release-unsigned.apk}"
-test_dir=$(mktemp -d)
-trap 'rm -rf "$test_dir"' EXIT
-unzip -qo "$apk" 'assets/*' -d "$test_dir"
-(cd "$test_dir/assets" && zip -n .pack -qr ../project.zip .)
-export PLAZA_TEST=1
-for suite in music share_music wardrobe smoke touch layout photos silhouettes library_updates plaza130 plaza139 arrivals friends keyframes preferences journeys vision evolution materials lighting profiles console_styles local_share plaza_lod accessories guide handbook technical lab storage model explorer; do
-    XDG_DATA_HOME="$test_dir/$suite" timeout 180 "$engine" --audio-driver Dummy \
-        --resolution 432x768 --main-pack "$test_dir/project.zip" --script "$PWD/../mobile/tests/$suite.gd"
-done
+dir=$(mktemp -d)
+trap 'find "$dir" -depth -delete' EXIT
+python3 - "$apk" "$dir" <<'PY'
+import os, re, sys, zipfile, subprocess, pathlib
+archive, out = sys.argv[1:]
+with zipfile.ZipFile(archive) as z:
+    assert not z.testzip()
+    assert len({*z.namelist()})==len(z.namelist())
+    for name in z.namelist():
+        assert not re.search(r'godot|\.pck$|\.gd(c|script)?$|\.import$|\.mp3|\.keystore|\.p12$|\.rs$|\.sfz$|^assets/.*\.zip$', name, re.I), name
+        if name.startswith('assets/'):
+            z.extract(name, out)
+        if re.fullmatch('classes[0-9]*.dex',name):
+            assert b'org/godotengine/' not in z.read(name)
+    for abi,cpu in [('arm64-v8a',183),('armeabi-v7a',40),('x86_64',62)]:
+        path='lib/'+abi+'/libplaza.so'
+        data=z.read(path)
+        assert data[:4]==b'\x7fELF' and int.from_bytes(data[18:20],'little')==cpu
+        for method in ('step','start','frame','glb','stop'):
+            assert ('Java_fr_corbetq_plaza_Bridge_'+method).encode() in data
+        native=z.extract(path,out)
+        for seg in subprocess.check_output(['readelf','-lW',native],text=True).splitlines():
+            if seg.strip().startswith('LOAD '):
+                assert int(seg.split()[-1],16)>=16384
+    expected=pathlib.Path('build/stage')
+    paths=[p for p in expected.rglob('*') if p.is_file()]
+    assert len(paths)>3244
+    for p in paths:
+        assert p.read_bytes()==(pathlib.Path(out)/'assets'/p.relative_to(expected)).read_bytes(),p
+    print(len(paths),'ressources vérifiées. APK',os.stat(archive).st_size,'octets.')
+PY
+export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1
+cargo run --locked --manifest-path ../native/Cargo.toml --example capture -- --assets "$dir/assets" --out "$dir/renders" --size 420x350 --verify --matrix

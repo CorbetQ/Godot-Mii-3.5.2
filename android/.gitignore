@@ -1,5 +1,5 @@
 .gradle/
-build/
+build
 libs/
 local.properties
 src/main/assets/

@@ -1,17 +1,194 @@
 package fr.corbetq.plaza
 
+import android.app.Activity
+import android.app.ActivityManager
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.os.*
+import android.view.*
+import android.widget.Toast
 import androidx.core.content.FileProvider
-import org.godotengine.godot.GodotActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
+import java.util.concurrent.Executors
 
-class MainActivity : GodotActivity() {
-    // Consume this flag before the renderer starts. A driver crash cannot
-    // prevent the next launch using the regular compatibility renderer.
-    private val trial by lazy {
-        val prefs=getSharedPreferences("renderer", MODE_PRIVATE)
-        prefs.getBoolean("once",false) && prefs.edit().remove("once").commit()
+class MainActivity : Activity() {
+    private lateinit var plaza:Plaza
+    private lateinit var ui:Ui
+    private lateinit var stage:Stage
+    private lateinit var pictures:Pictures
+    private lateinit var audio:Audio
+    private lateinit var clip:ClipExport
+    private val worker=Executors.newSingleThreadExecutor()
+    private var last:JSONObject?=null
+    private val ram by lazy {
+        ActivityManager.MemoryInfo().also { getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.totalMem
     }
-    override fun getCommandLine(): MutableList<String> = super.getCommandLine().toMutableList().apply {
-        if (trial) addAll(listOf("--rendering-method","mobile","--rendering-driver","vulkan"))
+    private var suspended=true
+    private var capturing=false
+    private val tick=Runnable { if(!suspended)dispatch("create.game.tick","") }
+    private fun schedule(page:JSONObject?){
+        ui.root.removeCallbacks(tick)
+        val ms=page?.optLong("delay_ms",0) ?: 0L
+        if(ms>0 && !suspended)ui.root.postDelayed(tick,ms.coerceAtLeast(64))
+    }
+    private var previous=""
+    private val power by lazy { getSystemService(PowerManager::class.java) }
+    private fun info(label:String){
+        if(!isDestroyed && label.isNotBlank())Toast.makeText(this,label,Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onCreate(state:Bundle?){
+        super.onCreate(state)
+        WindowCompat.setDecorFitsSystemWindows(window,false)
+        plaza=Plaza(this,::dispatch)
+        audio=Audio(this,plaza)
+        pictures=Pictures(this)
+        clip=ClipExport(this,pictures)
+        stage=Stage(this,::info)
+        ui=Ui(this,stage,::tapped)
+        ui.thumbnail=pictures::thumb
+        setContentView(ui.root)
+        ViewCompat.setOnApplyWindowInsetsListener(ui.root){view,insets->
+            val pad=insets.getInsets(WindowInsetsCompat.Type.systemBars() or
+                WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            view.setPadding(pad.left,pad.top,pad.right,pad.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(ui.root)
+        dispatch("","")
+    }
+    private fun tapped(action:String,arg:String){
+        audio.feedback(action)
+        when(last?.optJSONObject("settings")?.optInt("haptic",1)){
+            1->ui.root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            2->ui.root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        }
+        dispatch(action,arg)
+    }
+    private fun dispatch(action:String,arg:String){
+        if(isDestroyed || isFinishing)return
+        when(action){
+            "info","error" -> info(arg)
+            "audio_focus","music","native.musicReset" -> audio.event(action,arg)
+            "native.exit" -> finish()
+            "native.music" -> plaza.pick("music")
+            "native.photo" -> capture()
+            "native.share.guide" -> {
+                val book=JSONObject(arg)
+                val portrait=JSONObject().put("avatar",book.optJSONObject("avatar"))
+                    .put("view","head").put("quiet",true).put("quality",1)
+                pictures.save(Stage.Shot(portrait.toString(),0f),420){png->
+                    if(png!=null)book.put("portrait",png)
+                    runOnUiThread { if(!isDestroyed)plaza.command(JSONObject().put("action",action).put("arg",book.toString())) }
+                }
+            }
+            "native.film" -> clip.start(arg)
+            "native.bench" -> pictures.benchmark(arg) { result ->
+                runOnUiThread { if(!isDestroyed && !suspended)dispatch("diag.result",result) }
+            }
+            "native.glb" -> worker.execute {
+                val model=Bridge.glb(assets,arg)
+                if(model==null || model.isEmpty())runOnUiThread{info("Modèle indisponible")}
+                else plaza.deliver("Mii.glb","model/gltf-binary",android.util.Base64.encodeToString(model,android.util.Base64.NO_WRAP),"save")
+            }
+            else -> if(action.startsWith("native.share.")) {
+                plaza.command(JSONObject().put("action",action).put("arg",arg))
+            } else worker.execute {
+                val input=Bridge.step(filesDir.absolutePath,action,arg,filesDir.usableSpace,ram,Bridge.frames.get())
+                val page=JSONObject(input)
+                runOnUiThread {
+                    if(!isDestroyed && !isFinishing) {
+                        last=page
+                        present(page)
+                        info(page.optString("toast"))
+                        page.optJSONObject("effect")?.let{dispatch(it.optString("action"),it.optString("arg"))}
+                    }
+                }
+            }
+        }
+    }
+    private fun capture(){
+        if(capturing)return
+        val shot=stage.shot()?:return
+        capturing=true
+        val size=last?.optJSONObject("settings")?.optInt("photo_size",1080)
+        pictures.save(shot,if(size==2160 && ram>3L*1024*1024*1024)2160 else 1080) { encoded ->
+            runOnUiThread {
+                capturing=false
+                if(!isDestroyed) {
+                    if(encoded==null)info("Photo indisponible")
+                    else plaza.deliver("Plaza-${System.currentTimeMillis()}.png","image/png",encoded,"photo")
+                }
+            }
+        }
+    }
+    private fun present(page:JSONObject){
+        val opts=page.optJSONObject("settings")
+        val route=page.optString("route")
+        if(previous.startsWith("share") && !route.startsWith("share")){
+            plaza.localstop()
+            plaza.cancelface()
+        }
+        previous=route
+        val newOrientation=if(opts?.optBoolean("rotate")==true)ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        if(requestedOrientation!=newOrientation)requestedOrientation=newOrientation
+        WindowCompat.getInsetsController(window,ui.root).apply{
+            isAppearanceLightStatusBars=!page.optBoolean("dark")
+            isAppearanceLightNavigationBars=!page.optBoolean("dark")
+        }
+        val scene=page.optJSONObject("scene")
+        val hot=Build.VERSION.SDK_INT>=29 && power.currentThermalStatus>=PowerManager.THERMAL_STATUS_MODERATE
+        if(scene!=null && (power.isPowerSaveMode || hot))scene.put("quality",0).put("post",false)
+        pictures.invalidate()
+        ui.show(page)
+        stage.show(scene,route)
+        audio.show(page)
+        schedule(page)
+    }
+    @Deprecated("Android back")
+    override fun onBackPressed(){tapped("back","")}
+    override fun onConfigurationChanged(c:Configuration){
+        super.onConfigurationChanged(c)
+        last?.let(::present)
+    }
+    override fun onResume(){
+        super.onResume()
+        suspended=false
+        schedule(last)
+        stage.onResume()
+        plaza.onMainResume()
+        audio.resume()
+    }
+    override fun onPause(){
+        suspended=true
+        schedule(null)
+        audio.pause()
+        plaza.onMainPause()
+        stage.onPause()
+        clip.cancel()
+        pictures.pause()
+        super.onPause()
+    }
+    override fun onWindowFocusChanged(focus:Boolean){
+        super.onWindowFocusChanged(focus)
+        if(::audio.isInitialized && !suspended){
+            if(focus)audio.resume() else audio.pause()
+        }
+    }
+    override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
+        super.onActivityResult(requestCode,resultCode,data)
+        plaza.onMainActivityResult(requestCode,resultCode,data)
+    }
+    override fun onDestroy(){
+        worker.shutdown()
+        pictures.dispose()
+        audio.destroy()
+        plaza.onMainDestroy()
+        super.onDestroy()
     }
 }
 class ShareProvider : FileProvider()

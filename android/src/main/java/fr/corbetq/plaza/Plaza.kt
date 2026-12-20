@@ -16,34 +16,121 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.core.content.FileProvider
-import androidx.core.view.WindowCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import com.google.zxing.*
 import com.google.zxing.integration.android.IntentIntegrator
 import com.google.zxing.qrcode.QRCodeWriter
-import org.godotengine.godot.Godot
-import org.godotengine.godot.plugin.*
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
 
-class Plaza(godot: Godot): GodotPlugin(godot) {
+/** Android I/O services. Rust owns navigation, import validation and user decisions. */
+class Plaza(host: Activity, private val event: (String, String) -> Unit) {
+    @Volatile private var activity: Activity? = host
+    private fun runOnUiThread(block: () -> Unit) {
+        activity?.runOnUiThread { if (activity != null) block() }
+    }
+
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun send(kind:String, str:String="") {
+        // Always enqueue so callbacks cannot reenter an in-progress state update.
+        val action = when(kind) {
+            "info", "error", "audio_focus", "music" -> kind
+            else -> "share.event.$kind"
+        }
+        ui.post { if (activity != null) event(action, str) }
+    }
+
+    /** Effect dispatcher. The action is assigned by the Rust reducer, never by
+     * an incoming QR or an imported file. Only Android owns file descriptors. */
+    fun command(effect: JSONObject) {
+        val arg = effect.optString("arg")
+        safe {
+            when (effect.getString("action").removePrefix("native.share.")) {
+                "pick" -> pick(arg)
+                "backup" -> exportbackup(File(checkNotNull(activity).filesDir, "plaza.json").path)
+                "local" -> {
+                    val req = JSONObject(arg)
+                    localstart(req.getInt("id"), req.optString("payload"), req.optString("invitation"))
+                }
+                "stop" -> { localstop(); cancelface() }
+                "peer" -> localchoose(arg)
+                "reply" -> localreply(arg)
+                "file" -> {
+                    val req = JSONObject(arg)
+                    deliver(req.getString("name"), req.getString("mime"), req.getString("data"), req.getString("op"))
+                }
+                "qr" -> worker.execute { safe {
+                    val req = JSONObject(arg)
+                    val png = when(req.getString("target")) {
+                        "switch", "ver3" -> inspectqr(req.getString("base"), req.optString("expanded")).substringBefore(':')
+                        else -> makeqr(req.getString("text"))
+                    }
+                    send("qr", req.getInt("id").toString() + ":" + png)
+                } }
+                "inspect" -> worker.execute { safe {
+                    val req = JSONObject(arg)
+                    val record = inspectqr(req.getString("base"), req.getString("expanded"))
+                    send("snapshot", req.getInt("id").toString() + ":" + record)
+                } }
+                "check" -> worker.execute { checkRelease() }
+                "fetch" -> {
+                    val req = JSONObject(arg)
+                    fetchupdate(req.getString("version"), req.getString("digest"), req.getInt("size"))
+                }
+                "cancel" -> cancelupdate()
+                "install" -> installupdate()
+                "guide" -> worker.execute { safe {
+                    val bytes = Guide.print(JSONObject(arg))
+                    deliver("Fiche-Mii.pdf", "application/pdf", encode(bytes), "save")
+                } }
+                else -> send("error", "Opération non reconnue")
+            }
+        }
+    }
+
+    private fun checkRelease() {
+        val url = java.net.URL("https://api.github.com/repos/CorbetQ/Godot-Mii-3.5.2/releases/latest")
+        try {
+            val http = url.openConnection() as javax.net.ssl.HttpsURLConnection
+            try {
+                http.connectTimeout = 12_000
+                http.readTimeout = 16_000
+                http.instanceFollowRedirects = false
+                http.setRequestProperty("Accept", "application/vnd.github+json")
+                http.setRequestProperty("User-Agent", "MiiPlaza-Android")
+                require(http.responseCode == 200)
+                val data = http.inputStream.use { input ->
+                    val buffer = ByteArray(8192)
+                    val out = ByteArrayOutputStream()
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        require(out.size() + count <= 1024 * 1024)
+                        out.write(buffer,0,count)
+                    }
+                    out.toString("UTF-8")
+                }
+                send("release",data)
+            } finally { http.disconnect() }
+        } catch (_:Exception) {
+            send("update_failed","Vérification indisponible. Réessaie plus tard.")
+        }
+    }
+
     private val worker = Executors.newSingleThreadExecutor()
     private var update: Update? = null
 
-    private var lastInsets=""
     private var cameraAccent = android.graphics.Color.rgb(228,24,53)
     private var cameraStyle = 0
 
-    @UsedByGodot
     fun cameratheme(accent: String, style: Int) {
         cameraAccent = android.graphics.Color.parseColor(accent)
         cameraStyle = style
     }
 
     // Use the private save volume and exclude blocks reserved by Android.
-    @UsedByGodot
     fun storagefree(): String {
         val root = activity?.filesDir ?: return "-1"
         return try {
@@ -55,56 +142,9 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         }
     }
 
-    @UsedByGodot
     fun powersaver(): Boolean = activity?.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode==true
 
 
-    @UsedByGodot
-    @Suppress("DEPRECATION")
-    fun navigationtheme(dark: Boolean, background: String) {
-        runOnUiThread {
-            val window = activity?.window ?: return@runOnUiThread
-            val decor=window.decorView
-            ViewCompat.getRootWindowInsets(decor)?.let { bars ->
-                val cutout=bars.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.displayCutout())
-                val status=bars.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
-                val nav=bars.getInsets(WindowInsetsCompat.Type.navigationBars())
-                val top=maxOf(cutout.top,if(decor.height>decor.width) status.top else 0)
-                val rect=listOf(decor.width,decor.height,top,maxOf(nav.bottom,cutout.bottom)).joinToString(",")
-                if(rect!=lastInsets && decor.height>0) {
-                    lastInsets=rect
-                    send("insets",rect)
-                }
-            }
-            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !dark
-            if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
-            // Android 15+ draws the application directly behind the gesture bar.
-            if (Build.VERSION.SDK_INT < 35) {
-                window.navigationBarColor = android.graphics.Color.parseColor(background)
-            }
-        }
-    }
-
-    @UsedByGodot
-    fun feedback(strength:Int) {
-        runOnUiThread {
-            val view=activity?.window?.decorView ?: return@runOnUiThread
-            val h=if(strength==1) android.view.HapticFeedbackConstants.CLOCK_TICK else android.view.HapticFeedbackConstants.LONG_PRESS
-            view.performHapticFeedback(h)
-        }
-    }
-
-    @UsedByGodot
-    fun vulkanmode():Boolean = activity?.getSharedPreferences("renderer",0)?.getBoolean("once",false)==true
-
-    @UsedByGodot
-    fun tryvulkan(enable:Boolean):Boolean {
-        val a=activity ?: return false
-        if(enable && !a.packageManager.hasSystemFeature("android.hardware.vulkan.version",0x00401000)) return false
-        return a.getSharedPreferences("renderer",0).edit().putBoolean("once",enable).commit()
-    }
-
-    @UsedByGodot
     fun fetchupdate(version:String, digest:String, size:Int) {
         val a = activity ?: return
         val task = Update(a) { state, detail -> send("update_"+state,detail) }
@@ -112,17 +152,14 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         worker.execute { task.fetch(version,digest,size) }
     }
 
-    @UsedByGodot
     fun cancelupdate() { update?.cancel() }
 
-    @UsedByGodot
     fun installupdate() {
         runOnUiThread { update?.install() }
     }
 
     @Volatile private var local: NearbySession? = null
 
-    @UsedByGodot
     fun localstop() {
         val old = local
         local = null
@@ -140,7 +177,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         }
     }
 
-    @UsedByGodot
     fun audioplayback(enabled: Boolean) {
         activity?.runOnUiThread {
             wantsMusic = enabled
@@ -181,54 +217,57 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         send("audio_focus", if (granted) "gain" else "lost")
     }
 
-    override fun onMainResume() {
-        super.onMainResume()
+    fun onMainResume() {
         resumed = true
         updateFocus()
     }
 
-    override fun onMainPause() {
+    fun onMainPause() {
         resumed = false
         updateFocus()
-        localstop()
-        super.onMainPause()
+        if (local != null) {
+            localstop()
+            send("pause")
+        }
     }
 
-    override fun onMainDestroy() {
+    fun onMainDestroy() {
         resumed = false
         updateFocus()
         localstop()
         stoppass()
-        super.onMainDestroy()
+        cancelface()
+        cancelupdate()
+        worker.execute { movie?.close() }
+        worker.shutdown()
+        activity = null
     }
 
-    @UsedByGodot
     fun localstart(id: Int, payload: String, invitation: String) {
         localstop()
         val app = activity?.applicationContext ?: return send("extra_local_wifi", "$id:")
         lateinit var task: NearbySession
         task = NearbySession(app, payload) { kind, value ->
-            if (task === local) send("extra_local_$kind", "$id:$value")
+            if (task === local) {
+                if (kind in setOf("refused","wifi","saved","duplicate","lost","timeout")) local = null
+                send("extra_local_$kind", "$id:$value")
+            }
         }
         local = task
         task.start(invitation)
     }
 
-    @UsedByGodot
     fun localchoose(name: String) { local?.choose(name) }
 
-    @UsedByGodot
     fun localreply(reply: String) { local?.reply(reply) }
 
     @Volatile private var pass: PlazaPass? = null
-    @UsedByGodot
     fun stoppass() {
         val old = pass
         pass = null
         old?.close()
     }
 
-    @UsedByGodot
     fun plazapass(code: String, card: String) {
         stoppass()
         val task = PlazaPass()
@@ -254,7 +293,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     private var gifNext=false
     private var soundNext=ByteArray(0)
 
-    @UsedByGodot
     fun movieoptions(gif: Boolean, pcm: String) {
         worker.execute {
             gifNext=gif
@@ -262,7 +300,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         }
     }
 
-    @UsedByGodot
     fun filmsound(record: Boolean) {
         val a=activity ?: return
         a.runOnUiThread {
@@ -277,7 +314,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         }
     }
 
-    @UsedByGodot
     fun cancelmovie(token: Int) {
         worker.execute { movie?.takeIf { it.token == token }?.let {
             it.close()
@@ -286,7 +322,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         } }
     }
 
-    @UsedByGodot
     fun movieframe(token: Int, index: Int, frame: String, last: Boolean) {
         worker.execute {
             try {
@@ -322,7 +357,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
     private var output = ByteArray(0)
     private var library: File? = null
 
-    @UsedByGodot
     fun backupbudget(): String {
         // A missing Activity or a blocked system service must not invalidate
         // StatFs. Use 64-bit values all the way to the decimal JNI string.
@@ -341,7 +375,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         return (if (physical > 0) physical / 64 else Runtime.getRuntime().maxMemory() / 4).toString()
     }
 
-    @UsedByGodot
     fun exportbackup(path:String) {
         val a=activity ?: return
         runOnUiThread { safe {
@@ -353,9 +386,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"Plaza-sauvegarde.json"),810)
         } }
     }
-    override fun getPluginName() = "Plaza"
-    override fun getPluginSignals() = setOf(SignalInfo("received", String::class.java, String::class.java))
-    private fun send(kind:String, str:String="") = emitSignal("received", kind, str)
     private fun encode(bytes:ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
     private fun safe(block:()->Unit) {
         try { block() } catch (e:Exception) { send("error", "Opération impossible ou données invalides") }
@@ -363,10 +393,9 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
 
     private val faceRevision=java.util.concurrent.atomic.AtomicLong()
 
-    @UsedByGodot
     fun cancelface() { faceRevision.incrementAndGet() }
 
-    // Run after returning to Godot. Drop callbacks from a previous portrait on Back.
+    // Run after returning to the editor. Drop callbacks from a previous portrait on Back.
     private fun createPortrait(ticket:Long) {
         val selected=FaceActivity.selections.take(ticket)
         val context=activity?.applicationContext
@@ -382,7 +411,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
             try {
                 if(faceRevision.get()!=revision) return@execute
                 val result=Face2Mii(context).analyze(selected.image,selected.face) {
-                    deliverFace("face_busy",it)
+                    deliverFace("face_busy","")
                 }
                 deliverFace("face_ready",result)
             } catch(e:Exception) {
@@ -396,7 +425,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         }
     }
 
-    @UsedByGodot
     fun pick(type: String) {
         val a = activity ?: return
         if(type=="face" || type=="selfie") {
@@ -433,7 +461,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         } }
     }
 
-    @UsedByGodot
     fun deliver(name:String, mime:String, payload:String, operation:String) {
         val a = activity ?: return
         require(name.matches(Regex("[a-zA-Z0-9._-]+")) && !name.startsWith("."))
@@ -473,7 +500,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         } }
     }
 
-    @UsedByGodot
     fun makeqr(text:String):String {
         if (text.startsWith(AnimationQr.PREFIX)) {
             return try { qrPng(AnimationQr.matrix(text)) } catch (_: Exception) { "" }
@@ -482,23 +508,6 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
             catch (_: com.google.zxing.WriterException) { "" }
     }
 
-    @UsedByGodot
-    fun consoleqr(payload:String):String = try {
-        val (plain,marked)=Legacy.matrices(Base64.decode(payload, Base64.DEFAULT))
-        qrPng(plain)+":"+qrPng(marked)
-    } catch (_:Exception) {
-        ""
-    }
-
-    @UsedByGodot
-    fun switchqr(base:String, expanded:String):String = try {
-        val (plain,marked)=Legacy.matrices(Base64.decode(base,Base64.DEFAULT),Base64.decode(expanded,Base64.DEFAULT))
-        qrPng(plain)+":"+qrPng(marked)
-    } catch (_:Exception) {
-        ""
-    }
-
-    @UsedByGodot
     fun inspectqr(base:String, expanded:String):String = try {
         val snapshot = Legacy.inspect(Base64.decode(base,Base64.DEFAULT),
             if (expanded.isEmpty()) null else Base64.decode(expanded,Base64.DEFAULT))
@@ -557,7 +566,7 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
         qr(result.text,chunks?.firstOrNull() as? ByteArray)
     }
 
-    override fun onMainActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
+    fun onMainActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         if(requestCode==808 || requestCode==809) {
             if(resultCode!=Activity.RESULT_OK) return
             val app=activity?.applicationContext ?: return
@@ -637,7 +646,8 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                 804 -> checkNotNull(resolver.openInputStream(checkNotNull(data.data))).use { input ->
                     if (operation=="backup") {
                         val file=File(checkNotNull(activity).cacheDir,"plaza-incoming.json")
-                        val limit=backupbudget().toLong()
+                        // Include JSON parsing and the transient JNI copies in the heap budget.
+                        val limit=minOf(backupbudget().toLong(), Runtime.getRuntime().maxMemory()/10)
                         try {
                             var size=0L
                             val chunk=ByteArray(32768)
@@ -653,7 +663,10 @@ class Plaza(godot: Godot): GodotPlugin(godot) {
                             if (size<=0 || size>limit) {
                                 file.delete()
                                 send("error","Sauvegarde vide ou trop grande pour cet appareil")
-                            } else send("backup_file",file.absolutePath)
+                            } else {
+                                try { send("backup",file.readText()) }
+                                finally { file.delete() }
+                            }
                         } catch (e:Exception) {
                             file.delete()
                             throw e

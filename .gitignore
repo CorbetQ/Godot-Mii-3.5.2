@@ -10,3 +10,4 @@
 # Local default soundtrack for private builds only
 /mobile/art/default.mp3
 /mobile/art/default.mp3.import
+/native/target/

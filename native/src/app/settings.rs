@@ -1,0 +1,244 @@
+use super::{ui::*, *};
+const STYLES: [&str; 12] = [
+    "satin", "nes", "snes", "gb", "n64", "wii", "3ds", "wiiu", "vb", "switch", "cel", "flat",
+];
+const LABELS: [&str; 12] = [
+    "Satin",
+    "NES",
+    "SNES",
+    "Game Boy",
+    "Nintendo 64",
+    "Chaîne Mii",
+    "Mii 3DS",
+    "Mii Wii U",
+    "Virtual Boy",
+    "Switch",
+    "Cel-shading",
+    "Aplats",
+];
+const LIGHTS: [&str; 4] = ["studio", "day", "sunset", "night"];
+const ACCENTS: [&str; 7] = [
+    "e41c36", "775bd4", "079777", "ce557e", "cf6228", "375680", "a17c35",
+];
+const FLAGS: &[&str] = &[
+    "music",
+    "sounds",
+    "editor_music",
+    "share_music",
+    "dark",
+    "contrast",
+    "reading",
+    "motion",
+    "rotate",
+    "post",
+    "bloom",
+    "ao",
+    "shadow",
+    "fxaa",
+    "vignette",
+];
+pub fn extend(p: &mut Value) {
+    let style = STYLES.get(num(&p["console"]) as usize).unwrap_or(&"satin");
+    merge_defaults(
+        p,
+        json!({"style":style,"light":"studio","post":true,"bloom":true,
+        "ao":p["occlusion"]!=false,"shadow":true,"fxaa":p["smooth"]!=false,"vignette":true,"exposure":100}),
+    );
+}
+pub fn update(s: &mut Value, action: &str, arg: &str) {
+    let key = action.trim_start_matches("pref.");
+    if key == "tab" {
+        if matches!(arg, "main" | "visual" | "sound" | "interface") {
+            s["settings_tab"] = json!(arg);
+        }
+        return;
+    }
+    let p = &mut s["db"]["settings"];
+    match key {
+        "style" if STYLES.contains(&arg) => {
+            p["style"] = json!(arg);
+            p["console"] = json!(STYLES[..10].iter().position(|v| *v == arg).unwrap_or(0));
+        }
+        "photo_size" if matches!(arg, "1080" | "2160") => {
+            p["photo_size"] = json!(if arg == "2160" { 2160 } else { 1080 })
+        }
+        "light" if LIGHTS.contains(&arg) => p[key] = json!(arg),
+        "accent" if ACCENTS.contains(&arg) => p[key] = json!(arg),
+        "haptic" | "quality" | "music_level" | "sounds_level" | "exposure" => {
+            let Ok(n) = arg.parse::<i64>() else { return };
+            let value = match key {
+                "haptic" | "quality" => n.clamp(0, 2),
+                "exposure" => n.clamp(50, 150),
+                _ => n.clamp(0, 100),
+            };
+            p[key] = json!(value);
+            if let Some(flag) = key.strip_suffix("_level") {
+                p[flag] = json!(value > 0);
+            }
+        }
+        "reset_visual" => {
+            for (k, v) in [
+                ("style", json!("satin")),
+                ("console", json!(0)),
+                ("quality", json!(1)),
+                ("light", json!("studio")),
+                ("exposure", json!(100)),
+            ] {
+                p[k] = v;
+            }
+            for k in [
+                "post",
+                "bloom",
+                "ao",
+                "shadow",
+                "fxaa",
+                "vignette",
+                "smooth",
+                "occlusion",
+            ] {
+                p[k] = json!(true);
+            }
+        }
+        k if FLAGS.contains(&k) => {
+            let Ok(v) = arg.parse::<bool>() else { return };
+            p[k] = json!(v);
+            if matches!(k, "music" | "sounds") && v && num(&p[format!("{k}_level")]) == 0 {
+                p[format!("{k}_level")] = json!(80);
+            }
+            if k == "ao" {
+                p["occlusion"] = json!(v)
+            }
+            if k == "fxaa" {
+                p["smooth"] = json!(v)
+            }
+        }
+        _ => return,
+    }
+    dirty(s)
+}
+pub fn screen(s: &Value) -> Value {
+    let p = &s["db"]["settings"];
+    let opt = |k: &str, label: &str| toggle(label, p[k] == true, &format!("pref.{k}"));
+    let pick = |k: &str, labels: &[&str]| {
+        row(labels
+            .iter()
+            .enumerate()
+            .map(|(i, name)| chosen(button(name, &format!("pref.{k}"), i), p[k] == i))
+            .collect())
+    };
+    let mut items = Vec::new();
+    let mut scene = None;
+    let title = match text(&s["settings_tab"]) {
+        "sound" => {
+            items.extend([
+                section("Musique"),
+                opt("music", "Activer la musique"),
+                slider(
+                    "Volume musical",
+                    num(&p["music_level"]),
+                    0,
+                    100,
+                    "pref.music_level",
+                ),
+                opt("editor_music", "Musique adaptative de l’Atelier"),
+                opt("share_music", "Musique adaptative du partage"),
+                icon("Choisir ma musique", "native.music", "", "music"),
+                button("Reprendre la musique d’origine", "native.musicReset", ""),
+                section("Effets sonores"),
+                opt("sounds", "Sons de l’interface"),
+                slider(
+                    "Volume des effets",
+                    num(&p["sounds_level"]),
+                    0,
+                    100,
+                    "pref.sounds_level",
+                ),
+            ]);
+            "Musique et sons"
+        }
+        "interface" => {
+            items.extend([section("Couleur de l’interface"),
+                grid(7,ACCENTS.iter().zip(["Rubis","Lavande","Émeraude","Rose","Corail","Océan","Or"]).map(|(col,name)|json!({
+                    "type":"swatch","label":name,"color":format!("#{col}"),"action":"pref.accent","arg":col,"selected":p["accent"]==*col})).collect()),
+                opt("dark","Thème sombre"),opt("contrast","Contraste renforcé"),opt("reading","Texte agrandi"),
+                opt("motion","Animations"),opt("rotate","Rotation automatique"),
+                section("Retour haptique"),pick("haptic",&["Aucun","Léger","Marqué"])]);
+            "Interface et accessibilité"
+        }
+        "visual" => {
+            scene = Some(json!({"avatar":s["avatar"],"view":"body","height":202}));
+            items.extend([
+                section("Qualité du rendu"),
+                pick("quality", &["Éco", "Normal", "Élevé"]),
+                section("Style visuel"),
+                grid(
+                    3,
+                    LABELS
+                        .iter()
+                        .zip(STYLES)
+                        .map(|(&l, k)| chosen(button(l, "pref.style", k), p["style"] == k))
+                        .collect(),
+                ),
+                section("Éclairage"),
+                tabs(
+                    ["Verrière", "Jour", "Soleil couchant", "Nuit"]
+                        .iter()
+                        .zip(LIGHTS)
+                        .map(|(&l, k)| chosen(button(l, "pref.light", k), p["light"] == k))
+                        .collect(),
+                ),
+                slider(
+                    "Exposition (%)",
+                    num(&p["exposure"]),
+                    50,
+                    150,
+                    "pref.exposure",
+                ),
+                opt("shadow", "Ombres"),
+                opt("post", "Post-traitement"),
+            ]);
+            if p["post"] == true {
+                items.extend([
+                    opt("bloom", "Halo lumineux"),
+                    opt("ao", "Occlusion ambiante"),
+                    opt("fxaa", "Lissage des contours"),
+                    opt("vignette", "Vignettage"),
+                ]);
+            }
+            items.push(section("Résolution des photos"));
+            items.push(row(vec![
+                chosen(
+                    button("1080 px", "pref.photo_size", 1080),
+                    p["photo_size"] != 2160,
+                ),
+                chosen(
+                    button("2160 px", "pref.photo_size", 2160),
+                    p["photo_size"] == 2160,
+                ),
+            ]));
+            items.push(button("Réinitialiser le rendu", "pref.reset_visual", ""));
+            "Graphismes"
+        }
+        _ => {
+            items.extend([
+                section("Préférences"),
+                icon(
+                    "Interface et accessibilité",
+                    "pref.tab",
+                    "interface",
+                    "settings",
+                ),
+                icon("Graphismes", "pref.tab", "visual", "quality"),
+                icon("Musique et sons", "pref.tab", "sound", "music"),
+                section("Données et appareil"),
+                go("Sauvegardes", "share.backup", "file"),
+                go("Énergie et stockage", "diag", "quality"),
+                go("Explorateur", "share.inspect", "search"),
+                go("Mises à jour", "share.update", "receive"),
+                go("Aide et crédits", "help", "reading"),
+            ]);
+            "Réglages"
+        }
+    };
+    json!({"title":title,"id":format!("settings.{}",text(&s["settings_tab"])),"nav":"settings","scene":scene,"items":items})
+}
