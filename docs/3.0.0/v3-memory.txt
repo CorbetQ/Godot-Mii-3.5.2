@@ -1,0 +1,49 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 111043 Realtime: 111043
+
+** MEMINFO in pid 2440 [fr.corbetq.plaza] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    23965    23896        0        0    26408    32824    26942     1730
+  Dalvik Heap     2264     2128        0        0     6576     4783     2392     2391
+ Dalvik Other      578      528        0        0     1576
+        Stack      556      556        0        0      572
+       Ashmem     1566     1224        0        0     2104
+    Other dev       32        0       32        0      236
+     .so mmap     6125      356     2136        0    44992
+    .jar mmap     1128        0       64        0    19256
+    .apk mmap      900        0        0        0    24096
+    .dex mmap     5060        4     5056        0     5092
+    .oat mmap      920        0        4        0    14776
+    .art mmap     1375      772        0        0    19960
+   Other mmap       75       36        0        0     1016
+      Unknown      364      348        0        0      808
+        TOTAL    44908    29848     7292        0    44908    37607    29334     4121
+
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     2900                          26536
+         Native Heap:    23896                          26408
+                Code:     7624                         108336
+               Stack:      556                            572
+            Graphics:        0                              0
+       Private Other:     2164
+              System:     7768
+             Unknown:                                    5616
+
+           TOTAL PSS:    44908            TOTAL RSS:   167468      TOTAL SWAP (KB):        0
+
+ Objects
+               Views:       92         ViewRootImpl:        1
+         AppContexts:        5           Activities:        1
+              Assets:        4        AssetManagers:        0
+       Local Binders:       17        Proxy Binders:       31
+       Parcel memory:        5         Parcel count:       24
+    Death Recipients:        0      OpenSSL Sockets:        0
+            WebViews:        0
+
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0

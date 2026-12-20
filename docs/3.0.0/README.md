@@ -2,6 +2,16 @@
 
 [Installer la version Android](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v3.0.0) · [Instructions de compilation](../../README.md#développement) · [Notes de version](../releases/3.0.0.md)
 
+## Écrans Android
+
+| Accueil après redémarrage | Atelier |
+|---|---|
+| ![Huit raccourcis et bouton de modification](reprise.png) | ![Portrait et variantes de visage](atelier.png) |
+| Bibliothèque | Graphismes |
+| ![Vignette du Mii enregistré](bibliotheque.png) | ![Profils et styles visuels](graphismes.png) |
+
+Les captures viennent de [l’essai Android 11](https://github.com/CorbetQ/Godot-Mii-3.5.2/actions/runs/50643585599) en 720 × 1 480 pixels, à 320 ppp. Le scénario installe les deux APK signés en succession, ouvre l’Atelier, enregistre Léo et force la fermeture de l’application. Il vérifie le nom après redémarrage et la présence du portrait dans les grilles, parcourt Partage et Réglages, puis suspend et reprend l’application. Les images du panneau Graphismes avant et après la pause sont identiques. La compatibilité de sauvegardes 2.x déjà remplies relève des tests Rust sur des fichiers de test.
+
 ## Choisir un profil
 
 Ouvre **Réglages → Graphismes** et observe le portrait en passant d’un profil à l’autre. Les captures suivantes proviennent du même moteur GLES avec Mesa sur ordinateur. Le visage, la pose, le cadrage et la lumière de verrière sont identiques.
@@ -62,6 +72,12 @@ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 cargo run --locked --manifest-p
 ```
 
 Les tests locaux de cette version couvrent 43 scénarios Rust, 32 tests JVM et 37 rendus Mesa, dont le fond transparent. Le contrôle de l’APK signé compare les 3 366 ressources préparées, les bibliothèques ARM64, ARMv7 et x86-64, les points d’entrée JNI et l’alignement ELF des bibliothèques Rust. Il recherche également la présence éventuelle de Godot, d’archives de travail et de pistes MP3. Les bibliothèques distribuées sont référencées dans les [notices](../../android/src/main/res/raw/rust_licenses.txt).
+
+### Accueil immobile sur émulateur
+
+Sur Android 11 x86-64, après stabilisation de l’accueil, le [relevé du processus Android](v3-cpu.txt) conserve les mêmes compteurs de temps processeur utilisateur et système sur 10,02 secondes. Les champs 14 et 15 de `/proc/PID/stat` restent à 41 et 755 unités. La [mémoire proportionnelle PSS](v3-memory.txt) relevée au début de la mesure est de 44 908 Kio, soit 43,9 Mio. Le test utilise SwiftShader, sans sortie audio physique. Le temps processeur de l’hôte et les composants système sont extérieurs au processus mesuré.
+
+L’installation de la 2.1.11 a réussi, mais sa capture est encore blanche après 34 secondes sur cet émulateur. Nous avons écarté la comparaison de consommation entre versions. Aucune mesure énergétique sur Galaxy ne peut être tirée de ces chiffres.
 
 ## Données et limites
 
