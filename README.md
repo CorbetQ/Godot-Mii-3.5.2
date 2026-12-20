@@ -2,26 +2,46 @@
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 2.1.11](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v2.1.11)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 3.0.0](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.0/MiiPlaza-3.0.0.apk)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
-De la photo au film, tout se fait sur ton téléphone. Combine plusieurs portraits dans Face2Mii, habille ton Mii, invente un geste et fais-le jouer dans une scène à deux.
+[Publication GitHub](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v3.0.0) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.0/SHA256SUMS) · [Notes de version](docs/releases/3.0.0.md) · [Rendu, mesures et limites](docs/3.0.0/README.md)
 
-[Notes de version](docs/releases/2.1.11.md) · [Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+## Découvrir la version 3
+
+Le moteur 3D et la logique des écrans passent en Rust. Les commandes utilisent les vues Android. L’aperçu reste en place quand tu changes un trait. En paysage, les réglages s’installent à côté du personnage. **Réglages → Graphismes** donne accès aux qualités Éco, Normal et Élevé et aux ambiances de lumière. L’image se redessine sur demande. Les animations déclenchent leur propre lecture.
+
+La collection Île, les anciens portraits, les tenues, Face2Mii et les deux musiques adaptatives sont embarqués. La version publique ne contient aucune musique personnelle. Certaines fonctions changent avec cette réécriture. La Plaza montre deux personnages par scène avec des quartiers de huit voisins. Les projets Cinéma utilisent trois plans et les exports sont muets. Lis les limites avant la mise à jour si tu utilises ces fonctions.
 
 ## Installation
 
-[Télécharger MiiPlaza-2.1.11.apk](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.11/MiiPlaza-2.1.11.apk) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.11/SHA256SUMS)
+**Fais une sauvegarde dans Réglages → Sauvegardes avant de mettre à jour.** Conserve tes photos, tes exports et ta musique séparément. La version 3 reprend le paquet Android et la clé des versions 2.1.3 à 2.1.11 et des versions antérieures à la 2.1.0. Installe l’APK par-dessus cette application puis vérifie la bibliothèque. N’efface pas ses données.
 
-**Première installation, mise à jour depuis les versions 2.1.3 à 2.1.10 ou depuis une version jusqu’à la 2.0.15** — Ouvre l’APK sur Android. La 2.1.11 reprend le paquet et la signature d’origine. La mise à jour conserve les données de cette installation.
+Les versions **2.1.0 à 2.1.2** utilisent un autre identifiant. Exporte la sauvegarde JSON dans Téléchargements depuis l’ancienne application. Installe la 3.0.0 et ouvre-la depuis le bouton Android de fin d’installation. Dans **Réglages → Sauvegardes → Restaurer un fichier**, sélectionne le JSON et vérifie les compteurs avant de remplacer la bibliothèque. Conserve l’ancienne installation jusqu’à vérification.
 
-**Depuis les versions 2.1.0, 2.1.1 ou 2.1.2** — Télécharge l’APK depuis GitHub. Ces versions ont un autre identifiant Android et leur système de mise à jour refusera ce paquet. Les deux applications s’appellent **Mii Plaza** et peuvent coexister. Garde l’ancienne jusqu’à la vérification de ta bibliothèque.
+## Développement
 
-1. Dans la version 2.1.0 à 2.1.2, ouvre **Réglages → Sauvegardes → Exporter la sauvegarde**. Conserve le fichier JSON dans Téléchargements. Garde tes photos et ta musique séparément.
-2. Installe l’APK 2.1.11 puis touche **Ouvrir** à la fin de l’installation pour lancer la bonne application.
-3. Dans **Réglages → Sauvegardes → Restaurer un fichier**, sélectionne le JSON de l’étape 1. Vérifie les compteurs avant de toucher **Remplacer mes données**. Si tu as déjà des Mii dans cette installation, exporte-les d’abord sous un autre nom. La restauration remplace les données locales.
-4. Vérifie les Mii et les projets de la 2.1.11. Si tu souhaites ensuite retirer l’ancienne application, vérifie son numéro de version dans les informations Android.
+Le code actif se trouve dans [native](native) et [android](android). La construction ne requiert aucun outil Godot. Le projet historique de [Timiimiimii](docs/GodotMii-original.md) et les scripts de la 2.x restent archivés comme références. Les ressources graphiques et sonores de `mobile/` sont sélectionnées par [stage.py](native/stage.py).
 
-La collection Île est intégrée à l’APK. L’Atelier, le dressing, les fiches et les photos fonctionnent hors ligne, sans ZIP à installer. Les anciennes ressources restent disponibles pour relire les Mii existants.
+Sous Linux, prévoir JDK 17, Android SDK 36, Build Tools 35.0.0 et 36.1.0, NDK 27.3.13750724, Rust 1.91.1, Python 3, CairoSVG 2.8.2, Mesa EGL, binutils, curl et unzip. Définir `JAVA_HOME` et `ANDROID_HOME`. Les versions et commandes de CI se trouvent dans [android.yml](.github/workflows/android.yml).
+
+```bash
+rustup toolchain install 1.91.1 --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+export RUSTUP_TOOLCHAIN=1.91.1
+./android/build.sh
+./android/test-apk.sh
+cargo run --locked --release --manifest-path native/Cargo.toml --example cost
+```
+
+Le premier build télécharge les dépendances, dont LiteRT, vérifie les modèles, prépare les ressources, compile les trois bibliothèques et exécute les tests Rust et JVM. L’APK non signé est dans `android/build/outputs/apk/release/`. Pour signer, fournir à la compilation `PLAZA_KEYSTORE` et `PLAZA_PASSWORD_FILE` par chemins absolus hors du dépôt. L’alias est `plaza`. N’utiliser la clé de publication que pour une version officielle. Après modification des dépendances Rust, régénérer les notices via `python3 native/notices.py`.
+
+## Archives des versions 1 et 2
+
+Ces guides décrivent le fonctionnement et les écrans de leurs versions respectives.
+
+[Documentation technique](docs/2.1.0/Documentation-technique.pdf) · [Manuel illustré](docs/2.1.0/Manuel-Mii-Plaza.pdf) · [Audit de l’Atelier](docs/2.0.6/README.md) · [Guide des fiches PDF](docs/2.0.3/README.md)
+
+<details>
+<summary>Historique et anciens modes d’emploi</summary>
 
 ## [2.1.11 · Une bossa pour le partage](docs/releases/2.1.11.md)
 
@@ -566,35 +586,7 @@ La disposition en paysage et l’accès aux réglages s’inspirent du [Piip Mak
 
 [Audit des modèles et textures](docs/audit/README.md) · [Comparatif avant et après correction](docs/audit/comparaison.png) · [Inventaire des 837 fichiers](docs/audit/inventaire.csv)
 
-## Développement
-
-Le projet historique Godot 3.5.2 est conservé à la racine. Lire [son README](docs/GodotMii-original.md). Ouvrir **mobile/project.godot** dans Godot 4.7.2 pour le projet mobile. Le lecteur de portraits reconnaît le dossier local du fork en mode éditeur et vérifie les empreintes des fichiers. Les fonctions natives de QR, du sélecteur de documents et de partage nécessitent Android.
-
-Le point d’entrée est `mobile/main.tscn`. Le script principal pilote les écrans. Les scripts AvatarData et Store traitent les données, Stage, Portrait, Puppet et Body le rendu et Arcade les jeux. Le module Kotlin est dans `android/`. Il communique avec Godot via le singleton Plaza et le signal `received`.
-
-Pour construire sous Linux, prévoir JDK 17, Android SDK 36, Build Tools 35.0.0 et 36.1.0, Godot 4.7.2, curl et unzip. Définir `JAVA_HOME` et `ANDROID_HOME`, puis lancer depuis la racine du fork.
-
-```bash
-./android/build.sh
-```
-
-La compilation appelle automatiquement `android/face-models.sh` pour télécharger LiteRT 1.4.0 et vérifier les empreintes SHA-256 du moteur et des trois modèles MediaPipe fournis. Les [références des modèles](android/src/main/res/raw/face_credits.txt) et la licence Apache 2.0 accompagnent l’APK.
-
-Le script vérifie l’AAR de Godot, importe le projet, teste les fichiers historiques, crée les données du jeu, exécute les tests Kotlin et construit la version release avec Gradle 8.11.1. La version sans signature se trouve dans `android/build/outputs/apk/release/`. Pour une version installable avec la clé dédiée, fournir les chemins absolus `PLAZA_KEYSTORE` et `PLAZA_PASSWORD_FILE` avant la commande. L’alias est `plaza`. Garder ces fichiers hors du dépôt. Le script produit alors l’APK signé et SHA256SUMS dans `android/build/`.
-
-Tests visuels avec un affichage OpenGL disponible et un espace de données temporaire.
-
-```bash
-cd mobile
-godot --headless --import
-godot --headless -s tests/check.gd
-XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/smoke.gd
-XDG_DATA_HOME="$(mktemp -d)" PLAZA_TEST=1 godot --audio-driver Dummy --script tests/wardrobe.gd
-```
-
-La compilation vérifie les empreintes des 837 fichiers de portraits dans l’APK. Pour vérifier le démarrage et le rendu avec les données exportées, lancer `./android/test-apk.sh` à la racine du dépôt après la compilation. Ce test nécessite aussi zip, unzip et un affichage OpenGL. Il utilise un dossier de données vierge pour chaque scénario. Les suites couvrent aussi les interactions, la mise en page, les six exports du studio, les tenues et le retour à la pose de départ pour les 24 animations. La suite `journeys` vérifie le parcours de création, la corbeille, le choix du Mii à partager, les 37 raccourcis et la pause en jeu. La suite `vision` vérifie les réglages de lecture, les sept accents, les champs de saisie et le réveil de la place au repos. La suite `arrivals` vérifie le saut, la confirmation, les doublons, les deux issues de Face2Mii, les annulations et le mode sans animations automatiques. Les suites contrôlent les proportions en mouvement, les contours des sourcils et de la barbe, les filtres de la bibliothèque et la lecture des métadonnées de mise à jour. La suite `evolution` vérifie les réglages, la caméra, les tenues, l’animation, le son, Face2Mii et le paysage. Pour régénérer les vignettes après une modification des décors, exécuter `godot --audio-driver Dummy --script tests/thumbnails.gd` dans `mobile`, puis réimporter le projet.
-
-Les deux images QR de `android/src/test/resources/` sont des exemples synthétiques. Elles représentent Milo et Lina et ont été générées avec le module de référence d’Arian Kordi. Les tests Kotlin reproduisent leurs données binaires, relisent les deux variantes de QR générées et contrôlent les erreurs de lecture. Un vecteur de test de 144 octets produit avec `OunceMiiExtraData` vérifie également l’extension Switch 2, ses couleurs et le rejet des données altérées. Les tests Godot vérifient les conversions et la navigation dans Partage.
+</details>
 
 ## Crédits
 
@@ -602,7 +594,8 @@ Les prises de guitare, basse, percussions et cordes de **De main en main** provi
 
 Les maillages et les textures de visage proviennent des deux dossiers AFLResHigh_2_3 du projet [Godot-Mii-3.5.2 de Timiimiimii](https://github.com/Timiimiimii/Godot-Mii-3.5.2). Merci à son auteur. Le dépôt d’origine ne précise pas de licence générale. Vérifier les droits applicables avant de redistribuer les ressources.
 
-* [Godot Engine](https://godotengine.org/license/) sous licence MIT, [avis tiers](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt).
+* [Bibliothèques Rust et licences](android/src/main/res/raw/rust_licenses.txt).
+* Versions historiques avec [Godot Engine](https://godotengine.org/license/) sous licence MIT, [avis tiers](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt).
 * Police Nunito de Google Fonts sous [SIL OFL 1.1](mobile/art/OFL.txt), instances statiques 670 et 850.
 * [ZXing](https://github.com/zxing/zxing), [JourneyApps](https://github.com/journeyapps/zxing-android-embedded), AndroidX et Kotlin sous Apache 2.0.
 * Lecture et génération adaptées en Kotlin du [module QR d’Arian Kordi](https://github.com/ariankordi/nwf-mii-cemu-toy/tree/530b3633bebd25354dd152bfa99fa25cbd88e15b/assets/js/qr), [licence zlib](android/QR-LICENSE.md).

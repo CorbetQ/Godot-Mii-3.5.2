@@ -598,7 +598,7 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
             effect(s, "backup", "")
         }
         "share.restore" if s["route"] == "share.restore" && app::valid_db(&s["restore_db"]) => {
-            let mut restored = app::initial(&s["restore_db"].to_string());
+            let mut restored = app::from_db(s["restore_db"].take());
             restored["dirty"] = json!(true);
             restored["restore"] = json!(true);
             *s = restored;

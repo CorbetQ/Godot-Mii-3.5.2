@@ -60,8 +60,67 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  upgrade:
+    if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github
+            android
+            docs/releases
+          persist-credentials: false
+      - name: Lire la version et la référence signée
+        id: meta
+        run: |
+          file=.github/android-release.json
+          version=$(jq -er .version "$file")
+          ref=$(jq -er .revision "$file")
+          digest=$(jq -er .sha256 "$file")
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ $ref =~ ^[0-9a-f]{40}$ && $digest =~ ^[0-9a-f]{64}$ ]]
+          test -s "docs/releases/$version.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.ref }}
+          path: signed
+          sparse-checkout: v${{ steps.meta.outputs.version }}
+          persist-credentials: false
+      - name: Vérifier la signature, le paquet, la version et le contenu public
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          DIGEST: ${{ steps.meta.outputs.digest }}
+          BUILD_TOOLS_VERSION: 35.0.0
+        run: |
+          echo "$DIGEST  MiiPlaza-$VERSION.apk" | diff - "signed/v$VERSION/SHA256SUMS"
+          apk="signed/v$VERSION/MiiPlaza-$VERSION.apk"
+          if [[ ! -f "$apk" ]]; then
+            export LC_ALL=C
+            cat "$apk".part-[0-9][0-9][0-9] > "$apk"
+          fi
+          ./android/verify-public.sh "signed/v$VERSION"
+      - name: Installer la version publique 2.1.11 puis le nouvel APK signé
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          export SIGNED_APK="$PWD/signed/v$VERSION/MiiPlaza-$VERSION.apk"
+          bash android/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-android-signe
+          path: |
+            ${{ runner.temp }}/captures
+            ${{ runner.temp }}/emu.log
+          retention-days: 2
+
   publish:
-    needs: android
+    needs: [android, upgrade]
     if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
     concurrency: android-stable
     permissions:

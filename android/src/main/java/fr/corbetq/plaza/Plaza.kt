@@ -645,9 +645,9 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
                 }
                 804 -> checkNotNull(resolver.openInputStream(checkNotNull(data.data))).use { input ->
                     if (operation=="backup") {
-                        val file=File(checkNotNull(activity).cacheDir,"plaza-incoming.json")
-                        // Include JSON parsing and the transient JNI copies in the heap budget.
-                        val limit=minOf(backupbudget().toLong(), Runtime.getRuntime().maxMemory()/10)
+                        // Keep the document out of the Java heap and the JNI event payload.
+                        val file=File(checkNotNull(activity).filesDir,"plaza-incoming.json")
+                        val limit=backupbudget().toLong()
                         try {
                             var size=0L
                             val chunk=ByteArray(32768)
@@ -664,8 +664,7 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
                                 file.delete()
                                 send("error","Sauvegarde vide ou trop grande pour cet appareil")
                             } else {
-                                try { send("backup",file.readText()) }
-                                finally { file.delete() }
+                                send("backup_ready")
                             }
                         } catch (e:Exception) {
                             file.delete()

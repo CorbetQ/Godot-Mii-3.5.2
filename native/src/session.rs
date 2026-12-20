@@ -45,8 +45,11 @@ impl Session {
             }
             existed = true;
             if let Ok(raw) = fs::read_to_string(path) {
-                if valid(&raw) {
-                    read = Some(raw);
+                if let Some(db) = serde_json::from_str::<Value>(&raw)
+                    .ok()
+                    .filter(app::valid_db)
+                {
+                    read = Some((raw.len() as u64, db));
                     break;
                 }
             }
@@ -54,8 +57,10 @@ impl Session {
         if read.is_none() && existed {
             return Err("Sauvegarde illisible. Les fichiers d’origine ont été préservés.".into());
         }
-        let raw = read.unwrap_or_default();
-        let state = app::initial(&raw);
+        let (bytes, state) = match read {
+            Some((size, db)) => (size, app::from_db(db)),
+            None => (0, app::initial("")),
+        };
         let reserve = fs::read_to_string(root.join("plaza.reserve"))
             .ok()
             .and_then(|v| v.trim().parse().ok())
@@ -69,17 +74,17 @@ impl Session {
             reserve,
             free: 0,
             ram: 0,
-            bytes: raw.len() as u64,
+            bytes,
             frames: 0,
         })
     }
 
     fn save(&mut self, restore: bool) -> io::Result<()> {
         let path = self.root.join("plaza.json");
-        let raw = serde_json::to_string(&self.state["db"])?;
-        if !valid(&raw) {
+        if !app::valid_db(&self.state["db"]) {
             return Err(io::Error::other("Données incomplètes"));
         }
+        let raw = serde_json::to_string(&self.state["db"])?;
         let size = raw.len() as u64;
         let n = self.state["db"]["people"].as_array().map_or(0, Vec::len);
         let required = size + self.bytes * 2 + 4 * MIB;
@@ -154,6 +159,16 @@ impl Session {
         match action {
             "back" if s["confirm"].is_string() => app::update(s, action, arg),
             "" | "diag.refresh" => {}
+            "share.event.backup_ready" => {
+                // A fixed private path, never a path from the incoming document.
+                let path = self.root.join("plaza-incoming.json");
+                let pending = fs::metadata(&path)
+                    .ok()
+                    .filter(|m| route == "share.backup" && m.is_file() && m.len() <= ram / 64)
+                    .and_then(|_| fs::read_to_string(&path).ok());
+                let _ = fs::remove_file(path);
+                share::update(s, "share.event.backup", pending.as_deref().unwrap_or(""));
+            }
             "diag.result" if route == "diag" => {
                 s["timing"] = json!(arg);
             }
@@ -284,6 +299,23 @@ mod tests {
         let r = Session::open(&root).unwrap();
         assert_eq!(r.state["db"]["people"][0]["fav"], true);
         assert_ne!(r.state["db"]["people"][0]["trash"], true);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn import_file_requires_confirmation_and_never_uses_an_external_path() {
+        let root = folder("incoming");
+        let mut session = Session::open(&root).unwrap();
+        let incoming = root.join("plaza-incoming.json");
+        let mut other = session.state["db"].clone();
+        other["people"] = json!([app::fresh(3)]);
+        step(&mut session, "go", "share.backup");
+        fs::write(&incoming, other.to_string()).unwrap();
+        let page = step(&mut session, "share.event.backup_ready", "../plaza.json");
+        assert!(!incoming.exists());
+        assert_eq!(page["route"], "share.restore");
+        assert_eq!(session.count, 0);
+        step(&mut session, "share.restore", "");
+        assert_eq!(Session::open(&root).unwrap().count, 1);
         fs::remove_dir_all(root).unwrap();
     }
     #[test]

@@ -3,6 +3,9 @@ package fr.corbetq.plaza
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.Context
+import android.content.BroadcastReceiver
 import java.io.File
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -38,6 +41,37 @@ class MainActivity : Activity() {
     }
     private var previous=""
     private val power by lazy { getSystemService(PowerManager::class.java) }
+    private var detachThermal: (() -> Unit)? = null
+    private var saving = false
+    private val batteryMode = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refreshBudget()
+    }
+
+    // Only observe system changes while visible. The stored profile is untouched.
+    private fun refreshBudget() {
+        if (suspended) return
+        val hot = Build.VERSION.SDK_INT >= 29 &&
+            power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
+        val limited = power.isPowerSaveMode || hot
+        if (limited == saving) return
+        saving = limited
+        last?.let { showScene(it, true) }
+    }
+
+    @androidx.annotation.RequiresApi(29)
+    private fun watchTemperature() {
+        val listener = PowerManager.OnThermalStatusChangedListener { refreshBudget() }
+        power.addThermalStatusListener(mainExecutor, listener)
+        detachThermal = { power.removeThermalStatusListener(listener) }
+    }
+
+    private fun showScene(page: JSONObject, keepTime: Boolean = false) {
+        val source = page.optJSONObject("scene")
+        val scene = if (saving && source != null)
+            JSONObject(source.toString()).put("quality", 0).put("post", false)
+        else source
+        stage.show(scene, page.optString("route"), keepTime)
+    }
     private fun info(label:String){
         if(!isDestroyed && label.isNotBlank())Toast.makeText(this,label,Toast.LENGTH_SHORT).show()
     }
@@ -162,12 +196,9 @@ class MainActivity : Activity() {
             isAppearanceLightStatusBars=!page.optBoolean("dark")
             isAppearanceLightNavigationBars=!page.optBoolean("dark")
         }
-        val scene=page.optJSONObject("scene")
-        val hot=Build.VERSION.SDK_INT>=29 && power.currentThermalStatus>=PowerManager.THERMAL_STATUS_MODERATE
-        if(scene!=null && (power.isPowerSaveMode || hot))scene.put("quality",0).put("post",false)
         pictures.invalidate()
         ui.show(page)
-        stage.show(scene,route)
+        showScene(page)
         audio.show(page)
         schedule(page)
     }
@@ -182,11 +213,19 @@ class MainActivity : Activity() {
         suspended=false
         schedule(last)
         stage.onResume()
+        val saver = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(batteryMode, saver, Context.RECEIVER_NOT_EXPORTED)
+        else registerReceiver(batteryMode, saver)
+        if (Build.VERSION.SDK_INT >= 29) watchTemperature()
+        refreshBudget()
         plaza.onMainResume()
         audio.resume()
     }
     override fun onPause(){
         suspended=true
+        unregisterReceiver(batteryMode)
+        detachThermal?.invoke()
+        detachThermal = null
         ui.root.removeCallbacks(shutter)
         countdown=false
         schedule(null)

@@ -55,12 +55,16 @@ pub fn select(s: &mut Value, i: usize) {
 }
 
 pub fn initial(db: &str) -> Value {
-    let mut defaults = options();
-    settings::extend(&mut defaults);
-    let mut saved = serde_json::from_str::<Value>(db)
+    let saved = serde_json::from_str::<Value>(db)
         .ok()
         .filter(Value::is_object)
         .unwrap_or_else(|| json!({}));
+    from_db(saved)
+}
+
+pub(crate) fn from_db(mut saved: Value) -> Value {
+    let mut defaults = options();
+    settings::extend(&mut defaults);
     // Do not reserialize through a closed schema. Backups also contain studio,
     // arcade, relationship data and fields added by future versions.
     if saved["settings"].is_object() {

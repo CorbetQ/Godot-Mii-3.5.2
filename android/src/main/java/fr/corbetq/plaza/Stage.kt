@@ -79,7 +79,7 @@ internal class Stage(context:Context, private val error:(String)->Unit) : GLSurf
         holder.setFixedSize(max(1,(w*scale).roundToInt()),max(1,(h*scale).roundToInt()))
     }
     private var key=""
-    fun show(cfg:JSONObject?,route:String){
+    fun show(cfg:JSONObject?,route:String,keepTime:Boolean=false){
         val input=cfg?.toString().orEmpty()
         if(scene==input && route==key)return
         removeCallbacks(next)
@@ -90,7 +90,8 @@ internal class Stage(context:Context, private val error:(String)->Unit) : GLSurf
         val limit=when(cfg.optInt("quality",1)){0->640;1->960;else->1536}
         if(cap!=limit){cap=limit;resize(width,height)}
         val track=cfg.optJSONObject("track")
-        frame=Frame(input,SystemClock.uptimeMillis(),track?.optDouble("duration",0.0)?:0.0,track?.optBoolean("loop")?:false)
+        val start = if (keepTime) frame?.started else null
+        frame=Frame(input,start ?: SystemClock.uptimeMillis(),track?.optDouble("duration",0.0)?:0.0,track?.optBoolean("loop")?:false)
         if(angle!=0f) updateView() else requestRender()
     }
     override fun onSurfaceCreated(gl:GL10?,config:EGLConfig?){
@@ -127,6 +128,7 @@ internal class Stage(context:Context, private val error:(String)->Unit) : GLSurf
         if(suspended>=0) frame=frame?.let{it.copy(started=it.started+(SystemClock.uptimeMillis()-suspended))}
         suspended=-1L
         super.onResume()
+        if (frame != null) requestRender()
     }
 }
 
