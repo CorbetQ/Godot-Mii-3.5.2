@@ -45,7 +45,11 @@ adb start-server
 "$ANDROID_HOME/emulator/emulator" -avd plaza -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -skin 720x1480 -memory 2048 -no-metrics >"$RUNNER_TEMP/emu.log" 2>&1 &
 emulator_pid=$!
 report() {
-    timeout 10 adb logcat -d -t 2000 2>/dev/null | grep -E "FATAL EXCEPTION| E AndroidRuntime|Fatal signal| E Plaza" | tail -40 || true
+    if [[ -d "$RUNNER_TEMP/captures" ]]; then
+        timeout 12 adb logcat -d -t 4800 > "$RUNNER_TEMP/captures/last-logcat.txt" 2>/dev/null || true
+        grep -E "FATAL EXCEPTION| E AndroidRuntime|Fatal signal| E Plaza|ANR in|Displayed fr.corbetq.plaza|Skipped .* frames" "$RUNNER_TEMP/captures/last-logcat.txt" | tail -30 || true
+        timeout 12 adb shell dumpsys activity lastanr > "$RUNNER_TEMP/captures/last-anr.txt" || true
+    fi
     timeout 10 adb emu kill || true
     tail -12 "$RUNNER_TEMP/emu.log" || true
 
@@ -74,22 +78,7 @@ measure() {
     timeout 45 adb shell am start -W -n fr.corbetq.plaza/.MainActivity
     # The activity can be interactive before SwiftShader finishes compiling
     # a cold portrait. Only measure a complete frame in both versions.
-    /usr/bin/python3 - "$RUNNER_TEMP/captures/$1.png" <<'PYTHON'
-import io, pathlib, subprocess, sys, time
-from PIL import Image
-start = time.monotonic()
-while time.monotonic() - start < 70:
-    data = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=15)
-    pathlib.Path(sys.argv[1]).write_bytes(data)
-    im = Image.open(io.BytesIO(data)).convert("RGB")
-    im.thumbnail((180,370))
-    if sum(1 for r,g,b in im.getdata() if r>g+15 and g>b+17 and g>84)>100:
-        print(sys.argv[1], "portrait visible", round(time.monotonic()-start,1), "s après am start")
-        break
-    time.sleep(1)
-else:
-    raise RuntimeError("Premier portrait absent après 70 s")
-PYTHON
+    /usr/bin/python3 android/await-portrait.py "$RUNNER_TEMP/captures/$1.png"
     sleep 2
     adb shell dumpsys meminfo fr.corbetq.plaza > "$RUNNER_TEMP/captures/$1-memory.txt"
     adb shell dumpsys SurfaceFlinger --list | grep -i 'SurfaceView.*fr.corbetq.plaza' | head -1 > "$RUNNER_TEMP/layer" || true

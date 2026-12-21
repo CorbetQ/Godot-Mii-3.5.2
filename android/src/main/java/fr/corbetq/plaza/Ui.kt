@@ -95,7 +95,9 @@ class Ui(
     private val middle = row()
     private val footer = row()
     private val grip = row()
-    private val frame = FrameLayout(activity)
+    // The Rust page arrives asynchronously. Do not start a full-window
+    // surface only to synchronously resize it to the portrait on first layout.
+    private val frame = FrameLayout(activity).apply { visibility = View.GONE }
     private val panel = FrameLayout(activity)
     private val arrival = Arrival(stage)
     private val scroll = ScrollView(activity)

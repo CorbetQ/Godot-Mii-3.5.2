@@ -126,14 +126,27 @@ internal class Stage(context:Context, private val error:(String)->Unit, private 
             requestRender()
         }else postDelayed(rotation,lastGesture+budget.gestureInterval-now)
     }
+    // SurfaceView waits for the GL thread on resize. Keep that transaction
+    // short even if the driver must compile a shader on its first draw.
+    @Volatile private var settled = false
+    private val endLayout = Runnable {
+        settled=true
+        if(suspended<0 && frame!=null && isShown)requestRender()
+    }
+    private val awaitLayout = Runnable { postOnAnimation(endLayout) }
     override fun onSizeChanged(w:Int,h:Int,ow:Int,oh:Int){
+        settled=false
+        removeCallbacks(endLayout)
+        removeCallbacks(awaitLayout)
         super.onSizeChanged(w,h,ow,oh)
         resize(w,h)
+        postOnAnimation(awaitLayout)
     }
     private fun resize(w:Int,h:Int){
         if(w<=0||h<=0) return
         val scale=min(1f,cap.toFloat()/max(w,h))*budget.percent/100f
-        holder.setFixedSize(max(1,(w*scale).roundToInt()),max(1,(h*scale).roundToInt()))
+        if(scale>=1f) holder.setSizeFromLayout()
+        else holder.setFixedSize(max(1,(w*scale).roundToInt()),max(1,(h*scale).roundToInt()))
     }
     private var key=""
     fun show(cfg:JSONObject?,route:String,keepTime:Boolean=false){
@@ -168,22 +181,18 @@ internal class Stage(context:Context, private val error:(String)->Unit, private 
     // GLSurfaceView may block Android layout until its first swap.
     // Present the surface before any driver compilation. On a slow GPU this
     // lets the title and controls appear independently of the portrait.
-    private var firstSwap = true
     private var pendingStart = true
     override fun onSurfaceCreated(gl:GL10?,config:EGLConfig?){
         rendered=null
-        firstSwap=true
         pendingStart=true
         ready=false
     }
     override fun onSurfaceChanged(gl:GL10?,width:Int,height:Int){w=width;h=height}
     fun shot():Shot?=frame?.let{Shot(it.spec,max(0L,SystemClock.uptimeMillis()-it.started)/1000f)}
     override fun onDrawFrame(gl:GL10?){
-        if(firstSwap){
-            firstSwap=false
+        if(!settled){
             glClearColor(.94f,.96f,.99f,1f)
             glClear(GL_COLOR_BUFFER_BIT)
-            postOnAnimation(next)
             return
         }
         if(pendingStart && frame!=null && w>0 && h>0){

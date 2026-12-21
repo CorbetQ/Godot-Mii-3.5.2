@@ -112,6 +112,9 @@ def run(out):
         require(pid.isdigit(), "Processus Mii Plaza indisponible.")
         playing(pid, r"personal_playing")
         require("plaza_loop stream=" not in logs(pid), "Deux sources musicales au démarrage.")
+        # Test audio changes from a fully displayed home, as in the smoke test.
+        subprocess.run([sys.executable, str(Path(__file__).with_name("await-portrait.py")),
+                        str(out / "accueil-musique.png")], timeout=92, check=True)
         find("Réglages", tap=True)
         find("Musique et sons", tap=True)
         find(TITLE)
