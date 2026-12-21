@@ -87,8 +87,11 @@ def crowded_square():
         (out/"place-memory.txt").write_text(adb("shell","dumpsys","meminfo",package))
         tap(plaza,"Loupe")
         zoom=shot("place-loupe")
-        tap(zoom,"Ensemble")
-        shot("place-retour")
+        # Locale-independent back gesture. Check that the view reset in place.
+        assert any(n.get("content-desc") == "→" for n in zoom.iter())
+        adb("shell","input","keyevent","KEYCODE_BACK")
+        reset=shot("place-retour")
+        assert any(n.get("content-desc") == "Loupe" for n in reset.iter())
         adb("shell","input","keyevent","KEYCODE_BACK")
         shot("apres-place")
     finally:
