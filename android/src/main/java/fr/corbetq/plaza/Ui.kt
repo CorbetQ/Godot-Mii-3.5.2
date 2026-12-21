@@ -82,6 +82,7 @@ class Ui(
     private val header = row()
     private val middle = row()
     private val footer = row()
+    private val grip = row()
     private val frame = FrameLayout(activity)
     private val panel = FrameLayout(activity)
     private val scroll = ScrollView(activity)
@@ -93,6 +94,7 @@ class Ui(
     init {
         base.addView(header, size())
         base.addView(middle, size(MATCH_PARENT, 0, 1f))
+        base.addView(grip, size())
         base.addView(footer, size())
         middle.addView(frame)
         middle.addView(scroll)
@@ -227,9 +229,27 @@ class Ui(
         }
     }
 
-    private fun navigation(active: String) {
+    private var expanded = false
+    private fun navigation(active: String, collapsible:Boolean) {
+        grip.removeAllViews()
+        if (!collapsible || active.isEmpty()) expanded=false
+        grip.visibility=if(collapsible && active.isNotEmpty()) View.VISIBLE else View.GONE
+        if(grip.visibility==View.VISIBLE){
+            grip.gravity=Gravity.CENTER
+            val handle = row()
+            handle.gravity=Gravity.CENTER
+            handle.addView(View(activity).apply { background=shape(accent,3) },size(dp(34),dp(4)))
+            handle.addView(label(if(expanded) "Replier" else "Navigation",13,ink),size(WRAP_CONTENT).apply{marginStart=dp(12)})
+            grip.addView(handle,size(dp(166),dp(42)))
+            grip.minimumHeight=dp(48)
+            ripple(grip,shape(card,0))
+            grip.click(if(expanded) "Replier la navigation" else "Afficher la navigation") {
+                expanded=!expanded
+                navigation(active,true)
+            }
+        }
         footer.removeAllViews()
-        footer.visibility = if (active.isEmpty()) View.GONE else View.VISIBLE
+        footer.visibility = if (active.isEmpty() || (collapsible && !expanded)) View.GONE else View.VISIBLE
         if (active.isEmpty()) return
         footer.setBackgroundColor(card)
         footer.elevation = dp(5).toFloat()
@@ -313,15 +333,16 @@ class Ui(
             }
             override fun onDraw(canvas: Canvas) = canvas.drawPath(path, paint)
         }, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        val caption = spec.optString("caption")
+        val caption = studioCaption(spec)
         if (caption.isNotBlank()) {
-            val text = label(caption, 17, Color.WHITE)
+            val vertical = if (spec.optBoolean("caption_top")) Gravity.TOP else Gravity.BOTTOM
+            val text = label(caption, if (spec.optBoolean("caption_large")) 22 else 17, Color.WHITE)
             text.gravity = Gravity.CENTER
             text.inset(14, 7)
             text.limit(2)
             text.background = shape(0x99000000.toInt(), 14)
-            panel.addView(text, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
-                setMargins(dp(12), 0, dp(12), dp(12))
+            panel.addView(text, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, vertical or Gravity.CENTER_HORIZONTAL).apply {
+                setMargins(dp(12), dp(12), dp(12), dp(12))
             })
         }
         if (hero != null) {
@@ -595,7 +616,7 @@ class Ui(
         ripple(line, shape(card, 18, edge))
         line.inset(15, 10)
         val copy = column()
-        val search = data.optString("action") == "search"
+        val search = data.optString("action").substringAfterLast('.') == "search"
         line.minimumHeight = dp(50)
         if (search && value.isBlank()) copy.addView(label(title, 16, muted, false))
         else {
@@ -658,6 +679,30 @@ class Ui(
     }
 
     private fun image(data: JSONObject): View {
+        if (data.has("book")) {
+            val picture = runCatching { Handbook.illustration(activity, data.getString("book")) }
+                .getOrNull() ?: return label("Illustration indisponible", 16, muted)
+            val title = data.optString("label")
+            return ImageView(activity).apply {
+                setImageBitmap(picture)
+                adjustViewBounds = true
+                maxHeight = dp(276)
+                background = shape(card, 20, edge)
+                inset(8, 8)
+                click("Agrandir l’illustration · $title") {
+                    val popup = Dialog(activity, android.R.style.Theme_Black_NoTitleBar)
+                    val enlarged = ImageView(activity).apply {
+                        setImageBitmap(picture)
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        click("Fermer l’illustration · $title") { popup.dismiss() }
+                    }
+                    popup.setContentView(enlarged, ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                    popup.setOnDismissListener { if (dialog === popup) dialog = null }
+                    dialog = popup
+                    popup.show()
+                }
+            }
+        }
         val bitmap = runCatching {
             val encoded = data.optString("base64").substringAfter("base64,")
             val bytes = Base64.decode(encoded, Base64.DEFAULT)
@@ -694,6 +739,13 @@ class Ui(
         "toggle" -> toggle(data)
         "input" -> input(data)
         "image" -> image(data)
+        "console_capture" -> column().apply {
+            val frame = ConsoleFrame(activity, data, accent, send)
+            addView(frame, size())
+            val crop = button(JSONObject().put("label", "Recadrer").put("action", "crop"), Mode.FULL)
+            crop.setOnClickListener { frame.openCrop() }
+            addView(crop, size().apply { topMargin = dp(8) })
+        }
         "button" -> button(data, Mode.FULL)
         else -> null
     }
@@ -710,7 +762,8 @@ class Ui(
         base.setBackgroundColor(paper)
         top(page)
         scene(page)
-        navigation(page.optString("nav"))
+        if(!same) expanded=false
+        navigation(page.optString("nav"),page.optJSONObject("settings")?.optBoolean("collapse")==true)
         list.removeAllViews()
         for (entry in page.items()) {
             val child = build(entry) ?: continue

@@ -62,6 +62,7 @@ unsafe fn read(manager: *mut c_void, path: &str) -> Option<Vec<u8>> {
 }
 thread_local! {
     static STATE:RefCell<Option<Session>>=const{RefCell::new(None)};
+    static CONFIG:RefCell<Value>=const{RefCell::new(Value::Null)};
     static GL:RefCell<Option<Scene>>=const{RefCell::new(None)};
 }
 fn string(env: &mut JNIEnv, v: &JString) -> String {
@@ -113,6 +114,7 @@ extern "system" fn Java_fr_corbetq_plaza_Bridge_start(env: JNIEnv, _: JObject) -
             let name = CString::new(name).unwrap();
             dlsym(lib, name.as_ptr())
         });
+        CONFIG.with(|v| *v.borrow_mut() = Value::Null);
         let scene = Scene::new(gl)?;
         GL.with(|s| *s.borrow_mut() = Some(scene));
         Ok::<(), String>(())
@@ -134,25 +136,59 @@ extern "system" fn Java_fr_corbetq_plaza_Bridge_frame(
     if manager.is_null() {
         return 0;
     }
-    let Ok(cfg) = serde_json::from_str::<Value>(&string(&mut env, &scene)) else {
-        return 0;
-    };
+    let input = string(&mut env, &scene);
+    if !input.is_empty() {
+        let Ok(cfg) = serde_json::from_str::<Value>(&input) else {
+            return 0;
+        };
+        CONFIG.with(|v| *v.borrow_mut() = cfg);
+    }
     std::panic::catch_unwind(|| {
         GL.with(|slot| {
             let mut scene = slot.borrow_mut();
             let Some(g) = scene.as_mut() else {
                 return 0;
             };
-            unsafe {
-                g.frame(&cfg, w, h, time, &|s| read(manager, s));
-            }
-            1
+            CONFIG.with(|v| {
+                let cfg = v.borrow();
+                if cfg.is_null() {
+                    return 0;
+                }
+                unsafe {
+                    g.frame(&cfg, w, h, time, &|s| read(manager, s));
+                }
+                if g.pending() {
+                    2
+                } else {
+                    1
+                }
+            })
         })
     })
     .unwrap_or(0)
 }
 #[no_mangle]
+extern "system" fn Java_fr_corbetq_plaza_Bridge_hit(
+    _: JNIEnv,
+    _: JObject,
+    x: jfloat,
+    y: jfloat,
+) -> jint {
+    std::panic::catch_unwind(|| {
+        GL.with(|slot| {
+            slot.borrow()
+                .as_ref()?
+                .hit(x, y)
+                .and_then(|id| i32::try_from(id).ok())
+        })
+    })
+    .ok()
+    .flatten()
+    .unwrap_or(-1)
+}
+#[no_mangle]
 extern "system" fn Java_fr_corbetq_plaza_Bridge_stop(_: JNIEnv, _: JObject) {
+    CONFIG.with(|v| *v.borrow_mut() = Value::Null);
     GL.with(|s| {
         if let Some(mut gl) = s.take() {
             unsafe {

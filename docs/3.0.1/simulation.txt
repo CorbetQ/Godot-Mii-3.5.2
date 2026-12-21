@@ -1,0 +1,10 @@
+saving=false frames=2160 simulation 55.9 µs/image, 1.01 ms CPU/s simulée
+saving=true frames=960 simulation 64.1 µs/image, 0.51 ms CPU/s simulée
+saving=false frames=2160 simulation 92.5 µs/image, 1.66 ms CPU/s simulée
+saving=true frames=960 simulation 100.3 µs/image, 0.80 ms CPU/s simulée
+saving=false frames=2160 simulation 97.2 µs/image, 1.75 ms CPU/s simulée
+saving=true frames=960 simulation 105.7 µs/image, 0.85 ms CPU/s simulée
+saving=false frames=2160 simulation 90.8 µs/image, 1.63 ms CPU/s simulée
+saving=true frames=960 simulation 81.2 µs/image, 0.65 ms CPU/s simulée
+saving=false frames=2160 simulation 86.4 µs/image, 1.56 ms CPU/s simulée
+saving=true frames=960 simulation 76.6 µs/image, 0.61 ms CPU/s simulée

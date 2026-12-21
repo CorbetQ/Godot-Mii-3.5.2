@@ -13,15 +13,14 @@ import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * Render one 480 px frame at a time on Pictures' existing EGL thread.
- * Same scene, elapsed seconds and pose sampler as the viewport. No player
- * audio or personal music is ever captured.
+ * Render one frame at a time at the encoder's native resolution. Only PCM
+ * explicitly imported into the film is passed to the AAC encoder.
  */
 internal class ClipExport(private val activity: Activity, private val pictures: Pictures) {
+    val sound = FilmSound()
     @Volatile private var generation = 0
     private var dialog: AlertDialog? = null
 
@@ -63,22 +62,26 @@ internal class ClipExport(private val activity: Activity, private val pictures: 
                     ?.forEach { it.delete() }
                 val file = File.createTempFile("Plaza-video-", extension, dir)
                 output = file
-                val movie: ClipWriter = if (gif) GifMovie(file, token) else Movie(file, token, ByteArray(0))
-                val bytes = ByteArrayOutputStream(65536)
+                val movie: ClipWriter = if (gif) GifMovie(file, token) else {
+                    val metadata = job.optJSONObject("film_audio")
+                    val pcm = metadata?.let {
+                        require(it.getInt("duration") * FilmSound.FPS == frames)
+                        sound.pcm(it).also { data -> require(data.isNotEmpty()) }
+                    } ?: ByteArray(0)
+                    Movie(file, token, pcm)
+                }
                 movie.use {
                     var index = 0
                     scenes.forEachIndexed { k, scene ->
                         val spec = scene.toString()
                         repeat(lengths[k]) { local ->
                             check(generation == token)
-                            val image = pictures.render(spec, 480, local / 15f)
+                            val image = pictures.render(spec, movie.size, local / 15f)
                             try {
-                                bytes.reset()
-                                compress(image, scene.optString("caption"), bytes)
+                                append(movie, index, image, scene.optString("caption"), index + 1 == frames)
                             } finally {
                                 image.recycle()
                             }
-                            movie.append(index, bytes.toByteArray(), index + 1 == frames)
                             index++
                             if (index % 3 == 0 || index == frames) {
                                 val progress = index * 100 / frames
@@ -113,12 +116,13 @@ internal class ClipExport(private val activity: Activity, private val pictures: 
         }
     }
 
-    private fun compress(source: Bitmap, caption: String, bytes: ByteArrayOutputStream) {
+    private fun append(movie: ClipWriter, index: Int, source: Bitmap, caption: String, last: Boolean) {
         val bitmap = if (source.isMutable || caption.isBlank()) source
             else source.copy(Bitmap.Config.ARGB_8888, true)
         try {
             if (caption.isNotBlank()) {
                 val canvas = Canvas(bitmap)
+                canvas.scale(bitmap.width / 480f, bitmap.height / 480f)
                 val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     textAlign = Paint.Align.CENTER
                     typeface = Typeface.DEFAULT_BOLD
@@ -130,7 +134,7 @@ internal class ClipExport(private val activity: Activity, private val pictures: 
                 if (pen.measureText(caption) > 440f) pen.textSize *= 440f / pen.measureText(caption)
                 canvas.drawText(caption, 240f, 451f, pen)
             }
-            check(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, bytes))
+            movie.append(index, bitmap, last)
         } finally {
             if (bitmap !== source) bitmap.recycle()
         }

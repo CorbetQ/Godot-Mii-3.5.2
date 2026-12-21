@@ -330,8 +330,8 @@ fn slider_field(k: &str) -> bool {
                 | "outfit.turn3d"
         )
 }
-fn adjustments(items: &mut Vec<Value>, d: &Value, k: &str, label: &str) -> bool {
-    let group: &[(&str, &str)] = match k {
+pub(super) fn sliders(k: &str) -> Group {
+    match k {
         "island_brow" | "brow" => &PARTS[2][3..],
         "island_eye" | "eye" => &PARTS[3][8..],
         "island_nose" | "nose" => &PARTS[4][2..4],
@@ -341,8 +341,12 @@ fn adjustments(items: &mut Vec<Value>, d: &Value, k: &str, label: &str) -> bool 
         "mole" => &PARTS[6][11..],
         "height" => &PARTS[7][..2],
         "outfit.hat" => &WARD_PARTS[4][3..],
+        "outfit.anchor" => &WARD_PARTS[5][6..],
         _ => &[],
-    };
+    }
+}
+fn adjustments(items: &mut Vec<Value>, d: &Value, k: &str, label: &str) -> bool {
+    let group = sliders(k);
     if !group.is_empty() {
         for &(name, title) in group {
             items.push(slider(
@@ -353,6 +357,7 @@ fn adjustments(items: &mut Vec<Value>, d: &Value, k: &str, label: &str) -> bool 
                 &format!("set.{name}"),
             ));
         }
+        items.push(button("Réinitialiser les ajustements", "adjust.reset", ""));
         return true;
     }
     if slider_field(k) {
@@ -367,7 +372,7 @@ fn adjustments(items: &mut Vec<Value>, d: &Value, k: &str, label: &str) -> bool 
     }
     false
 }
-fn choices(s: &Value, items: &mut Vec<Value>, d: &Value, k: &str, view: &str) {
+fn choices_for(d: &Value, k: &str) -> (i64, i64, Vec<i64>) {
     let (a, b) = match k {
         "look" => (0, LOOKS.len() as i64 - 1),
         "pattern" => (0, PATTERNS.len() as i64 - 1),
@@ -378,6 +383,16 @@ fn choices(s: &Value, items: &mut Vec<Value>, d: &Value, k: &str, view: &str) {
     };
     let current = if k == "outfit.hat" && num(value(d, k)) == 0 && num(&d["accessory"]) > 0 {
         11 + num(&d["accessory"])
+    } else if k == "island_mouth" && num(&d[k]) > 55 {
+        [1, 2, 5, 6, 8, 12, 28, 30]
+            .get((num(&d[k]) - 56) as usize)
+            .copied()
+            .unwrap_or(1)
+    } else if k == "pattern" {
+        PATTERNS
+            .iter()
+            .position(|p| d["outfit"]["art"] == p.1)
+            .unwrap_or_default() as i64
     } else {
         num(value(d, k))
     };
@@ -393,6 +408,14 @@ fn choices(s: &Value, items: &mut Vec<Value>, d: &Value, k: &str, view: &str) {
                     .is_some_and(|mask| mask & (1 << n) != 0)
         })
         .collect::<Vec<_>>();
+    (a, current, ids)
+}
+pub(super) fn selected_page(d: &Value, k: &str) -> usize {
+    let (_, current, ids) = choices_for(d, k);
+    ids.iter().position(|&id| id == current).unwrap_or_default() / 6
+}
+fn choices(s: &Value, items: &mut Vec<Value>, d: &Value, k: &str, view: &str) {
+    let (a, current, ids) = choices_for(d, k);
     let pages = ids.len().div_ceil(6).max(1);
     let at = idx(&s["edit_page"]).unwrap_or(0).min(pages - 1);
     if pages > 1 {
@@ -535,6 +558,16 @@ fn paint(items: &mut Vec<Value>, s: &Value, d: &Value) {
             })
             .collect(),
     ));
+    items.push(toggle(
+        "Miroir horizontal",
+        s["pattern.mirror"] == true,
+        "pattern.mirror",
+    ));
+    items.push(toggle(
+        "Remplir une zone",
+        s["pattern.fill"] == true,
+        "pattern.fill",
+    ));
     items.push(button("Effacer le motif", "pattern.clear", ""));
 }
 pub(super) fn page(s: &Value) -> Value {
@@ -584,6 +617,11 @@ pub(super) fn page(s: &Value) -> Value {
             "",
             "file",
         ));
+        items.push(button(
+            "Nettoyer les accessoires inutilisés",
+            "pieces.scan",
+            "",
+        ));
         if !text(&d["outfit"]["model"]).is_empty() {
             items.push(button("Retirer mon accessoire 3D", "piece", ""));
         }
@@ -593,20 +631,21 @@ pub(super) fn page(s: &Value) -> Value {
             groups
                 .iter()
                 .filter(|&&(name, _)| {
-                    let redundant = slider_field(name)
-                        && !matches!(
-                            name,
-                            "snout"
-                                | "outfit.size3d"
-                                | "outfit.rise3d"
-                                | "outfit.depth3d"
-                                | "outfit.turn3d"
-                        );
+                    let redundant = slider_field(name) && name != "snout";
                     !redundant && !matches!(name, "hide_lipstick" | "hide_eyeshadow")
                 })
                 .map(|&(name, txt)| chosen(button(txt, "feature", name), name == k))
                 .collect(),
         ));
+    }
+    if matches!(k, "pattern" | "art") {
+        items.push(icon(
+            "Créer un motif depuis une image",
+            "pattern.import",
+            "",
+            "gallery",
+        ));
+        items.push(note("Le centre de l’image devient un motif de 12 × 12 cases, avec quatre encres et de la transparence. Appliquer un motif utilise la tenue classique."));
     }
     if k == "identity" {
         for (f, l) in [
@@ -689,6 +728,12 @@ pub(super) fn page(s: &Value) -> Value {
             }
         }
     }
+    if wardrobe || cat == 1 {
+        items.push(row([("Face", 0), ("Profil", 90), ("Dos", 180)]
+            .into_iter()
+            .map(|(l, v)| chosen(button(l, "angle", v), s["yaw"] == v))
+            .collect()));
+    }
     items.push(row(vec![
         button("↶", "turn", "-45"),
         button("−", "zoom", "-"),
@@ -696,6 +741,7 @@ pub(super) fn page(s: &Value) -> Value {
         button("↷", "turn", "45"),
     ]));
     if wardrobe {
+        items.push(button("Tenue aléatoire", "look.random", ""));
         items.push(row(vec![
             go("Atelier", "editor", "editor"),
             button("Réinitialiser la tenue", "reset.look", ""),
@@ -710,8 +756,9 @@ pub(super) fn page(s: &Value) -> Value {
         ]));
         items.push(row(vec![
             go("Dressing", "dressing", "closet"),
-            button("Réinitialiser", "reset", ""),
+            button("Réinitialiser la rubrique", "reset", ""),
         ]));
+        items.push(button("Réinitialiser tout le Mii", "reset.all", ""));
     }
     let layer = if wardrobe {
         7

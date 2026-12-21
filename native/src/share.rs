@@ -9,6 +9,9 @@ mod face;
 mod guide;
 mod inspect;
 mod local;
+mod memes;
+mod pass;
+pub(crate) mod screen;
 mod tables;
 
 fn num(v: &Value) -> i32 {
@@ -152,6 +155,8 @@ pub fn screen(s: &Value) -> Value {
     let mut page = layout(s);
     page["share_music"] = json!(match text(&s["route"]) {
         "share" => 1,
+        "share.pass" if s["pass"]["qr"].is_string() || s["pass"]["received"].is_object() => 3,
+        "share.pass" | "share.screen" => 2,
         "share.qr" if s["qr"].is_string() => 3,
         "share.guide" | "share.preview" => 3,
         "share.local"
@@ -170,6 +175,9 @@ fn layout(s: &Value) -> Value {
     let mut title = "Partage";
     let mut subtitle = String::new();
     match text(&s["route"]) {
+        "share.pass" => return pass::page(s),
+        "share.memes" => return memes::page(s),
+        "share.screen" => return screen::page(s),
         "share.qr" => {
             title = "Code QR";
             subtitle = text(&s["qr_label"]).to_owned();
@@ -327,6 +335,22 @@ fn layout(s: &Value) -> Value {
                 cta("Exporter une copie","share.backup","","file"),
                 btn("Restaurer un fichier","share.pick","backup","receive"),
                 line("Les musiques personnelles, photos et fichiers 3D locaux ne sont pas inclus.")]);
+            if s["can_recover"] == true {
+                items.push(btn(
+                    "Avant la dernière restauration",
+                    "share.recover",
+                    "",
+                    "library",
+                ));
+            }
+            if s["can_legacy"] == true {
+                items.push(btn(
+                    "Copie de départ · migration",
+                    "share.legacy",
+                    "",
+                    "library",
+                ));
+            }
         }
         "share.restore" => {
             title = "Restaurer la sauvegarde";
@@ -374,6 +398,15 @@ fn layout(s: &Value) -> Value {
                 ));
                 items.push(line("Le fichier et le QR Plaza contiennent le profil et la tenue. Le Wi-Fi local retire le surnom et l’anniversaire."));
             }
+            items.push(link(
+                "Console2Mii · Lire une capture",
+                "share.screen",
+                "gallery",
+            ));
+            items.push(grid(vec![
+                link("PlazaPass", "share.pass", "wifi"),
+                link("Mes mèmes", "share.memes", "arcade"),
+            ]));
             items.push(link("Sauvegardes", "share.backup", "library"));
         }
     }
@@ -464,6 +497,21 @@ fn accept(s: &mut Value) {
     }
 }
 fn event(s: &mut Value, kind: &str, arg: &str) {
+    if kind == "extra_fabric" {
+        app::update(s, "fabric", arg);
+        return;
+    }
+    if kind == "extra_screen" && s["route"] == "share.screen" {
+        screen::image(s, arg);
+        return;
+    }
+    if kind == "extra_pack" && s["route"] == "share.memes" {
+        memes::receive(s, arg);
+        return;
+    }
+    if s["route"] == "share.pass" && pass::event(s, kind, arg) {
+        return;
+    }
     if kind == "release" || kind.starts_with("update_") {
         inspect::event(s, kind, arg);
         return;
@@ -522,10 +570,10 @@ fn event(s: &mut Value, kind: &str, arg: &str) {
                 toast(s, "Fichier ou code invalide. Rien n’a été importé.")
             }
         }
-        "extra_pair" => toast(
-            s,
-            "Ouvre le partage Wi-Fi local pour échanger sur ce réseau.",
-        ),
+        "extra_pair" if s["route"] == "share" => {
+            app::navigate(s, "share.pass");
+            pass::event(s, kind, arg);
+        }
         _ => {}
     }
 }
@@ -534,6 +582,34 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
     if let Some(kind) = action.strip_prefix("share.event.") {
         event(s, kind, arg);
         return;
+    }
+    if let Some(key) = action.strip_prefix("share.screen.") {
+        if s["route"] == "share.screen" {
+            screen::update(s, key, arg);
+        }
+        return;
+    }
+    if let Some(key) = action.strip_prefix("share.pass.") {
+        if s["route"] == "share.pass" {
+            pass::update(s, key, arg);
+        }
+        return;
+    }
+    if let Some(key) = action.strip_prefix("share.memes.") {
+        if s["route"] == "share.memes" {
+            memes::update(s, key, arg);
+        }
+        return;
+    }
+    if action == "back" {
+        if s["route"] == "share.pass" && s["pass"].is_object() {
+            pass::update(s, "stop", "");
+            return;
+        }
+        if s["route"] == "share.memes" && s["pack"].is_object() {
+            s["pack"] = Value::Null;
+            return;
+        }
     }
     if action.starts_with("share.face.") {
         face::update(s, action, arg);
@@ -673,3 +749,63 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod restored_tests {
+    use super::*;
+    #[test]
+    fn invitation_never_imports_without_confirmation_or_changes_points() {
+        let mut s = app::initial("");
+        app::navigate(&mut s, "share.pass");
+        s["avatar"]["nick"] = json!("privé");
+        s["avatar"]["birthday"] = json!("0228");
+        update(&mut s, "share.pass.host", "");
+        let payload: Value = serde_json::from_str(text(&s["effect"]["arg"])).unwrap();
+        let card = text(&payload["card"]);
+        assert!(!card.contains("privé") && !card.contains("0228"));
+        event(&mut s, "extra_invite", "PASS1:invitation");
+        event(&mut s, "qr", "0:stale");
+        assert_eq!(screen(&s)["share_music"], 2);
+        event(&mut s, "qr", "1:image");
+        assert_eq!(screen(&s)["share_music"], 3);
+        event(&mut s, "extra_card", card);
+        assert!(s["pass"]["received"].is_object());
+        assert_eq!(list(&s["db"]["people"]).len(), 0);
+        update(&mut s, "back", "");
+        event(&mut s, "extra_card", card);
+        assert!(s["pass"].is_null());
+        update(&mut s, "share.pass.host", "");
+        let mut data: Value = serde_json::from_str(card).unwrap();
+        data["points"] = json!(52);
+        event(&mut s, "extra_card", &data.to_string());
+        update(&mut s, "share.pass.accept", "");
+        assert_eq!(list(&s["db"]["people"]).len(), 1);
+        assert_eq!(s["db"]["points"], 0);
+        assert!(app::data::valid_db(&s["db"]));
+    }
+    #[test]
+    fn pack_round_trip_quiz_and_reject_duplicate_answers() {
+        let mut s = app::initial("");
+        app::navigate(&mut s, "share.memes");
+        update(&mut s, "share.memes.new", "");
+        for (i, t) in ["Oui", "Non", "Peut-être", " oui"].iter().enumerate() {
+            update(&mut s, &format!("share.memes.text{i}"), t);
+        }
+        update(&mut s, "share.memes.save", "");
+        assert!(list(&s["db"]["levels"]).is_empty());
+        update(&mut s, "share.memes.text3", "Jamais");
+        update(&mut s, "share.memes.save", "");
+        update(&mut s, "share.memes.export", "");
+        let req: Value = serde_json::from_str(text(&s["effect"]["arg"])).unwrap();
+        event(&mut s, "extra_pack", text(&req["data"]));
+        assert_eq!(list(&s["db"]["levels"]).len(), 1);
+        update(&mut s, "share.memes.merge", "");
+        assert_eq!(list(&s["db"]["levels"]).len(), 2);
+        update(&mut s, "share.memes.play", "");
+        assert_eq!(list(&screen(&s)["items"]).len(), 5);
+        update(&mut s, "share.memes.answer", "0");
+        update(&mut s, "share.memes.answer", "1");
+        assert_eq!(s["pack"]["answer"], 0);
+        assert!(screen(&s)["scene"]["avatar"].is_object());
+    }
+}

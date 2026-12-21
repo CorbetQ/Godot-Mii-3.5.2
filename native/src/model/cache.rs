@@ -44,8 +44,40 @@ impl<T> Default for Recent<T> {
 pub struct Cache {
     data: RefCell<Recent<Vec<u8>>>,
     images: RefCell<Recent<RgbaImage>>,
+    // At most one composited animation mask, independent of the number of
+    // characters. Keep the existing 6 MiB image budget (5 MiB + 512² RGBA).
+    face: RefCell<Option<(u64, crate::Texture)>>,
 }
 impl Cache {
+    pub(super) fn face(&self, key: u64, paint: impl FnOnce() -> crate::Texture) -> crate::Texture {
+        if let Some((id, mask)) = self.face.borrow().as_ref() {
+            if key == *id {
+                return crate::Texture {
+                    width: mask.width,
+                    height: mask.height,
+                    rgba: mask.rgba.clone(),
+                };
+            }
+        }
+        let fresh = paint();
+        let mut slot = self.face.borrow_mut();
+        let (id, mask) = slot.get_or_insert_with(|| {
+            (
+                key,
+                crate::Texture {
+                    width: fresh.width,
+                    height: fresh.height,
+                    rgba: Vec::new(),
+                },
+            )
+        });
+        *id = key;
+        mask.width = fresh.width;
+        mask.height = fresh.height;
+        mask.rgba.clone_from(&fresh.rgba);
+        fresh
+    }
+
     pub fn file(&self, key: &str, read: &dyn Fn(&str) -> Option<Vec<u8>>) -> Option<Vec<u8>> {
         if key.starts_with("pieces/") || key.ends_with(".png") {
             return read(key);
@@ -59,7 +91,7 @@ impl Cache {
         key: &str,
         load: impl FnOnce() -> Option<RgbaImage>,
     ) -> Option<RgbaImage> {
-        self.images.borrow_mut().get(key, 6 * 1024 * 1024, load)
+        self.images.borrow_mut().get(key, 5 * 1024 * 1024, load)
     }
 }
 #[cfg(test)]

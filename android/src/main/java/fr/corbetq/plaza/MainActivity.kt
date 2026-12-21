@@ -37,12 +37,18 @@ class MainActivity : Activity() {
     private fun schedule(page:JSONObject?){
         ui.root.removeCallbacks(tick)
         val ms=page?.optLong("delay_ms",0) ?: 0L
-        if(ms>0 && !suspended)ui.root.postDelayed(tick,ms.coerceAtLeast(64))
+        if (ms <= 0 || suspended) return
+        // Stage freezes its visual clock while the activity is paused. Resume
+        // the cut at the matching point instead of replaying its full delay.
+        val elapsed = if (page?.optString("route") == "create.cinema")
+            ((stage.shot()?.time ?: 0f) * 1000).toLong() else 0L
+        ui.root.postDelayed(tick, (ms - elapsed).coerceAtLeast(1))
     }
     private var previous=""
     private val power by lazy { getSystemService(PowerManager::class.java) }
     private var detachThermal: (() -> Unit)? = null
     private var saving = false
+    private var hot = false
     private val batteryMode = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = refreshBudget()
     }
@@ -50,11 +56,12 @@ class MainActivity : Activity() {
     // Only observe system changes while visible. The stored profile is untouched.
     private fun refreshBudget() {
         if (suspended) return
-        val hot = Build.VERSION.SDK_INT >= 29 &&
+        val thermal = Build.VERSION.SDK_INT >= 29 &&
             power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
-        val limited = power.isPowerSaveMode || hot
-        if (limited == saving) return
-        saving = limited
+        val saver = power.isPowerSaveMode
+        if (thermal == hot && saver == saving) return
+        hot = thermal
+        saving = saver
         last?.let { showScene(it, true) }
     }
 
@@ -67,8 +74,10 @@ class MainActivity : Activity() {
 
     private fun showScene(page: JSONObject, keepTime: Boolean = false) {
         val source = page.optJSONObject("scene")
-        val scene = if (saving && source != null)
-            JSONObject(source.toString()).put("quality", 0).put("post", false)
+        val settings = page.optJSONObject("settings")
+        val limited = Budget.limit(saving, hot, settings?.optBoolean("power_saver", true) != false)
+        val scene = if (limited && source != null)
+            JSONObject(source.toString()).put("quality", 0).put("post", false).put("saving",true)
         else source
         stage.show(scene, page.optString("route"), keepTime)
     }
@@ -80,10 +89,11 @@ class MainActivity : Activity() {
         super.onCreate(state)
         WindowCompat.setDecorFitsSystemWindows(window,false)
         plaza=Plaza(this,::dispatch)
-        audio=Audio(this,plaza)
+        audio=Audio(this,plaza) { last?.takeIf { it.optString("title") == "Musique et sons" }?.let(::present) }
         pictures=Pictures(this)
         clip=ClipExport(this,pictures)
-        stage=Stage(this,::info)
+        audio.filmSound = clip.sound
+        stage=Stage(this,::info,::dispatch)
         ui=Ui(this,stage,::tapped)
         ui.thumbnail=pictures::thumb
         setContentView(ui.root)
@@ -102,7 +112,12 @@ class MainActivity : Activity() {
             1->ui.root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             2->ui.root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         }
-        dispatch(action,arg)
+        val value = when (action) {
+            "create.photo.play", "create.photo.slow", "create.photo.rotate", "create.photo.freeze" ->
+                ((stage.shot()?.time ?: 0f) * 1000).toLong().toString()
+            else -> arg
+        }
+        dispatch(action,value)
     }
     private fun dispatch(action:String,arg:String){
         if(isDestroyed || isFinishing)return
@@ -123,6 +138,14 @@ class MainActivity : Activity() {
                     runOnUiThread { if(!isDestroyed)plaza.command(JSONObject().put("action",action).put("arg",book.toString())) }
                 }
             }
+            "native.handbook" -> worker.execute { Handbook.export(this, plaza, arg) }
+            "native.film.pick" -> plaza.filmsound(arg=="voice")
+            "native.film.clear" -> clip.sound.clear()
+            "share.event.extra_voice","share.event.extra_sound" -> worker.execute {
+                val summary=clip.sound.importPcm(arg, action.endsWith("voice"))
+                runOnUiThread { if(previous=="create.cinema") dispatch("create.film.audio",summary) else clip.sound.clear() }
+            }
+            "native.cache.clear" -> pictures.clearCache { runOnUiThread { info("Cache des portraits vidé") } }
             "native.film" -> clip.start(arg)
             "native.bench" -> pictures.benchmark(arg) { result ->
                 runOnUiThread { if(!isDestroyed && !suspended)dispatch("diag.result",result) }
@@ -189,6 +212,8 @@ class MainActivity : Activity() {
             ui.root.removeCallbacks(shutter)
             countdown=false
         }
+        if(previous=="create.cinema" && route!=previous)clip.sound.clear()
+        if(previous=="share.pass" && route!=previous)plaza.stoppass()
         previous=route
         val newOrientation=if(opts?.optBoolean("rotate")==true)ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         if(requestedOrientation!=newOrientation)requestedOrientation=newOrientation
@@ -197,6 +222,8 @@ class MainActivity : Activity() {
             isAppearanceLightNavigationBars=!page.optBoolean("dark")
         }
         pictures.invalidate()
+        audio.describeTrack(page)
+        pictures.diskEnabled=opts?.optBoolean("disk",true)!=false
         ui.show(page)
         showScene(page)
         audio.show(page)
@@ -211,8 +238,8 @@ class MainActivity : Activity() {
     override fun onResume(){
         super.onResume()
         suspended=false
-        schedule(last)
         stage.onResume()
+        schedule(last)
         val saver = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(batteryMode, saver, Context.RECEIVER_NOT_EXPORTED)
         else registerReceiver(batteryMode, saver)

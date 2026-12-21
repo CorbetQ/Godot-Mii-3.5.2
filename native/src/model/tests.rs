@@ -140,6 +140,35 @@ fn packed_portrait_and_island_glb() {
         "island_mouth":20,"outfit":{"island_top":1,"island_bottom":1,"island_shoes":1},"ears":1});
     let island_parts = build(&island, &read);
     validate(&island_parts);
+    for (name, check_normal) in [("beard", false), ("frame", true)] {
+        let part = island_parts.iter().find(|p| p.name == name).unwrap();
+        let map = if check_normal {
+            &part.normal
+        } else {
+            &part.albedo
+        };
+        assert!(map.is_some(), "missing material map for {name}");
+    }
+    let cache = Cache::default();
+    let mut animated = island.clone();
+    animated["channels"] = json!([12, 12, 0, 0, 0, 0, 0]);
+    let painted = |v: &Value, cache: Option<&Cache>| {
+        build_cached(v, &read, cache)
+            .into_iter()
+            .find(|p| p.name == "mask")
+            .unwrap()
+            .albedo
+            .unwrap()
+            .rgba
+    };
+    let open = painted(&animated, Some(&cache));
+    animated["channels"][1] = json!(60);
+    assert!(painted(&animated, Some(&cache)) == open);
+    animated["channels"][5] = json!(94);
+    let blink = painted(&animated, Some(&cache));
+    assert!(blink != open && blink == painted(&animated, None));
+    animated["hide_eyeshadow"] = json!(1);
+    assert!(painted(&animated, Some(&cache)) == painted(&animated, None));
     island["hide_eyeshadow"] = json!(1);
     assert!(mask(&build(&island, &read)) < mask(&island_parts));
     for name in ["hair", "mask", "frame", "beard", "shirt", "pants", "shoes"] {

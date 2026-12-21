@@ -1,0 +1,12 @@
+Série 1
+cache=false animated=false median=10316 us p95=34458 us files=1200 bytes=18088272
+cache=true animated=false median=2676 us p95=3186 us files=22 bytes=368988
+cache=true animated=true median=1930 us p95=4992 us files=22 bytes=368988
+Série 2
+cache=false animated=false median=9308 us p95=12455 us files=1200 bytes=18088272
+cache=true animated=false median=4249 us p95=11181 us files=22 bytes=368988
+cache=true animated=true median=2836 us p95=3966 us files=22 bytes=368988
+Série 3
+cache=false animated=false median=9100 us p95=12456 us files=1200 bytes=18088272
+cache=true animated=false median=4322 us p95=6736 us files=22 bytes=368988
+cache=true animated=true median=2802 us p95=9812 us files=22 bytes=368988

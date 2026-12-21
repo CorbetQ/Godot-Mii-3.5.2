@@ -28,10 +28,18 @@ fn sprite(
     if scale.x.abs() < 0.01 || scale.y.abs() < 0.01 {
         return;
     }
+    // Paint directly at the distant portrait's sample rate, preserving
+    // positions, UVs and custom colors in the original authoring units.
+    let resolution = dst.width() as f32 / 512.;
+    let pos = pos * resolution;
+    let scale = scale * resolution;
     let size = vec2(im.width() as f32, im.height() as f32);
     let extent = (size * scale).length() * 0.5 + 1.;
     let start = (pos - extent).max(Vec2::ZERO).as_uvec2();
-    let end = (pos + extent).ceil().min(Vec2::splat(512.)).as_uvec2();
+    let end = (pos + extent)
+        .ceil()
+        .min(Vec2::splat(dst.width() as f32))
+        .as_uvec2();
     let inv = Vec2::from_angle(-r);
     let row = inv.rotate(Vec2::Y) / scale;
     let col = inv.rotate(Vec2::X) / scale;
@@ -63,6 +71,20 @@ fn solid(mut c: Color, alpha: f32) -> Color {
     c[3] *= alpha;
     c
 }
+// Deterministic micro-grain in the source artwork's UVs. Keep the existing
+// coverage, including custom transparent colours and feathered edges.
+fn fibres(mut c: Color, alpha: f32, q: Vec2, height: u32) -> Color {
+    if alpha > 0. {
+        let seed = ((q.y as u32) << 16 | q.x as u32).wrapping_mul(0x9e37_79b9);
+        let grain = (seed >> 24) as f32 * (1. / 255.) - 0.5;
+        let value = 0.5 - q.y / height as f32;
+        for channel in &mut c[..3] {
+            *channel =
+                (*channel * (1. + 0.13 * value) + grain * (0.019 + 0.045 * *channel)).clamp(0., 1.);
+        }
+    }
+    solid(c, alpha)
+}
 fn feature(
     a: &Avatar,
     key: &str,
@@ -81,8 +103,40 @@ fn feature(
     }
     (a.png(&format!("portraits/{classic}_{id}")), false)
 }
+fn face_key(data: &Value, channels: &[f32; 36]) -> u64 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut key = DefaultHasher::new();
+    for (name, value) in data.as_object().into_iter().flatten() {
+        if !matches!(name.as_str(), "channels" | "pose" | "outfit" | "guests") {
+            name.hash(&mut key);
+            value.hash(&mut key);
+        }
+    }
+    // Eyelids, brows, mouth and eye overrides. A moving arm, head tilt or
+    // camera gesture does not change the pixels of the painted face.
+    for v in channels[5..13].iter().chain(&channels[22..31]) {
+        key.write_u32(v.to_bits());
+    }
+    key.finish()
+}
+
 pub(super) fn mask(a: &Avatar) -> Texture {
-    let mut dst = RgbaImage::new(512, 512);
+    if let Some(cache) = a
+        .cache
+        .filter(|_| a.detail != Detail::Portrait && a.data["channels"].is_array())
+    {
+        return cache.face(face_key(a.data, &a.v), || paint(a));
+    }
+    paint(a)
+}
+
+fn paint(a: &Avatar) -> Texture {
+    let side = if a.detail == Detail::Portrait {
+        128
+    } else {
+        512
+    };
+    let mut dst = RgbaImage::new(side, side);
     let v = &a.v;
     let mood = a.n("mood");
     let eye_id = a.n("eye").min(79);
@@ -156,13 +210,14 @@ pub(super) fn mask(a: &Avatar) -> Texture {
                         .clamp(0., 1.)
                         * 0.88;
                 }
+                let iris_light = 1. + (q.y / im.height() as f32 - 0.55) * 0.38;
                 for k in 0..3 {
                     let tint = if custom || style == 20 {
                         shadow[k]
                     } else {
                         [0., 1., 1.][k]
                     };
-                    out[k] = ((tint * r * (1. - g) + g) * (1. - b) + iris[k] * b)
+                    out[k] = ((tint * r * (1. - g) + g) * (1. - b) + iris[k] * b * iris_light)
                         * (1. - highlight)
                         + highlight;
                 }
@@ -243,7 +298,7 @@ pub(super) fn mask(a: &Avatar) -> Texture {
                 at,
                 vec2(-side * bx, by),
                 -side * (br + v[22].to_radians()),
-                |z, _| solid(brow, z[if custom { 0 } else { 3 }]),
+                |z, q| fibres(brow, z[if custom { 0 } else { 3 }], q, im.height()),
             );
         }
         if a.n("island_stache") > 0 || a.n("stache") > 0 {
@@ -255,8 +310,8 @@ pub(super) fn mask(a: &Avatar) -> Texture {
                     256. + side * k * if custom { 128. } else { 64. },
                     254.11 + 8.60875 * a.f("stache_y"),
                 );
-                sprite(&mut dst, &im, at, vec2(-side * k, k), 0., |z, _| {
-                    solid(beard, z[if custom { 0 } else { 3 }])
+                sprite(&mut dst, &im, at, vec2(-side * k, k), 0., |z, q| {
+                    fibres(beard, z[if custom { 0 } else { 3 }], q, im.height())
                 });
             }
         }
@@ -308,7 +363,8 @@ pub(super) fn mask(a: &Avatar) -> Texture {
                 }
                 let mut out = WHITE;
                 for k in 0..3 {
-                    out[k] = (lip[k] * r * (1. - g) + upper[k] * g) * (1. - b) + b;
+                    let pigment = lip[k] * r * (1. - g) + upper[k] * g;
+                    out[k] = pigment * (1. + 0.062 * (r - g)) * (1. - b) + b;
                 }
                 out[3] = alpha;
                 out

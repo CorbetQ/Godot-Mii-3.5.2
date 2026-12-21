@@ -577,7 +577,13 @@ fn clothes(a: &mut Avatar, bones: &[Mat4], shirt: Color, pants: Color, feet: Col
         let Some(data) = (a.read)(&path) else {
             continue;
         };
-        let Some(mut meshes) = geo(&data, name, tint, bones) else {
+        let weights = if a.detail == Detail::Walking {
+            a.weights.resize_with(a.parts.len(), Vec::new);
+            Some(&mut a.weights)
+        } else {
+            None
+        };
+        let Some(mut meshes) = geo_rigged(&data, name, tint, bones, weights) else {
             continue;
         };
         if [STYLES[0][0], STYLES[1][0], STYLES[2][0]].contains(&key) {

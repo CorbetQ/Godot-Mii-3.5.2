@@ -8,6 +8,7 @@ uniform sampler2D scene;
 uniform vec2 texel;
 uniform int style;
 uniform bool ao,bloom,vignette,fxaa;
+uniform float blur;
 const vec3 weights=vec3(.2126,.7152,.0722);
 float luma(vec3 x){return dot(x,weights);}
 float depth(vec2 p){return texture(depth_map,p).r;}
@@ -23,6 +24,26 @@ vec3 smoothEdge(vec3 c){
     vec2 tangent=vec2(gradient.y,-gradient.x)*texel/strength;
     vec3 edge=.5*(sample_rgb(uv+tangent*.7)+sample_rgb(uv-tangent*.7));
     return mix(c,edge,.54*smoothstep(.057,.42,strength));
+}
+// Compare the two sides of a pixel. An inclined plane has opposite depth
+// deltas, whereas a recess has a nearer neighbour on at least one side.
+float horizon(float z,vec2 offset){
+    float a=z-depth(uv+offset);
+    float b=z-depth(uv-offset);
+    float nearSide=max(a,b), farSide=min(a,b);
+    float crease=nearSide+clamp(farSide,-.012,.012);
+    return smoothstep(.0012,.012,crease)*(1.-smoothstep(.028,.070,nearSide));
+}
+vec4 zoomBlur(vec4 center){
+    // Radial shutter follows a camera zoom. Keep the centre under the
+    // selection readable, including when a zoom is reversed.
+    vec2 d=(uv-.5)*(.0125*clamp(blur,0.,1.));
+    vec4 sum=center*4.;
+    for(int i=1;i<=3;i++){
+        vec2 t=float(i)*d;
+        sum+=(texture(scene,uv+t)+texture(scene,uv-t))*float(4-i);
+    }
+    return sum*.0625;
 }
 vec3 retro(ivec2 cell){
     vec3 c=texelFetch(scene,cell,0).rgb;
@@ -64,22 +85,21 @@ void main(){
         color=vec4(retro(ivec2(uv/texel))*coverage,coverage);
         return;
     }
-    vec3 c=sample_rgb(uv);
-    if(fxaa)c=smoothEdge(c);
-    float z=depth(uv);
-    if(ao&&z<.99999){
-        float occlusion=0.;
-        vec2 axis=vec2(.86,.50);
-        float radius=clamp(.015/texel.y,5.,24.);
-        for(int i=0;i<8;i++){
-            axis=mat2(-.7374,.6755,-.6755,-.7374)*axis;
-            vec2 delta=axis*texel*radius*(.29+float(i)*.089);
-            float dz=z-depth(uv+delta);
-            occlusion+=smoothstep(.0016,.012,dz)*(1.-smoothstep(.023,.081,dz));
+    vec4 center=texture(scene,uv);
+    bool moving=blur>.015;
+    if(moving)center=zoomBlur(center);
+    vec3 c=center.rgb;
+    if(fxaa&&!moving)c=smoothEdge(c);
+    if(ao&&!moving){
+        float z=depth(uv);
+        if(z<.99999){
+            vec2 r=texel*clamp(.013/texel.y,4.,20.);
+            float occlusion=horizon(z,r*vec2(.46,.0))+horizon(z,r*vec2(.0,.46))
+                          +horizon(z,r*vec2(.71,.71))+horizon(z,r*vec2(-.71,.71));
+            c*=1.-.046*occlusion;
         }
-        c*=1.-.023*occlusion;
     }
-    if(bloom){
+    if(bloom&&!moving){
         vec3 glow=vec3(0.);
         vec2 r=texel*min(.007/texel.y,10.);
         for(int i=0;i<6;i++){
@@ -87,12 +107,12 @@ void main(){
             glow+=tap*smoothstep(.82,.99,luma(tap));
             r=mat2(.5,.866,-.866,.5)*r;
         }
-        c+=.0105*glow*(1.-c);
+        c+=.012*glow*(1.-c)*smoothstep(.14,.66,luma(c));
     }
     if(vignette){
         vec2 p=uv-.5;
         c*=1.-.087*smoothstep(.12,.57,dot(p,p));
     }
-    float coverage=texture(scene,uv).a;
+    float coverage=center.a;
     color=vec4(min(c,vec3(coverage)),coverage);
 }

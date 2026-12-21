@@ -1,6 +1,6 @@
 [package]
 name = "plaza"
-version = "3.0.0"
+version = "3.0.1"
 edition = "2021"
 rust-version = "1.91"
 
@@ -8,6 +8,7 @@ rust-version = "1.91"
 crate-type = ["cdylib","rlib"]
 
 [dependencies]
+libc = "0.2"
 glow = "0.16"
 glam = "0.30"
 serde_json = "1"

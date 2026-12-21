@@ -80,6 +80,16 @@ pub unsafe fn upload(
     repeat: bool,
     max: i32,
 ) -> Option<gl::Texture> {
+    upload_texture(ctx, t, repeat, max, true)
+}
+
+unsafe fn upload_texture(
+    ctx: &gl::Context,
+    t: &crate::Texture,
+    repeat: bool,
+    max: i32,
+    mipmap: bool,
+) -> Option<gl::Texture> {
     if t.width == 0
         || t.height == 0
         || t.width > max as u32
@@ -92,7 +102,11 @@ pub unsafe fn upload(
     unit(ctx, 0, Some(id));
     sampler(
         ctx,
-        gl::LINEAR_MIPMAP_LINEAR,
+        if mipmap {
+            gl::LINEAR_MIPMAP_LINEAR
+        } else {
+            gl::LINEAR
+        },
         if repeat {
             gl::REPEAT
         } else {
@@ -110,8 +124,30 @@ pub unsafe fn upload(
         gl::UNSIGNED_BYTE,
         PixelUnpackData::Slice(Some(&t.rgba)),
     );
-    ctx.generate_mipmap(gl::TEXTURE_2D);
+    if mipmap {
+        ctx.generate_mipmap(gl::TEXTURE_2D);
+    }
     Some(id)
+}
+
+// Filtering straight RGBA beside transparent black creates a grey fringe on
+// pale brows and glasses. Premultiply on cache misses only. The source remains
+// straight alpha for GLB, and the shader unpremultiplies after filtering.
+fn premultiplied(t: &crate::Texture) -> crate::Texture {
+    let mut rgba = t.rgba.clone();
+    for pixel in rgba.chunks_exact_mut(4) {
+        let a = pixel[3] as u16;
+        if a != 255 {
+            for c in &mut pixel[..3] {
+                *c = ((*c as u16 * a + 127) / 255) as u8;
+            }
+        }
+    }
+    crate::Texture {
+        width: t.width,
+        height: t.height,
+        rgba,
+    }
 }
 
 // Keep image data on the GPU while it is referenced. A new shirt or face
@@ -119,16 +155,33 @@ pub unsafe fn upload(
 #[derive(Default)]
 pub struct Images(HashMap<u64, (gl::Texture, bool)>);
 impl Images {
-    pub unsafe fn get(
+    /// A one-shot source for a baked distant portrait. Generating mipmaps
+    /// here would discard an entire pyramid immediately after one draw.
+    pub unsafe fn ephemeral(
+        &mut self,
+        ctx: &gl::Context,
+        src: &Option<crate::Texture>,
+        repeat: bool,
+        mask: bool,
+    ) -> Option<gl::Texture> {
+        let t = src.as_ref()?;
+        let prepared = mask.then(|| premultiplied(t));
+        let id = upload_texture(ctx, prepared.as_ref().unwrap_or(t), repeat, 128, false)?;
+        self.0.insert(self.0.len() as u64, (id, true));
+        Some(id)
+    }
+    pub unsafe fn get_masked(
         &mut self,
         ctx: &gl::Context,
         src: &Option<crate::Texture>,
         repeat: bool,
         max: i32,
+        mask: bool,
     ) -> Option<gl::Texture> {
         let t = src.as_ref()?;
         let mut key = DefaultHasher::new();
         key.write_u8(repeat as u8);
+        key.write_u8(mask as u8);
         key.write_u32(t.width);
         key.write_u32(t.height);
         key.write(&t.rgba);
@@ -137,7 +190,8 @@ impl Images {
             *used = true;
             return Some(*id);
         }
-        let id = upload(ctx, t, repeat, max)?;
+        let prepared = mask.then(|| premultiplied(t));
+        let id = upload(ctx, prepared.as_ref().unwrap_or(t), repeat, max)?;
         self.0.insert(tag, (id, true));
         Some(id)
     }
@@ -151,6 +205,20 @@ impl Images {
             keep
         });
     }
+}
+
+#[test]
+fn decal_upload_preserves_straight_alpha_for_export() {
+    let src = crate::Texture {
+        width: 3,
+        height: 1,
+        rgba: vec![255, 255, 255, 0, 255, 63, 1, 128, 12, 23, 45, 255],
+    };
+    assert_eq!(
+        premultiplied(&src).rgba,
+        [0, 0, 0, 0, 128, 32, 1, 128, 12, 23, 45, 255]
+    );
+    assert_eq!(&src.rgba[4..8], [255, 63, 1, 128]);
 }
 
 // SAFETY: slices must contain only fully initialized words with no padding.

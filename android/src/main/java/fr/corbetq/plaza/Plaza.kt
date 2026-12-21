@@ -49,6 +49,11 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
         safe {
             when (effect.getString("action").removePrefix("native.share.")) {
                 "pick" -> pick(arg)
+                "pass" -> {
+                    val req = JSONObject(arg)
+                    plazapass(req.optString("code"), req.getString("card"))
+                }
+                "pass.stop" -> stoppass()
                 "backup" -> exportbackup(File(checkNotNull(activity).filesDir, "plaza.json").path)
                 "local" -> {
                     val req = JSONObject(arg)
@@ -177,23 +182,23 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
         }
     }
 
-    fun audioplayback(enabled: Boolean) {
+    fun audioplayback(enabled: Boolean, renew: Boolean = false) {
         activity?.runOnUiThread {
             wantsMusic = enabled
-            updateFocus()
+            updateFocus(renew)
         }
     }
 
-    private fun updateFocus() {
+    private fun updateFocus(renew: Boolean = false) {
         val ctx = owner ?: activity ?: return
         val audio = ctx.getSystemService(AudioManager::class.java) ?: return
-        if (!resumed || !wantsMusic) {
+        if (!resumed || !wantsMusic || renew) {
             owner?.unregisterReceiver(unplug)
             owner = null
-            request?.let { audio.abandonAudioFocusRequest(it) }
+            val previous = request
             request = null
-            if (resumed) send("audio_focus", "gain")
-            return
+            if (previous != null) audio.abandonAudioFocusRequest(previous)
+            if (!resumed || !wantsMusic) return
         }
         if (owner != null) return
         val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
@@ -204,17 +209,23 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
             ctx.registerReceiver(unplug, filter)
         }
         owner = ctx
-        val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        lateinit var focus: AudioFocusRequest
+        fun notifyFocus(granted: Boolean) {
+            // A delayed callback from the previous source (e.g. the file
+            // picker) must not silence an already granted replacement.
+            ui.post {
+                if (activity != null && owner != null && request === focus)
+                    event("audio_focus", if (granted) "gain" else "lost")
+            }
+        }
+        focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setWillPauseWhenDucked(true)
             .setAcceptsDelayedFocusGain(true)
-            .setOnAudioFocusChangeListener { change ->
-                if (owner != null) send("audio_focus", if (change > 0) "gain" else "lost")
-            }.build()
+            .setOnAudioFocusChangeListener { notifyFocus(it > 0) }.build()
         request = focus
-        val granted = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        send("audio_focus", if (granted) "gain" else "lost")
+        notifyFocus(audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
     }
 
     fun onMainResume() {
@@ -225,7 +236,8 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
     fun onMainPause() {
         resumed = false
         updateFocus()
-        if (local != null) {
+        if (local != null || pass != null) {
+            stoppass()
             localstop()
             send("pause")
         }
@@ -699,10 +711,17 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
                             opts.inSampleSize=imageSample(opts.outWidth,opts.outHeight,1024)
                             opts.inJustDecodeBounds=false
                             val b=checkNotNull(BitmapFactory.decodeByteArray(raw,0,raw.size,opts))
-                            val png=ByteArrayOutputStream()
-                            b.compress(Bitmap.CompressFormat.PNG,100,png)
-                            b.recycle()
-                            send(operation,encode(png.toByteArray()))
+                            try {
+                                if (operation == "extra_fabric") {
+                                    send(operation, encode(ClothTile.rgba(b)))
+                                } else {
+                                    val png = ByteArrayOutputStream()
+                                    b.compress(Bitmap.CompressFormat.PNG, 100, png)
+                                    send(operation, encode(png.toByteArray()))
+                                }
+                            } finally {
+                                b.recycle()
+                            }
                         }
                         operation=="avatar" && MiiMakerData.recognizes(raw) -> {
                             try { send("uds",encode(MiiMakerData.decode(raw))) }

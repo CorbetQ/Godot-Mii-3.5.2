@@ -2,6 +2,8 @@
 //! No animation clock or polling. A camera/light update reuses the loaded VAOs.
 #[path = "render/gpu.rs"]
 mod gpu;
+#[path = "render/square.rs"]
+mod square;
 use crate::Part;
 use glam::{Mat4, Vec3};
 use glow::{self as gl, HasContext};
@@ -162,13 +164,7 @@ impl Camera {
             * Mat4::from_translation(-focus);
         let radius = body.extent().length().max(0.2);
         let clip = Mat4::from_scale(Vec3::new(2. / (height * aspect), 2. / height, -1. / radius));
-        let (key, d) = match cfg["light"].as_str() {
-            Some("sunset") => (2, Vec3::new(-0.76, 0.42, 0.50)),
-            Some("night") => (3, Vec3::new(0.64, 0.61, 0.56)),
-            Some("day") => (1, Vec3::new(-0.48, 0.84, 0.58)),
-            _ => (0, Vec3::new(-0.48, 0.61, 0.76)),
-        };
-        let light = d.normalize();
+        let (key, light) = lighting(cfg);
         let pivot = model.transform_point3(body.centre());
         let lamp = Mat4::from_scale(Vec3::new(1.86, 1.86, -1.86) / radius)
             * Mat4::look_to_rh(pivot, -light, Vec3::Y);
@@ -190,10 +186,21 @@ impl Camera {
     }
 }
 
+fn lighting(cfg: &Value) -> (i32, Vec3) {
+    let (key, d) = match cfg["light"].as_str() {
+        Some("sunset") => (2, Vec3::new(-0.76, 0.42, 0.50)),
+        Some("night") => (3, Vec3::new(0.64, 0.61, 0.56)),
+        Some("day") => (1, Vec3::new(-0.48, 0.84, 0.58)),
+        _ => (0, Vec3::new(-0.48, 0.61, 0.76)),
+    };
+    (key, d.normalize())
+}
+
 pub struct Renderer {
     ctx: gl::Context,
     pipelines: Vec<Pipeline>,
     surfaces: Vec<Surface>,
+    plaza: Option<square::Square>,
     images: Images,
     body: Bounds,
     head: Bounds,
@@ -239,6 +246,7 @@ impl Renderer {
             ctx,
             pipelines,
             surfaces: Vec::new(),
+            plaza: None,
             images: Images::default(),
             body: Bounds::empty(),
             head: Bounds::empty(),
@@ -338,8 +346,10 @@ impl Renderer {
                     self.head.extend(part.hi);
                 }
             }
-            let maps = [&p.albedo, &p.normal, &p.orm]
-                .map(|t| self.images.get(ctx, t, kind == 4, self.max));
+            let maps = [&p.albedo, &p.normal, &p.orm].map(|t| {
+                self.images
+                    .get_masked(ctx, t, kind == 4, self.max, kind == 7)
+            });
             self.surfaces.push(Surface {
                 mesh,
                 maps,
@@ -385,6 +395,7 @@ impl Renderer {
         if w < 1 || h < 1 || self.pipelines.is_empty() {
             return;
         }
+        self.leave_crowd();
         if let Some(p) = parts {
             self.replace(p, &cfg["avatar"]);
         }
@@ -555,11 +566,21 @@ impl Renderer {
         ctx.depth_mask(true);
         ctx.disable(gl::DEPTH_TEST);
         ctx.disable(gl::BLEND);
+        self.finish(cfg, w, h, quality, look, 0.);
+    }
+
+    unsafe fn finish(&self, cfg: &Value, w: i32, h: i32, quality: i32, look: i32, blur: f32) {
+        let ctx = &self.ctx;
+        let option = |name: &str| cfg[name].as_bool().unwrap_or(true);
+        let post = option("post") && quality > 0;
+        let pixel = look >= 7;
         if let Some(scene) = &self.scene {
+            let [sw, sh] = scene.size;
             ctx.bind_framebuffer(gl::FRAMEBUFFER, None);
             ctx.viewport(0, 0, w, h);
             let p = &self.pipelines[2];
             ctx.use_program(Some(p.id));
+            ctx.uniform_1_f32(p.loc("blur"), blur);
             unit(ctx, 0, scene.color);
             unit(ctx, 1, Some(scene.depth));
             ctx.uniform_1_i32(p.loc("depth_map"), 1);
@@ -584,6 +605,7 @@ impl Renderer {
     /// # Safety
     /// Runs on the GL thread before destroying the EGL context. Idempotent.
     pub unsafe fn release(&mut self) {
+        self.leave_crowd();
         let ctx = &self.ctx;
         for p in self.pipelines.drain(..) {
             ctx.delete_program(p.id);

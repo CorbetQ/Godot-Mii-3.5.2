@@ -66,13 +66,13 @@ adb shell wm density 320
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 # Both APKs bear the original release certificate.
-curl --max-time 120 --fail -L --retry 3 "https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v2.1.11/MiiPlaza-2.1.11.apk" -o "$RUNNER_TEMP/prior.apk"
-echo "3d7d86a1c07f11fc94999c99905a48172ae5654516f82b555bd090147a2c8c2f  $RUNNER_TEMP/prior.apk" | sha256sum -c -
+curl --max-time 120 --fail -L --retry 3 "https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.0/MiiPlaza-3.0.0.apk" -o "$RUNNER_TEMP/prior.apk"
+echo "c04ea1fc9aba7bf387fe3c140a9718a65a6b14e1fe93f8f55b29368649a4800b  $RUNNER_TEMP/prior.apk" | sha256sum -c -
 timeout 90 adb install --no-streaming -r "$RUNNER_TEMP/prior.apk"
 mkdir -p "$RUNNER_TEMP/captures"
 measure() {
     timeout 45 adb shell am start -W -n fr.corbetq.plaza/.MainActivity
-    if [[ "$1" == v2 ]]; then sleep 34; else sleep 12; fi
+    sleep 12
     adb exec-out screencap -p > "$RUNNER_TEMP/captures/$1.png"
     adb shell dumpsys meminfo fr.corbetq.plaza > "$RUNNER_TEMP/captures/$1-memory.txt"
     adb shell dumpsys SurfaceFlinger --list | grep -i 'SurfaceView.*fr.corbetq.plaza' | head -1 > "$RUNNER_TEMP/layer" || true
@@ -88,7 +88,9 @@ measure() {
     fi
     adb shell am force-stop fr.corbetq.plaza
 }
-measure v2
+measure baseline
 timeout 90 adb install --no-streaming -r "$SIGNED_APK"
 measure v3
+bash android/test-cinema.sh
 /usr/bin/python3 android/smoke.py "$RUNNER_TEMP/captures"
+/usr/bin/python3 android/test-music.py "$RUNNER_TEMP/captures"

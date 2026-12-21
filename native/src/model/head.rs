@@ -167,11 +167,21 @@ fn hair(a: &mut Avatar, head: Mat4, offset: f32, face: usize) {
                             let part = a.parts.last_mut().unwrap();
                             part.normal = normal;
                             if let Some(mut map) = maps {
+                                // The island pack stores ambient shade, painted
+                                // sheen, secondary sheen and lock variation in
+                                // RGBA. Fold them into a single opaque albedo.
+                                let pale = smooth(0.65, 1., dye[0].max(dye[1]).max(dye[2]));
                                 for p in map.pixels_mut() {
-                                    let shadow = 0.82 + 0.18 * p[0] as f32 / 255.;
-                                    let glint = 0.058 * p[1] as f32;
+                                    let shadow = 0.77
+                                        + 0.23 * p[0] as f32 / 255.
+                                        + 0.035 * (p[3] as f32 / 255. - 0.5);
+                                    let glint = (0.046 * p[1] as f32 + 0.019 * p[2] as f32)
+                                        * (1. - 0.65 * pale);
                                     for k in 0..3 {
-                                        p[k] = (255. * dye[k] * shadow + glint).round() as u8;
+                                        p[k] = (255. * dye[k] * shadow
+                                            + glint * [1., 0.91, 0.84][k])
+                                            .round()
+                                            as u8;
                                     }
                                     p[3] = 255;
                                 }
@@ -320,12 +330,34 @@ pub(super) fn build(a: &mut Avatar, head: Mat4) {
         } else {
             trans(0., -offset, 0.12)
         };
-        a.model(
-            &format!("{ISLAND}/MiiBeard{:02}", a.n("island_beard") - 1),
-            "beard",
-            beard,
-            h * at * uniform(100.),
-        );
+        let key = format!("{ISLAND}/MiiBeard{:02}", a.n("island_beard") - 1);
+        if a.model(&key, "beard", beard, h * at * uniform(100.))
+            .is_some()
+        {
+            if let Some(mut shade) = a.png(&format!("{key}_Mim")) {
+                // Some beards have two authored masks, others three.
+                // Bake once rather than fetching all three on each frame.
+                let layer = |suffix: &str| {
+                    a.png(&format!("{key}_Mim_{suffix}"))
+                        .filter(|m| m.dimensions() == shade.dimensions())
+                };
+                let shine = layer("2");
+                let detail = layer("3");
+                for (x, y, p) in shade.enumerate_pixels_mut() {
+                    let glint = shine.as_ref().map_or(0, |m| m.get_pixel(x, y)[0]);
+                    let detail = detail.as_ref().map_or(128, |m| m.get_pixel(x, y)[0]);
+                    let dye = 0.84 * 255. + 0.12 * p[0] as f32 + 0.08 * detail as f32;
+                    for k in 0..3 {
+                        p[k] = (dye * beard[k] + 0.035 * glint as f32).round() as u8;
+                    }
+                    p[3] = 255;
+                }
+                let part = a.parts.last_mut().unwrap();
+                part.albedo = Some(texture(shade));
+                part.color = WHITE;
+                part.roughness = 0.87;
+            }
+        }
     } else if matches!(a.n("beard"), 1..=3) {
         a.model(
             &format!("portraits/Beard_{}", a.n("beard")),
@@ -370,17 +402,22 @@ pub(super) fn build(a: &mut Avatar, head: Mat4) {
         * uniform(0.4 + 0.15 * a.f("glass_size"));
     let frame = a.color("frame");
     if a.n("glasses3d") > 0 {
-        let path = format!("{ISLAND}/MiiGlass{:02}.geo", a.n("glasses3d") - 1);
+        let key = format!("{ISLAND}/MiiGlass{:02}", a.n("glasses3d") - 1);
+        let path = format!("{key}.geo");
         if let Some(parts) =
             (a.read)(&path).and_then(|bytes| geo(&bytes, "frame", frame, &[at * uniform(100.)]))
         {
             let shade = a.n("glass_tint").min(3);
             for (j, mut p) in parts.into_iter().enumerate() {
-                if j != 0 {
+                if j == 0 {
+                    p.normal = a.png(&format!("{key}_Nrm")).map(texture);
+                    p.roughness = 0.33;
+                } else {
                     if (j == 1) != (shade == 3) {
                         continue;
                     }
                     p.name = "lens".into();
+                    p.roughness = 0.26;
                     p.color[3] = [0.035, 0.28, 0.63, 1.][shade];
                 }
                 a.parts.push(p);

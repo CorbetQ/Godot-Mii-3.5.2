@@ -267,3 +267,252 @@ fn bounds_and_legacy_compatibility() {
     assert_eq!(s["route"], "profile");
     assert!(valid_db(&s["db"]));
 }
+
+#[test]
+fn keep_catalogues_camera_and_shape_when_switching_modes() {
+    let mut s = initial("");
+    steps(
+        &mut s,
+        &[
+            ("template", "4"),
+            ("category", "1"),
+            ("feature", "island_back"),
+            ("edit.page", "4"),
+            ("angle", "180"),
+            ("zoom", "+"),
+            ("go", "dressing"),
+            ("ward", "4"),
+            ("set.outfit.hat", "15"),
+            ("set.outfit.hat_depth", "2"),
+            ("adjust.reset", ""),
+        ],
+    );
+    assert_eq!(s["avatar"]["accessory"], 4);
+    assert_eq!(s["avatar"]["outfit"]["hat_depth"], 20);
+    update(&mut s, "back", "");
+    assert_eq!(s["route"], "editor");
+    assert_eq!(s["edit_page"], 4);
+    assert_eq!(s["feature"], "island_back");
+    assert_eq!(s["yaw"], 180);
+    assert_eq!(s["zoom"], 1.15);
+    steps(
+        &mut s,
+        &[
+            ("category", "3"),
+            ("set.island_eye", "13"),
+            ("set.eye_size", "1"),
+            ("adjust.reset", ""),
+        ],
+    );
+    assert_eq!(s["avatar"]["island_eye"], 13);
+    assert_eq!(s["avatar"]["eye_size"], fresh(0)["eye_size"]);
+    steps(&mut s, &[("go", "dressing"), ("ward", "4")]);
+    assert_eq!(s["edit_page"], 2);
+    steps(
+        &mut s,
+        &[("look.random", ""), ("looks.save", ""), ("looks.save", "")],
+    );
+    assert_eq!(s["db"]["looks"].as_array().unwrap().len(), 1);
+    steps(
+        &mut s,
+        &[("set.outfit.island_top", "2"), ("look.random", "")],
+    );
+    assert!(valid_db(&s["db"]));
+}
+#[test]
+fn fabric_alpha_and_stale_result_undo_mirror_and_flood() {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let mut s = initial("");
+    steps(
+        &mut s,
+        &[("template", "4"), ("go", "dressing"), ("ward", "6")],
+    );
+    let original = s["avatar"].clone();
+    let raw: Vec<u8> = (0..144)
+        .flat_map(|i| {
+            if i % 12 < 6 {
+                [0, 0, 0, 0]
+            } else {
+                [160, 80, 40, 255]
+            }
+        })
+        .collect();
+    let encoded = STANDARD.encode(raw);
+    update(&mut s, "fabric", &encoded);
+    assert_eq!(s["avatar"], original);
+    steps(
+        &mut s,
+        &[
+            ("pattern.import", ""),
+            ("fabric", "bad"),
+            ("pattern.import", ""),
+        ],
+    );
+    assert_eq!(s["effect"]["arg"], "extra_fabric");
+    update(&mut s, "fabric", &encoded);
+    assert_eq!(s["avatar"]["outfit"]["art"], "000000111111".repeat(12));
+    assert_eq!(s["avatar"]["outfit"]["ink1"], "a05028");
+    assert!(!s["db"].to_string().contains(&encoded));
+    steps(
+        &mut s,
+        &[("ink", "3"), ("pattern.fill", "true"), ("pixel", "4")],
+    );
+    assert_eq!(s["avatar"]["outfit"]["art"], "333333111111".repeat(12));
+    steps(
+        &mut s,
+        &[
+            ("pattern.fill", "false"),
+            ("pattern.mirror", "true"),
+            ("pixel", "0"),
+        ],
+    );
+    assert_eq!(
+        text(&s["avatar"]["outfit"]["art"])[..12].to_string(),
+        "333333111113"
+    );
+    steps(&mut s, &[("undo", ""), ("undo", ""), ("undo", "")]);
+    assert_eq!(s["avatar"], original);
+}
+#[test]
+fn filtered_groups_are_accent_insensitive_and_searchable() {
+    let mut s = initial("");
+    s["db"]["people"] = json!([starter(1), starter(2), starter(3)]);
+    for (i, name) in ["Été", "ETE", "Autre"].iter().enumerate() {
+        s["db"]["people"][i]["group"] = json!(name);
+    }
+    steps(
+        &mut s,
+        &[
+            ("go", "library"),
+            ("filter", "group"),
+            ("group.filter", "ete"),
+        ],
+    );
+    assert_eq!(screen(&s)["subtitle"], "2 Mii");
+    steps(&mut s, &[("profile", "0"), ("group", "Amis"), ("back", "")]);
+    assert_eq!(s["avatar"]["group"], "Amis");
+    assert_eq!(screen(&s)["subtitle"], "1 Mii");
+    steps(&mut s, &[("go", "tools"), ("tools.search", "cinema")]);
+    assert!(screen(&s).to_string().contains("create.cinema"));
+    steps(&mut s, &[("tools.pref", "visual")]);
+    assert_eq!(s["settings_tab"], "visual");
+}
+#[test]
+fn two_parent_blend_preserves_originals_and_protects_existing_draft() {
+    let mut s = initial("");
+    s["db"]["people"] = json!([starter(3), starter(1), starter(6)]);
+    s["db"]["people"][2]["trash"] = json!(true);
+    s["db"]["people"][1]["height"] = json!(123);
+    s["db"]["people"][1]["custom"]["iris"] = json!("010203");
+    s["db"]["people"][1]["birthday"] = json!("01/03");
+    let before = s["db"]["people"].clone();
+    steps(
+        &mut s,
+        &[
+            ("template", "2"),
+            ("back", ""),
+            ("keep", ""),
+            ("go", "fusion"),
+            ("fusion.ratio", "100"),
+        ],
+    );
+    let result = screen(&s)["scene"]["avatar"].clone();
+    assert_eq!(result["height"], 123);
+    assert_eq!(result["custom"]["iris"], "010203");
+    assert_eq!(result["birthday"], "");
+    for ratio in [0, 20, 50, 80, 100] {
+        update(&mut s, "fusion.ratio", &ratio.to_string());
+        steps(&mut s, &[("fusion.reroll", ""), ("fusion.swap", "0")]);
+        assert!(valid_avatar(&screen(&s)["scene"]["avatar"]));
+    }
+    update(&mut s, "fusion.edit", "");
+    assert_eq!(s["confirm"], "replace");
+    steps(&mut s, &[("replace", ""), ("save", "")]);
+    assert_eq!(people(&s).len(), 4);
+    assert_eq!(&people(&s)[..3], before.as_array().unwrap().as_slice());
+}
+#[test]
+fn offline_manual_exports_only_guide_text_and_public_figures() {
+    let mut s = initial("");
+    s["avatar"]["name"] = json!("PRIVATE_TEST");
+    for (id, count) in [("manual", 13), ("technical", 5)] {
+        steps(
+            &mut s,
+            &[("go", "help"), ("book.open", id), ("book.pdf", "")],
+        );
+        let payload = text(&s["effect"]["arg"]);
+        assert!(!payload.contains("PRIVATE_TEST"));
+        let doc = serde_json::from_str::<Value>(payload).unwrap();
+        assert_eq!(doc["pages"].as_array().unwrap().len(), count);
+        for i in 0..count {
+            update(&mut s, "book.read", &i.to_string());
+            let g = &doc["pages"][i];
+            assert_eq!(screen(&s)["items"][1]["label"], g["title"]);
+            assert_eq!(g["steps"].as_array().unwrap().len(), 3);
+        }
+        update(&mut s, "book.pdf", "");
+        let doc = serde_json::from_str::<Value>(text(&s["effect"]["arg"])).unwrap();
+        assert_eq!(doc["pages"].as_array().unwrap().len(), 1);
+        update(&mut s, "back", "");
+        assert_eq!(s["route"], "help.book");
+    }
+}
+#[test]
+fn cleanup_rechecks_history_and_recovery_before_deleting() {
+    use std::fs;
+    let root = std::env::temp_dir().join(format!("plaza-unused-{}", std::process::id()));
+    let dir = root.join("pieces");
+    fs::create_dir_all(&dir).unwrap();
+    let glb = |key: &str| dir.join(format!("{}.glb", key.repeat(64)));
+    for key in ["a", "b", "c", "d", "z"] {
+        fs::write(glb(key), b"test").unwrap();
+    }
+    fs::write(
+        root.join("plaza.before-3.json"),
+        json!({"model":"b".repeat(64)}).to_string(),
+    )
+    .unwrap();
+    let mut s = initial("");
+    s["undo"] = json!([{"outfit":{"model":"a".repeat(64)}}]);
+    pieces::run(&mut s, &root, "pieces.clean");
+    assert!(glb("c").exists());
+    pieces::run(&mut s, &root, "pieces.scan");
+    assert_eq!(s["confirm"], "pieces");
+    assert_eq!(s["piece_candidates"].as_array().unwrap().len(), 2);
+    s["avatar"]["outfit"]["model"] = json!("d".repeat(64));
+    pieces::run(&mut s, &root, "pieces.clean");
+    assert!(glb("c").exists());
+    assert_eq!(s["piece_candidates"].as_array().unwrap().len(), 1);
+    pieces::run(&mut s, &root, "pieces.clean");
+    assert!(!glb("c").exists());
+    for key in ["a", "b", "d", "z"] {
+        assert!(glb(key).exists());
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn returning_to_hair_restores_the_browsed_page_and_full_reset_is_reversible() {
+    let mut s = initial("");
+    steps(
+        &mut s,
+        &[
+            ("template", "1"),
+            ("category", "1"),
+            ("feature", "island_back"),
+            ("edit.page", "5"),
+            ("category", "3"),
+            ("set.island_eye", "13"),
+            ("category", "1"),
+        ],
+    );
+    assert_eq!(s["feature"], "island_back");
+    assert_eq!(s["edit_page"], 5);
+    let before = s["avatar"].clone();
+    steps(&mut s, &[("reset.all", ""), ("back", "")]);
+    assert_eq!(s["avatar"], before);
+    steps(&mut s, &[("reset.all", ""), ("reset.confirm", "")]);
+    assert_eq!(s["avatar"]["name"], "Mon Mii");
+    update(&mut s, "undo", "");
+    assert_eq!(s["avatar"], before);
+}

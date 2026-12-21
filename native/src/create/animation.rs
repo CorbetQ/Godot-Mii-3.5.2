@@ -38,6 +38,12 @@ fn left(track: &Value, at: i32) -> usize {
 }
 fn library(s: &Value, items: &mut Vec<Value>, track: &Value) {
     items.push(json!({"type":"input","label":"Nom de la séquence","value":track["name"],"action":"create.anim.name"}));
+    items.push(cta(
+        "Sonoriser dans Cinéma",
+        "create.anim.cinema",
+        "",
+        "gallery",
+    ));
     items.push(row([
         btn("Exporter MP4", "create.anim.export", "mp4"),
         btn("Exporter GIF", "create.anim.export", "gif"),
@@ -119,6 +125,7 @@ pub(super) fn screen(s: &Value) -> Value {
             group,
         ),
     ];
+    items.push(btn("Atelier des gestes", "create.photo.edit", ""));
     if group == 6 {
         library(s, &mut items, &track);
     } else {
@@ -238,6 +245,9 @@ pub(super) fn update(s: &mut Value, key: &str, arg: &str) {
     let at = at(s);
     let mut v = pose::sample(&track, at);
     let value = arg.parse::<i32>().unwrap_or(0);
+    if key == "cinema" {
+        return cinema::from_animation(s, track);
+    }
     if key == "export" && matches!(arg, "gif" | "mp4") {
         let shot = json!({"avatar":person(s),"track":track,"quality":idx(&s["db"]["settings"]["quality"]).min(2)});
         s["playing"] = json!(false);

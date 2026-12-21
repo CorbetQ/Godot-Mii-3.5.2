@@ -36,12 +36,15 @@ const FLAGS: &[&str] = &[
     "shadow",
     "fxaa",
     "vignette",
+    "power_saver",
+    "disk",
+    "collapse",
 ];
 pub fn extend(p: &mut Value) {
     let style = STYLES.get(num(&p["console"]) as usize).unwrap_or(&"satin");
     merge_defaults(
         p,
-        json!({"style":style,"light":"studio","post":true,"bloom":true,
+        json!({"style":style,"power_saver":true,"disk":true,"collapse":false,"light":"studio","post":true,"bloom":true,
         "ao":p["occlusion"]!=false,"shadow":true,"fxaa":p["smooth"]!=false,"vignette":true,"exposure":100}),
     );
 }
@@ -162,6 +165,8 @@ pub fn screen(s: &Value) -> Value {
                     "type":"swatch","label":name,"color":format!("#{col}"),"action":"pref.accent","arg":col,"selected":p["accent"]==*col})).collect()),
                 opt("dark","Thème sombre"),opt("contrast","Contraste renforcé"),opt("reading","Texte agrandi"),
                 opt("motion","Animations"),opt("rotate","Rotation automatique"),
+                opt("collapse","Barre rétractable"),
+                note("Utilise la poignée au bas de l’écran pour afficher ou replier la navigation."),
                 section("Retour haptique"),pick("haptic",&["Aucun","Léger","Marqué"])]);
             "Interface et accessibilité"
         }
@@ -170,6 +175,12 @@ pub fn screen(s: &Value) -> Value {
             items.extend([
                 section("Qualité du rendu"),
                 pick("quality", &["Éco", "Normal", "Élevé"]),
+                opt("power_saver","Suivre l’économiseur de batterie"),
+                note(if p["power_saver"]==false {
+                    "Le profil choisi reste actif en mode économie d’énergie. La protection contre la surchauffe reste active."
+                }else{
+                    "Quand Android économise la batterie, l’aperçu passe en Éco et les animations ralentissent. Ton profil est ensuite rétabli."
+                }),
                 section("Style visuel"),
                 grid(
                     3,
@@ -216,6 +227,16 @@ pub fn screen(s: &Value) -> Value {
                     p["photo_size"] == 2160,
                 ),
             ]));
+            items.push(section("Vignettes"));
+            items.push(opt("disk", "Garder les portraits en cache"));
+            items.push(note(
+                "Jusqu’à 128 miniatures sur cet appareil pour éviter de les recalculer.",
+            ));
+            items.push(button(
+                "Vider le cache des portraits",
+                "native.cache.clear",
+                "",
+            ));
             items.push(button("Réinitialiser le rendu", "pref.reset_visual", ""));
             "Graphismes"
         }

@@ -9,9 +9,13 @@ import android.opengl.GLSurfaceView
 import android.os.*
 import android.util.LruCache
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
+import android.view.ViewConfiguration
 import android.widget.ImageView
 import org.json.JSONObject
 import java.nio.ByteBuffer
+import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
@@ -24,14 +28,58 @@ internal object Bridge {
     external fun glb(assets:AssetManager,spec:String):ByteArray?
     external fun start():String
     external fun frame(assets:AssetManager, scene:String, width:Int, height:Int, time:Float):Int
+    external fun hit(x:Float,y:Float):Int
     external fun stop()
     val frames = AtomicLong()
 }
 
 /** EGL is driven by invalidations. Only an explicit animation schedules its next frame. */
-internal class Stage(context:Context, private val error:(String)->Unit) : GLSurfaceView(context), GLSurfaceView.Renderer {
+internal class Stage(context:Context, private val error:(String)->Unit, private val action:(String,String)->Unit) : GLSurfaceView(context), GLSurfaceView.Renderer {
     data class Shot(val spec:String, val time:Float)
-    private data class Frame(val spec:String,val started:Long,val duration:Double,val loop:Boolean)
+    private data class Frame(val spec:String,val started:Long,val duration:Double,val loop:Boolean,
+        val crowd:Boolean,val live:Boolean,val transitionUntil:Long,val interval:Long)
+    private var rendered:String?=null
+    private var pressY=0f
+    private val slop=ViewConfiguration.get(context).scaledTouchSlop
+    private var pinching=false
+    private var factor=1f
+    private val scaling=ScaleGestureDetector(context, object:ScaleGestureDetector.SimpleOnScaleGestureListener(){
+        override fun onScaleBegin(detector:ScaleGestureDetector):Boolean {
+            pinching=true
+            return true
+        }
+        override fun onScale(detector:ScaleGestureDetector):Boolean {
+            factor=(factor*detector.scaleFactor).coerceIn(.3f,4f)
+            return true
+        }
+    })
+    private fun crowdGesture(e:MotionEvent) {
+        if(width<1 || height<1)return
+        if(e.actionMasked==MotionEvent.ACTION_DOWN){
+            press=e.x
+            pressY=e.y
+            factor=1f
+            pinching=false
+        }
+        scaling.onTouchEvent(e)
+        if(e.actionMasked==MotionEvent.ACTION_POINTER_DOWN)pinching=true
+        if(e.actionMasked!=MotionEvent.ACTION_UP)return
+        val x=e.x/width
+        val y=e.y/height
+        if(pinching) {
+            if(abs(1f-factor)>.025f)action("create.life.zoom",factor.toString())
+        } else if(hypot(press-e.x,pressY-e.y)>slop){
+            action("create.life.pan","${(press-e.x)/width},${(pressY-e.y)/height}")
+        } else {
+            val current=frame
+            queueEvent {
+                if(ready && frame===current) {
+                    val id=Bridge.hit(x,y)
+                    post { if(id>=0 && frame===current && suspended<0)action("create.life.focus",id.toString()) }
+                }
+            }
+        }
+    }
     @Volatile private var frame:Frame?=null
     private var scene=""
     private var angle=0f
@@ -51,6 +99,7 @@ internal class Stage(context:Context, private val error:(String)->Unit) : GLSurf
         setRenderer(this)
         renderMode=RENDERMODE_WHEN_DIRTY
         setOnTouchListener { _,e ->
+            if(frame?.crowd==true){crowdGesture(e);return@setOnTouchListener true}
             when(e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { press=e.x; base=angle; moving=true }
                 MotionEvent.ACTION_MOVE -> if (moving && width>0) {
@@ -90,11 +139,17 @@ internal class Stage(context:Context, private val error:(String)->Unit) : GLSurf
         val limit=when(cfg.optInt("quality",1)){0->640;1->960;else->1536}
         if(cap!=limit){cap=limit;resize(width,height)}
         val track=cfg.optJSONObject("track")
-        val start = if (keepTime) frame?.started else null
-        frame=Frame(input,start ?: SystemClock.uptimeMillis(),track?.optDouble("duration",0.0)?:0.0,track?.optBoolean("loop")?:false)
+        val crowd=cfg.optJSONObject("crowd")
+        val previous=frame
+        val now=SystemClock.uptimeMillis()
+        val start=if(keepTime || (crowd!=null && previous?.crowd==true))previous?.started else null
+        val interval=Budget.interval(cfg.optInt("quality",1),cfg.optBoolean("saving"),crowd!=null)
+        frame=Frame(input,start ?: now,track?.optDouble("duration",0.0)?:0.0,track?.optBoolean("loop")?:false,
+            crowd!=null,crowd?.optBoolean("live")==true,if(crowd!=null) now+580 else 0L,interval)
         if(angle!=0f) updateView() else requestRender()
     }
     override fun onSurfaceCreated(gl:GL10?,config:EGLConfig?){
+        rendered=null
         val err=Bridge.start()
         ready=err.isEmpty()
         if(!ready)post { error(err) }
@@ -109,14 +164,18 @@ internal class Stage(context:Context, private val error:(String)->Unit) : GLSurf
         }
         val now=SystemClock.uptimeMillis()
         val elapsed=max(0L,now-f.started)/1000f
-        if(Bridge.frame(context.assets,f.spec,w,h,elapsed)==0){
+        val result=Bridge.frame(context.assets,if(rendered===f.spec) "" else f.spec,w,h,elapsed)
+        if(result==0){
+            rendered=null
             post { error("Le rendu 3D a échoué") }
             return
         }
+        rendered=f.spec
         Bridge.frames.incrementAndGet()
-        if(f.duration>0 && (f.loop || elapsed<f.duration) && f===frame){
+        if(f===frame && Budget.nextFrame(result==2,f.live,now<f.transitionUntil,f.duration,f.loop,elapsed)){
             removeCallbacks(next)
-            postDelayed(next,max(16L,83L-(SystemClock.uptimeMillis()-now)))
+            val interval=if(now<f.transitionUntil && f.interval<100L) 40L else f.interval
+            postDelayed(next,max(8L,interval-(SystemClock.uptimeMillis()-now)))
         }
     }
     override fun onPause(){
@@ -138,6 +197,43 @@ internal class Pictures(private val context:Context) {
     private val handler=Handler(thread.looper)
     private val cache=object:LruCache<String,Bitmap>(6*1024*1024){
         override fun sizeOf(key:String,value:Bitmap)=value.byteCount
+    }
+    // Only the portrait worker reads or writes these regenerable thumbnails.
+    @Volatile var diskEnabled = true
+    private val portraits = File(context.cacheDir, "portraits-301")
+    fun clearCache(done:()->Unit) {
+        handler.post {
+            cache.evictAll()
+            portraits.deleteRecursively()
+            done()
+        }
+    }
+    private fun portrait(scene:String):Bitmap {
+        cache.get(scene)?.let { return it }
+        val file = if (diskEnabled && !scene.contains("\"model\"")) {
+            val digest = MessageDigest.getInstance("SHA-256").digest(scene.toByteArray())
+            File(portraits, android.util.Base64.encodeToString(digest, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING) + ".png")
+        } else null
+        if (file != null && file.isFile) {
+            BitmapFactory.decodeFile(file.path)?.takeIf{it.width==160 && it.height==160}?.let {
+                cache.put(scene,it)
+                return it
+            }
+        }
+        val bitmap = render(scene,160,0f)
+        cache.put(scene,bitmap)
+        if(file != null && diskEnabled) runCatching {
+            portraits.mkdirs()
+            val temp=File(portraits, "writing.tmp")
+            try {
+                temp.outputStream().buffered().use { check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
+                if (diskEnabled && temp.renameTo(file)) {
+                    val files = portraits.listFiles() ?: emptyArray()
+                    if(files.size>128) files.sortedByDescending {it.lastModified()}.drop(112).forEach {it.delete()}
+                }
+            } finally { temp.delete() }
+        }
+        return bitmap
     }
     private var display=EGL_NO_DISPLAY
     private var gl=EGL_NO_CONTEXT
@@ -185,7 +281,11 @@ internal class Pictures(private val context:Context) {
         ensure(n)
         // Inspect only errors from this draw, independently of capability probes.
         for(i in 0..7) if(glGetError()==GL_NO_ERROR)break
-        check(Bridge.frame(context.assets,scene,n,n,time)==1)
+        var status=Bridge.frame(context.assets,scene,n,n,time)
+        // The plaza atlas is built incrementally. Never export a partial frame.
+        var left=512
+        while(status==2 && left-- > 0) status=Bridge.frame(context.assets,"",n,n,time)
+        check(status==1)
         Bridge.frames.incrementAndGet()
         val bytes=ByteBuffer.allocateDirect(n*n*4)
         val drawError = glGetError()
@@ -214,7 +314,7 @@ internal class Pictures(private val context:Context) {
         handler.post {
             if(token!=generation)return@post
             runCatching {
-                val bitmap=cache.get(scene)?:render(scene,160,0f).also{cache.put(scene,it)}
+                val bitmap=portrait(scene)
                 main.post { if(token==generation)target.setImageBitmap(bitmap) }
             }.onFailure {android.util.Log.w("Portrait","Rendu hors écran",it)}
         }
@@ -261,17 +361,19 @@ internal class Pictures(private val context:Context) {
         handler.post {
             val result=runCatching {
                 val bitmap=render(shot.spec,n,shot.time)
-                val label=JSONObject(shot.spec).optString("caption")
-                if(label.isNotBlank()){
+                val spec = JSONObject(shot.spec)
+                val label = studioCaption(spec)
+                if (label.isNotBlank()) {
+                    val top = if (spec.optBoolean("caption_top")) .02f else .87f
                     val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply{
-                        textAlign=Paint.Align.CENTER;typeface=Typeface.DEFAULT_BOLD;textSize=n*.055f
+                        textAlign=Paint.Align.CENTER;typeface=Typeface.DEFAULT_BOLD;textSize=n*(if (spec.optBoolean("caption_large")) .074f else .055f)
                     }
                     val canvas=Canvas(bitmap)
                     paint.color=0x99000000.toInt()
-                    canvas.drawRect(0f,n*.87f,n.toFloat(),n*.98f,paint)
+                    canvas.drawRect(0f, n*top, n.toFloat(), n*(top+.11f), paint)
                     paint.color=Color.WHITE
                     if(paint.measureText(label)>n*.92f)paint.textSize*=n*.92f/paint.measureText(label)
-                    canvas.drawText(label,n*.5f,n*.94f,paint)
+                    canvas.drawText(label, n*.5f, n*(top+.055f) - (paint.ascent()+paint.descent())*.5f, paint)
                 }
                 val bytes=java.io.ByteArrayOutputStream()
                 check(bitmap.compress(Bitmap.CompressFormat.PNG,100,bytes))
@@ -284,4 +386,9 @@ internal class Pictures(private val context:Context) {
     }
     fun pause(){invalidate();handler.post(cleanup)}
     fun dispose(){pause();thread.quitSafely()}
+}
+
+internal fun studioCaption(spec: JSONObject): String {
+    val label = spec.optString("caption")
+    return if (spec.optBoolean("stars")) "★   $label   ★" else label
 }

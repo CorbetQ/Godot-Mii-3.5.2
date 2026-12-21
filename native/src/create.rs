@@ -9,15 +9,29 @@ mod cast;
 mod cinema;
 mod decor;
 mod games;
-mod life;
+pub(crate) mod life;
 mod party;
 pub mod pose;
 mod studio;
 pub fn pose(avatar: &mut Value, track: &Value, elapsed: f32) {
+    let offset = num(&track["offset"], 0).clamp(0, 1000) as f32
+        * idx(&track["duration"]).min(12) as f32
+        / 1000.;
+    let elapsed = elapsed + offset;
     pose::apply(avatar, track, elapsed);
     if track["guest"].is_object() && avatar["guests"][0].is_object() {
         pose::apply(&mut avatar["guests"][0], &track["guest"], elapsed);
     }
+    cinema::speak(avatar, track, elapsed);
+}
+
+pub(crate) fn custom_meme(avatar: &Value, id: usize, clip: usize) -> Value {
+    let mut scene = cast::tableau(id.min(39));
+    let mut d = avatar.clone();
+    let track = cinema::gesture(clip.min(23));
+    pose::apply(&mut d, &track, 0.42);
+    scene["avatar"] = d;
+    scene
 }
 
 /// Apply camera motion only to an explicit film preview or export.
@@ -179,6 +193,15 @@ pub fn screen(s: &Value) -> Value {
 }
 pub fn update(s: &mut Value, action: &str, arg: &str) {
     if action == "back" {
+        if s["route"] == "photo" && studio::back(s) {
+            return;
+        }
+        if s["route"] == "life" && life::back(s) {
+            return;
+        }
+        if s["route"] == "create.cinema" && cinema::back(s) {
+            return;
+        }
         if s["route"] == "create.party" && s["party"].is_object() {
             s["party"] = Value::Null;
         } else if s["route"] == "games" && s["game"].is_object() {
@@ -189,7 +212,10 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
             app::update(s, "back", "");
         }
     } else if action == "create.person" {
-        cycle(s, arg == "1")
+        cycle(s, arg == "1");
+        if s["route"] == "life" {
+            life::changed_person(s);
+        }
     } else if let Some(key) = action.strip_prefix("create.photo.") {
         studio::update(s, key, arg)
     } else if let Some(key) = action.strip_prefix("create.anim.") {
@@ -257,7 +283,11 @@ pub fn group(
             }
             parts.extend(crate::model::build_cached(other, read, Some(cache)));
         }
-        let (sin, cos) = (-x * 0.4).sin_cos();
+        let performer = if i == 0 { avatar } else { &guests[i - 1] };
+        let rotation = num(&performer["turn"], 0).clamp(-180, 180) as f32;
+        let (sin, cos) = (rotation.to_radians() - x * 0.4).sin_cos();
+        let x = x + num(&performer["offset_x"], 0).clamp(-100, 100) as f32 * 0.008;
+        let z = z + num(&performer["offset_z"], 0).clamp(-100, 100) as f32 * 0.008;
         for part in &mut parts[start..] {
             for p in part.vertices.chunks_exact_mut(8) {
                 let (vx, vz) = (p[0], p[2]);

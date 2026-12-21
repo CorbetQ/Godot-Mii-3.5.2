@@ -1,11 +1,16 @@
 //! Application state for the native mobile shell. Only db crosses the save
 //! boundary. Navigation, selection previews and undo buffers are ephemeral.
 use serde_json::{json, Value};
+mod book;
 mod catalogue;
 pub mod data;
 mod editor;
+mod fabric;
+mod fusion;
 mod help;
+pub(crate) mod pieces;
 mod settings;
+mod tools;
 mod ui;
 pub use data::{fresh, prepare, valid_avatar, valid_db, KEYS, MAX_VALUES};
 use data::{integer, merge_defaults, num, options, starter, text};
@@ -139,11 +144,21 @@ fn open_editor(s: &mut Value, d: Value, i: Option<usize>, target: &str) {
         s[k] = json!([]);
     }
     s["locks"] = json!({});
+    s["editor_views"] = json!({});
+    s["tab_views"] = json!({});
+    s["pattern.fill"] = json!(false);
+    s["pattern.mirror"] = json!(false);
+    s["fabric_pending"] = json!(false);
     for k in ["edit_page", "tab", "ward", "yaw", "ink"] {
         s[k] = json!(0);
     }
     s["zoom"] = json!(1.0);
-    s["feature"] = json!("island_face");
+    s["feature"] = json!(if target == "dressing" {
+        "look"
+    } else {
+        "island_face"
+    });
+    editor::jump(s);
     s["confirm"] = Value::Null;
     s["pending"] = Value::Null;
     s["destination"] = Value::Null;
@@ -175,10 +190,7 @@ pub fn navigate(s: &mut Value, target: &str) {
     }
     if editing(s) {
         if matches!(target, "editor" | "dressing") {
-            s["route"] = json!(target);
-            s["edit_page"] = json!(0);
-            s["yaw"] = json!(0);
-            s["zoom"] = json!(1.);
+            editor::switch(s, target);
         } else {
             s["confirm"] = json!("leave");
             s["destination"] = json!(target);
@@ -192,6 +204,9 @@ pub fn navigate(s: &mut Value, target: &str) {
             begin(s, s["avatar"].clone(), index(s), target);
         }
         return;
+    }
+    if target == "fusion" {
+        fusion::start(s);
     }
     if target == "home" {
         reset_active(s)
@@ -221,6 +236,7 @@ fn back(s: &mut Value) {
     if !s["confirm"].is_null() {
         s["confirm"] = Value::Null;
         s["pending"] = Value::Null;
+        s["piece_candidates"] = Value::Null;
         s["destination"] = Value::Null;
         return;
     }
@@ -228,6 +244,7 @@ fn back(s: &mut Value) {
         "home" => s["effect"] = json!({"action":"native.exit","arg":""}),
         "settings" if s["settings_tab"] != "main" => s["settings_tab"] = json!("main"),
         "dressing" if s["origin"] == "editor" => navigate(s, "editor"),
+        "editor" if s["origin"] == "dressing" => navigate(s, "dressing"),
         "editor" | "dressing" => {
             s["confirm"] = json!("leave");
             s["destination"] = Value::Null;
@@ -437,11 +454,19 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
             if let Some(i) = idx(&s["view_index"]).filter(|&n| n < people(s).len()) {
                 s["db"]["people"][i]["group"] =
                     json!(arg.trim().chars().take(32).collect::<String>());
+                if index(s) == Some(i) {
+                    s["avatar"]["group"] = s["db"]["people"][i]["group"].clone();
+                }
                 dirty(s);
             }
         }
+        "group.filter" => {
+            s["group_filter"] = json!(arg);
+            s["page"] = json!(0);
+        }
         "filter" if matches!(arg, "all" | "fav" | "group" | "trash") => {
             s["filter"] = json!(arg);
+            s["group_filter"] = json!("");
             s["page"] = json!(0);
         }
         "search" => {
@@ -460,6 +485,13 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
         "keep" if editing(s) => leave(s, true),
         "discard" if editing(s) => leave(s, false),
         "save" if editing(s) => commit(s),
+        _ if s["route"] == "fusion" && action.starts_with("fusion.") => {
+            fusion::update(s, action, arg)
+        }
+        _ if action.starts_with("book.") && text(&s["route"]).starts_with("help") => {
+            book::update(s, action, arg)
+        }
+        _ if s["route"] == "tools" && action.starts_with("tools.") => tools::update(s, action, arg),
         _ if editing(s) => editor::update(s, action, arg),
         _ if action.starts_with("pref.") => settings::update(s, action, arg),
         _ => {}
@@ -471,10 +503,13 @@ pub fn screen(s: &Value) -> Value {
     }
     match text(&s["route"]) {
         "library" => ui::library(s),
+        "tools" => tools::screen(s),
         "profile" => ui::profile(s),
         "new" => ui::new(s),
+        "fusion" => fusion::screen(s),
         "editor" | "dressing" => editor::screen(s),
         "settings" => settings::screen(s),
+        "help.book" | "help.lesson" => book::screen(s),
         r if r == "help" || r.starts_with("help.") => help::screen(s),
         _ => ui::home(s),
     }

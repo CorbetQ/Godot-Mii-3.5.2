@@ -1,5 +1,13 @@
 //! Stable CharInfo fields and Plaza 2.x catalogue IDs. Order is part of the save format.
 use serde_json::{json, Value};
+pub const ARCADE_NAMES: [&str; 6] = [
+    "Qui est-ce ?",
+    "Mémoire express",
+    "Course des bulles",
+    "Guess the Meme",
+    "Écho musical",
+    "Pile au centre",
+];
 pub const KEYS: [&str; 43] = [
     "face",
     "skin",

@@ -114,7 +114,7 @@ impl Set {
             );
         }
     }
-    fn room(&mut self, d: &Value) {
+    fn room(&mut self, d: &Value, trophies: usize) {
         let wall = [0xffc7aa, 0xc0e8cd, 0xd3c3ed, 0xaccfe8][idx(&d[0]) % 4];
         let floor = [0xa46346, 0xe89d56, 0xbe8a5c, 0x5c6983][idx(&d[1]) % 4];
         let fabric = [CORAL, 0x337ad8, GOLD, MINT][idx(&d[2]) % 4];
@@ -140,7 +140,7 @@ impl Set {
         self.cube(CREAM, [1.43, 1.29, -1.16], [1.82, 0.08, 0.34]);
         self.pot(1., 1.32, -1.07);
         self.cube(WOOD, [-1.54, 1.89, -1.2], [1.68, 0.09, 0.48]);
-        for i in 0..6 {
+        for i in 0..(6usize.saturating_sub(2 * trophies)) {
             let h = [0.49, 0.39, 0.55][i % 3];
             self.cube(
                 [NAVY, CORAL, CREAM, MINT][i % 4],
@@ -148,7 +148,27 @@ impl Set {
                 [0.123, h, 0.27],
             );
         }
-        self.globe(GOLD, [-1.01, 2.13, -1.15], 0.19);
+        if trophies == 0 {
+            self.globe(GOLD, [-1.01, 2.13, -1.15], 0.19);
+        }
+        // Replace the books as the bronze, silver and gold cups are earned.
+        // Reuse the shelf's existing materials and batches.
+        for (i, &c) in [WOOD, CREAM, GOLD].iter().take(trophies).enumerate() {
+            let x = -1.05 - i as f32 * 0.49;
+            let pedestal = 2.015 + i as f32 * 0.025;
+            self.cube(NAVY, [x, 1.975, -1.08], [0.29, 0.08, 0.24]);
+            self.round(c, [x, pedestal + 0.07, -1.08], [0.058, 0.12, 0.058], true);
+            self.round(c, [x, pedestal + 0.23, -1.08], [0.155, 0.15, 0.155], false);
+            self.round(c, [x, pedestal + 0.30, -1.08], [0.166, 0.036, 0.166], true);
+            for side in [-1., 1.] {
+                self.round(
+                    c,
+                    [x + side * 0.148, pedestal + 0.22, -1.08],
+                    [0.066, 0.073, 0.034],
+                    false,
+                );
+            }
+        }
         for x in [-2.27, -1.02] {
             self.cube(NAVY, [x, 0.18, -0.5], [0.09, 0.36, 0.09]);
             self.round(fabric, [x, 0.56, -0.54], [0.16, 0.19, 0.53], false);
@@ -249,7 +269,7 @@ impl Set {
 pub(super) fn append(parts: &mut Vec<Part>, actor: &Value, floor: f32) {
     let mut set = Set::default();
     match actor["diorama"].as_str() {
-        Some("room") => set.room(&actor["room"]),
+        Some("room") => set.room(&actor["room"], idx(&actor["trophies"]).min(3)),
         Some("square") => set.square(),
         _ => return,
     }

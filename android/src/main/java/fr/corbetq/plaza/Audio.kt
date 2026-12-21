@@ -1,6 +1,7 @@
 package fr.corbetq.plaza
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.media.*
 import android.os.*
@@ -20,10 +21,15 @@ private const val FAST = 2880000
 private const val SLOW = 3840000
 private const val EDIT = 4189091
 private const val BLOCK = 480
+private const val FILM = -2
 private const val TAG = "PlazaAudio"
 
 /** Android owns playback and private files. Rust only sends semantic destinations and cues. */
-class Audio(private val activity: Activity, private val plaza: Plaza) {
+class Audio(
+    private val activity: Activity,
+    private val plaza: Plaza,
+    private val trackChanged: () -> Unit = {}
+) {
     private val ui = Handler(Looper.getMainLooper())
     private val player = Score(activity.applicationContext)
     private val imports = Executors.newSingleThreadExecutor()
@@ -35,8 +41,24 @@ class Audio(private val activity: Activity, private val plaza: Plaza) {
     private var music = 0f
     private var effects = 0f
     private var mode = 0
-    private var requested = false
-    private var focus = false
+    private val routing = MusicRouting()
+    private var audible = false
+    internal var filmSound: FilmSound? = null
+    private var movie: JSONObject? = null
+    private var songTitle: String? = null
+    private var loadingPersonal = track.exists()
+    private var resetDialog: AlertDialog? = null
+    private var homePool: SoundPool? = null
+    private var homeId = 0
+    private val home = HomeVoice(
+        { v ->
+            val id = homePool?.play(homeId, v, v, 1, -1, 1f) ?: 0
+            if (id > 0 && Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "plaza_loop stream=$id")
+            id
+        },
+        { id -> homePool?.stop(id) },
+        { id, v -> homePool?.setVolume(id, v, v) }
+    )
     private var plugged = true
     private var resumed = false
     private var stream = 0
@@ -44,10 +66,11 @@ class Audio(private val activity: Activity, private val plaza: Plaza) {
     private var lastSound = ""
     private var lastTime = 0L
     private var toneId = ""
+    private var toneActive = false
+    private var scoreActive = false
     private var lastPage: JSONObject? = null
     private var cue = ""
     private var closed = false
-    private val audible get() = resumed && plugged && (focus || !requested)
     private val flush = Runnable {
         val name = cue
         cue = ""
@@ -68,13 +91,17 @@ class Audio(private val activity: Activity, private val plaza: Plaza) {
             runCatching { activity.assets.openFd(path).use { clips[name] = sounds.load(it,1) } }
                 .onFailure { Log.w(TAG, "Cannot load $path", it) }
         }
-        if (track.exists()) imports.execute {
+        if (loadingPersonal) imports.execute {
             runCatching {
                 val header = track.inputStream().use { it.readNBytesCompat(1024) }
                 val start = header.indexOf(10.toByte()) + 1
                 require(start > 0 && track.length() <= 32L * 1024 * 1024 + 1024)
-                install(open(track, start.toLong()))
-            }.onFailure { Log.w(TAG, "Cannot play personal.track", it) }
+                val title = header.copyOf(start - 1).toString(Charsets.UTF_8).trim().take(96)
+                install(open(track, start.toLong()), title.ifEmpty { "Ma musique" })
+            }.onFailure {
+                Log.w(TAG, "Cannot play personal.track", it)
+                install(null, message = "Musique illisible. Mélodie Plaza sera utilisée.")
+            }
         }
     }
 
@@ -98,19 +125,83 @@ class Audio(private val activity: Activity, private val plaza: Plaza) {
         }
     }
 
-    private fun install(song: MediaPlayer?, message: String = "") {
+    fun describeTrack(page: JSONObject) {
+        if (page.optString("title") != "Musique et sons") return
+        val items = page.optJSONArray("items") ?: return
+        val title = songTitle ?: if (loadingPersonal) "Chargement…" else "Mélodie Plaza"
+        for (i in 0 until items.length()) {
+            val item = items.optJSONObject(i) ?: continue
+            if (item.optString("action") == "native.music")
+                item.put("detail", "$title · MP3 ou Ogg Vorbis, 32 Mio max.")
+        }
+    }
+
+    private fun install(
+        song: MediaPlayer?, title: String? = null, message: String = "",
+        explicit: Boolean = false, failed: MediaPlayer? = null
+    ) {
         ui.post {
-            if (closed) song?.release() else {
-                privateSong?.release()
-                privateSong = song
-                song?.setOnErrorListener { _, _, _ ->
-                    if (song === privateSong) install(null,"Musique illisible")
-                    true
-                }
-                apply()
-                if (message.isNotEmpty()) Toast.makeText(activity,message,Toast.LENGTH_SHORT).show()
+            if (closed || (failed != null && privateSong !== failed)) {
+                song?.release()
+                return@post
+            }
+            loadingPersonal = false
+            privateSong?.release()
+            privateSong = song
+            songTitle = title
+            song?.setOnErrorListener { player, _, _ ->
+                install(null, message = "Musique illisible", failed = player)
+                true
+            }
+            apply(explicit)
+            trackChanged()
+            if (message.isNotEmpty()) {
+                val suffix = if (explicit && music == 0f) ". Active la musique pour l’écouter." else ""
+                Toast.makeText(activity, message + suffix, Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun resetMusic() {
+        fun reset() = imports.execute {
+            if (!track.exists() || track.delete()) {
+                install(null, message = "Musique d’origine rétablie", explicit = true)
+            } else ui.post {
+                if (!closed) Toast.makeText(activity, "Suppression impossible", Toast.LENGTH_SHORT).show()
+            }
+        }
+        if (privateSong == null && !loadingPersonal && !track.exists()) {
+            reset()
+            return
+        }
+        if (resetDialog?.isShowing == true) return
+        resetDialog = AlertDialog.Builder(activity)
+            .setTitle("Reprendre Mélodie Plaza ?")
+            .setMessage("La copie du morceau dans Mii Plaza sera retirée. Le fichier d’origine restera sur ton téléphone.")
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Rétablir") { _, _ -> reset() }
+            .show()
+    }
+
+    /** The built-in loop is 568,320 bytes decoded, below SoundPool’s 1 MiB limit.
+     * Its own pool prevents UI sounds from stealing the looping voice. */
+    private fun loadHome() {
+        if (homePool != null) return
+        val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(musicAttributes).build()
+        homePool = pool
+        pool.setOnLoadCompleteListener { owner, sample, status ->
+            if (closed || owner !== homePool || sample != homeId) return@setOnLoadCompleteListener
+            home.loaded(status == 0)
+            if (status != 0) Log.w(TAG, "Built-in loop unavailable, using synthesis")
+            apply()
+        }
+        homeId = try {
+            pool.load(activity, R.raw.plaza_home, 1)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Cannot load built-in loop, using synthesis", e)
+            0
+        }
+        if (homeId == 0) home.loaded(false)
     }
 
     private fun importTrack(arg: String) {
@@ -132,7 +223,7 @@ class Audio(private val activity: Activity, private val plaza: Plaza) {
             }
             val media = open(tmp,header.size.toLong())
             if (!tmp.renameTo(track)) { media.release(); error("storage") }
-            install(media, "Musique choisie · $title")
+            install(media, title, "Musique choisie · $title", explicit = true)
         } catch (e: Exception) {
             ui.post { if (!closed) Toast.makeText(activity, "Choisis un MP3 ou un Ogg Vorbis valide.", Toast.LENGTH_SHORT).show() }
         } finally {
@@ -142,7 +233,7 @@ class Audio(private val activity: Activity, private val plaza: Plaza) {
     }
 
     private fun effect(name: String) {
-        if (name !in clips || !audible || effects == 0f) return
+        if (name !in clips || !audible || effects == 0f || movie != null) return
         cue = name
         ui.removeCallbacks(flush)
         ui.post(flush)
@@ -166,6 +257,7 @@ class Audio(private val activity: Activity, private val plaza: Plaza) {
             prefs.optInt(key+"_level",80).coerceIn(0,100) / 100f else 0f
         music = level("music")
         effects = level("sounds")
+        movie = page.optJSONObject("film_audio")
         val layer = page.optInt("editor_layer")
         val share = page.optInt("share_music")
         mode = when {
@@ -179,46 +271,74 @@ class Audio(private val activity: Activity, private val plaza: Plaza) {
         effect(page.optString("cue"))
         val note = page.optInt("tone",-1)
         val key = page.optString("tone_id",note.toString())
-        if (note in 0..3 && key != toneId && audible && effects > 0)
+        if (note in 0..3 && key != toneId && audible && effects > 0 && movie == null) {
+            toneActive = true
             player.tone(note, effects)
+        }
         toneId = key
     }
 
     fun event(action: String, arg: String) {
         when (action) {
             "audio_focus" -> {
-                if (arg == "noisy") plugged = false else focus = arg == "gain"
+                if (arg == "noisy") plugged = false else routing.focus(arg == "gain")
                 apply()
             }
             "music" -> imports.execute { importTrack(arg) }
-            "native.musicReset" -> imports.execute {
-                if (!track.exists() || track.delete()) install(null, "Musique d’origine rétablie")
-                else ui.post { if (!closed) Toast.makeText(activity,"Suppression impossible", Toast.LENGTH_SHORT).show() }
-            }
+            "native.musicReset" -> resetMusic()
         }
     }
 
-    private fun apply() {
+    private fun apply(explicit: Boolean = false) {
         if (closed) return
-        val need = music > 0f
-        if (requested != need) {
-            requested = need
-            focus = false
-            plaza.audioplayback(need)
-        }
-        if (!audible || effects == 0f) {
+        val active = resumed && plugged && movie?.optInt("gain", 100) != 0
+        val route = routing.select(active, music, mode != 0,
+            privateSong != null || loadingPersonal, movie != null, explicit)
+        audible = route.audible
+        if (route.request) plaza.audioplayback(routing.requested, route.renew)
+        if (!audible || effects == 0f || movie != null) {
             ui.removeCallbacks(flush)
-            sounds.autoPause()
-            if (stream != 0) sounds.stop(stream)
-            player.stopTone()
+            if (stream != 0) {
+                sounds.stop(stream)
+                stream = 0
+            }
+            if (toneActive) {
+                toneActive = false
+                player.stopTone()
+            }
         }
-        val personal = mode == 0 && privateSong != null
-        player.set(if (personal || !need) -1 else mode, music, audible)
-        privateSong?.let {
-            if (personal && need && audible) {
-                it.setVolume(music*.32f, music*.32f)
-                if (!it.isPlaying) it.start()
-            } else if (it.isPlaying) it.pause()
+
+        val defaultLevel = if (audible && route.source == MusicRouting.Source.HOME) music * .88f else 0f
+        if (defaultLevel > 0) loadHome()
+        val nativeLoop = home.select(defaultLevel, explicit)
+        val next = when (route.source) {
+            MusicRouting.Source.FILM -> FILM
+            MusicRouting.Source.SCORE -> mode
+            MusicRouting.Source.HOME -> if (nativeLoop) -1 else 0
+            else -> -1
+        }
+        // Idle pages should never wake the adaptive mixer just to reset it.
+        if (next != -1 || scoreActive) {
+            scoreActive = next != -1
+            player.set(next, music, audible, movie, filmSound)
+        }
+        privateSong?.let { song ->
+            try {
+                if (route.source == MusicRouting.Source.PERSONAL && audible) {
+                    song.setVolume(music*.32f, music*.32f)
+                    if (!song.isPlaying) {
+                        song.start()
+                        // Device regression check. No file names or paths enter the log.
+                        if (Log.isLoggable(TAG, Log.DEBUG)) ui.postDelayed({
+                            if (!closed && privateSong === song && runCatching { song.isPlaying }.getOrDefault(false))
+                                Log.d(TAG, "personal_playing")
+                        }, 450)
+                    }
+                } else if (song.isPlaying) song.pause()
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Personal playback interrupted", e)
+                install(null, message = "Musique illisible", failed = song)
+            }
         }
     }
 
@@ -228,7 +348,10 @@ class Audio(private val activity: Activity, private val plaza: Plaza) {
         closed = true
         ui.removeCallbacks(flush)
         plaza.audioplayback(false)
+        resetDialog?.dismiss()
         privateSong?.release()
+        homePool?.release()
+        homePool = null
         sounds.release()
         imports.shutdown()
         player.destroy()
@@ -415,6 +538,7 @@ private class Score(private val context: Context) {
         "05_MOUTH","06_ACCESSORIES","07_CLOTHES","08_BODY","09_PROFILE")
     private val hand = listOf("share_drums","share_bass","share_ensemble","share_reading")
     private var mode = -1
+    private var monitorId: Int? = null
     private var volume = 0f
     private var frame = 0L
     private var slow = 0L
@@ -428,11 +552,11 @@ private class Score(private val context: Context) {
     @Volatile var editorBar = 1
         private set
 
-    private fun open(count:Int, stereo:Boolean = true): AudioTrack {
+    private fun open(count:Int, stereo:Boolean = true, rate:Int = RATE): AudioTrack {
         val layout = if (stereo) AudioFormat.CHANNEL_OUT_STEREO else AudioFormat.CHANNEL_OUT_MONO
         val size = if (stereo) maxOf(count,AudioTrack.getMinBufferSize(RATE,layout,AudioFormat.ENCODING_PCM_16BIT)) else count
         return AudioTrack.Builder().setAudioAttributes(musicAttributes)
-            .setAudioFormat(AudioFormat.Builder().setChannelMask(layout).setSampleRate(RATE)
+            .setAudioFormat(AudioFormat.Builder().setChannelMask(layout).setSampleRate(rate)
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
             .setBufferSizeInBytes(size)
             .setTransferMode(if (stereo) AudioTrack.MODE_STREAM else AudioTrack.MODE_STATIC).build()
@@ -474,7 +598,7 @@ private class Score(private val context: Context) {
         }
         output = open(data.size*2, false).apply {
             check(write(data,0,data.size)==data.size)
-            setLoopPoints(0,data.size,-1)
+            check(setLoopPoints(0,data.size,-1) == AudioTrack.SUCCESS)
         }
     }
 
@@ -488,6 +612,7 @@ private class Score(private val context: Context) {
         slow = 0
         playing = false
         mode = -1
+        monitorId = null
         length = 0
     }
 
@@ -620,10 +745,33 @@ private class Score(private val context: Context) {
         }
     }
 
-    fun set(next:Int, level:Float, audible:Boolean) {
+    /** The clip is uploaded once per preview. Shot changes never rewind it. */
+    private fun monitor(data: JSONObject, sound: FilmSound?, audible: Boolean) {
+        val id = data.getInt("id")
+        if (mode != FILM || monitorId != id) {
+            reset()
+            if (!audible) return
+            val pcm = sound?.pcm(data) ?: return
+            if (pcm.isEmpty()) return
+            output = open(pcm.size, false, FilmSound.RATE)
+            check(output!!.write(pcm, 0, pcm.size) == pcm.size)
+            monitorId = id
+            mode = FILM
+        }
+        if (playing == audible) return
+        if (audible) output?.play() else output?.pause()
+        playing = audible
+    }
+
+    fun set(next:Int, level:Float, audible:Boolean, film: JSONObject?, sound: FilmSound?) {
         handler.post {
             try {
+                if (next == FILM && film != null) {
+                    monitor(film, sound, audible)
+                    return@post
+                }
                 if (next == -1) { reset(); return@post }
+                if (mode == FILM) reset()
                 if ((mode >= 10) != (next >= 10) || (mode == 0) != (next == 0)) reset()
                 if (!audible) {
                     handler.removeCallbacks(pump)

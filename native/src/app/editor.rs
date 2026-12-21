@@ -41,12 +41,31 @@ fn rewind(s: &mut Value, reverse: bool) {
 }
 pub(super) fn jump(s: &mut Value) {
     let k = text(&s["feature"]);
-    let n = if let Some(k) = k.strip_prefix("outfit.") {
-        num(&s["avatar"]["outfit"][k])
+    s["edit_page"] = json!(selected_page(&s["avatar"], k));
+}
+// Switching modes is part of the same edit. Keep the two camera positions,
+// active tabs and catalogue pages independent, without touching the draft.
+pub(super) fn switch(s: &mut Value, target: &str) {
+    let old = text(&s["route"]).to_string();
+    for key in ["feature", "edit_page", "yaw", "zoom"] {
+        s["editor_views"][&old][key] = s[key].clone();
+    }
+    s["route"] = json!(target);
+    s["fabric_pending"] = json!(false);
+    if s["editor_views"][target].is_object() {
+        for key in ["feature", "edit_page", "yaw", "zoom"] {
+            s[key] = s["editor_views"][target][key].clone();
+        }
     } else {
-        num(&s["avatar"][k])
-    };
-    s["edit_page"] = json!((n - first(k)).max(0) / 6);
+        s["feature"] = json!(if target == "dressing" {
+            "look"
+        } else {
+            "island_face"
+        });
+        s["yaw"] = json!(0);
+        s["zoom"] = json!(1.);
+        jump(s);
+    }
 }
 fn head(d: &mut Value, n: i64) {
     d["accessory"] = json!((n - 11).max(0));
@@ -325,18 +344,44 @@ fn roll(d: &mut Value, locks: &Value) {
     }
 }
 fn save_look(s: &mut Value, d: &Value) {
-    if s["db"]["looks"].as_array().is_none_or(|a| a.len() >= 12) {
-        return toast(s, "Retire une tenue avant d’en ajouter une autre.");
-    }
     let mut look = json!({"outfit":d["outfit"],"shirt":d["shirt"],"accessory":d["accessory"]});
     if text(&look["outfit"]["top"]).is_empty() {
         let own = text(&d["custom"]["color"]).trim_start_matches('#');
         let fallback = FAVORITE.get(num(&d["color"]) as usize).unwrap_or(&"0a48b4");
         look["outfit"]["top"] = json!(if hex(own) { own } else { *fallback });
     }
-    s["db"]["looks"].as_array_mut().unwrap().push(look);
+    let Some(list) = s["db"]["looks"].as_array_mut() else {
+        return;
+    };
+    if list.contains(&look) {
+        return toast(s, "Cette tenue figure déjà dans Mes tenues.");
+    }
+    if list.len() >= 12 {
+        return toast(s, "Retire une tenue avant d’en ajouter une autre.");
+    }
+    list.push(look);
     dirty(s);
     toast(s, "Tenue enregistrée");
+}
+// A tab remembers where the user was browsing, even if no thumbnail was chosen.
+// Repeating the current category recentres its catalogue on the selected item.
+fn change_tab(s: &mut Value, key: &str, i: usize) -> bool {
+    let old = idx(&s[key]).unwrap_or_default();
+    if old == i {
+        jump(s);
+        return true;
+    }
+    for field in ["feature", "edit_page", "yaw", "zoom"] {
+        s["tab_views"][key][old.to_string()][field] = s[field].clone();
+    }
+    s[key] = json!(i);
+    if !s["tab_views"][key][i.to_string()].is_object() {
+        return false;
+    }
+    for field in ["feature", "edit_page", "yaw", "zoom"] {
+        s[field] = s["tab_views"][key][i.to_string()][field].clone();
+    }
+    true
 }
 pub(super) fn update(s: &mut Value, action: &str, arg: &str) {
     let mut d = s["avatar"].clone();
@@ -345,7 +390,9 @@ pub(super) fn update(s: &mut Value, action: &str, arg: &str) {
     match action {
         "undo" | "redo" => return rewind(s, action == "redo"),
         "category" if i < CATS.len() => {
-            s["tab"] = json!(i);
+            if change_tab(s, "tab", i) {
+                return;
+            }
             let default = match i {
                 1 if d["island_hair"] == 0 && num(&d["legacy_hair"]) > 0 => "legacy_hair",
                 1 if d["island_hair"] == 0 && num(&d["island_front"]) > 0 => "island_front",
@@ -358,7 +405,9 @@ pub(super) fn update(s: &mut Value, action: &str, arg: &str) {
             return;
         }
         "ward" if i < WARD.len() => {
-            s["ward"] = json!(i);
+            if change_tab(s, "ward", i) {
+                return;
+            }
             s["feature"] = json!(WARD_PARTS[i][0].0);
             s["yaw"] = json!(if i == 5 { 160 } else { 0 });
             jump(s);
@@ -389,6 +438,10 @@ pub(super) fn update(s: &mut Value, action: &str, arg: &str) {
         }
         "edit.page" if i <= 50 => {
             s["edit_page"] = json!(i);
+            return;
+        }
+        "angle" if matches!(arg, "0" | "90" | "180") => {
+            s["yaw"] = json!(number);
             return;
         }
         "turn" => {
@@ -427,6 +480,34 @@ pub(super) fn update(s: &mut Value, action: &str, arg: &str) {
             let n = num(&d["island_front"]).max(1);
             apply(&mut d, "island_front", n);
             s["feature"] = json!("island_front");
+            snapshot(s, d);
+            return jump(s);
+        }
+        "adjust.reset" => {
+            let defaults = fresh(0);
+            for &(k, _) in sliders(text(&s["feature"])) {
+                if let Some(key) = k.strip_prefix("outfit.") {
+                    d["outfit"][key] = defaults["outfit"][key].clone();
+                } else {
+                    d[k] = defaults[k].clone();
+                }
+            }
+        }
+        "reset.all" => {
+            s["confirm"] = json!("reset.all");
+            return;
+        }
+        "reset.confirm" if s["confirm"] == "reset.all" => {
+            s["confirm"] = Value::Null;
+            d = starter(4);
+            d["name"] = json!("Mon Mii");
+            s["tab_views"] = json!({});
+            s["editor_views"] = json!({});
+            s["tab"] = json!(0);
+            s["ward"] = json!(0);
+            s["feature"] = json!("island_face");
+            s["yaw"] = json!(0);
+            s["zoom"] = json!(1.0);
             snapshot(s, d);
             return jump(s);
         }
@@ -469,7 +550,51 @@ pub(super) fn update(s: &mut Value, action: &str, arg: &str) {
             }
             merge_defaults(&mut d["outfit"], outfit());
         }
+        "look.random" => {
+            let mut r = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos() as u64;
+            let mut draw = |n: usize| {
+                r = r.wrapping_mul(6364136223846793005).wrapping_add(1);
+                (r >> 32) as usize % n
+            };
+            if num(&d["outfit"]["island_top"]) > 0 {
+                classics(&mut d);
+                for name in ["island_bottom", "island_shoes", "island_top"] {
+                    garment(
+                        &mut d,
+                        name,
+                        1 + draw(limit(&format!("outfit.{name}")).unwrap() as usize) as i64,
+                    );
+                }
+            } else {
+                for name in ["shirt", "outfit.cut", "outfit.shoe"] {
+                    apply(&mut d, name, draw(limit(name).unwrap() as usize + 1) as i64);
+                }
+            }
+            for key in ["top", "trim", "pants", "feet"] {
+                d["outfit"][key] = json!(COMMON[draw(COMMON.len())]);
+            }
+        }
         "look" => preset(&mut d, i),
+        "pattern.import" if s["route"] == "dressing" && s["ward"] == 6 => {
+            s["fabric_pending"] = json!(true);
+            s["effect"] = json!({"action":"native.share.pick","arg":"extra_fabric"});
+            return;
+        }
+        "fabric" if s["route"] == "dressing" && s["fabric_pending"].take() == true => {
+            if s["ward"] != 6 {
+                return;
+            }
+            if !fabric::convert(arg, &mut d["outfit"]) {
+                return toast(s, "Choisis une image avec un motif visible.");
+            }
+            classics(&mut d);
+            s["feature"] = json!("art");
+            s["ink"] = json!(1);
+            toast(s, "Motif créé. Tu peux modifier les encres ou annuler.");
+        }
         "pattern" if i < PATTERNS.len() => {
             classics(&mut d);
             d["outfit"]["art"] = json!(PATTERNS[i].1);
@@ -478,12 +603,47 @@ pub(super) fn update(s: &mut Value, action: &str, arg: &str) {
             s["ink"] = json!(i);
             return;
         }
+        "pattern.fill" | "pattern.mirror" => {
+            s[action] = json!(arg == "true");
+            return;
+        }
         "pixel" if i < 144 => {
             let mut raw = text(&d["outfit"]["art"]).as_bytes().to_vec();
             if raw.len() != 144 || !raw.iter().all(|n| (b'0'..=b'4').contains(n)) {
                 raw = vec![b'0'; 144];
             }
-            raw[i] = b'0' + num(&s["ink"]).clamp(0, 4) as u8;
+            let ink = b'0' + num(&s["ink"]).clamp(0, 4) as u8;
+            let mirror = |p: usize| p / 12 * 12 + 11 - p % 12;
+            let source = raw.clone();
+            for point in [i, mirror(i)]
+                .into_iter()
+                .take(if s["pattern.mirror"] == true { 2 } else { 1 })
+            {
+                let mut seen = [false; 144];
+                let mut stack = vec![point];
+                while let Some(p) = stack.pop() {
+                    if seen[p] || source[p] != source[point] {
+                        continue;
+                    }
+                    seen[p] = true;
+                    raw[p] = ink;
+                    if s["pattern.fill"] != true {
+                        break;
+                    }
+                    if p % 12 != 0 {
+                        stack.push(p - 1);
+                    }
+                    if p % 12 != 11 {
+                        stack.push(p + 1);
+                    }
+                    if p >= 12 {
+                        stack.push(p - 12);
+                    }
+                    if p < 132 {
+                        stack.push(p + 12);
+                    }
+                }
+            }
             classics(&mut d);
             d["outfit"]["art"] = json!(String::from_utf8(raw).unwrap());
         }
@@ -524,5 +684,8 @@ pub(super) fn update(s: &mut Value, action: &str, arg: &str) {
         }
         _ => return,
     }
-    snapshot(s, d)
+    snapshot(s, d);
+    if matches!(action, "random" | "reset" | "look.random" | "reset.look") {
+        jump(s);
+    }
 }

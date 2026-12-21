@@ -60,6 +60,7 @@ jobs:
             .github
             android
             docs/releases
+            mobile/art/hand
           persist-credentials: false
       - name: Lire la version et la référence signée
         id: meta
@@ -93,7 +94,7 @@ jobs:
             cat "$apk".part-[0-9][0-9][0-9] > "$apk"
           fi
           ./android/verify-public.sh "signed/v$VERSION"
-      - name: Installer la version publique 2.1.11 puis le nouvel APK signé
+      - name: Installer la version publique 3.0.0 puis le nouvel APK signé
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |

@@ -3,14 +3,7 @@
 use super::*;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const TITLES: [&str; 6] = [
-    "Qui est-ce ?",
-    "Mémoire express",
-    "Course des bulles",
-    "Guess the Meme",
-    "Écho musical",
-    "Pile au centre",
-];
+use crate::app::data::ARCADE_NAMES as TITLES;
 const RULES: [&str; 6] = [
     "Retrouve le visage montré",
     "Retourne les paires de cartes",
@@ -142,6 +135,14 @@ fn finish(s: &mut Value, won: bool) {
     }
     let best = idx(&s["db"]["scores"][&key]).max(score);
     s["db"]["scores"][key] = json!(best);
+    if let Some(i) = selected(s) {
+        let stats = &mut s["db"]["people"][i]["stats"];
+        if !stats.is_object() {
+            *stats = json!({});
+        }
+        let title = TITLES[game];
+        stats[title] = json!(idx(&stats[title]).max(score));
+    }
     s["db"]["points"] = json!((idx(&s["db"]["points"]) + stars).min(1_000_000_000));
     if won {
         s["db"]["scores"]["plaza_day"] = json!(life::day());
@@ -330,6 +331,12 @@ pub(super) fn screen(s: &Value) -> Value {
             "create.party",
             "arcade",
             "Cinq duels sur le même téléphone",
+        ));
+        items.push(go(
+            "Mes mèmes",
+            "share.memes",
+            "gallery",
+            "Créer, jouer et échanger des packs",
         ));
         for i in [3, 0, 1, 2, 4, 5] {
             let mut b = btn(TITLES[i], "create.game.start", i);
@@ -551,6 +558,22 @@ pub(super) fn screen(s: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn personal_best_survives_another_round() {
+        let mut s = app::initial("");
+        s["db"]["people"] = json!([app::fresh(0), app::fresh(1)]);
+        app::select(&mut s, 1);
+        for score in [4, 2] {
+            s["game"] = json!({"id":1,"score":score});
+            finish(&mut s, true);
+        }
+        assert_eq!(s["db"]["people"][1]["stats"][TITLES[1]], 400);
+        assert!(s["db"]["people"][0]["stats"].is_null());
+        app::update(&mut s, "profile", "1");
+        assert!(app::screen(&s)
+            .to_string()
+            .contains("Mémoire express   ·   400"));
+    }
     #[test]
     fn every_arcade_round_completes_and_pays_once() {
         let mut s = app::initial("");

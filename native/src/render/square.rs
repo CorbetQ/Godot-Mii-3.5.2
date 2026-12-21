@@ -1,0 +1,857 @@
+//! Large plaza. Close characters keep their own 3D meshes, immutable face
+//! paint and editable outfit. Distant residents use a GPU portrait rendered by
+//! the very same shader. No readback, fake faces or per-frame CPU skinning.
+use super::*;
+use crate::{
+    crowd::{Actor, World},
+    model,
+};
+use std::collections::{HashMap, HashSet};
+use std::time::Instant;
+
+#[path = "town.rs"]
+mod town;
+const CACHE_LIMIT: usize = 12;
+const TEXTURE_LIMIT: usize = 22 * 1024 * 1024;
+
+#[derive(Clone, Copy)]
+struct Sun {
+    key: i32,
+    light: Vec3,
+    exposure: f32,
+    quality: i32,
+    style: i32,
+    shadows: bool,
+}
+impl Sun {
+    fn new(cfg: &Value) -> Self {
+        let (key, light) = lighting(cfg);
+        Self {
+            key,
+            shadows: cfg["shadow"] != false,
+            light,
+            exposure: num(cfg, "exposure", 1., 0.4, 2.2),
+            quality: num(cfg, "quality", 1., 0., 2.) as i32,
+            style: style(cfg["style"].as_str().unwrap_or("")),
+        }
+    }
+    fn tint(self) -> [f32; 3] {
+        let t = match self.key {
+            2 => [1.09, 0.93, 0.82],
+            3 => [0.78, 0.82, 1.04],
+            _ => [1.; 3],
+        };
+        t.map(|c| c * self.exposure.sqrt())
+    }
+}
+
+struct Batch {
+    vao: gl::VertexArray,
+    buffer: gl::Buffer,
+}
+impl Batch {
+    unsafe fn new(ctx: &gl::Context) -> Result<Self, String> {
+        let vao = ctx.create_vertex_array()?;
+        let buffer = ctx
+            .create_buffer()
+            .inspect_err(|_| ctx.delete_vertex_array(vao))?;
+        ctx.bind_vertex_array(Some(vao));
+        ctx.bind_buffer(gl::ARRAY_BUFFER, Some(buffer));
+        for n in 0..3 {
+            ctx.enable_vertex_attrib_array(n);
+            ctx.vertex_attrib_pointer_f32(n, 4, gl::FLOAT, false, 48, 16 * n as i32);
+            ctx.vertex_attrib_divisor(n, 1);
+        }
+        ctx.bind_vertex_array(None);
+        ctx.bind_buffer(gl::ARRAY_BUFFER, None);
+        Ok(Self { vao, buffer })
+    }
+    unsafe fn upload(&self, ctx: &gl::Context, instances: &[[f32; 12]]) {
+        ctx.bind_vertex_array(Some(self.vao));
+        ctx.bind_buffer(gl::ARRAY_BUFFER, Some(self.buffer));
+        // SAFETY: arrays of f32 are fully initialized and have no padding.
+        let bytes =
+            std::slice::from_raw_parts(instances.as_ptr().cast(), std::mem::size_of_val(instances));
+        ctx.buffer_data_u8_slice(gl::ARRAY_BUFFER, bytes, gl::STREAM_DRAW);
+        ctx.bind_buffer(gl::ARRAY_BUFFER, None);
+    }
+    unsafe fn release(self, ctx: &gl::Context) {
+        ctx.delete_buffer(self.buffer);
+        ctx.delete_vertex_array(self.vao);
+    }
+}
+
+// One atlas slot per distinct visual, irrespective of how many residents
+// wear it. Slots are never assigned according to a transient depth sort.
+struct Sheet {
+    target: Target,
+    ready: Vec<bool>,
+    cells: Vec<usize>,
+    cols: usize,
+    tile: i32,
+}
+impl Sheet {
+    fn layout(people: &[Value]) -> (Vec<usize>, usize) {
+        let mut unique = HashMap::new();
+        let cells = people
+            .iter()
+            .take(500)
+            .map(|p| {
+                let next = unique.len();
+                *unique.entry(p).or_insert(next)
+            })
+            .collect();
+        (cells, unique.len())
+    }
+    unsafe fn new(ctx: &gl::Context, people: &[Value]) -> Result<Self, String> {
+        let (cells, n) = Self::layout(people);
+        let cols = (n.max(1) as f32).sqrt().ceil() as usize;
+        let rows = n.max(1).div_ceil(cols);
+        let tile = match n {
+            0..=32 => 192,
+            33..=128 => 128,
+            _ => 64,
+        };
+        let target = Target::new(ctx, [cols as i32 * tile, rows as i32 * tile], false)?;
+        Ok(Self {
+            target,
+            ready: vec![false; n],
+            cols,
+            tile,
+            cells,
+        })
+    }
+    fn uv(&self, slot: usize) -> [f32; 2] {
+        [(slot % self.cols) as f32, (slot / self.cols) as f32]
+    }
+    unsafe fn begin(&self, ctx: &gl::Context, slot: usize) {
+        let [x, y] = self.uv(slot).map(|n| self.tile * n as i32);
+        ctx.bind_framebuffer(gl::FRAMEBUFFER, Some(self.target.fbo));
+        ctx.enable(gl::SCISSOR_TEST);
+        ctx.scissor(x, y, self.tile, self.tile);
+        ctx.viewport(x, y, self.tile, self.tile);
+        ctx.clear_color(0., 0., 0., 0.);
+        ctx.clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
+    }
+}
+
+// Bound GPU memory allocated by complex accessories. The studio and export
+// paths still keep their full-resolution textures.
+fn smaller(texture: &mut Option<crate::Texture>, limit: u32) {
+    if let Some(t) = texture {
+        let stride = t.width.max(t.height).div_ceil(limit);
+        if stride > 1 {
+            let w = t.width.div_ceil(stride);
+            let h = t.height.div_ceil(stride);
+            for y in 0..h {
+                let sy = (y * stride + stride / 2).min(t.height - 1);
+                for x in 0..w {
+                    let sx = (x * stride + stride / 2).min(t.width - 1);
+                    let source = ((sy * t.width + sx) * 4) as usize;
+                    let dest = ((y * w + x) * 4) as usize;
+                    t.rgba.copy_within(source..source + 4, dest);
+                }
+            }
+            t.width = w;
+            t.height = h;
+            t.rgba.truncate((w * h * 4) as usize);
+        }
+    }
+}
+
+struct Doll {
+    pieces: Vec<(Surface, i32, Option<gl::Buffer>)>,
+    images: Images,
+    joints: [f32; 3],
+    size: usize,
+    last: u64,
+}
+impl Doll {
+    unsafe fn new(
+        ctx: &gl::Context,
+        avatar: &Value,
+        read: &dyn Fn(&str) -> Option<Vec<u8>>,
+        cache: &model::Cache,
+        near: bool,
+    ) -> Self {
+        let cached = |path: &str| cache.file(path, read);
+        let mut base = avatar.clone();
+        base["pose"] = Value::from(0);
+        if let Some(obj) = base.as_object_mut() {
+            obj.remove("channels");
+        }
+        let detail_level = if near {
+            model::Detail::Walking
+        } else {
+            model::Detail::Portrait
+        };
+        let (parts, weights) = model::build_detail(&base, &cached, Some(cache), detail_level);
+        let height = (num(&base, "height", 64., 0., 127.) - 64.) / 64.;
+        let weight = (num(&base, "weight", 64., 0., 127.) - 64.) / 64.;
+        let legs = 1. + 0.096 * height;
+        let width = 1. + weight * if weight > 0. { 0.224 } else { 0.135 } + height.max(0.) * 0.059;
+        let joints = [
+            0.590 * legs,
+            0.661 * legs + 0.440 * (1. + 0.06 * height),
+            0.141 * width,
+        ];
+        let mut images = Images::default();
+        let mut pieces = Vec::with_capacity(parts.len());
+        let mut size = 0;
+        for (i, mut part) in parts.into_iter().enumerate() {
+            let Some(key) = Geometry::fingerprint(&part) else {
+                continue;
+            };
+            let Ok(mesh) = Geometry::new(ctx, &part, key) else {
+                continue;
+            };
+            let name = part.name.rsplit([':', '/']).next().unwrap_or(&part.name);
+            let (kind, order) = material(name);
+            let mut bounds = Bounds::empty();
+            for v in part.vertices.chunks_exact(8) {
+                bounds.extend(Vec3::from_slice(v));
+            }
+            let c = bounds.centre();
+            let rig = weights
+                .get(i)
+                .filter(|w| !w.is_empty() && w.len() * 8 == part.vertices.len())
+                .and_then(|w| {
+                    let buffer = ctx.create_buffer().ok()?;
+                    ctx.bind_vertex_array(Some(mesh.vao));
+                    ctx.bind_buffer(gl::ARRAY_BUFFER, Some(buffer));
+                    // SAFETY: two signed bytes per vertex, no padding.
+                    let bytes = std::slice::from_raw_parts(w.as_ptr().cast(), w.len() * 2);
+                    ctx.buffer_data_u8_slice(gl::ARRAY_BUFFER, bytes, gl::STATIC_DRAW);
+                    ctx.enable_vertex_attrib_array(3);
+                    ctx.vertex_attrib_pointer_f32(3, 2, gl::BYTE, true, 2, 0);
+                    ctx.bind_vertex_array(None);
+                    ctx.bind_buffer(gl::ARRAY_BUFFER, None);
+                    size += bytes.len();
+                    Some(buffer)
+                });
+            let limb = if rig.is_some() {
+                3
+            } else if c.y < 0.49 && c.x.abs() > 0.025 && matches!(name, "shoes" | "pants" | "skin")
+            {
+                if c.x < 0. {
+                    -1
+                } else {
+                    1
+                }
+            } else if name == "hands"
+                || (c.x.abs() > 0.14 * width && c.y < 1.17 && matches!(name, "skin" | "shirt"))
+            {
+                if c.x < 0. {
+                    -2
+                } else {
+                    2
+                }
+            } else {
+                0
+            };
+            size += part.vertices.len() * 4 + part.indices.len() * 4;
+            if !near {
+                part.normal = None;
+                part.orm = None;
+            }
+            let maps = [&mut part.albedo, &mut part.normal, &mut part.orm].map(|map| {
+                smaller(map, if near { 512 } else { 128 });
+                size += map.as_ref().map_or(0, |t| t.rgba.len() * 4 / 3);
+                if near {
+                    images.get_masked(ctx, map, kind == 4, 512, kind == 7)
+                } else {
+                    images.ephemeral(ctx, map, kind == 4, kind == 7)
+                }
+            });
+            pieces.push((
+                Surface {
+                    mesh,
+                    maps,
+                    kind,
+                    order,
+                    tint: part.color,
+                    rough: part.roughness,
+                    metal: part.metallic,
+                    tile: detail(name, &base),
+                },
+                limb,
+                rig,
+            ));
+        }
+        pieces.sort_by_key(|s| s.0.order);
+        Self {
+            pieces,
+            images,
+            joints,
+            size,
+            last: 0,
+        }
+    }
+    #[allow(clippy::too_many_arguments)]
+    unsafe fn draw(
+        &self,
+        ctx: &gl::Context,
+        p: &Pipeline,
+        sun: Sun,
+        clip: Mat4,
+        model: Mat4,
+        action: [f32; 4],
+        tiles: &Option<[Option<gl::Texture>; TILES.len()]>,
+    ) {
+        ctx.use_program(Some(p.id));
+        ctx.uniform_matrix_4_f32_slice(p.loc("clip"), false, &clip.to_cols_array());
+        ctx.uniform_matrix_4_f32_slice(p.loc("model"), false, &model.to_cols_array());
+        ctx.uniform_3_f32_slice(p.loc("joints"), &self.joints);
+        ctx.uniform_4_f32_slice(p.loc("action"), &action);
+        ctx.uniform_3_f32_slice(p.loc("key_dir"), &sun.light.to_array());
+        ctx.uniform_1_i32(p.loc("quality"), sun.quality);
+        ctx.uniform_1_i32(p.loc("style"), sun.style);
+        ctx.uniform_1_i32(p.loc("light_id"), sun.key);
+        ctx.uniform_1_f32(p.loc("exposure"), sun.exposure);
+        for (i, name) in ["albedo", "normal_map", "orm", "shadow_map", "detail_map"]
+            .iter()
+            .enumerate()
+        {
+            ctx.uniform_1_i32(p.loc(name), i as i32);
+        }
+        unit(ctx, 3, None);
+        ctx.uniform_1_i32(p.loc("shadows"), 0);
+        let mut blend = false;
+        for (s, limb, _) in &self.pieces {
+            if !blend && s.order > 0 {
+                ctx.enable(gl::BLEND);
+                ctx.blend_func_separate(
+                    gl::SRC_ALPHA,
+                    gl::ONE_MINUS_SRC_ALPHA,
+                    gl::ONE,
+                    gl::ONE_MINUS_SRC_ALPHA,
+                );
+                ctx.depth_mask(false);
+                blend = true;
+            }
+            let tile = s.tile.filter(|&i| {
+                sun.quality == 2 && sun.style < 7 && tiles.is_some_and(|t| t[i].is_some())
+            });
+            unit(ctx, 4, tile.and_then(|i| tiles.as_ref()?[i]));
+            ctx.uniform_1_i32(p.loc("surface_id"), tile.map_or(-1, |i| i as i32));
+            ctx.uniform_1_i32(p.loc("limb"), *limb);
+            for (i, t) in s.maps.iter().enumerate() {
+                unit(ctx, i as u32, *t);
+            }
+            ctx.uniform_3_i32(
+                p.loc("maps"),
+                s.maps[0].is_some() as i32,
+                s.maps[1].is_some() as i32,
+                s.maps[2].is_some() as i32,
+            );
+            ctx.uniform_1_i32(p.loc("kind"), s.kind);
+            ctx.uniform_4_f32_slice(p.loc("tint"), &s.tint);
+            ctx.uniform_2_f32(p.loc("material"), s.rough, s.metal);
+            ctx.bind_vertex_array(Some(s.mesh.vao));
+            ctx.draw_elements(gl::TRIANGLES, s.mesh.count, gl::UNSIGNED_INT, 0);
+        }
+        ctx.bind_vertex_array(None);
+        ctx.disable(gl::BLEND);
+        ctx.depth_mask(true);
+    }
+    unsafe fn release(mut self, ctx: &gl::Context) {
+        for (s, _, rig) in self.pieces {
+            s.mesh.release(ctx);
+            if let Some(buffer) = rig {
+                ctx.delete_buffer(buffer);
+            }
+        }
+        self.images.prune(ctx, true);
+    }
+}
+
+pub(super) struct Square {
+    sheet: Sheet,
+    cache: model::Cache,
+    town: town::Town,
+    batch: Batch,
+    doll: Pipeline,
+    sprite: Pipeline,
+    weather: Pipeline,
+    models: HashMap<usize, Doll>,
+    key: u64,
+    tick: u64,
+    pending: bool,
+    instances: Vec<[f32; 12]>,
+}
+impl Square {
+    unsafe fn new(ctx: &gl::Context, world: &World) -> Result<Self, String> {
+        let doll = Pipeline::new(
+            ctx,
+            include_str!("citizen.vert"),
+            include_str!("avatar.frag"),
+        )?;
+        let sprite = Pipeline::new(
+            ctx,
+            include_str!("citizens.vert"),
+            include_str!("citizens.frag"),
+        )
+        .inspect_err(|_| ctx.delete_program(doll.id))?;
+        let weather = Pipeline::new(
+            ctx,
+            include_str!("weather.vert"),
+            include_str!("weather.frag"),
+        )
+        .inspect_err(|_| {
+            ctx.delete_program(doll.id);
+            ctx.delete_program(sprite.id);
+        })?;
+        let clean = || {
+            for id in [doll.id, sprite.id, weather.id] {
+                ctx.delete_program(id)
+            }
+        };
+        let batch = Batch::new(ctx).inspect_err(|_| clean())?;
+        let sheet = match Sheet::new(ctx, &world.people) {
+            Ok(s) => s,
+            Err(e) => {
+                batch.release(ctx);
+                clean();
+                return Err(e);
+            }
+        };
+        let town = match town::Town::new(ctx, world.radius) {
+            Ok(t) => t,
+            Err(e) => {
+                sheet.target.release(ctx);
+                batch.release(ctx);
+                clean();
+                return Err(e);
+            }
+        };
+        Ok(Self {
+            sheet,
+            cache: Default::default(),
+            town,
+            doll,
+            sprite,
+            weather,
+            batch,
+            key: world.cache,
+            tick: 0,
+            pending: true,
+            models: HashMap::new(),
+            instances: Vec::with_capacity(500),
+        })
+    }
+    unsafe fn release(self, ctx: &gl::Context) {
+        self.town.release(ctx);
+        self.batch.release(ctx);
+        self.sheet.target.release(ctx);
+        for id in [self.doll.id, self.sprite.id, self.weather.id] {
+            ctx.delete_program(id)
+        }
+        for (_, m) in self.models {
+            m.release(ctx)
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Visible<'a> {
+    actor: &'a Actor,
+    cell: usize,
+    priority: f32,
+    near: bool,
+}
+fn visible<'a>(
+    world: &'a World,
+    vp: Mat4,
+    aspect: f32,
+    cells: &[usize],
+    quality: i32,
+    cached: &HashMap<usize, Doll>,
+    h: i32,
+) -> Vec<Visible<'a>> {
+    let mut list = Vec::with_capacity(world.actors.len());
+    for actor in &world.actors {
+        let Some(&cell) = cells.get(actor.index) else {
+            continue;
+        };
+        let p = vp.transform_point3(actor.position + Vec3::Y * 1.2);
+        let margin = 3.0 / world.height.max(0.1);
+        if p.x.abs() > 1. + margin / aspect || p.y.abs() > 1. + margin {
+            continue;
+        }
+        let focus = world.selected == Some(actor.index);
+        let d = p.x * p.x + p.y * p.y - 0.18 * p.y;
+        let priority = if focus {
+            -100.
+        } else {
+            d - if cached.contains_key(&cell) { 0.22 } else { 0. }
+        };
+        list.push(Visible {
+            actor,
+            cell,
+            priority,
+            near: false,
+        });
+    }
+    list.sort_unstable_by(|a, b| a.priority.total_cmp(&b.priority));
+    let large = 2.4 * h as f32 / world.height.max(0.1) >= 48.;
+    let budget = [3, 6, 9][quality as usize];
+    let room = if large || list.len() <= budget {
+        budget
+    } else {
+        0
+    };
+    for (i, m) in list.iter_mut().enumerate() {
+        m.near = i < room || world.selected == Some(m.actor.index);
+    }
+    list
+}
+
+fn animation(a: &Actor) -> (f32, f32, [f32; 4]) {
+    let gait = a.motion;
+    let stride = a.stride * gait;
+    let mut lift = stride.abs() * 0.052;
+    let mut lean = stride * 0.025;
+    let mut arms = [0.40 * stride, 0.32 * stride, 0., 0.];
+    match a.gesture {
+        1 => arms[3] = a.wave * (1.60 + 0.30 * a.pulse),
+        2 => {
+            lean += a.pulse * 0.17;
+            arms[2] = 0.94 - 0.71 * a.pulse;
+            arms[3] = 0.94 + 0.71 * a.pulse;
+        }
+        3 => {
+            lift += a.pulse.abs() * 0.10;
+            arms[2] = 0.57;
+            arms[3] = 0.57
+        }
+        4 => arms[3] = 0.51 + 0.32 * a.pulse,
+        5 => {
+            lift += a.pulse.max(0.) * 0.42;
+            arms[2] = 1.20;
+            arms[3] = 1.20
+        }
+        _ => {}
+    }
+    (lift, lean, arms)
+}
+
+impl Square {
+    /// Bake only visible slots, nearest first. All subsequent frames use the
+    /// existing GPU atlas while camera/object transforms continue to change.
+    unsafe fn warm(
+        &mut self,
+        ctx: &gl::Context,
+        list: &[Visible],
+        world: &World,
+        read: &dyn Fn(&str) -> Option<Vec<u8>>,
+        quality: i32,
+    ) {
+        self.pending = false;
+        self.tick += 1;
+        let start = Instant::now();
+        let mut builds = 0;
+        let mut keep = HashSet::new();
+        for m in list {
+            let cell = m.cell;
+            if m.near {
+                keep.insert(cell);
+                if let Some(d) = self.models.get_mut(&cell) {
+                    d.last = self.tick;
+                    continue;
+                }
+            } else if self.sheet.ready[cell] {
+                continue;
+            }
+            if builds >= 10
+                || (builds > 0 && start.elapsed().as_millis() >= [20, 24, 21][quality as usize])
+            {
+                self.pending = true;
+                continue;
+            }
+            let avatar = &world.people[m.actor.index];
+            let mut doll = Doll::new(ctx, avatar, read, &self.cache, m.near);
+            if !self.sheet.ready[cell] {
+                self.sheet.begin(ctx, cell);
+                let angle = Mat4::from_rotation_x(0.095);
+                let clip = Mat4::orthographic_rh_gl(-1.5, 1.5, -0.15, 2.85, -5., 5.);
+                let sun = Sun {
+                    key: 1,
+                    shadows: false,
+                    light: Vec3::new(-0.49, 0.73, 0.59).normalize(),
+                    quality: 1,
+                    style: 0,
+                    exposure: 1.,
+                };
+                doll.draw(ctx, &self.doll, sun, clip, angle, [0.; 4], &None);
+                self.sheet.ready[cell] = true;
+            }
+            if m.near {
+                doll.last = self.tick;
+                self.models.insert(cell, doll);
+            } else {
+                doll.release(ctx);
+            }
+            builds += 1;
+        }
+        ctx.disable(gl::SCISSOR_TEST);
+        while self.models.len() > CACHE_LIMIT
+            || self.models.values().map(|d| d.size).sum::<usize>() > TEXTURE_LIMIT
+        {
+            let Some(id) = self
+                .models
+                .iter()
+                .filter(|(i, _)| !keep.contains(*i))
+                .min_by_key(|(_, m)| m.last)
+                .map(|(&i, _)| i)
+            else {
+                break;
+            };
+            if let Some(old) = self.models.remove(&id) {
+                old.release(ctx);
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    unsafe fn draw_people(
+        &mut self,
+        ctx: &gl::Context,
+        list: &[Visible],
+        vp: Mat4,
+        world: &World,
+        sun: Sun,
+        tiles: &Option<[Option<gl::Texture>; TILES.len()]>,
+        h: i32,
+    ) {
+        let [w, side] = self.sheet.target.size;
+        let p = &self.sprite;
+        ctx.use_program(Some(p.id));
+        unit(ctx, 0, self.sheet.target.color);
+        ctx.uniform_1_i32(p.loc("atlas"), 0);
+        ctx.uniform_3_f32_slice(p.loc("ambience"), &sun.tint());
+        ctx.uniform_matrix_4_f32_slice(p.loc("vp"), false, &vp.to_cols_array());
+        ctx.uniform_4_f32(
+            p.loc("grid"),
+            self.sheet.tile as f32 / w as f32,
+            self.sheet.tile as f32 / side as f32,
+            0.55 / self.sheet.tile as f32,
+            world.pitch,
+        );
+        self.instances.clear();
+        let mut near = Vec::with_capacity(CACHE_LIMIT);
+        let mut gestures = Vec::new();
+        for m in list {
+            if !self.sheet.ready[m.cell] {
+                continue;
+            }
+            let a = m.actor;
+            let [u, v] = self.sheet.uv(m.cell);
+            let (lift, lean, arms) = animation(a);
+            let highlight = world.selected == Some(a.index);
+            let data = [
+                a.position.x,
+                a.position.y,
+                a.position.z,
+                a.yaw,
+                u,
+                v,
+                lift,
+                lean,
+                a.stride,
+                a.gesture as f32,
+                a.pulse,
+                highlight as i32 as f32,
+            ];
+            if m.near && self.models.contains_key(&m.cell) {
+                near.push((m.cell, data, arms));
+            } else {
+                self.instances.push(data);
+            }
+            if a.gesture != 0 && h as f32 / world.height > 15. && a.buddy.is_some() {
+                gestures.push(data);
+            }
+        }
+        let far = self.instances.len();
+        self.instances.extend(near.iter().map(|s| s.1));
+        self.batch.upload(ctx, &self.instances);
+        ctx.enable(gl::BLEND);
+        ctx.blend_func_separate(
+            gl::SRC_ALPHA,
+            gl::ONE_MINUS_SRC_ALPHA,
+            gl::ONE,
+            gl::ONE_MINUS_SRC_ALPHA,
+        );
+        ctx.depth_mask(false);
+        ctx.uniform_1_i32(p.loc("pass_id"), 0);
+        ctx.draw_arrays_instanced(gl::TRIANGLE_STRIP, 0, 4, self.instances.len() as i32);
+        ctx.disable(gl::BLEND);
+        ctx.depth_mask(true);
+        if far > 0 {
+            ctx.uniform_1_i32(p.loc("pass_id"), 1);
+            ctx.draw_arrays_instanced(gl::TRIANGLE_STRIP, 0, 4, far as i32);
+        }
+        let rotation = Mat4::from_rotation_x(world.pitch);
+        let clip = vp * rotation.transpose();
+        for (cell, data, arms) in near {
+            let mat = rotation
+                * Mat4::from_translation(Vec3::from_slice(&data) + Vec3::Y * data[6])
+                * Mat4::from_rotation_y(data[3])
+                * Mat4::from_rotation_z(data[7]);
+            self.models[&cell].draw(ctx, &self.doll, sun, clip, mat, arms, tiles);
+        }
+        if !gestures.is_empty() {
+            ctx.use_program(Some(p.id));
+            self.batch.upload(ctx, &gestures);
+            ctx.enable(gl::BLEND);
+            ctx.depth_mask(false);
+            ctx.uniform_1_i32(p.loc("pass_id"), 2);
+            ctx.draw_arrays_instanced(gl::TRIANGLE_STRIP, 0, 4, gestures.len() as i32);
+            ctx.disable(gl::BLEND);
+            ctx.depth_mask(true);
+        }
+        ctx.bind_vertex_array(None);
+    }
+}
+
+impl Renderer {
+    /// Residents actually submitted, retained 3D models and atlas slots ready.
+    pub fn crowd_stats(&self) -> Option<(usize, usize, usize)> {
+        self.plaza.as_ref().map(|a| {
+            (
+                a.instances.len(),
+                a.models.len(),
+                a.sheet.ready.iter().filter(|&&b| b).count(),
+            )
+        })
+    }
+    pub fn crowd_pending(&self) -> bool {
+        self.plaza.as_ref().is_some_and(|a| a.pending)
+    }
+    pub(super) unsafe fn leave_crowd(&mut self) {
+        if let Some(a) = self.plaza.take() {
+            a.release(&self.ctx)
+        }
+    }
+
+    /// # Safety
+    /// All GL resources are owned and accessed by the calling EGL thread.
+    pub unsafe fn draw_crowd(
+        &mut self,
+        cfg: &Value,
+        world: &World,
+        w: i32,
+        h: i32,
+        elapsed: f32,
+        read: &dyn Fn(&str) -> Option<Vec<u8>>,
+    ) {
+        if w < 1 || h < 1 {
+            return;
+        }
+        let sun = Sun::new(cfg);
+        if self.plaza.as_ref().is_none_or(|a| a.key != world.cache) {
+            self.leave_crowd();
+            match Square::new(&self.ctx, world) {
+                Ok(a) => self.plaza = Some(a),
+                Err(e) => {
+                    eprintln!("Plaza: {e}");
+                    return;
+                }
+            }
+        }
+        if sun.quality == 2 {
+            self.materials(read)
+        }
+        let plaza = self.plaza.as_mut().unwrap();
+        let ctx = &self.ctx;
+        let vp = world.vp(w, h);
+        let list = visible(
+            world,
+            vp,
+            w as f32 / h as f32,
+            &plaza.sheet.cells,
+            sun.quality,
+            &plaza.models,
+            h,
+        );
+        ctx.depth_mask(true);
+        ctx.clear_depth_f32(1.);
+        ctx.depth_func(gl::LEQUAL);
+        ctx.enable(gl::DEPTH_TEST);
+        ctx.disable(gl::BLEND);
+        ctx.disable(gl::CULL_FACE);
+        plaza.warm(ctx, &list, world, read, sun.quality);
+
+        let pixel = sun.style >= 7;
+        let post = sun.quality > 0 && cfg["post"] != false;
+        let cap = if pixel {
+            288. / w.min(h) as f32
+        } else {
+            (1_200_000. / (w as f32 * h as f32)).sqrt()
+        };
+        let size = if post || pixel {
+            [w, h].map(|n| ((n as f32 * cap.min(1.)).round() as i32).max(1))
+        } else {
+            [0, 0]
+        };
+        Self::prepare(ctx, &mut self.scene, size, false);
+        Self::prepare(ctx, &mut self.shadow, [0, 0], true);
+        let target = self.scene.as_ref().map(|s| s.fbo);
+        let [sw, sh] = self.scene.as_ref().map_or([w, h], |s| s.size);
+        let weather = num(&cfg["crowd"], "weather", 1., 0., 5.) as i32;
+        let clock = if cfg["crowd"]["live"] == false {
+            0.
+        } else {
+            elapsed
+        };
+        plaza
+            .town
+            .draw(ctx, sun, vp, target, sw, sh, clock, weather, world.radius);
+        plaza.draw_people(ctx, &list, vp, world, sun, &self.tiles, h);
+        ctx.disable(gl::DEPTH_TEST);
+        if weather >= 2 {
+            let p = &plaza.weather;
+            ctx.use_program(Some(p.id));
+            ctx.uniform_1_f32(p.loc("time"), clock);
+            ctx.uniform_1_i32(p.loc("weather"), weather);
+            ctx.uniform_2_f32(p.loc("viewport"), sw as f32, sh as f32);
+            ctx.enable(gl::BLEND);
+            ctx.blend_func_separate(
+                gl::SRC_ALPHA,
+                gl::ONE_MINUS_SRC_ALPHA,
+                gl::ONE,
+                gl::ONE_MINUS_SRC_ALPHA,
+            );
+            ctx.draw_arrays_instanced(
+                gl::TRIANGLE_STRIP,
+                0,
+                4,
+                [72, 140, 210][sun.quality as usize],
+            );
+            ctx.disable(gl::BLEND);
+        }
+        self.finish(cfg, w, h, sun.quality, sun.style, world.blur);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn small_atlas_shares_appearances_but_not_wardrobes() {
+        let a = json!({"face":2,"outfit":{"top":"eeeeee"}});
+        let b = json!({"face":2,"outfit":{"top":"333333"}});
+        let (cells, unique) = Sheet::layout(&[a.clone(), b, a]);
+        assert_eq!(unique, 2);
+        assert_eq!(cells, [0, 1, 0]);
+    }
+    #[test]
+    fn atlas_keeps_500_unique_actors_under_gl_minimum_size() {
+        let actors: Vec<_> = (0..500)
+            .map(|i| json!({"hair":i%128,"eye":i/128}))
+            .collect();
+        let (_, n) = Sheet::layout(&actors);
+        assert_eq!(n, 500);
+        assert!(((n as f32).sqrt().ceil() as i32) * 64 <= 2048);
+    }
+}

@@ -21,6 +21,7 @@ pub struct Part {
 mod android;
 pub mod app;
 pub mod create;
+pub mod crowd;
 pub mod model;
 pub mod render;
 pub mod scene;

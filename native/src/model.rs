@@ -67,7 +67,19 @@ fn rotate(x: f32, y: f32, z: f32) -> Mat4 {
     )
 }
 
+/// Geometry exposed by the roaming residents. Two signed normalized bytes
+/// per vertex carry the imported left/right arm and leg weights.
+pub(crate) type LimbWeights = Vec<Vec<[i8; 2]>>;
+#[derive(PartialEq, Eq)]
+pub(crate) enum Detail {
+    Full,
+    Walking,
+    Portrait,
+}
+
 struct Avatar<'a> {
+    detail: Detail,
+    weights: LimbWeights,
     cache: Option<&'a Cache>,
     data: &'a Value,
     read: &'a dyn Fn(&str) -> Option<Vec<u8>>,
@@ -131,6 +143,9 @@ impl Avatar<'_> {
         self.dye("top", self.color("color"))
     }
     fn png(&self, path: &str) -> Option<RgbaImage> {
+        if self.detail == Detail::Portrait && (path.ends_with("_Nrm") || path.ends_with("_Ocl")) {
+            return None;
+        }
         let load = || {
             let bytes = (self.read)(&format!("{path}.png"))?;
             image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
@@ -181,6 +196,15 @@ fn blank(name: &str, color: Color) -> Part {
 // Little-endian island GEO. Attributes are planar, bones are optional. Bounds
 // are checked before allocation so a truncated packaged asset simply drops out.
 fn geo(bytes: &[u8], name: &str, color: Color, bones: &[Mat4]) -> Option<Vec<Part>> {
+    geo_rigged(bytes, name, color, bones, None)
+}
+fn geo_rigged(
+    bytes: &[u8],
+    name: &str,
+    color: Color,
+    bones: &[Mat4],
+    mut weights: Option<&mut LimbWeights>,
+) -> Option<Vec<Part>> {
     fn u(b: &[u8], i: usize) -> usize {
         u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize
     }
@@ -209,12 +233,17 @@ fn geo(bytes: &[u8], name: &str, color: Color, bones: &[Mat4]) -> Option<Vec<Par
         b = b.get(12..)?;
         let block = b.get(..idx + 4 * ni)?;
         let mut p = blank(name, color);
+        let mut limbs = Vec::new();
+        if weights.is_some() && skin {
+            limbs.reserve(nv);
+        }
         p.vertices.reserve(nv * 8);
         for i in 0..nv {
             let at = v3(block, 12 * i);
             let normal = v3(block, 12 * (nv + i));
             let (mut point, mut direction) = (Vec3::ZERO, Vec3::ZERO);
             if skin && bones.len() > 1 {
+                let mut influence = [0_f32; 2];
                 for j in 0..4 {
                     let k = joints + 16 * i + j * 4;
                     let weight = f(block, k + 16 * nv);
@@ -224,6 +253,13 @@ fn geo(bytes: &[u8], name: &str, color: Color, bones: &[Mat4]) -> Option<Vec<Par
                     let slot = u(block, k);
                     point += bones.get(slot)?.transform_point3(at) * weight;
                     direction += normals[slot].transform_vector3(normal) * weight;
+                    if slot >= 2 && weights.is_some() {
+                        let side = if slot % 2 == 0 { -1. } else { 1. };
+                        influence[usize::from(slot >= 6)] += weight * side;
+                    }
+                }
+                if weights.is_some() {
+                    limbs.push(influence.map(|v| (127. * v.clamp(-1., 1.)).round() as i8));
                 }
             } else {
                 point = bones[0].transform_point3(at);
@@ -246,6 +282,9 @@ fn geo(bytes: &[u8], name: &str, color: Color, bones: &[Mat4]) -> Option<Vec<Par
             let face = if mirrored { [a, c, d] } else { [a, d, c] };
             p.indices.extend(face.map(|x| x as u32));
         }
+        if let Some(w) = weights.as_deref_mut() {
+            w.push(limbs)
+        }
         parts.push(p);
         b = &b[block.len()..];
     }
@@ -260,6 +299,14 @@ pub fn build_cached(
     read: &dyn Fn(&str) -> Option<Vec<u8>>,
     cache: Option<&Cache>,
 ) -> Vec<Part> {
+    build_detail(avatar, read, cache, Detail::Full).0
+}
+pub(crate) fn build_detail(
+    avatar: &Value,
+    read: &dyn Fn(&str) -> Option<Vec<u8>>,
+    cache: Option<&Cache>,
+    detail: Detail,
+) -> (Vec<Part>, LimbWeights) {
     let mut v = [
         12., 12., 0., 0., 0., 0., 0., 0., -1., 100., -1., -1., -1., 0., 0., 0., 0., 0., 0., 0., 0.,
         0., 0., 0., 100., 0., 0., 100., 0., 0., 0., 0., 0., 0., 0., 0.,
@@ -284,6 +331,8 @@ pub fn build_cached(
         }
     }
     let mut a = Avatar {
+        detail,
+        weights: Vec::new(),
         cache,
         data: avatar,
         read,
@@ -292,7 +341,7 @@ pub fn build_cached(
     };
     let head = body::build(&mut a);
     head::build(&mut a, head);
-    a.parts
+    (a.parts, a.weights)
 }
 
 #[cfg(test)]

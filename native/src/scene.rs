@@ -4,16 +4,21 @@ use serde_json::Value;
 
 pub struct Scene {
     renderer: Renderer,
+    crowd: Option<crate::crowd::Crowd>,
     current: Value,
     cache: model::Cache,
     backdrop: Value,
 }
 impl Scene {
+    pub fn crowd_stats(&self) -> Option<(usize, usize, usize)> {
+        self.renderer.crowd_stats()
+    }
     /// # Safety
     /// Requires a current GLES 3.0 context, held until shutdown.
     pub unsafe fn new(gl: glow::Context) -> Result<Self, String> {
         Ok(Self {
             renderer: Renderer::new(gl)?,
+            crowd: None,
             current: Value::Null,
             cache: Default::default(),
             backdrop: Value::Null,
@@ -32,6 +37,15 @@ impl Scene {
         if w < 1 || h < 1 {
             return;
         }
+        if cfg["crowd"].is_object() {
+            let world = self
+                .crowd
+                .get_or_insert_with(Default::default)
+                .frame(cfg, w, h, elapsed);
+            self.renderer.draw_crowd(cfg, world, w, h, elapsed, read);
+            return;
+        }
+        self.crowd = None;
         let mut avatar = cfg["avatar"].clone();
         if cfg["track"].is_object() {
             create::pose(&mut avatar, &cfg["track"], elapsed);
@@ -78,6 +92,12 @@ impl Scene {
         }
         self.renderer
             .draw(parts.as_deref(), camera.as_ref().unwrap_or(cfg), w, h);
+    }
+    pub fn hit(&self, x: f32, y: f32) -> Option<usize> {
+        self.crowd.as_ref()?.hit(x, y)
+    }
+    pub fn pending(&self) -> bool {
+        self.crowd.is_some() && self.renderer.crowd_pending()
     }
     /// # Safety
     /// Call once while the original GL context is current.

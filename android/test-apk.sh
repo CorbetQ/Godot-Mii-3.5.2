@@ -21,7 +21,7 @@ with zipfile.ZipFile(archive) as z:
         path='lib/'+abi+'/libplaza.so'
         data=z.read(path)
         assert data[:4]==b'\x7fELF' and int.from_bytes(data[18:20],'little')==cpu
-        for method in ('step','start','frame','glb','stop'):
+        for method in ('step','start','frame','glb','stop','hit'):
             assert ('Java_fr_corbetq_plaza_Bridge_'+method).encode() in data
         native=z.extract(path,out)
         for seg in subprocess.check_output(['readelf','-lW',native],text=True).splitlines():
@@ -35,4 +35,4 @@ with zipfile.ZipFile(archive) as z:
     print(len(paths),'ressources vérifiées. APK',os.stat(archive).st_size,'octets.')
 PY
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1
-cargo run --locked --manifest-path ../native/Cargo.toml --example capture -- --assets "$dir/assets" --out "$dir/renders" --size 420x350 --verify --matrix
+cargo run --locked --manifest-path ../native/Cargo.toml --example capture -- --assets "$dir/assets" --out "$dir/renders" --size 420x350 --verify --matrix --crowd

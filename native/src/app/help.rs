@@ -92,6 +92,9 @@ pub(super) fn screen(s: &Value) -> Value {
         }
         _ => {
             items.extend([
+                primary(icon("Manuel illustré", "book.open", "manual", "reading")),
+                icon("Documentation technique", "book.open", "technical", "file"),
+                section("Aide rapide"),
                 go("Premiers pas", "help.start", "plus"),
                 go("Atelier et dressing", "help.edit", "editor"),
                 go("Échanges et sauvegardes", "help.share", "share"),

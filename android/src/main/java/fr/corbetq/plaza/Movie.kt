@@ -1,5 +1,6 @@
 package fr.corbetq.plaza
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
@@ -11,22 +12,29 @@ import java.io.File
 internal interface ClipWriter: AutoCloseable {
     val file: File
     val token: Int
-    fun append(frame: Int, jpeg: ByteArray, last: Boolean)
+    val size: Int
+    fun append(frame: Int, bitmap: Bitmap, last: Boolean)
+
+    // Compatibility for the older frame-by-frame Android bridge. Native exports
+    // skip this path and use rendered pixels directly.
+    fun append(frame: Int, jpeg: ByteArray, last: Boolean) {
+        val options = BitmapFactory.Options().apply { inSampleSize = 480 / size }
+        val bitmap = requireNotNull(BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options))
+        try { append(frame, bitmap, last) } finally { bitmap.recycle() }
+    }
 }
 
 internal class GifMovie(override val file: File, override val token: Int): ClipWriter {
-    private val writer=GifWriter(file.outputStream().buffered(),240)
-    private val rgb=IntArray(240*240)
-    private var next=0
-    override fun append(frame: Int, jpeg: ByteArray, last: Boolean) {
-        require(frame==next++ && frame in 0 until 180)
-        val options=BitmapFactory.Options().apply { inSampleSize=2 }
-        val bitmap=checkNotNull(BitmapFactory.decodeByteArray(jpeg,0,jpeg.size,options))
-        try {
-            require(bitmap.width==240 && bitmap.height==240)
-            bitmap.getPixels(rgb,0,240,0,0,240,240)
-            writer.frame(rgb,if(frame%3==1) 6 else 7)
-        } finally { bitmap.recycle() }
+    override val size = 240
+    private val writer = GifWriter(file.outputStream().buffered(), size)
+    private val rgb = IntArray(size * size)
+    private var next = 0
+
+    override fun append(frame: Int, bitmap: Bitmap, last: Boolean) {
+        require(frame == next++ && frame in 0 until 180)
+        require(bitmap.width == size && bitmap.height == size)
+        bitmap.getPixels(rgb, 0, size, 0, 0, size, size)
+        writer.frame(rgb, if (frame % 3 == 1) 6 else 7)
     }
     override fun close() = writer.close()
 }
@@ -50,11 +58,11 @@ internal class Movie(override val file: File, override val token: Int, pcm: Byte
     private var mux: MediaMuxer? = null
     private var track = -1
     private var next = 0
-    private val size = 480
+    override val size = 480
     private val info = MediaCodec.BufferInfo()
     private val rgb = IntArray(size * size)
 
-    override fun append(frame: Int, jpeg: ByteArray, last: Boolean) {
+    override fun append(frame: Int, bitmap: Bitmap, last: Boolean) {
         require(frame == next++ && frame in 0 until 180)
         require(if (last) (frame + 1) % 15 == 0 else frame < 179)
         if (frame == 0) {
@@ -68,10 +76,8 @@ internal class Movie(override val file: File, override val token: Int, pcm: Byte
             codec.start()
             mux = MediaMuxer(file.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         }
-        val bitmap = requireNotNull(BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size))
         require(bitmap.width == size && bitmap.height == size)
         bitmap.getPixels(rgb, 0, size, 0, 0, size, size)
-        bitmap.recycle()
         val index = input()
         val planes = checkNotNull(codec.getInputImage(index)).planes
         for (plane in 0..2) {

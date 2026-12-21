@@ -64,6 +64,12 @@ pub(super) fn confirm(s: &Value) -> Value {
             note("Le remplacer effacera les modifications en cours. Les Mii enregistrés restent dans la bibliothèque."),
             primary(button("Reprendre mon brouillon","resume","")),
             button("Remplacer le brouillon","replace","")]),
+        "reset.all"=>("Réinitialiser tout le Mii ?",vec![
+            note("Le modèle de départ remplacera ton brouillon. Tu pourras encore annuler dans l’Atelier avant d’enregistrer."),
+            primary(button("Réinitialiser le Mii","reset.confirm",""))]),
+        "pieces"=>("Nettoyer les accessoires ?", vec![
+            note(&format!("{} copie(s) GLB sans référence dans la bibliothèque, le brouillon, l’historique ou les sauvegardes internes. Les fichiers d’origine sont conservés. Une sauvegarde externe peut avoir besoin de ces accessoires.",s["piece_candidates"].as_array().map_or(0,Vec::len))),
+            primary(button("Supprimer les copies inutilisées","pieces.clean",""))]),
         "trash"=>("Placer dans la corbeille ?",vec![
             note("Tu pourras restaurer ce Mii dans la bibliothèque. Son historique sera conservé."),
             primary(button("Placer dans la corbeille","trash.confirm",""))]),
@@ -103,7 +109,10 @@ pub(super) fn home(s: &Value) -> Value {
             go("Face2Mii", "share.face", "scan"),
         ],
     ));
-    items.push(go("Tous les loisirs", "create", "gallery"));
+    items.push(row(vec![
+        go("Tous les loisirs", "create", "gallery"),
+        go("Tous les outils", "tools", "search"),
+    ]));
     let name = text(&s["avatar"]["name"]);
     let hero = if let Some(i) = index(s) {
         icon(&format!("Modifier {name}"), "edit", i, "editor")
@@ -137,6 +146,7 @@ pub(super) fn new(s: &Value) -> Value {
             icon("Importer", "receive", "", "receive"),
         ],
     ));
+    items.push(go("Fusion de deux Mii", "fusion", "face"));
     items.push(section("Choisis un modèle de départ"));
     items.push(grid(
         3,
@@ -149,7 +159,7 @@ pub(super) fn new(s: &Value) -> Value {
     ));
     json!({"title":"Créer un Mii","nav":"new","items":items})
 }
-fn fold(s: &str) -> String {
+pub(super) fn fold(s: &str) -> String {
     s.to_lowercase()
         .chars()
         .filter_map(|c| {
@@ -170,6 +180,21 @@ fn fold(s: &str) -> String {
 pub(super) fn library(s: &Value) -> Value {
     let mode = text(&s["filter"]);
     let query = fold(text(&s["query"]).trim());
+    let mut groups = std::collections::BTreeMap::new();
+    if mode == "group" {
+        for p in people(s).iter().filter(|p| active(p)) {
+            let g = text(&p["group"]).trim();
+            if !g.is_empty() {
+                groups.entry(fold(g)).or_insert(g);
+            }
+        }
+    }
+    let chosen_group = text(&s["group_filter"]);
+    let group = if groups.contains_key(chosen_group) {
+        chosen_group
+    } else {
+        ""
+    };
     let mut visible = people(s)
         .iter()
         .enumerate()
@@ -181,8 +206,11 @@ pub(super) fn library(s: &Value) -> Value {
             if mode == "fav" && p["fav"] != true {
                 return false;
             }
-            if mode == "group" && text(&p["group"]).trim().is_empty() {
-                return false;
+            if mode == "group" {
+                let name = text(&p["group"]).trim();
+                if name.is_empty() || (!group.is_empty() && fold(name) != group) {
+                    return false;
+                }
             }
             query.is_empty()
                 || ["name", "nick", "group"]
@@ -190,9 +218,7 @@ pub(super) fn library(s: &Value) -> Value {
                     .any(|&k| fold(text(&p[k])).contains(&query))
         })
         .collect::<Vec<_>>();
-    if mode == "group" {
-        visible.sort_by_cached_key(|(_, p)| (fold(text(&p["group"])), fold(text(&p["name"]))));
-    } else if s["sort"] == true {
+    if s["sort"] == true {
         visible.sort_by_cached_key(|(_, p)| fold(text(&p["name"])));
     }
     let n = visible.len();
@@ -212,6 +238,21 @@ pub(super) fn library(s: &Value) -> Value {
             .collect(),
         ),
     ];
+    if !groups.is_empty() {
+        // Even a library with a different group for every Mii adds one row of controls.
+        let mut names = vec![("", "Tous les groupes")];
+        names.extend(groups.iter().map(|(key, &label)| (key.as_str(), label)));
+        let pos = names
+            .iter()
+            .position(|&(key, _)| key == group)
+            .unwrap_or_default();
+        let size = names.len();
+        items.push(row(vec![
+            button("‹", "group.filter", names[(pos + size - 1) % size].0),
+            chosen(button(names[pos].1, "group.filter", ""), pos != 0),
+            button("›", "group.filter", names[(pos + 1) % size].0),
+        ]));
+    }
     let mut tools = vec![
         button(
             if s["sort"] == true {
@@ -226,6 +267,8 @@ pub(super) fn library(s: &Value) -> Value {
     ];
     if !query.is_empty() {
         tools.push(button("Effacer", "clear", ""));
+    } else if mode != "trash" {
+        tools.push(icon("Importer", "receive", "", "receive"));
     }
     items.push(row(tools));
     if n == 0 {
@@ -239,9 +282,6 @@ pub(super) fn library(s: &Value) -> Value {
                 _ => "Crée ton premier Mii ou importe celui d’un ami.",
             }
         }));
-        if mode == "all" {
-            items.push(icon("Importer un Mii", "receive", "", "receive"));
-        }
     } else {
         let cells = visible
             .iter()
@@ -302,9 +342,22 @@ pub(super) fn profile(s: &Value) -> Value {
                 go("Studio photo", "photo", "photo"),
                 go("Dressing", "dressing", "closet"),
                 icon("Dupliquer", "duplicate", i, "plus"),
+                go("Animations", "animation", "turn"),
+                go("Cinéma", "create.cinema", "gallery"),
+                go("Ma Plaza", "life", "home"),
+                go("Explorateur", "share.inspect", "search"),
             ],
         ));
         items.push(input("Groupe", text(&d["group"]), "group"));
+        let records = data::ARCADE_NAMES
+            .into_iter()
+            .filter_map(|title| {
+                idx(&d["stats"][title]).map(|score| format!("{title}   ·   {score}"))
+            })
+            .collect::<Vec<_>>();
+        if !records.is_empty() {
+            items.extend([section("Records personnels"), note(&records.join("\n"))]);
+        }
         items.push(icon("Placer dans la corbeille", "trash", i, "trash"));
     }
     json!({"title":d["name"],"subtitle":subtitle,"nav":"library","items":items,

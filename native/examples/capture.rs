@@ -3,11 +3,14 @@
 //! Use --assets /tmp/unpacked-apk/assets to exercise exactly the shipped files,
 //! or --scene file.json for a single scene descriptor from the Android bridge.
 //! --matrix exercises styles, lighting, guests, animation, quality and caches.
+//! --crowd exercises the plaza, 500 residents, camera and two-person gestures.
+//! --crowd-unique profiles the initial upload and reuse of 500 distinct looks.
 use glow::HasContext;
 use plaza::{app, scene::Scene};
 use serde_json::{json, Value};
 use std::ffi::{c_char, c_void, CString};
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 use std::{env, fs, ptr};
 
 #[link(name = "libEGL.so.1", kind = "dylib", modifiers = "+verbatim")]
@@ -146,6 +149,43 @@ fn matrix() -> Vec<(String, Value)> {
     ));
     list
 }
+fn crowd() -> Vec<(String, Value)> {
+    // The smoke test reuses eight outfits to check deduplication. Use --scene
+    // with an arbitrary roster to profile a full library with unique assets.
+    let mut list = Vec::new();
+    for (name, count, light, tier, weather, setup) in [
+        ("village", 5, "day", 2, 4, json!({})),
+        ("fountain", 5, "sunset", 2, 1, json!({"fountain":true})),
+        (
+            "chat",
+            5,
+            "night",
+            2,
+            3,
+            json!({"focus":0,"duo":2,"gesture":3}),
+        ),
+        ("500", 500, "day", 1, 1, json!({})),
+        ("zoom", 500, "day", 2, 1, json!({"zoom":6.2})),
+        ("focus", 500, "sunset", 2, 1, json!({"focus":27})),
+        ("low", 500, "night", 0, 2, json!({})),
+    ] {
+        let people = (0..count).map(app::data::starter).collect::<Vec<_>>();
+        let mut c = json!({"people":people,"cache":9000+count,"live":true,"motion":false,"weather":weather});
+        c.as_object_mut()
+            .unwrap()
+            .extend(setup.as_object().unwrap().clone());
+        list.push((
+            format!("crowd-{name}"),
+            json!({"quality":tier,"light":light,"crowd":c}),
+        ));
+    }
+    // Return to the regular portrait with every GL cache in a valid state.
+    list.push((
+        "after-crowd".into(),
+        json!({"avatar":app::fresh(0),"view":"head","quality":2}),
+    ));
+    list
+}
 fn validate_sources(assets: &Path) -> Result<(), String> {
     let read = |name: &str| fs::read(assets.join(name)).ok();
     for name in ["skin", "cotton", "denim", "wool", "leather"] {
@@ -179,7 +219,17 @@ fn main() -> Result<(), String> {
     let mut args = env::args().skip(1);
     let mut verify = false;
     let mut expanded = false;
+    let mut plaza = false;
+    let mut stress = false;
     while let Some(k) = args.next() {
+        if k == "--crowd-unique" {
+            stress = true;
+            continue;
+        }
+        if k == "--crowd" {
+            plaza = true;
+            continue;
+        }
         if k == "--matrix" {
             expanded = true;
             continue;
@@ -216,9 +266,34 @@ fn main() -> Result<(), String> {
     if verify {
         validate_sources(&assets)?;
     }
-    let mut list = if files.is_empty() { presets() } else { vec![] };
+    let mut list = if files.is_empty() && (!(plaza || stress) || expanded) {
+        presets()
+    } else {
+        vec![]
+    };
     if expanded {
         list.extend(matrix());
+    }
+    if plaza {
+        list.extend(crowd());
+    }
+    if stress {
+        let people = (0..500)
+            .map(|i| {
+                let mut avatar = app::data::starter(i);
+                avatar["color"] = json!((i / 8) % 12);
+                avatar["hair_color"] = json!(i / 96 + 1);
+                avatar["brow_color"] = avatar["hair_color"].clone();
+                avatar["glasses3d"] = json!(if i % 7 == 2 { 11 } else { 0 });
+                avatar["height"] = json!((i * 73 + 17) % 128);
+                avatar
+            })
+            .collect::<Vec<_>>();
+        let mut cfg = json!({"quality":1,"light":"day","crowd":{"people":people,"live":true,"cache":123456789,"motion":false}});
+        for (name, zoom) in [("unique", 1.), ("closer", 6.), ("reuse", 1.)] {
+            cfg["crowd"]["zoom"] = json!(zoom);
+            list.push((format!("crowd-{name}"), cfg.clone()));
+        }
     }
     for path in files {
         let bytes = fs::read(&path).map_err(|e| e.to_string())?;
@@ -247,11 +322,60 @@ fn main() -> Result<(), String> {
         let mut scene = Scene::new(target.gl())?;
         let mut reference = None;
         for (name, cfg) in list {
-            if !cfg["avatar"].is_object() {
+            let residents = cfg["crowd"].is_object();
+            if !residents && !cfg["avatar"].is_object() {
                 return Err(format!("{name}: missing avatar object"));
             }
             let time = cfg["time"].as_f64().unwrap_or_default() as f32;
+            let start = Instant::now();
             scene.frame(&cfg, w, h, time, &load);
+            if residents {
+                let mut passes = 1;
+                while scene.pending() {
+                    scene.frame(&cfg, w, h, time, &load);
+                    passes += 1;
+                    assert!(passes <= 512, "{name}: stalled atlas");
+                }
+                gl.finish();
+                let warm = start.elapsed();
+                let (people, kept, slots) = scene.crowd_stats().ok_or("Missing plaza")?;
+                if verify {
+                    assert!(
+                        people != 0 && people <= 500 && kept <= 12 && slots <= 500,
+                        "{name}: bad resident count"
+                    );
+                    match name.as_str() {
+                        "crowd-500" | "crowd-low" => {
+                            assert_eq!(people, 500);
+                            assert_eq!(slots, 8);
+                        }
+                        "crowd-unique" | "crowd-reuse" => {
+                            assert_eq!(people, 500);
+                            assert_eq!(slots, 500);
+                            if name == "crowd-reuse" {
+                                assert_eq!(passes, 1);
+                            }
+                        }
+                        "crowd-chat" => assert_eq!(people, 2),
+                        "crowd-focus" => assert!(kept > 0 && people < 500),
+                        _ => {}
+                    }
+                }
+                let mut steady = Vec::new();
+                for i in 1..=7 {
+                    let before = Instant::now();
+                    scene.frame(&cfg, w, h, time + i as f32 / 30., &load);
+                    gl.finish();
+                    steady.push(before.elapsed());
+                }
+                steady.sort();
+                println!("{name}: {people} visible, {kept} models, {slots} portraits, warm in {passes} passes ({warm:?}), median frame {:?} on this EGL host",steady[3]);
+            } else if verify {
+                assert!(
+                    scene.crowd_stats().is_none(),
+                    "Retained crowd resources outside plaza"
+                );
+            }
             assert_eq!(gl.get_error(), glow::NO_ERROR, "{name}: render");
             let mut frame = image::RgbaImage::new(w as u32, h as u32);
             gl.read_pixels(

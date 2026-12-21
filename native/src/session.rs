@@ -57,10 +57,13 @@ impl Session {
         if read.is_none() && existed {
             return Err("Sauvegarde illisible. Les fichiers d’origine ont été préservés.".into());
         }
-        let (bytes, state) = match read {
+        let (bytes, mut state) = match read {
             Some((size, db)) => (size, app::from_db(db)),
             None => (0, app::initial("")),
         };
+        if state["db"]["settings"]["live"] == true {
+            app::navigate(&mut state, "life");
+        }
         let reserve = fs::read_to_string(root.join("plaza.reserve"))
             .ok()
             .and_then(|v| v.trim().parse().ok())
@@ -155,10 +158,30 @@ impl Session {
         self.ram = ram;
         self.frames = frames;
         let s = &mut self.state;
+        let was_screen = s["route"] == "share.screen";
+        let was_pass = s["route"] == "share.pass";
+        let was_pack = s["route"] == "share.memes";
+        let was_life = s["route"] == "life";
         let route = s["route"].as_str().unwrap_or_default();
         match action {
             "back" if s["confirm"].is_string() => app::update(s, action, arg),
+            "pieces.scan" | "pieces.clean" if route == "dressing" => {
+                app::pieces::run(s, &self.root, action)
+            }
             "" | "diag.refresh" => {}
+            "share.recover" | "share.legacy" if route == "share.backup" => {
+                let name = if action == "share.recover" {
+                    "plaza.before-restore.json"
+                } else {
+                    "plaza.before-3.json"
+                };
+                let path = self.root.join(name);
+                let copy = fs::metadata(&path)
+                    .ok()
+                    .filter(|m| m.is_file() && m.len() <= ram / 64)
+                    .and_then(|_| fs::read_to_string(path).ok());
+                share::update(s, "share.event.backup", copy.as_deref().unwrap_or(""));
+            }
             "share.event.backup_ready" => {
                 // A fixed private path, never a path from the incoming document.
                 let path = self.root.join("plaza-incoming.json");
@@ -188,6 +211,38 @@ impl Session {
                 create::update(s, action, arg)
             }
             _ => app::update(s, action, arg),
+        }
+        if s["route"] == "share.backup" {
+            s["can_recover"] = json!(self.root.join("plaza.before-restore.json").is_file());
+            s["can_legacy"] = json!(self.root.join("plaza.before-3.json").is_file());
+        }
+        if was_screen && s["route"] != "share.screen" {
+            share::screen::leave(s);
+        }
+        if was_pass && s["route"] != "share.pass" {
+            s["pass"] = Value::Null;
+        }
+        if was_pack && s["route"] != "share.memes" {
+            s["pack"] = Value::Null;
+        }
+        // Coalesce encounters with an existing write, a visit to a social
+        // screen or departure. Panning alone must not rewrite 500 profiles.
+        if was_life
+            && (s["dirty"] == true
+                || s["route"] != "life"
+                || s["life"]["tab"].as_u64().unwrap_or_default() != 0)
+        {
+            crate::create::life::collect(s);
+        }
+        if was_life && s["route"] != "life" {
+            crate::crowd::clear();
+        }
+        if s["route"] != "create.cinema" && s["film"].is_object() {
+            s["film"]["audio"] = Value::Null;
+            s["film"]["single"] = Value::Null;
+            s["film"]["duo"] = Value::Null;
+            s["film"]["mixer"] = json!(false);
+            s["film"]["playing"] = json!(false);
         }
         let dirty = s["dirty"].take() == true;
         let restore = s["restore"].take() == true;
@@ -266,6 +321,27 @@ mod tests {
     }
     fn step(session: &mut Session, a: &str, b: &str) -> Value {
         session.step(a, b, 24 * GIB, 6 * GIB, 1)
+    }
+    #[test]
+    fn saver_preference_survives_restart_and_recovery_requires_confirmation() {
+        let root = folder("limit");
+        let mut s = Session::open(&root).unwrap();
+        assert_eq!(step(&mut s, "", "")["settings"]["power_saver"], true);
+        step(&mut s, "pref.power_saver", "false");
+        step(&mut s, "pref.quality", "2");
+        let mut s = Session::open(&root).unwrap();
+        let page = step(&mut s, "go", "share.backup");
+        assert_eq!(page["settings"]["power_saver"], false);
+        assert_eq!(page["settings"]["quality"], 2);
+        assert!(page.to_string().contains("share.legacy"));
+        assert_eq!(step(&mut s, "share.legacy", "")["route"], "share.restore");
+        assert_eq!(step(&mut s, "back", "")["settings"]["quality"], 2);
+        step(&mut s, "share.legacy", "");
+        step(&mut s, "share.restore", "");
+        step(&mut s, "go", "share.backup");
+        assert_eq!(step(&mut s, "share.recover", "")["route"], "share.restore");
+        assert_eq!(step(&mut s, "share.restore", "")["settings"]["quality"], 2);
+        fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn install_edit_restart_then_trash() {
