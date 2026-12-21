@@ -67,6 +67,7 @@ vec4 zoomBlur(vec4 center){
     }
     return sum*.0625;
 }
+#ifndef SATIN_ONLY
 // Fixed in native texel space. Resizing the viewport must not move the
 // stipple through a sprite or turn edges into a band of new colours.
 float ordered(ivec2 cell){
@@ -176,13 +177,16 @@ vec4 retro(ivec2 cell){
     }
     return vec4(c*s.a,s.a);
 }
+#endif
 void main(){
+#ifndef SATIN_ONLY
     if(style>=7){
         ivec2 size=textureSize(scene,0);
         ivec2 cell=clamp(ivec2(uv*vec2(size)),ivec2(0),size-1);
         color=style==7?n64(cell):retro(cell);
         return;
     }
+#endif
     vec4 center=texture(scene,uv);
     bool moving=blur>.015;
     if(moving)center=zoomBlur(center);
@@ -213,6 +217,7 @@ void main(){
         c+=.21*glow*(center.a-c)*smoothstep(.18,.62,luma(c));
     }
     if(vibrance>0. && center.a>.0039)c=vivid(clamp(c/center.a,0.,1.))*center.a;
+#ifndef SATIN_ONLY
     if(ink_width>0.&&!moving){
         float z=depth(uv);
         if(z<.99999){
@@ -225,6 +230,7 @@ void main(){
             c=mix(c,ink,line*min(1.,radius)*.92);
         }
     }
+#endif
     if(vignette){
         vec2 p=uv-.5;
         c*=1.-.087*smoothstep(.12,.57,dot(p,p));

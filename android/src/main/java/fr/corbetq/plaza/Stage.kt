@@ -165,15 +165,33 @@ internal class Stage(context:Context, private val error:(String)->Unit, private 
             crowd!=null,crowd?.optBoolean("live")==true,if(crowd!=null) now+580 else 0L,interval,budget)
         if(angle!=0f) updateView() else requestRender()
     }
+    // GLSurfaceView may block Android layout until its first swap.
+    // Present the surface before any driver compilation. On a slow GPU this
+    // lets the title and controls appear independently of the portrait.
+    private var firstSwap = true
+    private var pendingStart = true
     override fun onSurfaceCreated(gl:GL10?,config:EGLConfig?){
         rendered=null
-        val err=Bridge.start()
-        ready=err.isEmpty()
-        if(!ready)post { error(err) }
+        firstSwap=true
+        pendingStart=true
+        ready=false
     }
     override fun onSurfaceChanged(gl:GL10?,width:Int,height:Int){w=width;h=height}
     fun shot():Shot?=frame?.let{Shot(it.spec,max(0L,SystemClock.uptimeMillis()-it.started)/1000f)}
     override fun onDrawFrame(gl:GL10?){
+        if(firstSwap){
+            firstSwap=false
+            glClearColor(.94f,.96f,.99f,1f)
+            glClear(GL_COLOR_BUFFER_BIT)
+            postOnAnimation(next)
+            return
+        }
+        if(pendingStart && frame!=null && w>0 && h>0){
+            pendingStart=false
+            val err=Bridge.start()
+            ready=err.isEmpty()
+            if(!ready)post { error(err) }
+        }
         val f=frame
         if(f==null || !ready || w<=0 || h<=0) {
             glClearColor(1f,0.96f,0.95f,1f);glClear(GL_COLOR_BUFFER_BIT)

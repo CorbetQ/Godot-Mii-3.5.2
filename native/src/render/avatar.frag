@@ -118,6 +118,7 @@ float windows(vec3 r,float rough){
     vec2 pane=1.-smoothstep(w-s,w+s,d);
     return pane.x*pane.y*smoothstep(.05,.46,r.z);
 }
+#ifndef SATIN_ONLY
 // Colours are authored in display space for the five low-resolution looks.
 // Keep their light ramps separate from the linear HDR material path.
 vec3 pixelLight(float k){
@@ -253,8 +254,13 @@ vec3 illustration(vec3 base, vec3 n){
     rgb+=rim*(light_id==2?vec3(.29,.145,.05):vec3(.11,.18,.26));
     return rgb*sqrt(exposure);
 }
+#endif
 void main(){
+#ifdef SATIN_ONLY
+    vec4 paint=maps.x!=0?texture(albedo,uv):vec4(1.);
+#else
     vec4 paint=maps.x!=0?(style==7?rdpTexture():texture(albedo,uv)):vec4(1.);
+#endif
     // The mask's mip chain was built premultiplied. Recover straight colour
     // for the shared source-alpha blend without dark fringes on light ink.
     if(kind==7&&maps.x!=0)paint.rgb=min(paint.rgb/max(paint.a,.0039),vec3(1.));
@@ -269,6 +275,7 @@ void main(){
     // Evaluate screen derivatives outside non-uniform flow control.
     vec3 face=cross(dFdx(world),dFdy(world));
     if(dot(n,n)<.1)n=safe(face.z<0.?-face:face);
+#ifndef SATIN_ONLY
     if(style==7){
         if(alpha<.009)discard;
         // Interpolated RSP lighting on skin. Simulate shared flat face
@@ -300,6 +307,7 @@ void main(){
         color=vec4(rgb,alpha);
         return;
     }
+#endif
     bool hd=quality==2;
     vec3 packedMat=hd&&maps.z!=0?texture(orm,uv).rgb:vec3(1.);
     if(hd&&maps.y!=0)n=mappedNormal(n);

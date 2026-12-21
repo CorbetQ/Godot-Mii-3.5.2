@@ -41,6 +41,8 @@ Le rendu Satin renforce le contraste entre la lumière principale, le ciel et la
 
 Le cel-shading prend la normale géométrique avant l’ajout des microtextures. Trois seuils dessinent quatre zones. La contribution des ombres portées diminue en lumière rasante pour éviter les stries de la mâchoire. Le trait est tracé du côté proche des ruptures de profondeur. Le contraste entre un sourcil imprimé et la peau ne suffit donc pas à créer un trait parasite.
 
+Au lancement, Android présente le premier tampon avant la compilation des shaders. Le profil Satin dispose de programmes plus courts. Les variantes dédiées aux autres styles sont compilées lors de leur première utilisation dans un contexte graphique, puis conservées en mémoire jusqu’à sa fermeture. La vérification sur émulateur attend la présence du portrait avant de mesurer le coût de l’accueil.
+
 La place et l’Atelier partagent le même calcul de grille. Le cache des habitants éloignés tient compte du style et du passage en Éco. Les vignettes de la bibliothèque incorporent les préférences dans leur clé de cache. Le plafond de calcul reste de 1,2 million de pixels pour la place et de 3,4 millions pour les portraits avec post-traitement. Les modes rétro lisent directement les cellules de la grille et évitent les passes de halo et d’occlusion modernes.
 
 ## Vérification reproductible
@@ -62,4 +64,4 @@ Les essais locaux couvrent 78 tests Rust, le banc de simulation des 500 habitant
 
 Les profils sont des interprétations graphiques. Les limites de sprites par ligne, le signal analogique, les écrans stéréoscopiques et les cadences des consoles ne sont pas émulés. Les mesures de consommation, de chauffe et de fréquence sur Galaxy S25 FE, ainsi que la lecture par les caméras physiques des consoles, restent à effectuer.
 
-**Paquet public.** L’APK signé 3.0.2 fait 88 558 211 octets, soit 16 Kio supplémentaires par rapport à la 3.0.1. Le contrôle local compare 3 376 ressources extraites aux originaux de production et vérifie ARM64, ARMv7 et x86-64. La musique personnelle et les outils de production restent hors du paquet.
+**Paquet public.** L’APK signé 3.0.2 fait 88 590 979 octets, soit 49 152 octets supplémentaires par rapport à la 3.0.1. Le contrôle local compare 3 376 ressources extraites aux originaux de production et vérifie ARM64, ARMv7 et x86-64. La musique personnelle et les outils de production restent hors du paquet.

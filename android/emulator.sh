@@ -72,8 +72,25 @@ timeout 90 adb install --no-streaming -r "$RUNNER_TEMP/prior.apk"
 mkdir -p "$RUNNER_TEMP/captures"
 measure() {
     timeout 45 adb shell am start -W -n fr.corbetq.plaza/.MainActivity
-    sleep 12
-    adb exec-out screencap -p > "$RUNNER_TEMP/captures/$1.png"
+    # The activity can be interactive before SwiftShader finishes compiling
+    # a cold portrait. Only measure a complete frame in both versions.
+    /usr/bin/python3 - "$RUNNER_TEMP/captures/$1.png" <<'PYTHON'
+import io, pathlib, subprocess, sys, time
+from PIL import Image
+start = time.monotonic()
+while time.monotonic() - start < 70:
+    data = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=15)
+    pathlib.Path(sys.argv[1]).write_bytes(data)
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    im.thumbnail((180,370))
+    if sum(1 for r,g,b in im.getdata() if r>g+15 and g>b+17 and g>84)>100:
+        print(sys.argv[1], "portrait visible", round(time.monotonic()-start,1), "s après am start")
+        break
+    time.sleep(1)
+else:
+    raise RuntimeError("Premier portrait absent après 70 s")
+PYTHON
+    sleep 2
     adb shell dumpsys meminfo fr.corbetq.plaza > "$RUNNER_TEMP/captures/$1-memory.txt"
     adb shell dumpsys SurfaceFlinger --list | grep -i 'SurfaceView.*fr.corbetq.plaza' | head -1 > "$RUNNER_TEMP/layer" || true
     layer=$(tr -d '\r' < "$RUNNER_TEMP/layer")

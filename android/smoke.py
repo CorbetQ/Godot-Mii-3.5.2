@@ -12,19 +12,23 @@ def adb(*args, binary=False):
     return data if binary else data.decode().strip()
 
 def dump():
-    for _ in range(6):
+    deadline = time.monotonic() + 55
+    while time.monotonic() < deadline:
         result = adb("exec-out", "uiautomator", "dump", "/dev/tty")
-        if "<hierarchy" in result:
-            return ET.fromstring(result[result.index("<hierarchy"):result.index("</hierarchy>")+12])
+        if "<hierarchy" in result and "</hierarchy>" in result:
+            tree = ET.fromstring(result[result.index("<hierarchy"):result.index("</hierarchy>")+12])
+            if any(n.get("package")==package for n in tree.iter()):
+                return tree
         time.sleep(1)
-    raise RuntimeError("UI tree unavailable")
+    (out / "no-ui.png").write_bytes(adb("exec-out", "screencap", "-p", binary=True))
+    raise RuntimeError("Mii Plaza UI unavailable after 55 s")
 
 def shot(name):
     time.sleep(1.6)
-    for attempt in range(12):
+    for attempt in range(40):
         data = adb("exec-out", "screencap","-p",binary=True)
         (out / (name+".png")).write_bytes(data)
-        if name not in ("atelier","bibliotheque","reprise","graphismes"):
+        if name not in ("accueil","accueil-500","atelier","bibliotheque","reprise","graphismes"):
             break
         # The default character has a warm complexion. Exclude its full-size
         # stage when checking the editor tiles and exclude captions in all views.
@@ -121,7 +125,7 @@ def crowded_square():
     try:
         write(json.dumps(state,ensure_ascii=False).encode())
         start()
-        tap(dump(),"Ma Plaza")
+        tap(shot("accueil-500"),"Ma Plaza")
         shot("arrivees")
         time.sleep(30)
         plaza=shot("place-500")

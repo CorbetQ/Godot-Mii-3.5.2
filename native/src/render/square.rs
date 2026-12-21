@@ -432,6 +432,7 @@ pub(super) struct Square {
     town: town::Town,
     batch: Batch,
     doll: Pipeline,
+    satin_only: bool,
     sprite: Pipeline,
     weather: Pipeline,
     models: HashMap<usize, Doll>,
@@ -441,11 +442,13 @@ pub(super) struct Square {
     instances: Vec<[f32; 16]>,
 }
 impl Square {
-    unsafe fn new(ctx: &gl::Context, world: &World) -> Result<Self, String> {
+    unsafe fn new(ctx: &gl::Context, world: &World, satin_only: bool) -> Result<Self, String> {
+        let source = include_str!("avatar.frag");
+        let satin = satin_only.then(|| satin_source(source));
         let doll = Pipeline::new(
             ctx,
             include_str!("citizen.vert"),
-            include_str!("avatar.frag"),
+            satin.as_deref().unwrap_or(source),
         )?;
         let sprite = Pipeline::new(
             ctx,
@@ -491,6 +494,7 @@ impl Square {
             cache: Default::default(),
             town,
             doll,
+            satin_only,
             sprite,
             weather,
             batch,
@@ -823,9 +827,14 @@ impl Renderer {
             return;
         }
         let sun = Sun::new(cfg);
-        if self.plaza.as_ref().is_none_or(|a| a.key != world.cache) {
+        self.prepare_style(sun.style);
+        if self
+            .plaza
+            .as_ref()
+            .is_none_or(|a| a.key != world.cache || (a.satin_only && sun.style != 0))
+        {
             self.leave_crowd();
-            match Square::new(&self.ctx, world) {
+            match Square::new(&self.ctx, world, sun.style == 0) {
                 Ok(a) => self.plaza = Some(a),
                 Err(e) => {
                     eprintln!("Plaza: {e}");

@@ -239,9 +239,20 @@ fn lighting(cfg: &Value) -> (i32, Vec3) {
     (key, d.normalize())
 }
 
+// Do not make a cold start or a thumbnail context compile every console's
+// pixel logic. Keep the two extra programs lazy and scoped to the EGL context.
+fn satin_source(source: &str) -> String {
+    source.replacen(
+        "#version 300 es",
+        "#version 300 es\n#define SATIN_ONLY 1",
+        1,
+    )
+}
+
 pub struct Renderer {
     ctx: gl::Context,
     pipelines: Vec<Pipeline>,
+    alternate: Option<[Pipeline; 2]>,
     surfaces: Vec<Surface>,
     plaza: Option<square::Square>,
     images: Images,
@@ -260,14 +271,16 @@ impl Renderer {
     pub unsafe fn new(ctx: gl::Context) -> Result<Self, String> {
         let mut pipelines: Vec<Pipeline> = Vec::new();
         let screen = include_str!("render/screen.vert");
+        let satin = satin_source(include_str!("render/avatar.frag"));
+        let finish = satin_source(include_str!("render/finish.frag"));
         for (name, vert, frag) in [
             ("studio", screen, include_str!("render/studio.frag")),
             (
                 "portrait",
                 include_str!("render/avatar.vert"),
-                include_str!("render/avatar.frag"),
+                satin.as_str(),
             ),
-            ("finish", screen, include_str!("render/finish.frag")),
+            ("finish", screen, finish.as_str()),
             (
                 "shadow",
                 include_str!("render/shadow.vert"),
@@ -288,6 +301,7 @@ impl Renderer {
         Ok(Self {
             ctx,
             pipelines,
+            alternate: None,
             surfaces: Vec::new(),
             plaza: None,
             images: Images::default(),
@@ -300,6 +314,41 @@ impl Renderer {
             backdrop: None,
             tiles: None,
         })
+    }
+
+    unsafe fn prepare_style(&mut self, look: i32) {
+        if look == 0 || self.alternate.is_some() {
+            return;
+        }
+        let ctx = &self.ctx;
+        let programs = Pipeline::new(
+            ctx,
+            include_str!("render/avatar.vert"),
+            include_str!("render/avatar.frag"),
+        )
+        .and_then(|avatar| {
+            Pipeline::new(
+                ctx,
+                include_str!("render/screen.vert"),
+                include_str!("render/finish.frag"),
+            )
+            .inspect_err(|_| ctx.delete_program(avatar.id))
+            .map(|finish| [avatar, finish])
+        });
+        match programs {
+            Ok(pair) => self.alternate = Some(pair),
+            Err(error) => {
+                eprintln!("Plaza: shaders du style {look} indisponibles, retour au Satin : {error}")
+            }
+        }
+    }
+
+    fn program(&self, index: usize, look: i32) -> &Pipeline {
+        if let Some(pair) = self.alternate.as_ref().filter(|_| look != 0) {
+            &pair[index - 1]
+        } else {
+            &self.pipelines[index]
+        }
     }
 
     /// # Safety
@@ -442,11 +491,12 @@ impl Renderer {
         if let Some(p) = parts {
             self.replace(p, &cfg["avatar"]);
         }
+        let look = style(cfg["style"].as_str().unwrap_or(""));
+        self.prepare_style(look);
         let ctx = &self.ctx;
         let aspect = w as f32 / h as f32;
         let camera = Camera::new(cfg, self.body, self.head, aspect);
         let quality = num(cfg, "quality", 2., 0., 2.) as i32;
-        let look = style(cfg["style"].as_str().unwrap_or(""));
         let option = |name: &str| cfg[name].as_bool().unwrap_or(true);
         let size = scene_size(cfg, [w, h], self.max, quality, look, false);
         Self::prepare(ctx, &mut self.scene, size, false);
@@ -520,7 +570,7 @@ impl Renderer {
             ctx.draw_arrays(gl::TRIANGLES, 0, 3);
         }
         ctx.enable(gl::DEPTH_TEST);
-        let p = &self.pipelines[1];
+        let p = self.program(1, look);
         ctx.use_program(Some(p.id));
         ctx.uniform_matrix_4_f32_slice(p.loc("model"), false, &camera.model.to_cols_array());
         ctx.uniform_matrix_4_f32_slice(p.loc("clip"), false, &camera.clip.to_cols_array());
@@ -593,7 +643,7 @@ impl Renderer {
             let [sw, sh] = scene.size;
             ctx.bind_framebuffer(gl::FRAMEBUFFER, None);
             ctx.viewport(0, 0, w, h);
-            let p = &self.pipelines[2];
+            let p = self.program(2, look);
             ctx.use_program(Some(p.id));
             ctx.uniform_1_f32(p.loc("blur"), blur);
             unit(ctx, 0, scene.color);
@@ -635,7 +685,11 @@ impl Renderer {
     pub unsafe fn release(&mut self) {
         self.leave_crowd();
         let ctx = &self.ctx;
-        for p in self.pipelines.drain(..) {
+        for p in self
+            .pipelines
+            .drain(..)
+            .chain(self.alternate.take().into_iter().flatten())
+        {
             ctx.delete_program(p.id);
         }
         for s in self.surfaces.drain(..) {
