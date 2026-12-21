@@ -18,7 +18,6 @@ import android.util.Base64
 import androidx.core.content.FileProvider
 import com.google.zxing.*
 import com.google.zxing.integration.android.IntentIntegrator
-import com.google.zxing.qrcode.QRCodeWriter
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -68,11 +67,7 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
                 }
                 "qr" -> worker.execute { safe {
                     val req = JSONObject(arg)
-                    val png = when(req.getString("target")) {
-                        "switch", "ver3" -> inspectqr(req.getString("base"), req.optString("expanded")).substringBefore(':')
-                        else -> makeqr(req.getString("text"))
-                    }
-                    send("qr", req.getInt("id").toString() + ":" + png)
+                    send("qr", QrSymbol.response(req.getLong("id"), { req.optString(it) }, ::inspectqr))
                 } }
                 "inspect" -> worker.execute { safe {
                     val req = JSONObject(arg)
@@ -512,28 +507,14 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
         } }
     }
 
-    fun makeqr(text:String):String {
-        if (text.startsWith(AnimationQr.PREFIX)) {
-            return try { qrPng(AnimationQr.matrix(text)) } catch (_: Exception) { "" }
-        }
-        return try { qrPng(QRCodeWriter().encode(text,BarcodeFormat.QR_CODE,760,760)) }
-            catch (_: com.google.zxing.WriterException) { "" }
-    }
-
     fun inspectqr(base:String, expanded:String):String = try {
         val snapshot = Legacy.inspect(Base64.decode(base,Base64.DEFAULT),
             if (expanded.isEmpty()) null else Base64.decode(expanded,Base64.DEFAULT))
         // The encoded record is still inspectable if rendering fails.
-        val png = try { qrPng(Legacy.render(snapshot.first())) } catch (_: Exception) { "" }
+        val png = try { QrSymbol.export(Legacy.render(snapshot.first())) } catch (_: Exception) { "" }
         png + ":" + snapshot.joinToString(":") { encode(it) }
     } catch (_:Exception) {
         ""
-    }
-
-    private fun qrPng(bits:com.google.zxing.common.BitMatrix):String {
-        val px=IntArray(bits.width*bits.height) { if(bits[it%bits.width,it/bits.width]) 0xff172332.toInt() else -1 }
-        val image=Bitmap.createBitmap(px,bits.width,bits.height,Bitmap.Config.ARGB_8888)
-        return ByteArrayOutputStream().use { image.compress(Bitmap.CompressFormat.PNG,100,it); image.recycle(); encode(it.toByteArray()) }
     }
 
     private fun qr(text:String, data:ByteArray?) {

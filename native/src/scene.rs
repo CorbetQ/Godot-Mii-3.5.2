@@ -87,7 +87,9 @@ impl Scene {
             self.backdrop = key;
         }
         let camera = create::camera(cfg, elapsed);
-        if cfg["quality"].as_f64().unwrap_or(2.0) >= 2.0 {
+        if cfg["quality"].as_f64().unwrap_or(2.0) >= 2.0
+            && cfg["style"].as_str().unwrap_or("satin") == "satin"
+        {
             self.renderer.materials(read);
         }
         self.renderer

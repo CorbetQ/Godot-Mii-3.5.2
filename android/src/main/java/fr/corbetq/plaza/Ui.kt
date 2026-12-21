@@ -719,6 +719,36 @@ class Ui(
         return line
     }
 
+    // Keep only the visible invitation, also while a countdown refreshes.
+    private var qrKey: String? = null
+    private var qrTile: Bitmap? = null
+
+    private fun qrImage(modules: Bitmap): View {
+        fun panel(large: Boolean, action: () -> Unit): View {
+            val instruction = if (large) "Fermer le code QR" else "Agrandir le code QR"
+            return LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                background = shape(Color.WHITE, if (large) 0 else 20)
+                if (Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
+                inset(8, 8)
+                addView(QrView(activity, modules, dp(360)),
+                    if (large) size(MATCH_PARENT, 0, 1f) else size())
+                addView(label(instruction, 15, Color.rgb(23, 35, 50)).apply {
+                    gravity = Gravity.CENTER
+                    minHeight = dp(44)
+                }, size())
+                click(instruction, action)
+            }
+        }
+        return panel(false) {
+            val popup = Dialog(activity, android.R.style.Theme_Black_NoTitleBar)
+            popup.setContentView(panel(true) { popup.dismiss() }, ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            popup.setOnDismissListener { if (dialog === popup) dialog = null }
+            dialog = popup
+            popup.show()
+        }
+    }
+
     private fun image(data: JSONObject): View {
         if (data.has("book")) {
             val picture = runCatching { Handbook.illustration(activity, data.getString("book")) }
@@ -744,6 +774,8 @@ class Ui(
                 }
             }
         }
+        val qr = data.optBoolean("qr")
+        if (qr) qrTile?.let { return qrImage(it) }
         val bitmap = runCatching {
             val encoded = data.optString("base64").substringAfter("base64,")
             val bytes = Base64.decode(encoded, Base64.DEFAULT)
@@ -755,6 +787,12 @@ class Ui(
                 bounds.inSampleSize = 2 * bounds.inSampleSize.coerceAtLeast(1)
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         }.getOrNull() ?: return label("Image indisponible", 16, muted)
+        if (qr) {
+            val modules = QrView.compact(bitmap)
+            if (modules !== bitmap) bitmap.recycle()
+            qrTile = modules
+            return qrImage(modules)
+        }
         val view = ImageView(activity)
         view.setImageDrawable(BitmapDrawable(activity.resources, bitmap).apply { isFilterBitmap = false })
         view.adjustViewBounds = true
@@ -806,7 +844,15 @@ class Ui(
         if(!same) expanded=false
         navigation(page.optString("nav"),page.optJSONObject("settings")?.optBoolean("collapse")==true)
         list.removeAllViews()
-        for (entry in page.items()) {
+        val entries = page.items()
+        val activeQr = entries.firstOrNull { it.optBoolean("qr") }?.optString("base64")
+        if (activeQr != qrKey) {
+            // Close even on the same route if an invitation expires or changes.
+            if (qrKey != null) dialog?.dismiss()
+            qrKey = activeQr
+            qrTile = null
+        }
+        for (entry in entries) {
             val child = build(entry) ?: continue
             list.addView(child, size().apply {
                 if (list.childCount > 0) topMargin = dp(if (entry.optString("type") == "section") 17 else 9)

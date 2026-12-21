@@ -28,7 +28,8 @@ impl Sun {
         let (key, light) = lighting(cfg);
         Self {
             key,
-            shadows: cfg["shadow"] != false,
+            shadows: cfg["shadow"] != false
+                && matches!(style(cfg["style"].as_str().unwrap_or("")), 0 | 1 | 3 | 6),
             light,
             exposure: num(cfg, "exposure", 1., 0.4, 2.2),
             quality: num(cfg, "quality", 1., 0., 2.) as i32,
@@ -260,7 +261,7 @@ impl Doll {
             let Some(key) = Geometry::fingerprint(&part) else {
                 continue;
             };
-            let Ok(mesh) = Geometry::new(ctx, &part, key) else {
+            let Ok(mesh) = Geometry::upload(ctx, &part, key, near) else {
                 continue;
             };
             let name = part.name.rsplit([':', '/']).next().unwrap_or(&part.name);
@@ -308,7 +309,7 @@ impl Doll {
             } else {
                 0
             };
-            size += part.vertices.len() * 4 + part.indices.len() * 4;
+            size += part.vertices.len() * 4 + (part.indices.len() + mesh.n64_count as usize) * 4;
             if !near {
                 part.normal = None;
                 part.orm = None;
@@ -390,7 +391,7 @@ impl Doll {
                 blend = true;
             }
             let tile = s.tile.filter(|&i| {
-                sun.quality == 2 && sun.style < 7 && tiles.is_some_and(|t| t[i].is_some())
+                sun.quality == 2 && sun.style == 0 && tiles.is_some_and(|t| t[i].is_some())
             });
             unit(ctx, 4, tile.and_then(|i| tiles.as_ref()?[i]));
             ctx.uniform_1_i32(p.loc("surface_id"), tile.map_or(-1, |i| i as i32));
@@ -407,8 +408,7 @@ impl Doll {
             ctx.uniform_1_i32(p.loc("kind"), s.kind);
             ctx.uniform_4_f32_slice(p.loc("tint"), &s.tint);
             ctx.uniform_2_f32(p.loc("material"), s.rough, s.metal);
-            ctx.bind_vertex_array(Some(s.mesh.vao));
-            ctx.draw_elements(gl::TRIANGLES, s.mesh.count, gl::UNSIGNED_INT, 0);
+            s.mesh.draw_actor(ctx, sun.style);
         }
         ctx.bind_vertex_array(None);
         ctx.disable(gl::BLEND);
@@ -427,6 +427,7 @@ impl Doll {
 
 pub(super) struct Square {
     sheet: Sheet,
+    sheet_look: (i32, bool),
     cache: model::Cache,
     town: town::Town,
     batch: Batch,
@@ -486,6 +487,7 @@ impl Square {
         };
         Ok(Self {
             sheet,
+            sheet_look: (-1, false),
             cache: Default::default(),
             town,
             doll,
@@ -604,8 +606,14 @@ impl Square {
         list: &[Visible],
         world: &World,
         read: &dyn Fn(&str) -> Option<Vec<u8>>,
-        quality: i32,
+        lighting: Sun,
     ) {
+        let quality = lighting.quality;
+        let look = (lighting.style, quality == 0);
+        if self.sheet_look != look {
+            self.sheet_look = look;
+            self.sheet.ready.fill(false);
+        }
         self.pending = false;
         self.tick += 1;
         let start = Instant::now();
@@ -617,7 +625,9 @@ impl Square {
                 keep.insert(cell);
                 if let Some(d) = self.models.get_mut(&cell) {
                     d.last = self.tick;
-                    continue;
+                    if self.sheet.ready[cell] {
+                        continue;
+                    }
                 }
             } else if self.sheet.ready[cell] {
                 continue;
@@ -637,8 +647,8 @@ impl Square {
                     key: 1,
                     shadows: false,
                     light: Vec3::new(-0.49, 0.73, 0.59).normalize(),
-                    quality: 1,
-                    style: 0,
+                    quality: quality.min(1),
+                    style: lighting.style,
                     exposure: 1.,
                 };
                 doll.draw(ctx, &self.doll, sun, clip, angle, [0.; 4], &None);
@@ -646,7 +656,9 @@ impl Square {
             }
             if m.near {
                 doll.last = self.tick;
-                self.models.insert(cell, doll);
+                if let Some(old) = self.models.insert(cell, doll) {
+                    old.release(ctx);
+                }
             } else {
                 doll.release(ctx);
             }
@@ -821,7 +833,7 @@ impl Renderer {
                 }
             }
         }
-        if sun.quality == 2 {
+        if sun.quality == 2 && sun.style == 0 {
             self.materials(read)
         }
         let plaza = self.plaza.as_mut().unwrap();
@@ -842,20 +854,9 @@ impl Renderer {
         ctx.enable(gl::DEPTH_TEST);
         ctx.disable(gl::BLEND);
         ctx.disable(gl::CULL_FACE);
-        plaza.warm(ctx, &list, world, read, sun.quality);
+        plaza.warm(ctx, &list, world, read, sun);
 
-        let pixel = sun.style >= 7;
-        let post = sun.quality > 0 && cfg["post"] != false;
-        let cap = if pixel {
-            288. / w.min(h) as f32
-        } else {
-            (1_200_000. / (w as f32 * h as f32)).sqrt()
-        };
-        let size = if post || pixel {
-            [w, h].map(|n| ((n as f32 * cap.min(1.)).round() as i32).max(1))
-        } else {
-            [0, 0]
-        };
+        let size = scene_size(cfg, [w, h], self.max, sun.quality, sun.style, true);
         Self::prepare(ctx, &mut self.scene, size, false);
         Self::prepare(ctx, &mut self.shadow, [0, 0], true);
         let target = self.scene.as_ref().map(|s| s.fbo);

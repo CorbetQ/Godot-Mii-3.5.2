@@ -2,6 +2,7 @@
 precision highp float;
 precision highp int;
 in vec2 uv;
+in float vertexLight;
 in vec3 world,nrm,local,shadow_coord;
 out vec4 color;
 uniform sampler2D albedo,normal_map,orm,detail_map;
@@ -107,10 +108,6 @@ float satin(vec3 n,vec3 h,float rough,float nl){
     float arc=lobe*(.84+.49*lobe*lobe*lobe)*sq(sat(dot(n,h)))*smoothstep(-.19,.47,nl);
     float stripe=dot(n,vec3(-.22,.91,.39))-.72;
     float band=exp2(-sq(stripe)*51.)*sat(n.z);
-    if(style==3)return band;
-    if(style==4)return .98*pow(sat(dot(n,h)),13.);
-    if(style==5)return .47*smoothstep(.12,.79,arc)+.21*band;
-    if(style==6)return .64*arc;
     return mix(arc,band,.32);
 }
 // Two rectangular luminaires, broken by the mullion of the studio window.
@@ -124,27 +121,140 @@ float windows(vec3 r,float rough){
 // Colours are authored in display space for the five low-resolution looks.
 // Keep their light ramps separate from the linear HDR material path.
 vec3 pixelLight(float k){
-    if(style==7){
-        float level=floor(12.*sat(.21+.82*k)+.5)/12.;
-        return mix(vec3(.43,.48,.64),vec3(1.29,1.22,1.13),level);
-    }
     if(style==8)return k<.03?vec3(.63,.53,.56):vec3(1.05,1.,.975);
     if(style==9)return k<-.17?vec3(.49,.43,.70):
         k<.29?vec3(.78,.66,.82):k<.83?vec3(1.,.96,.98):vec3(1.13,1.08,1.04);
     if(style==10)return vec3(k<.08?.54:1.14);
     return vec3(k<-.16?.42:k<.32?.76:1.22);
 }
-vec3 consoleLight(float k,float facing){
-    float rim=(1.-facing)*sq(1.-facing);
-    if(style==6)return mix(vec3(.68,.72,.77),vec3(1.09,1.08,1.07),
-        smoothstep(-.68,.74,k))+vec3(.12,.15,.17)*rim;
-    if(style==4)return mix(vec3(.65,.52,.44),vec3(1.11,1.065,1.02),smoothstep(-.54,.81,k));
-    if(style==5)return mix(vec3(.63,.67,.71),vec3(1.065),
-        .74*smoothstep(-.31,.64,k)+.26*smoothstep(.03,.13,k));
-    return mix(vec3(.56,.47,.53),vec3(1.095,1.04,1.),smoothstep(-.62,.8,k))+vec3(.18,.13,.11)*rim;
+// The RDP interpolates across one triangle of the texel quad, with
+// five fractional bits. Approximate a 32x32 tile (2 KiB in RGBA16).
+// Keep the composited face chart at 256: several small features share it.
+vec4 rdpTexture(){
+    vec2 size=vec2(textureSize(albedo,0));
+    float side=kind==7?256.:32.;
+    float lod=max(0.,ceil(log2(max(size.x,size.y)/side)));
+    size=max(vec2(1.),floor(size*exp2(-lod)));
+    vec2 p=uv*size-.5;
+    vec2 w=floor(fract(p)*32.)/32.;
+    vec2 corner=floor(p)+.5;
+    float dir=1.;
+    if(w.x+w.y>1.){
+        corner+=1.;
+        w=1.-w;
+        dir=-1.;
+    }
+    vec4 a=textureLod(albedo,corner/size,lod);
+    vec4 b=textureLod(albedo,(corner+vec2(dir,0.))/size,lod);
+    vec4 c=textureLod(albedo,(corner+vec2(0.,dir))/size,lod);
+    return a+(b-a)*w.x+(c-a)*w.y;
+}
+
+// Authored in display space, bypassing modern PBR/cloth normal maps.
+// These are approximations of the available stages, not hardware emulation.
+vec3 consoleMaterial(vec3 base, vec3 n){
+    bool hair=kind==2||kind==3;
+    float nl=dot(n,key_dir),facing=sat(n.z);
+    float nh=sat(dot(n,safe(V+key_dir)));
+    float rim=sq(1.-facing);
+    float lit=shade(n);
+    vec3 lamp=light_id==2?vec3(1.09,.92,.78):light_id==3?vec3(.75,.82,1.05):
+              light_id==1?vec3(1.02,1.02,.98):vec3(1.);
+    // The ink is printed over skin. A white gloss here would erase the eyes.
+    if(kind==7)return base*mix(.89,1.,lit)*mix(vec3(1.),lamp,.4);
+    vec3 diffuse, shine=vec3(0.);
+    float pale=smoothstep(.55,1.,max(base.r,max(base.g,base.b)));
+    float fiber=(kind==3?.27:1.)*(1.-.6*pale);
+    if(style==4){
+        // Wii GX: interpolated vertex light and a TEV-like additive gloss.
+        diffuse=mix(vec3(.66,.53,.44),vec3(1.15,1.10,1.04),vertexLight);
+        float gloss=sq(sq(sq(nh)));
+        float weight=hair?.28*fiber:kind==1?.032:kind==4?.096:.18;
+        shine=vec3(1.,.88,.75)*weight*gloss*mix(gloss,1.,.18);
+    }else if(style==5){
+        // PICA200: two compact lighting curves, akin to a diffuse and a
+        // Fresnel lookup. Stronger separation on the 400x240 upper display.
+        float d=.72*smoothstep(-.4,.74,nl)+.28*smoothstep(-.06,.17,nl);
+        diffuse=mix(vec3(.56,.57,.67),vec3(1.10,1.07,1.04),d);
+        float glint=smoothstep(.90,.99,nh);
+        float edge=smoothstep(.05,.70,rim);
+        shine=vec3(.68,.89,1.)*edge*(hair?.16:.11)
+             +vec3(1.,.96,.89)*glint*(hair?.17*fiber:kind==1?.013:.072);
+    }else if(style==3){
+        // Wii U: a warm satin arc across the crown, with stable object-space
+        // grain only inside the reflection. The beard has a much dimmer arc.
+        diffuse=mix(vec3(.59,.47,.54),vec3(1.10,1.045,1.),smoothstep(-.68,.78,nl));
+        if(hair){
+            float d=dot(n,safe(vec3(key_dir.x*.49,.94,.40)))-.72;
+            float band=exp2(-sq(d)*61.)*facing*smoothstep(-.34,.4,nl);
+            float flecks=quality==2?grain(local):0.;
+            shine=vec3(1.,.83,.69)*fiber*(band*(.24+.15*flecks)+.07*sq(nh));
+        }else if(kind==1){
+            diffuse+=vec3(.057,.017,.007)*facing;
+            vec2 q=(vec2(abs(uv.x-.5),uv.y)-vec2(.168,.528))*vec2(11.,16.);
+            diffuse*=1.+vec3(.09,-.13,-.11)*exp2(-dot(q,q))*smoothstep(1.13,1.47,local.y);
+        }else{
+            shine=vec3(.17,.14,.12)*sq(sq(sq(sq(nh))))+vec3(.11)*rim;
+        }
+    }else{
+        // Switch: wider wrap and a clean, neutral studio edge, with broad
+        // softbox reflections on hard surfaces and a restrained hair sheen.
+        diffuse=mix(vec3(.70,.71,.79),vec3(1.074,1.06,1.047),smoothstep(-.81,.73,nl));
+        float hard=kind==5||kind==6||kind==8?1.:0.;
+        shine=vec3(.77,.90,1.)*rim*(.09+.1*hard)
+             +vec3(.98,.96,1.)*sq(sq(sq(nh)))*(hair?.095*fiber:.024+.083*hard);
+        if(hard>.5)shine+=vec3(.18,.22,.24)*windows(reflect(-V,n),.34);
+    }
+    vec3 c=base*diffuse*mix(.72,1.,lit)+shine*lit;
+    return c*lamp*sqrt(exposure);
+}
+// Analytic bands use only the broad geometric normal. Pixel footprint
+// antialiasing keeps the edge sharp without printing cloth grain on skin.
+float band(float x,float cut){
+    float delta=clamp(.65*fwidth(x),.006,.07);
+    return smoothstep(cut-delta,cut+delta,x);
+}
+vec3 illustration(vec3 base, vec3 n){
+    bool hair=kind==2||kind==3;
+    float facing=sat(n.z),nl=dot(n,key_dir),lit=shade(n);
+    vec3 lamp=light_id==2?vec3(1.09,.88,.70):light_id==3?vec3(.68,.77,1.04):
+        light_id==1?vec3(1.025,1.02,.985):vec3(1.);
+    // The mask already has inked lashes, brows and a nose stroke.
+    if(kind==7)return base*mix(vec3(1.),lamp,.45)*mix(.94,1.,lit);
+    float key=nl+(kind==1?.13:0.);
+    float a=band(key,-.21), b=band(key,.24), c=band(key,.77);
+    vec3 low=kind==1?vec3(.74,.53,.58):vec3(.45,.37,.62);
+    vec3 mid=kind==1?vec3(.94,.74,.71):vec3(.76,.67,.87);
+    vec3 bright=vec3(1.035,1.,.992);
+    vec3 tint=mix(mix(low,mid,a),bright,b);
+    tint+=vec3(.084,.065,.044)*c;
+    // Keep cast shadows separate from the terminator.
+    float penumbra=(1.-smoothstep(.65,.94,lit))*smoothstep(.05,.35,nl);
+    tint*=mix(vec3(1.),vec3(.87,.75,.80),penumbra);
+    vec3 rgb=base*tint*lamp;
+    float nh=sat(dot(n,safe(V+key_dir)));
+    vec3 warm=vec3(1.,.83,.56)*lamp;
+    if(hair){
+        // A curved ribbon across the locks with two widths and a centre glint.
+        float arc=abs(dot(n,safe(vec3(key_dir.x*.36,.96,.43)))-.75);
+        float highlight=(1.-band(arc,.092))*.18+(1.-band(arc,.037))*.088;
+        rgb+=warm*(kind==3?.22:1.)*highlight*smoothstep(.57,.84,nh)*facing;
+    }else if(kind==6||kind==8||kind==5){
+        rgb+=warm*(.16*band(nh,.91)+.26*band(nh,.973));
+    }else if(kind==4){
+        rgb+=vec3(.052,.058,.096)*band(nh,.94);
+    }else if(kind==1){
+        vec2 q=(vec2(abs(uv.x-.5),uv.y)-vec2(.168,.528))*vec2(11.,16.);
+        float cheek=exp2(-dot(q,q))*smoothstep(1.13,1.47,local.y);
+        rgb*=1.+vec3(.06,-.15,-.10)*cheek;
+    }
+    float back=dot(n,safe(vec3(-key_dir.x,.56,-.44)));
+    float rim=band(back,.32)*(1.-band(facing,.40));
+    rgb+=rim*(light_id==2?vec3(.29,.145,.05):vec3(.11,.18,.26));
+    return rgb*sqrt(exposure);
 }
 void main(){
-    vec4 paint=maps.x!=0?texture(albedo,uv):vec4(1.);
+    vec4 paint=maps.x!=0?(style==7?rdpTexture():texture(albedo,uv)):vec4(1.);
     // The mask's mip chain was built premultiplied. Recover straight colour
     // for the shared source-alpha blend without dark fringes on light ink.
     if(kind==7&&maps.x!=0)paint.rgb=min(paint.rgb/max(paint.a,.0039),vec3(1.));
@@ -158,13 +268,36 @@ void main(){
     vec3 n=safe(nrm);
     // Evaluate screen derivatives outside non-uniform flow control.
     vec3 face=cross(dFdx(world),dFdy(world));
-    if(dot(n,n)<.1 || style==7)n=safe(face.z<0.?-face:face);
-    if(style>=7){
+    if(dot(n,n)<.1)n=safe(face.z<0.?-face:face);
+    if(style==7){
+        if(alpha<.009)discard;
+        // Interpolated RSP lighting on skin. Simulate shared flat face
+        // normals for chunky clothes/hair via the rasterized triangle.
+        float flatLight=sat(.19+.87*dot(safe(face.z<0.?-face:face),key_dir));
+        float light=mix(vertexLight,flatLight,kind==1?.58:kind==7?0.:.87);
+        vec3 c=base*mix(vec3(.41,.44,.60),vec3(1.24,1.17,1.09),light);
+        if(kind==2)c+=vec3(.11,.085,.064)*max(0.,flatLight-.67)*2.;
+        color=vec4(c,alpha);
+        return;
+    }
+    if(style>=3 && style<=6){
+        vec3 c=consoleMaterial(base,n);
+        if(alpha<.009)discard;
+        color=vec4(c,alpha);
+        return;
+    }
+    if(style>=8){
         if(alpha<.009)discard;
         float nl=dot(n,key_dir);
         vec3 c=base*pixelLight(nl);
-        if(style!=7 && kind==2) c+=vec3(.31,.24,.14)*step(.925,dot(n,safe(V+key_dir)));
+        if(kind==2) c+=vec3(.31,.24,.14)*step(.925,dot(n,safe(V+key_dir)));
         color=vec4(c,alpha);
+        return;
+    }
+    if(style==1){
+        vec3 rgb=illustration(base,n);
+        if(alpha<.009)discard;
+        color=vec4(rgb,alpha);
         return;
     }
     bool hd=quality==2;
@@ -198,37 +331,26 @@ void main(){
         return;
     }
     vec3 h=safe(key_dir+V);
-    if(style==1){
-        float band=.42*smoothstep(-.14,-.095,nl)+.58*smoothstep(.40,.445,nl);
-        vec3 c=base*mix(vec3(.65,.56,.63),vec3(1.06,1.03,1.),band)*mix(vec3(1.),direct,.47);
-        if(kind==2)c+=vec3(.19,.15,.11)*smoothstep(.92,.933,dot(n,h));
-        color=vec4(c*mix(.73,1.,lit),alpha);
-        return;
-    }
     vec3 baseLin=unpackColor(base);
     vec3 fill=mix(bounce,sky,sat(.50+.60*n.y));
     float wrap=kind==1?.34:.16;
     float diffuse=sat((nl+wrap)/(1.+wrap));
-    vec3 light=fill*.29+vec3(.042)+direct*(.96*diffuse*lit);
-    if(style>=3){
-        vec3 classic=consoleLight(nl,facing);
-        light=classic*classic*mix(vec3(1.),direct,.59)*mix(.65,1.,lit);
-    }
+    // Contrast the sky fill with a warm key and reflected floor light.
+    vec3 light=fill*.245+vec3(.028,.026,.036)+direct*(1.09*diffuse*lit);
+    light+=bounce*.106*sq(sat(-n.y));
     float back=sat(dot(n,safe(vec3(-key_dir.x,.56,-.44))));
     float kicker=back*(1.-facing);
+    float line=smoothstep(.22,.85,back)*sq(1.-facing);
     if(kind==1){
         // Warm diffusion under grazing light and a soft cool-side fill.
         float scatter=(1.-diffuse*lit)*(.58+.42*facing);
-        if(style==0){
-            light+=vec3(.25,.098,.061)*scatter;
-            light+=vec3(.17,.067,.044)*edge+sky*.062*facing;
-        }
+        light+=vec3(.29,.106,.075)*scatter;
+        light+=vec3(.19,.064,.038)*edge+sky*.048*facing;
         // The two head packs share a face chart. Place the warm bounce just
         // below either eye, independent of the yaw, keeping limbs neutral.
         vec2 q=(vec2(abs(uv.x-.5),uv.y)-vec2(.168,.528))*vec2(11.,16.);
         float cheek=exp2(-dot(q,q))*smoothstep(1.13,1.47,local.y);
-        light*=1.+vec3(.12,-.129,-.134)*cheek;
-        if(style==3)light+=vec3(.09,.046,.017)*facing;
+        light*=1.+vec3(.11,-.155,-.139)*cheek;
     }
     vec3 c=baseLin*light*(1.-metal*.65);
     vec3 refl=vec3(0.);
@@ -237,10 +359,13 @@ void main(){
         // GGX lobe used for skin or metal. Attenuate glints on very pale hair.
         float pale=smoothstep(.65,1.,max(base.r,max(base.g,base.b)));
         float band=satin(n,h,rough,nl)*(1.+micro*.73)*lit;
-        vec3 tintLight=mix(vec3(.103,.082,.062)+.25*baseLin,vec3(.12,.11,.093),pale);
+        vec3 tintLight=mix(vec3(.132,.088,.053)+.32*baseLin,vec3(.12,.11,.093),pale);
         refl=direct*band*tintLight*(kind==3?.21:1.);
         c*=1.+micro*(kind==3?.18:.074);
-        c+=sky*(.009+.13*baseLin)*sat(n.y);
+        c+=sky*(.006+.14*baseLin)*sat(n.y);
+        // Coloured second light on the side opposite the main reflection.
+        float softbox=sq(sq(sat(dot(n,safe(vec3(.91,.42,.13))))));
+        refl+=rim*softbox*(.041+.095*baseLin)*(kind==3?.14:1.);
     }else{
         vec3 f0=mix(vec3(kind==1?.021:.038),baseLin,metal);
         float nh=sat(dot(n,h));
@@ -254,12 +379,12 @@ void main(){
         if(kind==4){
             // Velvet edge on woven cloth, reduced for glossy leather.
             refl*=surface_id==4?.83:.25;
-            c+=(baseLin*.34+sky*.034)*edge*rough;
+            c+=(baseLin*.55+sky*.047)*edge*rough;
         }else if(kind==6||kind==8||metal>.01||surface_id==4){
             vec3 r=reflect(-V,n);
             float pane=windows(r,rough);
             vec3 env=mix(bounce*.17,sky,smoothstep(-.35,.61,r.y));
-            refl+=f0*(.47*env+pane*sky*1.35)*(1.-rough);
+            refl+=f0*(.47*env+pane*sky*1.72)*(1.-rough);
             if(kind==8){
                 // A lens often occupies a single flat polygon. Break up the
                 // reflection with two soft strips moving across its surface.
@@ -273,9 +398,8 @@ void main(){
             }
         }
     }
-    if(style==4)refl*=1.24;
-    if(style==6)refl*=.56;
     c=(c+refl)*occ;
-    c+=rim*kicker*(hair?.24:.21)*(style==4?.4:1.);
+    c+=rim*(kicker*(hair?.16:.23)+line*(hair?.27:.32));
+    c+=direct*(.023*sq(sq(sat(n.y))))*lit;
     color=vec4(display(c),alpha);
 }

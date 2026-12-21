@@ -52,6 +52,47 @@ def tap(tree,label):
             return
     raise RuntimeError(label+" missing: "+str([n.get("content-desc") for n in tree.iter() if n.get("content-desc")]))
 
+def share_qr(share):
+    tap(share, "Code QR")
+    enlarge = "Agrandir le code QR"
+    close = "Fermer le code QR"
+    def control(tree, label):
+        return next((n for n in tree.iter() if n.get("content-desc")==label and
+                     n.get("clickable")=="true" and n.get("package")==package), None)
+    for _ in range(6):
+        if control(dump(), enlarge) is not None:
+            break
+        time.sleep(0.5)
+    tap(shot("partage-qr"), enlarge)
+    panel = control(shot("partage-qr-agrandi"), close)
+    assert panel is not None, "Agrandissement du QR indisponible"
+    # Check the two upper finder patterns on the rendered screen. A title
+    # or a clickable empty image alone must not pass the test.
+    bounds = tuple(map(int, re.findall(r'\d+', panel.get("bounds"))))
+    frame = Image.open(out / "partage-qr-agrandi.png").convert("L").crop(bounds)
+    binary = frame.point(lambda v: 1 if v < 128 else 0).tobytes()
+    for y in range(frame.height):
+        row = binary[y*frame.width:(y+1)*frame.width]
+        runs = list(re.finditer(b"\x01+", row))
+        if len(runs) < 6:
+            continue
+        pitch = len(runs[0][0])
+        if pitch < 3:
+            continue
+        marker = b"\x01"*pitch + b"\x00"*pitch + b"\x01"*(3*pitch) + b"\x00"*pitch + b"\x01"*pitch
+        if row.startswith(marker, runs[0].start()) and row.endswith(marker, 0, runs[-1].end()):
+            assert min(runs[0].start(), frame.width-runs[-1].end()) >= 4*pitch
+            print("QR agrandi", pitch, "px par module")
+            break
+    else:
+        raise AssertionError("Repères du QR absents ou flous")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    assert control(dump(), enlarge) is not None, "Le premier retour doit fermer le zoom"
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    share = dump()
+    assert control(share, "Code QR") is not None, "Retour au partage attendu"
+    return share
+
 def start():
     adb("shell","am","start","-W","-n",package+"/.MainActivity")
     time.sleep(4)
@@ -112,7 +153,7 @@ try:
     tap(home,"Bibliothèque")
     library=shot("bibliotheque")
     tap(library,"Partage")
-    share=shot("partage")
+    share=share_qr(shot("partage"))
     tap(share,"Réglages")
     prefs=shot("reglages")
     tap(prefs,"Graphismes")

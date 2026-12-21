@@ -334,7 +334,11 @@ impl Builder {
                     vec3(0.92, height + 0.18, 0.09),
                     STONE,
                 );
-                let glass = if y > 2. && i % 2 == 0 { LAMP } else { 0x3e7994 };
+                let glass = if y > 2. && i.is_multiple_of(2) {
+                    LAMP
+                } else {
+                    0x3e7994
+                };
                 self.block(o + vec3(x, y, 0.101), vec3(0.77, height, 0.054), glass);
                 self.block(o + vec3(x, y + 0.12, 0.149), vec3(0.81, 0.05, 0.047), STONE);
                 self.block(
@@ -528,6 +532,7 @@ impl Town {
         ctx.uniform_matrix_4_f32_slice(p.loc("lamp"), false, &lamp.to_cols_array());
         ctx.uniform_3_f32_slice(p.loc("key_dir"), &sun.light.to_array());
         ctx.uniform_1_i32(p.loc("light_id"), sun.key);
+        ctx.uniform_1_i32(p.loc("style"), sun.style);
         ctx.uniform_1_i32(p.loc("quality"), sun.quality);
         ctx.uniform_1_i32(p.loc("weather"), weather);
         ctx.uniform_1_f32(p.loc("time"), clock);

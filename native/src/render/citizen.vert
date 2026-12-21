@@ -4,6 +4,9 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec2 st;
 layout(location=3) in vec2 weights;
 out vec2 uv;
+out float vertexLight;
+uniform vec3 key_dir;
+uniform highp int style;
 out vec3 world,nrm,local,shadow_coord;
 uniform mat4 model,clip;
 uniform vec4 action; // leg swing, arm swing, left and right arm raise
@@ -43,5 +46,11 @@ void main(){
     local=position;
     nrm=mat3(model)*n;
     uv=st;
+    vertexLight=0.;
+    if(style==4||style==7){
+        vec3 unitNormal=nrm*inversesqrt(max(dot(nrm,nrm),1.e-16));
+        float diffuse=clamp(.19+.87*dot(unitNormal,key_dir),0.,1.);
+        vertexLight=floor(diffuse*255.+.5)/255.;
+    }
     shadow_coord=vec3(0.);
 }

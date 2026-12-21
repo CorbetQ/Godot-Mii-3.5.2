@@ -45,7 +45,7 @@ pub fn extend(p: &mut Value) {
     let style = STYLES.get(num(&p["console"]) as usize).unwrap_or(&"satin");
     merge_defaults(
         p,
-        json!({"style":style,"power_saver":true,"disk":true,"collapse":false,"light":"studio","post":true,"bloom":true,
+        json!({"style":style,"region":0,"display_mode":0,"ink_width":100,"vibrance":65,"power_saver":true,"disk":true,"collapse":false,"light":"studio","post":true,"bloom":true,
         "ao":p["occlusion"]!=false,"shadow":true,"fxaa":p["smooth"]!=false,"vignette":true,"exposure":100}),
     );
 }
@@ -68,10 +68,13 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
         }
         "light" if LIGHTS.contains(&arg) => p[key] = json!(arg),
         "accent" if ACCENTS.contains(&arg) => p[key] = json!(arg),
-        "haptic" | "quality" | "limit" | "music_level" | "sounds_level" | "exposure" => {
+        "haptic" | "quality" | "limit" | "music_level" | "sounds_level" | "region"
+        | "display_mode" | "ink_width" | "vibrance" | "exposure" => {
             let Ok(n) = arg.parse::<i64>() else { return };
             let value = match key {
                 "haptic" | "quality" | "limit" => n.clamp(0, 2),
+                "region" | "display_mode" => n.clamp(0, 1),
+                "ink_width" => n.clamp(0, 200),
                 "exposure" => n.clamp(50, 150),
                 _ => n.clamp(0, 100),
             };
@@ -87,6 +90,10 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
                 ("quality", json!(1)),
                 ("light", json!("studio")),
                 ("exposure", json!(100)),
+                ("region", json!(0)),
+                ("display_mode", json!(0)),
+                ("ink_width", json!(100)),
+                ("vibrance", json!(65)),
             ] {
                 p[k] = v;
             }
@@ -191,6 +198,21 @@ pub fn screen(s: &Value) -> Value {
                         .map(|(&l, k)| chosen(button(l, "pref.style", k), p["style"] == k))
                         .collect(),
                 ),
+            ]);
+            let look = p["style"].as_str().unwrap_or("satin");
+            match look {
+                "wii" | "n64" | "nes" | "snes" => items.extend([
+                    section("Format vidéo"),
+                    pick("region",&["NTSC · 60 Hz","PAL · 50 Hz"]),
+                    note("Adapte la hauteur de l’image à la région. La cadence du téléphone reste indépendante."),
+                ]),
+                "wiiu" | "switch" => items.extend([
+                    section("Écran de référence"),
+                    pick("display_mode",&[if look=="wiiu" {"GamePad"}else{"Portable"},"Téléviseur"]),
+                ]),
+                _=>{}
+            }
+            items.extend([
                 section("Éclairage"),
                 tabs(
                     ["Verrière", "Jour", "Soleil couchant", "Nuit"]
@@ -206,16 +228,42 @@ pub fn screen(s: &Value) -> Value {
                     150,
                     "pref.exposure",
                 ),
-                opt("shadow", "Ombres"),
-                opt("post", "Post-traitement"),
             ]);
-            if p["post"] == true {
-                items.extend([
-                    opt("bloom", "Halo lumineux"),
-                    opt("ao", "Occlusion ambiante"),
-                    opt("fxaa", "Lissage des contours"),
-                    opt("vignette", "Vignettage"),
-                ]);
+            if matches!(look, "satin" | "cel" | "wiiu" | "switch") {
+                items.push(opt("shadow", "Ombres"));
+            }
+            if matches!(look, "satin" | "cel" | "wiiu" | "switch" | "flat") {
+                items.push(opt("post", "Post-traitement"));
+                if p["post"] == true {
+                    if look == "cel" {
+                        items.push(slider(
+                            "Épaisseur du trait (%)",
+                            num(&p["ink_width"]),
+                            0,
+                            200,
+                            "pref.ink_width",
+                        ));
+                    }
+                    if matches!(look, "satin" | "cel") {
+                        items.push(slider(
+                            "Éclat des couleurs",
+                            num(&p["vibrance"]),
+                            0,
+                            100,
+                            "pref.vibrance",
+                        ));
+                    }
+                    if look == "satin" {
+                        items.extend([
+                            opt("bloom", "Halo lumineux"),
+                            opt("ao", "Occlusion ambiante"),
+                        ]);
+                    }
+                    items.push(opt("fxaa", "Lissage des contours"));
+                    if matches!(look, "satin" | "cel") {
+                        items.push(opt("vignette", "Vignettage"));
+                    }
+                }
             }
             items.extend([
                 section("Fluidité"),

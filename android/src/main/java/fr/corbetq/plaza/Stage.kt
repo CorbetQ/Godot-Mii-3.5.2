@@ -323,12 +323,23 @@ internal class Pictures(private val context:Context) {
         return out
     }
     fun invalidate(){generation++}
-    fun thumb(target:ImageView,button:JSONObject){
+    fun thumb(target:ImageView,button:JSONObject,settings:JSONObject?,limited:Boolean){
         val avatar=button.optJSONObject("avatar")?:return
         val token=generation
         val scene=JSONObject().put("avatar",avatar).put("view",button.optString("view","head"))
             .put("yaw",button.optDouble("yaw",0.0)).put("zoom",button.optDouble("zoom",1.0))
-            .put("quality",1).put("quiet",true).put("post",false).toString()
+            .put("quality", if(limited || settings?.optInt("quality",1)==0) 0 else 1)
+            .put("quiet",true).put("style",settings?.optString("style","satin") ?: "satin")
+            .put("light",settings?.optString("light","studio") ?: "studio")
+            .put("region",settings?.optInt("region",0) ?: 0)
+            .put("display_mode",settings?.optInt("display_mode",0) ?: 0)
+            .put("post",settings?.optBoolean("post",true) != false)
+            .put("fxaa",settings?.optBoolean("fxaa",true) != false)
+            .put("vignette",false)
+            .put("ink_width",settings?.optInt("ink_width",100) ?: 100)
+            .put("vibrance",settings?.optInt("vibrance",65) ?: 65)
+            .put("exposure",(settings?.optInt("exposure",100) ?: 100)/100.0)
+            .toString()
         val bmp=cache.get(scene)
         if(bmp!=null){target.setImageBitmap(bmp);return}
         // The views are populated before the first layout. Queue the request on

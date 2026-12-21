@@ -283,8 +283,20 @@ impl Session {
         }
         if let Some(obj) = page["scene"].as_object_mut() {
             for field in [
-                "limit", "adaptive", "quality", "light", "post", "bloom", "ao", "shadow", "fxaa",
+                "limit",
+                "adaptive",
+                "quality",
+                "light",
+                "post",
+                "bloom",
+                "ao",
+                "shadow",
+                "fxaa",
                 "vignette",
+                "vibrance",
+                "ink_width",
+                "region",
+                "display_mode",
             ] {
                 if !opts[field].is_null() {
                     obj.entry(field).or_insert_with(|| opts[field].clone());
@@ -322,6 +334,41 @@ mod tests {
     }
     fn step(session: &mut Session, a: &str, b: &str) -> Value {
         session.step(a, b, 24 * GIB, 6 * GIB, 1)
+    }
+    #[test]
+    fn graphics_controls_survive_navigation_and_restore_defaults() {
+        let root = folder("graphic-controls");
+        let mut s = Session::open(&root).unwrap();
+        step(&mut s, "go", "settings");
+        step(&mut s, "pref.tab", "visual");
+        step(&mut s, "pref.style", "cel");
+        let cel = step(&mut s, "pref.ink_width", "240");
+        assert_eq!(cel["scene"]["ink_width"], 200);
+        assert!(cel.to_string().contains("pref.ink_width"));
+        assert_eq!(step(&mut s, "pref.vibrance", "-30")["scene"]["vibrance"], 0);
+        let nes = step(&mut s, "pref.style", "nes");
+        assert!(nes.to_string().contains("pref.region"));
+        assert!(!nes.to_string().contains("pref.ink_width"));
+        assert_eq!(step(&mut s, "pref.region", "1")["scene"]["region"], 1);
+        assert!(step(&mut s, "pref.style", "wiiu")
+            .to_string()
+            .contains("pref.display_mode"));
+        step(&mut s, "pref.display_mode", "1");
+        let mut s = Session::open(&root).unwrap();
+        step(&mut s, "go", "settings");
+        let page = step(&mut s, "pref.tab", "visual");
+        assert_eq!(page["scene"]["display_mode"], 1);
+        assert_eq!(page["scene"]["style"], "wiiu");
+        let page = step(&mut s, "pref.reset_visual", "");
+        for (key, n) in [
+            ("ink_width", 100),
+            ("vibrance", 65),
+            ("region", 0),
+            ("display_mode", 0),
+        ] {
+            assert_eq!(page["scene"][key], n);
+        }
+        fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn saver_preference_survives_restart_and_recovery_requires_confirmation() {

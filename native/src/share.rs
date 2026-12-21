@@ -59,7 +59,7 @@ fn grid(items: Vec<Value>) -> Value {
     json!({"type":"grid","columns":2,"items":items})
 }
 fn image(png: &Value) -> Value {
-    json!({"type":"image","base64":png,"label":"Code QR"})
+    json!({"type":"image","base64":png,"label":"Code QR","qr":true})
 }
 fn effect(s: &mut Value, name: &str, arg: impl ToString) {
     s["effect"] = json!({"action":format!("native.share.{name}"),"arg":arg.to_string()});

@@ -8,11 +8,33 @@ uniform sampler2D scene;
 uniform vec2 texel;
 uniform int style;
 uniform bool ao,bloom,vignette,fxaa;
-uniform float blur;
+uniform float blur,ink_width,vibrance;
+uniform bool crowd;
 const vec3 weights=vec3(.2126,.7152,.0722);
 float luma(vec3 x){return dot(x,weights);}
 float depth(vec2 p){return texture(depth_map,p).r;}
 vec3 sample_rgb(vec2 p){return texture(scene,p).rgb;}
+// Chroma gain with RGB gamut headroom, working on straight colours.
+// The bound is common to all channels to preserve hue near saturation.
+vec3 vivid(vec3 rgb){
+    float y=luma(rgb);
+    vec3 chroma=rgb-y;
+    float hi=max(chroma.r,max(chroma.g,chroma.b));
+    float lo=min(chroma.r,min(chroma.g,chroma.b));
+    float head=min((1.-y)/max(hi,.0001),y/max(-lo,.0001));
+    float strength=mix(.43,.11,smoothstep(.22,.80,hi-lo));
+    float skin=smoothstep(.06,.32,rgb.r-rgb.b)*smoothstep(.02,.13,rgb.g-rgb.b);
+    return rgb+chroma*(min(strength*(1.-.6*skin),max(head-1.,0.))*vibrance);
+}
+// The outline lies on the nearer surface. A sharp texture change alone
+// (brows, glasses, beard, lettering) never creates an extra contour.
+float inkEdge(float z,vec2 stepUV){
+    vec2 dx=vec2(stepUV.x,0.),dy=vec2(0.,stepUV.y);
+    float x=max(depth(uv+dx),depth(uv-dx));
+    float y=max(depth(uv+dy),depth(uv-dy));
+    float cut=crowd?.012:.045;
+    return smoothstep(cut,cut*2.35,max(x,y)-z);
+}
 vec3 smoothEdge(vec3 c){
     vec3 top=sample_rgb(uv+vec2(0.,texel.y));
     vec3 right=sample_rgb(uv+vec2(texel.x,0.));
@@ -45,44 +67,120 @@ vec4 zoomBlur(vec4 center){
     }
     return sum*.0625;
 }
-vec3 retro(ivec2 cell){
-    vec3 c=texelFetch(scene,cell,0).rgb;
-    if(style==7)return floor(c*31.+.5)/31.;
-    float dither=float(((cell.x^cell.y)&1)*2+(cell.y&1))*.25-.375;
-    // Ink the outside of the silhouette on the native pixel grid, before
-    // choosing a palette entry. Interior face masks must retain their colour.
+// Fixed in native texel space. Resizing the viewport must not move the
+// stipple through a sprite or turn edges into a band of new colours.
+float ordered(ivec2 cell){
+    const int bayer[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
+    return (float(bayer[(cell.x&3)+4*(cell.y&3)])-7.5)/16.;
+}
+vec3 straight(vec4 s){
+    return min(s.rgb/max(s.a,1./255.),vec3(1.));
+}
+vec4 n64(ivec2 cell){
+    // avatar.frag already filters materials with the RDP three-point
+    // kernel. Sample the resulting native framebuffer without a second blur.
+    vec4 s=texelFetch(scene,cell,0);
+    // RDP magic square and 16-bit framebuffer colour. Keep the full
+    // coverage channel for the Android compositor.
+    const int magic[16]=int[16](0,6,1,7,4,2,5,3,3,5,2,4,7,1,6,0);
+    float d=(float(magic[(cell.x&3)+4*(cell.y&3)])+.5)*.125;
+    return vec4(floor(straight(s)*31.+d)*(s.a/31.),s.a);
+}
+vec3 nes(vec3 c,ivec2 cell,float d,bool bg){
+    // Four 16x16 attribute palettes, sharing the backdrop entry. Estimate
+    // the local hue once per region from its centre, keeping avatar colours
+    // out of the backdrop at the edge of a moving silhouette.
+    const vec3 ink=vec3(0.,0.,0.);
+    const vec3 paper=vec3(236.,238.,236.);
+    float y=luma(c)+(bg?.085:.044)*d;
+    if(bg){
+        ivec2 anchor=min((cell/16)*16+8,textureSize(scene,0)-1);
+        vec3 h=texelFetch(scene,anchor,0).rgb;
+        if(texelFetch(depth_map,anchor,0).r<.99999)h=vec3(.8,.9,1.);
+        int row=h.r>h.g+.10&&h.b>=h.g-.03?0:
+                h.r>h.b+.06&&h.r>h.g?1:(h.g>h.b+.025?2:3);
+        const vec3 ramps[12]=vec3[12](
+            vec3(92,0,48),vec3(236,106,100),vec3(236,180,176),
+            vec3(60,24,0),vec3(212,136,32),vec3(228,196,144),
+            vec3(0,64,0),vec3(56,204,108),vec3(180,222,120),
+            vec3(0,30,116),vec3(76,154,236),vec3(168,204,236));
+        int shade=y<.29?0:(y<.64?1:2);
+        return (y>.902?paper:ramps[3*row+shade])/255.;
+    }
+    // OBJ layers. Reserve one for facial ink and glints, leaving three
+    // sets of three opaque entries for skin/hair and coloured garments.
+    vec3 outc;
+    float chroma=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+    if(y<.128||chroma<.053){
+        outc=y<.31?ink:(y<.74?vec3(152,150,152):paper);
+    }else if(c.b>c.r||c.g>c.r){
+        outc=c.g>c.b?vec3(40,114,0):(y<.30?vec3(8,76,196):vec3(56,180,204));
+    }else if(c.g<c.b+.022||c.r>c.g*2.7){
+        outc=y<.27?vec3(152,34,32):(y<.54?vec3(236,106,100):vec3(236,88,180));
+    }else{
+        outc=y<.325?vec3(60,24,0):(y<.655?vec3(212,136,32):vec3(228,196,144));
+    }
+    return outc/255.;
+}
+vec3 snes(vec3 c,float d){
+    // Mode 1 inspired 4bpp tile ramps. Fifteen opaque steps per bank,
+    // with cool shadow and warm highlight stops in BGR555 precision.
+    float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));
+    int row;
+    if(hi-lo<.074)row=0;
+    // The violet bounce in pixelLight should stay on the skin ramp.
+    else if(abs(c.r-c.b)<.08&&c.r>c.g&&hi-lo<.25&&hi<.7)row=4;
+    else if(hi==c.r){
+        if(c.b>c.g+.085||c.b>c.r*.92)row=1;
+        else if(c.g<.42*c.r)row=2;
+        else row=c.g>c.b+.31?3:4;
+    }else if(hi==c.g)row=c.b<c.g*.72?5:6;
+    else row=c.r>c.g+.055?1:7;
+    const vec3 body[8]=vec3[8](
+        vec3(14,15,18),vec3(24,7,24),vec3(29,6,9),vec3(30,18,3),
+        vec3(26,14,12),vec3(7,21,5),vec3(3,19,17),vec3(6,13,28));
+    const vec3 top[8]=vec3[8](
+        vec3(31,31,31),vec3(31,27,30),vec3(31,28,25),vec3(31,31,21),
+        vec3(31,30,24),vec3(28,31,18),vec3(24,31,28),vec3(29,31,31));
+    vec3 mid=body[row];
+    float y=luma(c)+d*.022;
+    float pivot=luma(mid)/31.;
+    float level=y<pivot?y/pivot:1.+(y-pivot)/(1.-pivot);
+    float t=floor(clamp(level,0.,2.)*7.+.5)/7.;
+    vec3 rgb=t<1.?mix(vec3(2,1,4),mid,t):mix(mid,top[row],t-1.);
+    if(row==4&&t<1.)rgb.b+=3.*t*(1.-t);
+    return floor(rgb+.5)/31.;
+}
+vec4 retro(ivec2 cell){
+    vec4 s=texelFetch(scene,cell,0);
+    if(s.a<=0.)return vec4(0.);
+    bool bg=texelFetch(depth_map,cell,0).r>=.99999;
     vec2 p=(vec2(cell)+.5)*texel;
-    if(depth(p)>.9999 && min(min(depth(p+vec2(texel.x,0.)),depth(p-vec2(texel.x,0.))),
-                              min(depth(p+vec2(0.,texel.y)),depth(p-vec2(0.,texel.y))))<.9999){
-        c=vec3(.08,.07,.155);
+    // One exterior pixel. Never outline individual eyes, decals or hair.
+    bool edge=bg&&min(min(depth(p+vec2(texel.x,0.)),depth(p-vec2(texel.x,0.))),
+                      min(depth(p+vec2(0.,texel.y)),depth(p-vec2(0.,texel.y))))<.99999;
+    float d=ordered(cell);
+    vec3 c=straight(s);
+    if(style==8)c=edge?vec3(0.):nes(c,cell,d,bg);
+    else if(style==9)c=edge?vec3(2,1,4)/31.:snes(c,d);
+    else if(style==10){
+        const vec3 ink[4]=vec3[4](vec3(11,37,27),vec3(62,99,52),vec3(147,174,59),vec3(222,240,128));
+        int id=int(clamp(floor(luma(c)*3.55+.18+.37*d),0.,3.));
+        c=ink[edge?0:id]/255.;
+    }else{
+        // A dark ground and a luminous contour preserve the red LED
+        // character even in the normally white portrait studio.
+        float y=bg?.40*(1.-luma(c)):luma(c);
+        float level=edge?2.:clamp(floor(y*3.47+.28+.43*d),0.,3.);
+        c=vec3(level/3.,0.,0.);
     }
-    if(style==10){
-        const vec3 ink[4]=vec3[4](vec3(.061,.19,.16),vec3(.19,.38,.215),vec3(.53,.67,.26),vec3(.79,.88,.40));
-        int step_id=int(clamp(floor(luma(c)*3.65+.08+.55*dither),0.,3.));
-        return ink[step_id];
-    }
-    if(style==11)return vec3(clamp(floor(luma(c)*3.6+.55*dither),0.,3.)/3.,0.,0.);
-    if(style==8){
-        const vec3 palette[16]=vec3[16](
-            vec3(.050,.065,.16),vec3(.34,.26,.38),vec3(.70,.46,.38),vec3(.99,.98,.90),
-            vec3(.68,.13,.087),vec3(.98,.31,.14),vec3(1.,.60,.31),vec3(1.,.83,.56),
-            vec3(.145,.21,.65),vec3(.26,.55,.98),vec3(.51,.81,.99),vec3(.30,.64,.20),
-            vec3(.57,.84,.30),vec3(.96,.39,.61),vec3(.50,.29,.69),vec3(.40,.20,.09));
-        vec3 result=palette[0];
-        float best=8.;
-        for(int i=0;i<16;i++){
-            vec3 delta=(c+dither*.079-palette[i])*vec3(.92,1.14,.86);
-            float d=dot(delta,delta);
-            if(d<best){best=d;result=palette[i];}
-        }
-        return result;
-    }
-    return floor(c*31.+.5+dither*.53)/31.;
+    return vec4(c*s.a,s.a);
 }
 void main(){
     if(style>=7){
-        float coverage=texture(scene,uv).a;
-        color=vec4(retro(ivec2(uv/texel))*coverage,coverage);
+        ivec2 size=textureSize(scene,0);
+        ivec2 cell=clamp(ivec2(uv*vec2(size)),ivec2(0),size-1);
+        color=style==7?n64(cell):retro(cell);
         return;
     }
     vec4 center=texture(scene,uv);
@@ -100,14 +198,32 @@ void main(){
         }
     }
     if(bloom&&!moving){
+        // Eight samples across two radii with a soft knee. Only highlights
+        // diffuse, with no bright border on the transparent portrait export.
         vec3 glow=vec3(0.);
-        vec2 r=texel*min(.007/texel.y,10.);
-        for(int i=0;i<6;i++){
-            vec3 tap=sample_rgb(uv+r);
-            glow+=tap*smoothstep(.82,.99,luma(tap));
-            r=mat2(.5,.866,-.866,.5)*r;
+        vec2 r=vec2(1.,0.);
+        float radius=clamp(.012/texel.y,3.,20.);
+        for(int i=0;i<8;i++){
+            bool inner=(i%2)==0;
+            vec3 tap=sample_rgb(uv+texel*r*(radius*(inner?.38:1.)));
+            float energy=.55*luma(tap)+.45*max(tap.r,max(tap.g,tap.b));
+            glow+=tap*tap*smoothstep(.77,1.,energy)*(inner?.17:.08);
+            r=mat2(.7071,.7071,-.7071,.7071)*r;
         }
-        c+=.012*glow*(1.-c)*smoothstep(.14,.66,luma(c));
+        c+=.21*glow*(center.a-c)*smoothstep(.18,.62,luma(c));
+    }
+    if(vibrance>0. && center.a>.0039)c=vivid(clamp(c/center.a,0.,1.))*center.a;
+    if(ink_width>0.&&!moving){
+        float z=depth(uv);
+        if(z<.99999){
+            float radius=clamp((crowd?.0018:.0034)/max(texel.x,texel.y),1.,6.)*ink_width;
+            vec2 stepUV=texel*max(radius,1.);
+            float line=inkEdge(z,stepUV);
+            if(!crowd)line=.62*line+.38*inkEdge(z,stepUV*.73);
+            // An inset, pigmented contour rather than a black halo.
+            vec3 ink=vec3(.041,.032,.088)*center.a+c*vec3(.19,.13,.23);
+            c=mix(c,ink,line*min(1.,radius)*.92);
+        }
     }
     if(vignette){
         vec2 p=uv-.5;

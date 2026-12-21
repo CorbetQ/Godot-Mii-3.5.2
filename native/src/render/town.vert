@@ -7,6 +7,9 @@ out vec3 world,nrm,tint,shade;
 flat out int surface;
 void main(){
     surface=int(data.y)/256;
+    // The packed RGB tags identify the blue glass and brass trim in town.rs.
+    if(data.x==float(0x3e79) && data.y==float(0x94))surface=5;
+    if(data.x==float(0xf5b8) && data.y==float(0x58))surface=6;
     tint=vec3(floor(data.x/256.),mod(data.x,256.),mod(data.y,256.))/255.;
     world=position;
     nrm=normal;

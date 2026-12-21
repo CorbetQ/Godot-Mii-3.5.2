@@ -36,3 +36,4 @@ with zipfile.ZipFile(archive) as z:
 PY
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1
 cargo run --locked --manifest-path ../native/Cargo.toml --example capture -- --assets "$dir/assets" --out "$dir/renders" --size 420x350 --verify --matrix --crowd
+python3 ../native/tests/retro.py --assets "$dir/assets"

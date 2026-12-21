@@ -95,7 +95,11 @@ class MainActivity : Activity() {
         audio.filmSound = clip.sound
         stage=Stage(this,::info,::dispatch)
         ui=Ui(this,stage,::tapped)
-        ui.thumbnail=pictures::thumb
+        ui.thumbnail={ target, button ->
+            val options = last?.optJSONObject("settings")
+            val limited = Budget.limit(saving, hot, options?.optBoolean("power_saver", true) != false)
+            pictures.thumb(target, button, options, limited)
+        }
         setContentView(ui.root)
         ViewCompat.setOnApplyWindowInsetsListener(ui.root){view,insets->
             val pad=insets.getInsets(WindowInsetsCompat.Type.systemBars() or

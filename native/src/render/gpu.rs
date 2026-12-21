@@ -226,20 +226,191 @@ unsafe fn bytes<T: Copy>(values: &[T]) -> &[u8] {
     unsafe { std::slice::from_raw_parts(values.as_ptr().cast(), std::mem::size_of_val(values)) }
 }
 
+// Alternate index range only. Using the source vertices keeps UVs, hard
+// normals, skin weights and the geometry fingerprint intact across style
+// switches. Do not simplify the face: its paint is a separate fitted shell.
+fn n64_indices(p: &crate::Part) -> Vec<u32> {
+    let v = &p.vertices;
+    let count = v.len() / 8;
+    let name = p.name.rsplit([':', '/']).next().unwrap_or(&p.name);
+    if !matches!(
+        name,
+        "hair" | "hat" | "shirt" | "cloth" | "pants" | "shoes" | "hands"
+    ) || !(75..=32768).contains(&count)
+        || p.indices.len() > 1_000_000
+    {
+        return Vec::new();
+    }
+    // Parametric limbs have a duplicated UV seam at vertex 24 of each
+    // ring. Retain the seam and the profile at joints, remove two of
+    // every three longitudinal edges. Check topology before assuming it.
+    if count.is_multiple_of(25)
+        && p.indices.len() == (count / 25 - 1) * 144
+        && p.indices.chunks_exact(6).enumerate().all(|(i, tri)| {
+            let t = (i + i / 24) as u32;
+            tri == [t, t + 1, t + 25, t + 25, t + 1, t + 26]
+        })
+    {
+        let mut out = Vec::with_capacity(p.indices.len() / 3);
+        for tri in p.indices.chunks_exact(18) {
+            let t = tri[0];
+            out.extend_from_slice(&[t, t + 3, t + 25, t + 25, t + 3, t + 28]);
+        }
+        return out;
+    }
+    // Imported meshes can have disconnected locks and UV islands. Only
+    // collapse actual short edges between similarly oriented vertices,
+    // never weld by proximity alone. Protect borders and texture seams.
+    if p.indices.len() < 720 {
+        return Vec::new();
+    }
+    let mut low = glam::Vec3::splat(f32::INFINITY);
+    let mut high = -low;
+    for vertex in v.chunks_exact(8) {
+        let pos = glam::Vec3::from_slice(vertex);
+        low = low.min(pos);
+        high = high.max(pos);
+    }
+    // A tighter budget on hair prevents the scalp from showing through.
+    let radius = (high - low).max_element() / if name == "hair" { 15. } else { 10. };
+    if !radius.is_finite() || radius <= 1e-6 {
+        return Vec::new();
+    }
+    let mut links = vec![0u32; count];
+    // In a closed one-ring every neighbour appears twice.
+    for tri in p.indices.chunks_exact(3) {
+        for j in 0..3 {
+            links[tri[j] as usize] ^= tri[(j + 1) % 3] ^ tri[(j + 2) % 3];
+        }
+    }
+    let mut map: Vec<_> = (0..count as u32).collect();
+    let mut fixed = vec![false; count];
+    for tri in p.indices.chunks_exact(3) {
+        for j in 0..3 {
+            let a = tri[j] as usize;
+            let b = tri[(j + 1) % 3] as usize;
+            if fixed[b] || links[b] != 0 || map[b] != b as u32 || map[a] != a as u32 {
+                continue;
+            }
+            let va = &v[8 * a..];
+            let vb = &v[8 * b..];
+            if glam::Vec3::from_slice(va).distance_squared(glam::Vec3::from_slice(vb))
+                <= radius * radius
+                && glam::Vec3::from_slice(&va[3..]).dot(glam::Vec3::from_slice(&vb[3..])) > 0.80
+                && (va[6] - vb[6]).abs() < 0.19
+                && (va[7] - vb[7]).abs() < 0.19
+            {
+                map[b] = a as u32;
+                fixed[a] = true;
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for tri in p.indices.chunks_exact(3) {
+        let (a, b, c) = (
+            map[tri[0] as usize],
+            map[tri[1] as usize],
+            map[tri[2] as usize],
+        );
+        if a != b && b != c && c != a {
+            out.extend_from_slice(&[a, b, c]);
+        }
+    }
+    if out.len() < 36 || out.len() * 5 > p.indices.len() * 4 {
+        return Vec::new();
+    }
+    out
+}
+
+#[test]
+fn n64_lod_keeps_seams_and_source_geometry() {
+    let mut p = crate::Part {
+        name: "guest:shirt".into(),
+        vertices: vec![0.; 75 * 8],
+        indices: Vec::new(),
+        color: [1.; 4],
+        roughness: 0.8,
+        metallic: 0.,
+        albedo: None,
+        normal: None,
+        orm: None,
+    };
+    for row in 0..2 {
+        for col in 0..24 {
+            let t = row * 25 + col;
+            p.indices
+                .extend_from_slice(&[t, t + 1, t + 25, t + 25, t + 1, t + 26]);
+        }
+    }
+    let key = Geometry::fingerprint(&p).unwrap();
+    let lod = n64_indices(&p);
+    assert_eq!(lod.len() * 3, p.indices.len());
+    assert_eq!(&lod[lod.len() - 6..], &[46, 49, 71, 71, 49, 74]);
+    assert_eq!(Geometry::fingerprint(&p), Some(key));
+    p.name = "shirt".into();
+    assert_eq!(Geometry::fingerprint(&p), Some(key));
+    p.name = "guest:mask".into();
+    assert_ne!(Geometry::fingerprint(&p), Some(key));
+    assert!(n64_indices(&p).is_empty());
+    p.name = "shirt".into();
+    p.indices.swap(0, 1);
+    assert!(n64_indices(&p).is_empty());
+}
+
+#[test]
+fn n64_imported_lod_never_welds_two_disconnected_layers() {
+    let mut p = crate::Part {
+        name: "hair".into(),
+        vertices: Vec::new(),
+        indices: Vec::new(),
+        color: [1.; 4],
+        roughness: 0.8,
+        metallic: 0.,
+        albedo: None,
+        normal: None,
+        orm: None,
+    };
+    const N: u32 = 21;
+    for layer in 0..2 {
+        for row in 0..N {
+            for col in 0..N {
+                let x = col as f32 * 0.05;
+                let y = row as f32 * 0.05;
+                p.vertices
+                    .extend_from_slice(&[x, y, layer as f32 * 0.001, 0., 0., 1., x, y]);
+                if row + 1 < N && col + 1 < N {
+                    let i = layer * N * N + row * N + col;
+                    p.indices
+                        .extend_from_slice(&[i, i + 1, i + N, i + N, i + 1, i + N + 1]);
+                }
+            }
+        }
+    }
+    let lod = n64_indices(&p);
+    assert!(!lod.is_empty() && lod.len() < p.indices.len());
+    assert_eq!(lod, n64_indices(&p));
+    for triangle in lod.chunks_exact(3) {
+        assert!(triangle
+            .iter()
+            .all(|i| i / (N * N) == triangle[0] / (N * N)));
+    }
+}
+
 pub struct Geometry {
     pub key: u64,
     pub vao: gl::VertexArray,
     vertex: gl::Buffer,
     index: gl::Buffer,
     pub count: i32,
+    pub n64_count: i32,
 }
 impl Geometry {
     pub fn fingerprint(p: &crate::Part) -> Option<u64> {
         if p.vertices.is_empty()
-            || p.vertices.len() % 8 != 0
+            || !p.vertices.len().is_multiple_of(8)
             || p.indices.is_empty()
             || p.indices.len() > i32::MAX as usize
-            || p.indices.len() % 3 != 0
+            || !p.indices.len().is_multiple_of(3)
             || p.indices
                 .iter()
                 .any(|&v| v as usize >= p.vertices.len() / 8)
@@ -248,6 +419,15 @@ impl Geometry {
             return None;
         }
         let mut h = DefaultHasher::new();
+        // The extra index range depends on the role of the part. Ignore
+        // actor prefixes so equal meshes can still move between guests.
+        h.write(
+            p.name
+                .rsplit([':', '/'])
+                .next()
+                .unwrap_or(&p.name)
+                .as_bytes(),
+        );
         h.write_usize(p.vertices.len());
         // SAFETY: these are packed f32 and u32 arrays.
         unsafe {
@@ -257,6 +437,14 @@ impl Geometry {
         Some(h.finish())
     }
     pub unsafe fn new(ctx: &gl::Context, p: &crate::Part, key: u64) -> Result<Self, String> {
+        Self::upload(ctx, p, key, false)
+    }
+    pub unsafe fn upload(
+        ctx: &gl::Context,
+        p: &crate::Part,
+        key: u64,
+        near: bool,
+    ) -> Result<Self, String> {
         let vao = ctx.create_vertex_array()?;
         let vertex = ctx
             .create_buffer()
@@ -269,7 +457,13 @@ impl Geometry {
         ctx.bind_buffer(gl::ARRAY_BUFFER, Some(vertex));
         ctx.buffer_data_u8_slice(gl::ARRAY_BUFFER, bytes(&p.vertices), gl::STATIC_DRAW);
         ctx.bind_buffer(gl::ELEMENT_ARRAY_BUFFER, Some(index));
-        ctx.buffer_data_u8_slice(gl::ELEMENT_ARRAY_BUFFER, bytes(&p.indices), gl::STATIC_DRAW);
+        let reduced = if near { n64_indices(p) } else { Vec::new() };
+        if reduced.is_empty() {
+            ctx.buffer_data_u8_slice(gl::ELEMENT_ARRAY_BUFFER, bytes(&p.indices), gl::STATIC_DRAW);
+        } else {
+            let all = [p.indices.as_slice(), reduced.as_slice()].concat();
+            ctx.buffer_data_u8_slice(gl::ELEMENT_ARRAY_BUFFER, bytes(&all), gl::STATIC_DRAW);
+        }
         for (slot, count, offset) in [(0, 3, 0), (1, 3, 12), (2, 2, 24)] {
             ctx.enable_vertex_attrib_array(slot);
             ctx.vertex_attrib_pointer_f32(slot, count, gl::FLOAT, false, 32, offset);
@@ -281,8 +475,18 @@ impl Geometry {
             vertex,
             index,
             count: p.indices.len() as i32,
+            n64_count: reduced.len() as i32,
             key,
         })
+    }
+    pub unsafe fn draw_actor(&self, ctx: &gl::Context, style: i32) {
+        let (count, offset) = if style == 7 && self.n64_count > 0 {
+            (self.n64_count, self.count * 4)
+        } else {
+            (self.count, 0)
+        };
+        ctx.bind_vertex_array(Some(self.vao));
+        ctx.draw_elements(gl::TRIANGLES, count, gl::UNSIGNED_INT, offset);
     }
     pub unsafe fn release(self, ctx: &gl::Context) {
         ctx.delete_vertex_array(self.vao);

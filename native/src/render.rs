@@ -93,6 +93,49 @@ fn style(s: &str) -> i32 {
         _ => 0,
     }
 }
+// Active area of a representative mode, in square logical pixels. For a
+// phone, inscribe the camera in that area instead of stretching its output.
+// PAL selects the taller picture only, never the Android refresh rate.
+fn raster(cfg: &Value, look: i32) -> Option<[i32; 2]> {
+    let pal = cfg["region"] == 1;
+    let tv = cfg["display_mode"] == 1;
+    Some(match look {
+        3 | 6 if tv => [1920, 1080],
+        3 => [854, 480],
+        4 => [640, if pal { 528 } else { 480 }],
+        5 => [400, 240],
+        6 => [1280, 720],
+        7 => [320, if pal { 288 } else { 240 }],
+        8 => [256, if pal { 240 } else { 224 }],
+        9 => [256, if pal { 239 } else { 224 }],
+        10 => [160, 144],
+        11 => [384, 224],
+        _ => return None,
+    })
+}
+fn scene_size(
+    cfg: &Value,
+    viewport: [i32; 2],
+    max: i32,
+    quality: i32,
+    look: i32,
+    crowd: bool,
+) -> [i32; 2] {
+    let [w, h] = viewport.map(|n| n.max(1) as f32);
+    let post = quality > 0 && cfg["post"] != false;
+    let scale = if let Some([x, y]) = raster(cfg, look) {
+        (x as f32 / w).min(y as f32 / h).min(1.)
+    } else if !post {
+        return [0, 0]; // direct framebuffer, no post pass
+    } else if quality == 2 && !crowd {
+        1.5
+    } else {
+        1.
+    };
+    let budget = if crowd { 1_200_000. } else { 3_400_000. };
+    let cap = (budget / (w * h)).sqrt().min(max as f32 / w.max(h));
+    [w, h].map(|n| ((n * scale.min(cap)).round() as i32).max(1))
+}
 fn num(cfg: &Value, name: &str, default: f32, min: f32, max: f32) -> f32 {
     cfg[name]
         .as_f64()
@@ -307,7 +350,7 @@ impl Renderer {
             let mesh = if let Some(i) = retired.iter().position(|m| m.mesh.key == key) {
                 retired.swap_remove(i).mesh
             } else {
-                let Ok(m) = Geometry::new(ctx, p, key) else {
+                let Ok(m) = Geometry::upload(ctx, p, key, true) else {
                     continue;
                 };
                 m
@@ -405,34 +448,9 @@ impl Renderer {
         let quality = num(cfg, "quality", 2., 0., 2.) as i32;
         let look = style(cfg["style"].as_str().unwrap_or(""));
         let option = |name: &str| cfg[name].as_bool().unwrap_or(true);
-        let post = option("post") && quality > 0;
-        let pixel = look >= 7;
-        let scale = if pixel {
-            let short = match look {
-                7 => 288.,
-                8 => 240.,
-                9 => 256.,
-                10 => 160.,
-                _ => 224.,
-            };
-            (short / w.min(h) as f32).min(1.)
-        } else if quality == 2 {
-            1.5
-        } else {
-            1.
-        };
-        // Bound portrait rendering on high-DPI phones. Pixel modes render at
-        // their own grid, avoiding unnecessary high-resolution shading.
-        let cap = (3_400_000. / (w as f32 * h as f32))
-            .sqrt()
-            .min(self.max as f32 / w.max(h) as f32);
-        let size = if post || pixel {
-            [w, h].map(|n| ((n as f32 * scale.min(cap)).round() as i32).max(1))
-        } else {
-            [0, 0]
-        };
+        let size = scene_size(cfg, [w, h], self.max, quality, look, false);
         Self::prepare(ctx, &mut self.scene, size, false);
-        let shadows = quality == 2 && option("shadow") && !pixel && look != 2;
+        let shadows = quality == 2 && option("shadow") && matches!(look, 0 | 1 | 3 | 6);
         Self::prepare(
             ctx,
             &mut self.shadow,
@@ -471,6 +489,7 @@ impl Renderer {
         let p = &self.pipelines[0];
         ctx.use_program(Some(p.id));
         ctx.uniform_1_i32(p.loc("light_id"), camera.key);
+        ctx.uniform_1_i32(p.loc("style"), look);
         ctx.uniform_1_i32(
             p.loc("detail"),
             if cfg["quiet"] == true { 0 } else { quality },
@@ -524,10 +543,7 @@ impl Renderer {
         ctx.uniform_1_i32(p.loc("surface_id"), -1);
         for s in &self.surfaces {
             let tile = s.tile.filter(|&i| {
-                quality == 2
-                    && look != 2
-                    && !pixel
-                    && self.tiles.is_some_and(|tiles| tiles[i].is_some())
+                quality == 2 && look == 0 && self.tiles.is_some_and(|tiles| tiles[i].is_some())
             });
             if tile != selected {
                 selected = tile;
@@ -559,8 +575,7 @@ impl Renderer {
             ctx.uniform_1_i32(p.loc("kind"), s.kind);
             ctx.uniform_4_f32_slice(p.loc("tint"), &s.tint);
             ctx.uniform_2_f32(p.loc("material"), s.rough, s.metal);
-            ctx.bind_vertex_array(Some(s.mesh.vao));
-            ctx.draw_elements(gl::TRIANGLES, s.mesh.count, gl::UNSIGNED_INT, 0);
+            s.mesh.draw_actor(ctx, look);
         }
         ctx.bind_vertex_array(None);
         ctx.depth_mask(true);
@@ -586,11 +601,24 @@ impl Renderer {
             ctx.uniform_1_i32(p.loc("depth_map"), 1);
             ctx.uniform_2_f32(p.loc("texel"), 1. / sw as f32, 1. / sh as f32);
             ctx.uniform_1_i32(p.loc("style"), look);
+            let ink = if post && look == 1 {
+                num(cfg, "ink_width", 100., 0., 200.) * 0.01
+            } else {
+                0.
+            };
+            ctx.uniform_1_f32(p.loc("ink_width"), ink);
+            let vivid = if post && look <= 1 {
+                num(cfg, "vibrance", 65., 0., 100.) * 0.01
+            } else {
+                0.
+            };
+            ctx.uniform_1_f32(p.loc("vibrance"), vivid);
+            ctx.uniform_1_i32(p.loc("crowd"), cfg["crowd"].is_object() as i32);
             for (name, flag) in [
-                ("ao", quality == 2),
-                ("bloom", quality == 2),
-                ("vignette", true),
-                ("fxaa", true),
+                ("ao", quality == 2 && look == 0),
+                ("bloom", quality == 2 && look == 0),
+                ("vignette", look <= 1),
+                ("fxaa", look <= 2 || look == 3 || look == 6),
             ] {
                 ctx.uniform_1_i32(p.loc(name), (post && !pixel && flag && option(name)) as i32);
             }
@@ -631,6 +659,46 @@ impl Renderer {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn raster_is_shared_by_the_plaza_and_portraits() {
+        for crowd in [false, true] {
+            let size = |look, region, mode| {
+                scene_size(
+                    &json!({"region":region,"display_mode":mode,"post":false}),
+                    [1200, 1200],
+                    4096,
+                    1,
+                    look,
+                    crowd,
+                )
+            };
+            for (look, ntsc, pal) in [
+                (3, 480, 480),
+                (4, 480, 528),
+                (5, 240, 240),
+                (6, 720, 720),
+                (7, 240, 288),
+                (8, 224, 240),
+                (9, 224, 239),
+                (10, 144, 144),
+                (11, 224, 224),
+            ] {
+                assert_eq!(size(look, 0, 0), [ntsc; 2]);
+                assert_eq!(size(look, 1, 0), [pal; 2]);
+            }
+            assert_eq!(size(6, 0, 1), [1080; 2]);
+            assert_eq!(size(0, 0, 0), [0; 2]);
+            assert_eq!(
+                scene_size(&json!({}), [1280, 720], 4096, 0, 10, crowd),
+                [160, 90]
+            );
+            assert_eq!(
+                scene_size(&json!({}), [720, 1280], 4096, 2, 7, crowd),
+                [135, 240]
+            );
+        }
+    }
 
     fn person(y: f32) -> Bounds {
         Bounds {
