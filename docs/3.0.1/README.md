@@ -18,6 +18,10 @@ Ces images proviennent du moteur Rust sur Mesa en rendu logiciel. Le test utilis
 
 Le [simulateur](../../native/src/crowd.rs) suit les déplacements à pas fixes et limite les recherches aux voisins. La sélection conserve l’identité de chaque habitant. En plan large, le [moteur](../../native/src/render/square.rs) prépare progressivement une planche de portraits à partir des modèles. Les dessins des personnages lointains et de leurs ombres sont regroupés. Les plus proches passent en 3D articulée. Selon la qualité, jusqu’à trois, six ou neuf modèles détaillés peuvent être visibles. L’ouverture initiale d’une grande place peut être lente. Les changements de caméra réutilisent les portraits déjà calculés.
 
+![Loupe dans la grande place, 49 habitants visibles](crowd-closer.png)
+
+Au zoom, les Mii en périphérie restent des portraits. Avec 500 apparences, les cases de 64 × 112 pixels se cadrent individuellement sur le modèle et ses accessoires. Un tampon de profondeur partagé évite de stocker la profondeur des 500 images. L’ensemble de la planche utilise moins de 14 Mio hors structures et pilotes.
+
 ## Cinéma et musique
 
 Dans **Cinéma → Ajouter une voix ou un son**, utilise le dictaphone ou importe un extrait. Règle son volume, choisis qui parle et vérifie le montage en préécoute. Les lèvres réagissent au niveau de la piste. Le son traverse les coupes, la musique de fond s’interrompt pendant la préécoute et l’export MP4 comprend une piste AAC quand un extrait est présent. Les projets à trois plans gardent leur montage. Comme en 2.x, l’extrait personnel est écarté à la sortie du Cinéma. Le GIF reste muet.
@@ -34,6 +38,8 @@ Dans **Réglages → Musique et sons → Reprendre la musique d’origine**, la 
 
 La lumière suit l’orientation des cheveux. Le grain s’atténue avec la distance. La barbe et les montures retrouvent leurs textures, les sourcils clairs des contours adoucis et la peau un éclairage indirect plus chaud. Les profils Wii, 3DS, Wii U et Switch ont chacun une courbe d’éclairage distincte. En Élevé, le shader calcule les reflets GGX, l’occlusion de contact et les ombres filtrées. Pendant le flou du zoom, les traitements coûteux de finition sont suspendus. Éco privilégie les aplats.
 
+Les neuf styles de consoles changent aussi les couleurs, la forme des commandes et le traitement des icônes de l’interface. Les QR restent lisibles. Les habillages reprennent des caractéristiques visuelles des machines, sans reproduire leurs contraintes matérielles à l’identique.
+
 ## Autres parcours rétablis
 
 | Parcours | Fonctions |
@@ -41,9 +47,11 @@ La lumière suit l’orientation des cheveux. Le grain s’atténue avec la dist
 | Atelier et Dressing | Retour à la catégorie et au cadrage précédents, réinitialisation avec annulation, miroir, remplissage, motifs depuis une photo, tenue aléatoire et nettoyage des pièces 3D inutilisées |
 | Bibliothèque et création | Groupes, Fusion réglable, records, placement et orientation des acteurs, légendes, 24 gestes à ralentir ou figer |
 | Partage | PlazaPass sur le même Wi-Fi, captures Wii et Switch avec Console2Mii, création, jeu et échange de packs de mèmes. L’ajout à la bibliothèque exige une confirmation |
-| Réglages et aide | Barre rétractable, cache des portraits, copies locales avant migration ou restauration, recherche parmi 31 outils, 13 guides pratiques et 5 guides techniques illustrés exportables en PDF |
+| Réglages et aide | Barre rétractable, apparitions animées QR et Face2Mii, cache des portraits, copies locales avant migration ou restauration, recherche parmi 31 outils, 13 guides pratiques et 5 guides techniques illustrés exportables en PDF |
 
 ## Batterie et mesures
+
+Les plafonds de 30, 60 ou 120 images par seconde s’appliquent aux rotations tactiles. La résolution adaptative ajuste les aperçus animés après une charge prolongée, avec une baisse plus rapide que la remontée. Les photos et vidéos exportées gardent la résolution choisie.
 
 **Réglages → Graphismes → Suivre l’économiseur de batterie** est activé par défaut. Quand Android signale l’économie d’énergie, la scène passe en Éco et la place vise huit images par seconde. Si tu désactives ce réglage, ton profil reste actif. La protection thermique indépendante continue de réduire la charge en cas de chauffe. Quelle que soit l’option, les scènes fixes se redessinent sur demande, les mouvements s’arrêtent lors de la mise en arrière-plan et le déplacement de caméra seul ne provoque aucune écriture de la bibliothèque.
 
@@ -51,7 +59,7 @@ La lumière suit l’orientation des cheveux. Le grain s’atténue avec la dist
 |---|---|
 | [Simulation de 500 Mii](simulation.txt), médiane de cinq séries de 120 secondes simulées, temps CPU du fil | 1,63 ms par seconde simulée en Élevé, 0,65 ms en économie, hors GPU et Android |
 | [Assemblage des modèles](assemblage.txt), médiane de trois séries de 48 poses | 4,25 ms avec les ressources en cache, 2,80 ms avec le masque du visage réutilisé. Chaque pose produit le même GLB sur les trois parcours |
-| [500 apparences distinctes](place.txt), Mesa logiciel, 420 × 350 | Première préparation progressive en 157 passes pendant une compilation concurrente. Retour à la vue large en une passe |
+| [500 apparences distinctes](place.txt), Mesa logiciel, 720 × 480, deux fils d’exécution | Première préparation progressive en 119 passes, soit 5,84 s sur cet hôte. Retour à la vue large en une passe |
 
 Ces mesures isolent des calculs. Elles ne donnent pas la consommation électrique du Galaxy S25 FE. Pour la mesurer, [power.py](../../android/power.py) relève le compteur du téléphone entier hors charge. Répéter chaque parcours à luminosité, température initiale et réseau comparables. Mesurer séparément l’accueil, les promenades et l’export vidéo. La réception avec deux téléphones, le microphone physique et la température après une utilisation prolongée restent à contrôler sur matériel.
 

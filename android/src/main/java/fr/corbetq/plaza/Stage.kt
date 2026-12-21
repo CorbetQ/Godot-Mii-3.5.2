@@ -37,7 +37,7 @@ internal object Bridge {
 internal class Stage(context:Context, private val error:(String)->Unit, private val action:(String,String)->Unit) : GLSurfaceView(context), GLSurfaceView.Renderer {
     data class Shot(val spec:String, val time:Float)
     private data class Frame(val spec:String,val started:Long,val duration:Double,val loop:Boolean,
-        val crowd:Boolean,val live:Boolean,val transitionUntil:Long,val interval:Long)
+        val crowd:Boolean,val live:Boolean,val transitionUntil:Long,val interval:Long,val budget:FrameBudget)
     private var rendered:String?=null
     private var pressY=0f
     private val slop=ViewConfiguration.get(context).scaledTouchSlop
@@ -87,6 +87,9 @@ internal class Stage(context:Context, private val error:(String)->Unit, private 
     private var base=0f
     private var moving=false
     private var cap=960
+    private var budget=FrameBudget(60,false)
+    private var lastGesture=0L
+    private val rotation=Runnable { if(suspended<0 && frame!=null && isShown) requestRender() }
     private var ready=false
     private var w=0
     private var h=0
@@ -116,7 +119,12 @@ internal class Stage(context:Context, private val error:(String)->Unit, private 
         val cfg=JSONObject(scene)
         cfg.put("yaw",cfg.optDouble("yaw",0.0)+angle)
         frame=old.copy(spec=cfg.toString())
-        requestRender()
+        val now=SystemClock.uptimeMillis()
+        removeCallbacks(rotation)
+        if(now>=lastGesture+budget.gestureInterval){
+            lastGesture=now
+            requestRender()
+        }else postDelayed(rotation,lastGesture+budget.gestureInterval-now)
     }
     override fun onSizeChanged(w:Int,h:Int,ow:Int,oh:Int){
         super.onSizeChanged(w,h,ow,oh)
@@ -124,7 +132,7 @@ internal class Stage(context:Context, private val error:(String)->Unit, private 
     }
     private fun resize(w:Int,h:Int){
         if(w<=0||h<=0) return
-        val scale=min(1f,cap.toFloat()/max(w,h))
+        val scale=min(1f,cap.toFloat()/max(w,h))*budget.percent/100f
         holder.setFixedSize(max(1,(w*scale).roundToInt()),max(1,(h*scale).roundToInt()))
     }
     private var key=""
@@ -132,12 +140,21 @@ internal class Stage(context:Context, private val error:(String)->Unit, private 
         val input=cfg?.toString().orEmpty()
         if(scene==input && route==key)return
         removeCallbacks(next)
+        removeCallbacks(rotation)
+        val switched=route!=key
         if(route!=key || (scene.isNotEmpty() && cfg!=null && JSONObject(scene).optDouble("yaw",0.0)!=cfg.optDouble("yaw",0.0)))angle=0f
         key=route
         scene=input
         if(cfg==null){frame=null;return}
         val limit=when(cfg.optInt("quality",1)){0->640;1->960;else->1536}
-        if(cap!=limit){cap=limit;resize(width,height)}
+        val fps=if(cfg.optBoolean("saving"))30 else when(cfg.optInt("limit",1)){0->30;2->120;else->60}
+        val canScale=cfg.optBoolean("adaptive",true) && (
+                cfg.optJSONObject("crowd")?.optBoolean("live")==true || cfg.optJSONObject("track")!=null)
+        if(switched || cap!=limit || budget.fps!=fps || budget.adaptive!=canScale) {
+            budget=FrameBudget(fps,canScale)
+            cap=limit
+            resize(width,height)
+        }
         val track=cfg.optJSONObject("track")
         val crowd=cfg.optJSONObject("crowd")
         val previous=frame
@@ -145,7 +162,7 @@ internal class Stage(context:Context, private val error:(String)->Unit, private 
         val start=if(keepTime || (crowd!=null && previous?.crowd==true))previous?.started else null
         val interval=Budget.interval(cfg.optInt("quality",1),cfg.optBoolean("saving"),crowd!=null)
         frame=Frame(input,start ?: now,track?.optDouble("duration",0.0)?:0.0,track?.optBoolean("loop")?:false,
-            crowd!=null,crowd?.optBoolean("live")==true,if(crowd!=null) now+580 else 0L,interval)
+            crowd!=null,crowd?.optBoolean("live")==true,if(crowd!=null) now+580 else 0L,interval,budget)
         if(angle!=0f) updateView() else requestRender()
     }
     override fun onSurfaceCreated(gl:GL10?,config:EGLConfig?){
@@ -175,12 +192,17 @@ internal class Stage(context:Context, private val error:(String)->Unit, private 
         if(f===frame && Budget.nextFrame(result==2,f.live,now<f.transitionUntil,f.duration,f.loop,elapsed)){
             removeCallbacks(next)
             val interval=if(now<f.transitionUntil && f.interval<100L) 40L else f.interval
-            postDelayed(next,max(8L,interval-(SystemClock.uptimeMillis()-now)))
+            val cost=SystemClock.uptimeMillis()-now
+            if (result==1 && now>=f.transitionUntil && f.budget.sample(cost, interval)) {
+                post { if(frame?.budget===f.budget && suspended<0) resize(width,height) }
+            }
+            postDelayed(next,max(8L,interval-cost))
         }
     }
     override fun onPause(){
         suspended=SystemClock.uptimeMillis()
         removeCallbacks(next)
+        removeCallbacks(rotation)
         super.onPause()
     }
     override fun onResume(){

@@ -200,6 +200,9 @@ fn layout(s: &Value) -> Value {
         "share.face" => {
             title = "Face2Mii";
             subtitle = "Sur cet appareil · hors ligne".into();
+            if s["face_busy"] == true || s["arrival"]["kind"] == "face_error" {
+                scene = json!({"avatar":s["avatar"],"view":"head","height":236});
+            }
             if s["face_busy"] == true {
                 items.push(line("Analyse des traits du visage…"))
             } else {
@@ -554,8 +557,13 @@ fn event(s: &mut Value, kind: &str, arg: &str) {
         }
         "face_busy" | "face_ready" | "face_error" | "face_cancel" if s["route"] == "share.face" => {
             s["face_busy"] = json!(kind == "face_busy");
+            s["arrival"] = json!({"kind":kind});
+            if kind == "face_busy" && s["db"]["settings"]["motion"] != false {
+                s["arrival"]["photo"] = json!(arg);
+            }
             if kind == "face_ready" {
                 if face::receive(s, arg).is_none() {
+                    s["arrival"]["kind"] = json!("face_error");
                     toast(s, "Le portrait n’a pas pu être reconnu.")
                 }
             } else if kind == "face_error" {
@@ -564,6 +572,9 @@ fn event(s: &mut Value, kind: &str, arg: &str) {
         }
         "avatar" | "code" | "extra_animation" | "extra_look" | "ver3" | "switch2" | "uds" => {
             if let Some(bundle) = codec::incoming(kind, arg) {
+                if matches!(kind, "code" | "ver3" | "switch2") && bundle["kind"] == "mii" {
+                    s["arrival"] = json!({"kind":"qr"});
+                }
                 s["incoming"] = bundle;
                 app::navigate(s, "share.preview")
             } else {

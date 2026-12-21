@@ -57,16 +57,16 @@ impl Batch {
             .inspect_err(|_| ctx.delete_vertex_array(vao))?;
         ctx.bind_vertex_array(Some(vao));
         ctx.bind_buffer(gl::ARRAY_BUFFER, Some(buffer));
-        for n in 0..3 {
+        for n in 0..4 {
             ctx.enable_vertex_attrib_array(n);
-            ctx.vertex_attrib_pointer_f32(n, 4, gl::FLOAT, false, 48, 16 * n as i32);
+            ctx.vertex_attrib_pointer_f32(n, 4, gl::FLOAT, false, 64, 16 * n as i32);
             ctx.vertex_attrib_divisor(n, 1);
         }
         ctx.bind_vertex_array(None);
         ctx.bind_buffer(gl::ARRAY_BUFFER, None);
         Ok(Self { vao, buffer })
     }
-    unsafe fn upload(&self, ctx: &gl::Context, instances: &[[f32; 12]]) {
+    unsafe fn upload(&self, ctx: &gl::Context, instances: &[[f32; 16]]) {
         ctx.bind_vertex_array(Some(self.vao));
         ctx.bind_buffer(gl::ARRAY_BUFFER, Some(self.buffer));
         // SAFETY: arrays of f32 are fully initialized and have no padding.
@@ -85,10 +85,13 @@ impl Batch {
 // wear it. Slots are never assigned according to a transient depth sort.
 struct Sheet {
     target: Target,
+    atlas: gl::Texture,
+    regions: Vec<[f32; 4]>,
+    rows: usize,
     ready: Vec<bool>,
     cells: Vec<usize>,
     cols: usize,
-    tile: i32,
+    tile: [i32; 2],
 }
 impl Sheet {
     fn layout(people: &[Value]) -> (Vec<usize>, usize) {
@@ -103,20 +106,43 @@ impl Sheet {
             .collect();
         (cells, unique.len())
     }
+    fn dimensions(n: usize) -> (usize, usize, [i32; 2]) {
+        let tile = match n {
+            0..=32 => [160, 224],
+            33..=128 => [112, 160],
+            _ => [64, 112],
+        };
+        let cols = ((n.max(1) as f32 * tile[1] as f32 / tile[0] as f32)
+            .sqrt()
+            .ceil() as usize)
+            .min(n.max(1));
+        (cols, n.max(1).div_ceil(cols), tile)
+    }
     unsafe fn new(ctx: &gl::Context, people: &[Value]) -> Result<Self, String> {
         let (cells, n) = Self::layout(people);
-        let cols = (n.max(1) as f32).sqrt().ceil() as usize;
-        let rows = n.max(1).div_ceil(cols);
-        let tile = match n {
-            0..=32 => 192,
-            33..=128 => 128,
-            _ => 64,
-        };
-        let target = Target::new(ctx, [cols as i32 * tile, rows as i32 * tile], false)?;
+        let (cols, rows, tile) = Self::dimensions(n);
+        // Keep only RGBA8 for the entire atlas. One tile-sized depth target
+        // is reused by every resident (under 14 MiB even for 500 looks).
+        let atlas = ctx.create_texture()?;
+        unit(ctx, 0, Some(atlas));
+        ctx.tex_storage_2d(
+            gl::TEXTURE_2D,
+            1,
+            gl::RGBA8,
+            cols as i32 * tile[0],
+            rows as i32 * tile[1],
+        );
+        for key in [gl::TEXTURE_MIN_FILTER, gl::TEXTURE_MAG_FILTER] {
+            ctx.tex_parameter_i32(gl::TEXTURE_2D, key, gl::LINEAR as i32);
+        }
+        let target = Target::new(ctx, tile, false).inspect_err(|_| ctx.delete_texture(atlas))?;
         Ok(Self {
             target,
+            atlas,
             ready: vec![false; n],
+            regions: vec![[0.; 4]; n],
             cols,
+            rows,
             tile,
             cells,
         })
@@ -124,14 +150,42 @@ impl Sheet {
     fn uv(&self, slot: usize) -> [f32; 2] {
         [(slot % self.cols) as f32, (slot / self.cols) as f32]
     }
-    unsafe fn begin(&self, ctx: &gl::Context, slot: usize) {
-        let [x, y] = self.uv(slot).map(|n| self.tile * n as i32);
+    unsafe fn begin(&mut self, ctx: &gl::Context, slot: usize, bounds: Bounds) -> Mat4 {
+        let [w, h] = self.tile;
         ctx.bind_framebuffer(gl::FRAMEBUFFER, Some(self.target.fbo));
-        ctx.enable(gl::SCISSOR_TEST);
-        ctx.scissor(x, y, self.tile, self.tile);
-        ctx.viewport(x, y, self.tile, self.tile);
+        ctx.viewport(0, 0, w, h);
         ctx.clear_color(0., 0., 0., 0.);
         ctx.clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
+        let [x, y, width, height] = Self::frame(bounds, self.tile);
+        self.regions[slot] = [x, y, width, height];
+        Mat4::orthographic_rh_gl(x, x + width, y, y + height, -8., 8.)
+    }
+    // Fit the projected geometry including asymmetric accessories and hats,
+    // leaving a transparent two-texel guard band on all four sides.
+    fn frame(bounds: Bounds, [w, h]: [i32; 2]) -> [f32; 4] {
+        if !bounds.valid() {
+            return [-1.5, -0.15, 3., 3.];
+        }
+        let extent = bounds.extent();
+        let dx = 2. * extent.x / (w - 4) as f32;
+        let dy = 2. * extent.y / (h - 4) as f32;
+        [
+            bounds.lo.x - dx,
+            bounds.lo.y - dy,
+            extent.x + 2. * dx,
+            extent.y + 2. * dy,
+        ]
+    }
+    unsafe fn commit(&mut self, ctx: &gl::Context, slot: usize) {
+        let [u, v] = self.uv(slot);
+        let [w, h] = self.tile;
+        unit(ctx, 0, Some(self.atlas));
+        ctx.copy_tex_sub_image_2d(gl::TEXTURE_2D, 0, u as i32 * w, v as i32 * h, 0, 0, w, h);
+        self.ready[slot] = true;
+    }
+    unsafe fn release(self, ctx: &gl::Context) {
+        self.target.release(ctx);
+        ctx.delete_texture(self.atlas);
     }
 }
 
@@ -159,7 +213,9 @@ fn smaller(texture: &mut Option<crate::Texture>, limit: u32) {
     }
 }
 
+const PORTRAIT_PITCH: f32 = 0.095;
 struct Doll {
+    projected: Bounds,
     pieces: Vec<(Surface, i32, Option<gl::Buffer>)>,
     images: Images,
     joints: [f32; 3],
@@ -198,6 +254,8 @@ impl Doll {
         let mut images = Images::default();
         let mut pieces = Vec::with_capacity(parts.len());
         let mut size = 0;
+        let angle = Mat4::from_rotation_x(PORTRAIT_PITCH);
+        let mut projected = Bounds::empty();
         for (i, mut part) in parts.into_iter().enumerate() {
             let Some(key) = Geometry::fingerprint(&part) else {
                 continue;
@@ -210,6 +268,7 @@ impl Doll {
             let mut bounds = Bounds::empty();
             for v in part.vertices.chunks_exact(8) {
                 bounds.extend(Vec3::from_slice(v));
+                projected.extend(angle.transform_point3(Vec3::from_slice(v)));
             }
             let c = bounds.centre();
             let rig = weights
@@ -281,6 +340,7 @@ impl Doll {
         pieces.sort_by_key(|s| s.0.order);
         Self {
             pieces,
+            projected,
             images,
             joints,
             size,
@@ -377,7 +437,7 @@ pub(super) struct Square {
     key: u64,
     tick: u64,
     pending: bool,
-    instances: Vec<[f32; 12]>,
+    instances: Vec<[f32; 16]>,
 }
 impl Square {
     unsafe fn new(ctx: &gl::Context, world: &World) -> Result<Self, String> {
@@ -418,7 +478,7 @@ impl Square {
         let town = match town::Town::new(ctx, world.radius) {
             Ok(t) => t,
             Err(e) => {
-                sheet.target.release(ctx);
+                sheet.release(ctx);
                 batch.release(ctx);
                 clean();
                 return Err(e);
@@ -442,7 +502,7 @@ impl Square {
     unsafe fn release(self, ctx: &gl::Context) {
         self.town.release(ctx);
         self.batch.release(ctx);
-        self.sheet.target.release(ctx);
+        self.sheet.release(ctx);
         for id in [self.doll.id, self.sprite.id, self.weather.id] {
             ctx.delete_program(id)
         }
@@ -571,9 +631,8 @@ impl Square {
             let avatar = &world.people[m.actor.index];
             let mut doll = Doll::new(ctx, avatar, read, &self.cache, m.near);
             if !self.sheet.ready[cell] {
-                self.sheet.begin(ctx, cell);
-                let angle = Mat4::from_rotation_x(0.095);
-                let clip = Mat4::orthographic_rh_gl(-1.5, 1.5, -0.15, 2.85, -5., 5.);
+                let clip = self.sheet.begin(ctx, cell, doll.projected);
+                let angle = Mat4::from_rotation_x(PORTRAIT_PITCH);
                 let sun = Sun {
                     key: 1,
                     shadows: false,
@@ -583,7 +642,7 @@ impl Square {
                     exposure: 1.,
                 };
                 doll.draw(ctx, &self.doll, sun, clip, angle, [0.; 4], &None);
-                self.sheet.ready[cell] = true;
+                self.sheet.commit(ctx, cell);
             }
             if m.near {
                 doll.last = self.tick;
@@ -623,18 +682,17 @@ impl Square {
         tiles: &Option<[Option<gl::Texture>; TILES.len()]>,
         h: i32,
     ) {
-        let [w, side] = self.sheet.target.size;
         let p = &self.sprite;
         ctx.use_program(Some(p.id));
-        unit(ctx, 0, self.sheet.target.color);
+        unit(ctx, 0, Some(self.sheet.atlas));
         ctx.uniform_1_i32(p.loc("atlas"), 0);
         ctx.uniform_3_f32_slice(p.loc("ambience"), &sun.tint());
         ctx.uniform_matrix_4_f32_slice(p.loc("vp"), false, &vp.to_cols_array());
         ctx.uniform_4_f32(
             p.loc("grid"),
-            self.sheet.tile as f32 / w as f32,
-            self.sheet.tile as f32 / side as f32,
-            0.55 / self.sheet.tile as f32,
+            1. / self.sheet.cols as f32,
+            1. / self.sheet.rows as f32,
+            0.,
             world.pitch,
         );
         self.instances.clear();
@@ -648,6 +706,7 @@ impl Square {
             let [u, v] = self.sheet.uv(m.cell);
             let (lift, lean, arms) = animation(a);
             let highlight = world.selected == Some(a.index);
+            let [x, y, sx, sy] = self.sheet.regions[m.cell];
             let data = [
                 a.position.x,
                 a.position.y,
@@ -661,6 +720,10 @@ impl Square {
                 a.gesture as f32,
                 a.pulse,
                 highlight as i32 as f32,
+                x,
+                y,
+                sx,
+                sy,
             ];
             if m.near && self.models.contains_key(&m.cell) {
                 near.push((m.cell, data, arms));
@@ -852,6 +915,18 @@ mod tests {
             .collect();
         let (_, n) = Sheet::layout(&actors);
         assert_eq!(n, 500);
-        assert!(((n as f32).sqrt().ceil() as i32) * 64 <= 2048);
+        for count in 1..=n {
+            let (cols, rows, [w, h]) = Sheet::dimensions(count);
+            assert!(cols * rows >= count && cols * w as usize <= 2048 && rows * h as usize <= 2048);
+            let mut bounds = Bounds::empty();
+            bounds.extend(Vec3::new(-1.09, -0.032, 0.));
+            bounds.extend(Vec3::new(1.34, 3.55, 0.));
+            let [x, y, sx, sy] = Sheet::frame(bounds, [w, h]);
+            assert!(
+                x < bounds.lo.x && y < bounds.lo.y && x + sx > bounds.hi.x && y + sy > bounds.hi.y
+            );
+        }
+        let (cols, rows, [w, h]) = Sheet::dimensions(n);
+        assert!((cols * rows + 2) * w as usize * h as usize * 4 < 15 * 1024 * 1024);
     }
 }

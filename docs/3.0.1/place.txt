@@ -1,4 +1,4 @@
 llvmpipe (LLVM 19.1.7, 256 bits) · OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
-crowd-unique: 500 visible, 0 models, 500 portraits, warm in 157 passes (11.647171069s), median frame 60.092188ms on this EGL host
-crowd-closer: 53 visible, 6 models, 500 portraits, warm in 6 passes (1.210002375s), median frame 78.583828ms on this EGL host
-crowd-reuse: 500 visible, 3 models, 500 portraits, warm in 1 passes (72.416943ms), median frame 42.24095ms on this EGL host
+crowd-unique: 500 visible, 0 models, 500 portraits, warm in 119 passes (5.836190894s), median frame 28.756572ms on this EGL host
+crowd-closer: 49 visible, 6 models, 500 portraits, warm in 5 passes (532.546185ms), median frame 37.741282ms on this EGL host
+crowd-reuse: 500 visible, 3 models, 500 portraits, warm in 1 passes (26.859988ms), median frame 23.873853ms on this EGL host

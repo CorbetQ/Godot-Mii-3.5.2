@@ -2,8 +2,9 @@
 layout(location=0) in vec4 pivot;     // xyz and yaw
 layout(location=1) in vec4 facing;    // cell, vertical displacement, lean
 layout(location=2) in vec4 state;     // stride, gesture, pulse, highlight
+layout(location=3) in vec4 region; // projected origin and world size
 uniform mat4 vp;
-uniform vec4 grid; // inverse columns, inverse rows, tile border, pitch
+uniform vec4 grid; // inverse columns, inverse rows, unused, pitch
 uniform int pass_id;
 out vec2 uv, atlas_uv;
 flat out vec3 detail;
@@ -20,9 +21,10 @@ void main(){
         // Maintain screen-facing portraits as the camera tilts down.
         float lift=facing.z;
         float tilt=sin(pivot.w)*.025+facing.w;
-        p.x+=((uv.x-.5)*(1.-.077*abs(sin(pivot.w)))+tilt*(uv.y-.18))*3.;
-        p+=up*((uv.y*3.-.15)*mix(1.,cos(grid.w),.63)+lift);
-        atlas_uv=(facing.xy+mix(vec2(grid.z),vec2(1.-grid.z),uv))*grid.xy;
+        vec2 pos=region.xy+uv*region.zw;
+        p.x+=pos.x*(1.-.077*abs(sin(pivot.w)))+tilt*(pos.y-.39);
+        p+=up*(pos.y*mix(1.,cos(grid.w),.63)+lift);
+        atlas_uv=(facing.xy+uv)*grid.xy;
     }else{
         p+=up*(2.70+facing.z+state.z*.06+(uv.y-.5)*.51);
         p.x+=(uv.x-.5)*.64+.29;

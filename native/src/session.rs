@@ -283,7 +283,8 @@ impl Session {
         }
         if let Some(obj) = page["scene"].as_object_mut() {
             for field in [
-                "quality", "light", "post", "bloom", "ao", "shadow", "fxaa", "vignette",
+                "limit", "adaptive", "quality", "light", "post", "bloom", "ao", "shadow", "fxaa",
+                "vignette",
             ] {
                 if !opts[field].is_null() {
                     obj.entry(field).or_insert_with(|| opts[field].clone());
@@ -301,7 +302,7 @@ impl Session {
             obj.entry("exposure")
                 .or_insert_with(|| json!(opts["exposure"].as_f64().unwrap_or(100.) / 100.));
         }
-        for k in ["toast", "effect", "cue"] {
+        for k in ["toast", "effect", "cue", "arrival"] {
             let v = self.state[k].take();
             if !v.is_null() {
                 page[k] = v;

@@ -34,6 +34,11 @@ class Ui(
     private val fonts = activity.assets
     private val bold = Typeface.createFromAsset(fonts, "art/Bold.ttf")
     private val regular = Typeface.createFromAsset(fonts, "art/Regular.ttf")
+    private val monoBold = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+    private var skin: ConsoleSkin? = null
+    private val actionInk get() = skin?.onPrimary ?: Color.WHITE
+    private val boldFace get() = if (skin?.pixel == true) monoBold else bold
+    private val bodyFace get() = if (skin?.pixel == true) Typeface.MONOSPACE else regular
     private val symbols = mutableMapOf<String, Bitmap?>()
     private val config get() = activity.resources.configuration
     private val wide get() = config.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -43,11 +48,11 @@ class Ui(
     private var dark = false
     private var reading = false
     private var contrast = false
-    private val paper get() = if (dark) 0xff19151e.toInt() else 0xfffff9f8.toInt()
-    private val card get() = if (dark) 0xff292330.toInt() else Color.WHITE
-    private val ink get() = if (dark) 0xfffff5f8.toInt() else 0xff302134.toInt()
-    private val muted get() = if (contrast) ink else if (dark) 0xffcbbccf.toInt() else 0xff715e73.toInt()
-    private val edge get() = if (contrast) muted else if (dark) 0xff413746.toInt() else 0xffefe3e6.toInt()
+    private val paper get() = skin?.paper ?: if (dark) 0xff19151e.toInt() else 0xfffff9f8.toInt()
+    private val card get() = skin?.card ?: if (dark) 0xff292330.toInt() else Color.WHITE
+    private val ink get() = skin?.ink ?: if (dark) 0xfffff5f8.toInt() else 0xff302134.toInt()
+    private val muted get() = if (contrast) ink else skin?.muted ?: if (dark) 0xffcbbccf.toInt() else 0xff715e73.toInt()
+    private val edge get() = if (contrast) muted else skin?.edge ?: if (dark) 0xff413746.toInt() else 0xffefe3e6.toInt()
     private var accent = 0xffc41048.toInt()
     private var blush = 0xffffe7ed.toInt()
     private var raspberry = 0xffcb1148.toInt()
@@ -56,6 +61,13 @@ class Ui(
         dark = page.optBoolean("dark")
         reading = page.optBoolean("reading")
         contrast = page.optBoolean("contrast")
+        skin = ConsoleSkin.find(page.optJSONObject("settings")?.optString("style").orEmpty(), dark)
+        skin?.let {
+            accent = if (contrast) it.ink else it.accent
+            blush = it.selected
+            raspberry = it.primary
+            return
+        }
         val hex = page.optString("accent").trimStart('#')
         val raw = if (hex == "e41c36" || hex.length != 6) 0xffd8164e.toInt()
             else runCatching { Color.parseColor("#$hex") }.getOrDefault(0xffd8164e.toInt())
@@ -85,6 +97,7 @@ class Ui(
     private val grip = row()
     private val frame = FrameLayout(activity)
     private val panel = FrameLayout(activity)
+    private val arrival = Arrival(stage)
     private val scroll = ScrollView(activity)
     private val list = column()
     private var pageId = ""
@@ -100,21 +113,39 @@ class Ui(
         middle.addView(scroll)
         frame.addView(panel)
         panel.addView(stage, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        panel.addView(arrival, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         scroll.isVerticalScrollBarEnabled = false
         scroll.addView(list, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
     }
 
     private fun shape(color: Int, radius: Int, stroke: Int? = null, line: Int = 1) =
         GradientDrawable().apply {
-            cornerRadius = dp(radius).toFloat()
-            setColor(color)
-            if (stroke != null) setStroke(dp(line), stroke)
+            val palette = skin
+            cornerRadius = dp(minOf(radius, palette?.radius ?: radius)).toFloat()
+            if (palette?.gloss == true && color == card && stroke != null) {
+                val shade = androidx.core.graphics.ColorUtils.blendARGB(card, edge, .16f)
+                orientation = GradientDrawable.Orientation.TOP_BOTTOM
+                colors = intArrayOf(card, card, shade)
+            } else setColor(color)
+            if (stroke != null) setStroke(dp(if (palette?.pixel == true) maxOf(line, 2) else line), stroke)
         }
 
-    private fun berry(radius: Int) = GradientDrawable(
-        GradientDrawable.Orientation.TL_BR,
-        intArrayOf(raspberry, androidx.core.graphics.ColorUtils.blendARGB(raspberry, Color.BLACK, .09f))
-    ).apply { cornerRadius = dp(radius).toFloat() }
+    private fun berry(radius: Int): GradientDrawable {
+        val palette = skin
+        if (palette != null && !palette.gloss) {
+            return shape(raspberry, radius, if (palette.pixel) ink else null)
+        }
+        val shade = androidx.core.graphics.ColorUtils.blendARGB(raspberry, Color.BLACK, .09f)
+        if (palette != null) {
+            return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(raspberry, raspberry, shade, raspberry)).apply {
+                cornerRadius = dp(minOf(radius,palette.radius)).toFloat()
+                setStroke(dp(1), edge)
+            }
+        }
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(raspberry, shade)).apply { cornerRadius = dp(radius).toFloat() }
+    }
 
     private fun ripple(view: View, surface: Drawable, light: Boolean = false) {
         val shade = if (light) 0x40ffffff else (accent and 0xffffff) or 0x24000000
@@ -127,7 +158,8 @@ class Ui(
             text = value
             textSize = if (reading) sp * 1.16f else sp.toFloat()
             setTextColor(color)
-            typeface = if (heavy) bold else regular
+            typeface = if (heavy) boldFace else bodyFace
+            if (skin?.pixel == true) letterSpacing = -.025f
             includeFontPadding = false
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
@@ -143,7 +175,10 @@ class Ui(
         val bitmap = symbols.getOrPut(name) {
             runCatching { fonts.open("art/rouge/$name.png").use { BitmapFactory.decodeStream(it) } }.getOrNull()
         }
-        setImageBitmap(bitmap)
+        if (skin?.pixel == true && bitmap != null) {
+            val tile = symbols.getOrPut("pixel:$name") { Bitmap.createScaledBitmap(bitmap, 16, 16, true) }
+            setImageDrawable(BitmapDrawable(activity.resources, tile).apply { isFilterBitmap = false })
+        } else setImageBitmap(bitmap)
         setColorFilter(color, PorterDuff.Mode.SRC_IN)
         layoutParams = size(dp(px), dp(px))
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -193,6 +228,9 @@ class Ui(
 
     private fun top(page: JSONObject) {
         header.removeAllViews()
+        // The title bar is the console's primary surface. Clear it when
+        // returning to Satin so reused views never retain a previous skin.
+        header.background = if (skin != null) berry(0) else null
         header.inset(margin, if (wide) 4 else 7)
         val back = page.optBoolean("back", true)
         val home = pageId == "home"
@@ -203,25 +241,26 @@ class Ui(
             control.click("Retour") { send("back", "") }
             header.addView(control, size(dp(48), dp(48)))
         } else {
-            header.addView(icon("brand", 44, Color.WHITE).apply {
+            header.addView(icon("brand", 44, actionInk).apply {
                 background = berry(15)
                 inset(6, 6)
             })
         }
         val copy = column()
-        val title = label(page.optString("title"), if (wide) 21 else if (home) 26 else 23)
+        val title = label(page.optString("title"), if (wide) 21 else if (home) 26 else 23,
+            if (skin != null) actionInk else ink)
         title.limit(2)
         if (Build.VERSION.SDK_INT >= 28) title.isAccessibilityHeading = true
         copy.addView(title)
         val subtitle = page.optString("subtitle")
         val split = if (home) subtitle.split('•', '·', limit = 2) else listOf(subtitle)
-        if (split.first().isNotBlank()) copy.addView(label(split.first().trim(), 13, muted, false).apply { limit(2) })
+        if (split.first().isNotBlank()) copy.addView(label(split.first().trim(), 13, if (skin != null) actionInk else muted, false).apply { limit(2) })
         header.addView(copy, fill().apply { marginStart = dp(12) })
         if (split.size == 2) {
             val badge = row()
             badge.background = shape(card, 20, edge)
             badge.inset(12, 8)
-            badge.addView(icon("star", 20, 0xffe89000.toInt()))
+            badge.addView(icon("star", 20, skin?.accent ?: 0xffe89000.toInt()))
             val count = split.last().trim()
             badge.addView(label(count.substringBefore(" "), 15), size(WRAP_CONTENT).apply { marginStart = dp(6) })
             badge.contentDescription = count
@@ -252,7 +291,7 @@ class Ui(
         footer.visibility = if (active.isEmpty() || (collapsible && !expanded)) View.GONE else View.VISIBLE
         if (active.isEmpty()) return
         footer.setBackgroundColor(card)
-        footer.elevation = dp(5).toFloat()
+        footer.elevation = if (skin?.pixel == true) 0f else dp(5).toFloat()
         footer.inset(4, if (wide) 3 else 5)
         val entries = listOf(
             Triple("home", "home", "Accueil"), Triple("library", "library", "Bibliothèque"),
@@ -267,9 +306,10 @@ class Ui(
             item.gravity = Gravity.CENTER
             item.minimumHeight = dp(if (wide) 48 else 58)
             item.isSelected = current
-            ripple(item, shape(if (current) blush else Color.TRANSPARENT, 18))
+            ripple(item, shape(if (current) blush else Color.TRANSPARENT, 18,
+                if (current && skin != null) accent else null))
             val icon = icon(symbol, if (key == "new") 30 else 24,
-                if (key == "new") if (dark) accent else raspberry else tone)
+                if (key == "new") if (dark || skin != null) accent else raspberry else tone)
             item.addView(icon)
             val text = label(name, 12, tone)
             text.gravity = Gravity.CENTER
@@ -296,6 +336,7 @@ class Ui(
             WRAP_CONTENT, Gravity.CENTER_HORIZONTAL
         )
         list.inset(margin, if (pageId == "home") 8 else 10)
+        arrival.show(page)
         if (spec == null) return
 
         val hero = page.optJSONObject("hero")
@@ -317,7 +358,7 @@ class Ui(
             bottomMargin = dp(extra)
         }
         if (frame.childCount > 1) frame.removeViews(1, frame.childCount - 1)
-        if (panel.childCount > 1) panel.removeViews(1, panel.childCount - 1)
+        if (panel.childCount > 2) panel.removeViews(2, panel.childCount - 2)
         panel.background = shape(blush, 26)
         // Mask the SurfaceView corners even on platforms where the compositor
         // does not support clipToOutline on a separate GL surface.
@@ -394,7 +435,7 @@ class Ui(
             selected -> shape(blush, radius, accent, 2)
             else -> shape(card, radius, edge)
         }
-        val textColor = if (primary) Color.WHITE else if (selected) accent else ink
+        val textColor = if (primary) actionInk else if (selected) accent else ink
         if (enabled && data.optString("action").isNotBlank()) {
             ripple(item, surface, primary)
             item.click(listOf(caption, detail).filter { it.isNotBlank() }.joinToString(", ")) { emit(data) }
@@ -429,7 +470,7 @@ class Ui(
         val graphic = when {
             avatar -> portrait(data, if (vertical) 0 else 48)
             symbol.isEmpty() -> null
-            primary -> icon(symbol, 22, Color.WHITE)
+            primary -> icon(symbol, 22, actionInk)
             compact -> icon(symbol, 21, if (selected) accent else muted)
             shortcut -> chipIcon(symbol, if (narrow) 28 else if (panelDp <= 330) 32 else 36)
             else -> chipIcon(symbol, if (narrow) 34 else 38)
@@ -452,7 +493,7 @@ class Ui(
             if (center) title.gravity = Gravity.CENTER
             copy.addView(title)
             if (detail.isNotEmpty()) {
-                val info = label(detail, 13, if (primary) Color.WHITE else muted, false)
+                val info = label(detail, 13, if (primary) actionInk else if (selected && skin != null) accent else muted, false)
                 if (center) info.gravity = Gravity.CENTER
                 copy.addView(info, size().apply { topMargin = dp(2) })
             }
@@ -593,7 +634,7 @@ class Ui(
 
     private fun toggle(data: JSONObject): View {
         val control = Switch(activity)
-        control.typeface = bold
+        control.typeface = boldFace
         control.text = data.optString("label")
         control.textSize = 16f
         control.setTextColor(ink)
@@ -633,7 +674,7 @@ class Ui(
             layout.inset(20, 20)
             layout.addView(label(title, 20))
             val field = EditText(activity)
-            field.typeface = regular
+            field.typeface = bodyFace
             field.textSize = 18f
             field.contentDescription = title
             field.setTextColor(ink)
@@ -658,7 +699,7 @@ class Ui(
             ripple(cancel, shape(paper, 16))
             cancel.click("Annuler") { popup.dismiss() }
             controls.addView(cancel, size(0, dp(48), 1f))
-            val done = label("Valider", 15, Color.WHITE)
+            val done = label("Valider", 15, actionInk)
             done.gravity = Gravity.CENTER
             ripple(done, berry(16), true)
             done.click("Valider") { submit() }

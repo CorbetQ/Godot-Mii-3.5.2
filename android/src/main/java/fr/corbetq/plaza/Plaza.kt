@@ -423,7 +423,7 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
             try {
                 if(faceRevision.get()!=revision) return@execute
                 val result=Face2Mii(context).analyze(selected.image,selected.face) {
-                    deliverFace("face_busy","")
+                    deliverFace("face_busy",it)
                 }
                 deliverFace("face_ready",result)
             } catch(e:Exception) {

@@ -37,6 +37,7 @@ const FLAGS: &[&str] = &[
     "fxaa",
     "vignette",
     "power_saver",
+    "adaptive",
     "disk",
     "collapse",
 ];
@@ -67,10 +68,10 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
         }
         "light" if LIGHTS.contains(&arg) => p[key] = json!(arg),
         "accent" if ACCENTS.contains(&arg) => p[key] = json!(arg),
-        "haptic" | "quality" | "music_level" | "sounds_level" | "exposure" => {
+        "haptic" | "quality" | "limit" | "music_level" | "sounds_level" | "exposure" => {
             let Ok(n) = arg.parse::<i64>() else { return };
             let value = match key {
-                "haptic" | "quality" => n.clamp(0, 2),
+                "haptic" | "quality" | "limit" => n.clamp(0, 2),
                 "exposure" => n.clamp(50, 150),
                 _ => n.clamp(0, 100),
             };
@@ -216,6 +217,13 @@ pub fn screen(s: &Value) -> Value {
                     opt("vignette", "Vignettage"),
                 ]);
             }
+            items.extend([
+                section("Fluidité"),
+                pick("limit",&["30 i/s","60 i/s","120 i/s"]),
+                note("Plafond pour les gestes tactiles. La place et les animations gardent leur cadence réduite."),
+                opt("adaptive", "Résolution adaptative"),
+                note("Ajuste la définition des aperçus animés selon la charge. Les exports conservent leur résolution."),
+            ]);
             items.push(section("Résolution des photos"));
             items.push(row(vec![
                 chosen(
