@@ -43,7 +43,133 @@ vec3 ridge(vec3 sky,vec3 hill,float height,float edge,float strength){
     float crest=1.-smoothstep(edge,3.*edge,abs(d));
     return mix(sky,hill+vec3(.113,.079,.049)*crest,strength*(1.-smoothstep(-edge,edge,d)));
 }
+// Opaque console backdrops are drawn directly on the native pixel grid.
+// The masks below are written bottom to top, one integer per row. No
+// texture atlas or animation clock is needed for a cached portrait.
+bool glint8(ivec2 p){
+    const int mask[8]=int[8](0,8,8,28,127,28,8,8);
+    return (mask[p.y] & (1<<p.x))!=0;
+}
+bool cloud16(ivec2 p){
+    const int mask[8]=int[8](0x3ffc,0x7ffe,0xffff,0x7ffe,0x1ffc,0x0ff0,0x07e0,0x03c0);
+    return (mask[p.y] & (1<<p.x))!=0;
+}
+// Values sit inside the quantizer's stable ranges. Keep the 16x16 NES
+// attribute blocks consistent by tinting all the sky shades together.
+vec3 pixelSky(ivec2 px,ivec2 size){
+    bool nes=style==8, snes=style==9, gb=style==10, vb=style==11;
+    bool night=light_id==3, dusk=light_id==2, day=light_id==1;
+    vec3 sky=night?vec3(.09,.16,.35):dusk?vec3(.863,.414,.415):vec3(.53,.799,.99);
+    float h=uv.y;
+    if(vb)sky=vec3(0.);
+    else if(gb)sky=vec3(night?.36:.94);
+    else if(nes){
+        if(day || (dusk && px.y<(size.y/32)*16))sky=vec3(.21,.49,.87);
+    }else{
+        vec3 zenith=night?vec3(.077,.067,.24):dusk?vec3(.52,.25,.58):
+                     day?vec3(.086,.467,.878):vec3(.474,.745,.969);
+        vec3 horizon=night?vec3(.24,.23,.55):dusk?vec3(.997,.784,.45):
+                      day?vec3(.78,.952,.969):vec3(.764,.949,1.);
+        sky=mix(horizon,zenith,floor(h*6.)/6.);
+    }
+    if(detail==0)return sky;
+    int x=px.x, y=px.y;
+    int side=min(x,size.x-1-x);
+    // Narrow portraits leave less than a tile between hair and edge.
+    // Keep only small details beside the body in this crop.
+    bool narrow=size.x*4<size.y*3;
+    if(narrow){
+        int dy=y-size.y*(x<size.x/2?2:3)/10;
+        if(abs(side-4)+abs(dy)<2)sky=vb?vec3(.36):gb?vec3(.69):vec3(.98);
+    }else if(night||light_id==0||vb){
+        // Keep the near sparkle whole on any crop. A smaller one sits
+        // diagonally opposite, while distant pin lights use staggered tiles.
+        bool left=x<size.x/2;
+        int inset=clamp(size.x/(layout_info.y<-.1?10:7),6,12);
+        ivec2 star=ivec2(side-inset,y-size.y*(left?2:1)/3);
+        if(night)star.y+=left?3:-3;
+        ivec2 pin=ivec2(x+7*(y/16),y+5*(x/16))&15;
+        if(abs(star.x)<=3 && abs(star.y)<=3 && glint8(star+ivec2(3,4)))
+            sky=vb?vec3(.36):gb?vec3(night?.94:.69):vec3(.992);
+        else if(abs(side-inset-5)+abs(y-size.y*(left?1:3)/4)<2 && !(night&&!left))
+            sky=vb?vec3(.36):gb?vec3(.69):vec3(.99);
+        else if(side>=4 && side<size.x/4 && pin==ivec2(5,7))
+            sky=vb?vec3(.36):gb?vec3(.69):night?vec3(.58,.8,.99):vec3(.971);
+    }
+    if(day||dusk||night){
+        // Keep the sun/moon separate from the cloud strip on small crops.
+        int r=max(3,min(size.x,size.y)/(dusk?10:14));
+        vec2 q=vec2(px-ivec2(night?size.x-r-4:r+3,size.y-r-4));
+        float distance2=dot(q,q);
+        if(!narrow && distance2<=float(r*r)){
+            bool cut=night && length(q+vec2(float(r)*.53,-1.))<float(r);
+            bool line=dusk && q.y<0. && (y&2)==0;
+            if(!cut&&!line)sky=vb?vec3(.66):gb?vec3(night?.94:.36):vec3(1.,.992,.822);
+        }
+        ivec2 cloud=px-ivec2(x<size.x/2?2:size.x-18,size.y*(x<size.x/2?4:6)/10);
+        if(!narrow && !night && cloud.x>=0 && cloud.x<16 && cloud.y>=0 && cloud.y<8 && cloud16(cloud)){
+            sky=vb?vec3(.36):gb?vec3(.69):cloud.y==0?vec3(.53,.79,.99):vec3(.985);
+        }
+        // Low scenery stays behind the shoulders, never behind the eyes.
+        int peak=abs((x&31)-16);
+        int height=size.y/5+min(peak/2,size.y/8);
+        if(y<height){
+            vec3 hill=night?vec3(.058,.096,.254):dusk?vec3(.68,.32,.49):vec3(.225,.689,.45);
+            if(vb)sky=vec3(y==height-1?.36:0.);
+            else if(gb)sky=vec3(night?.075:.69);
+            else if(nes)sky=night?vec3(.14,.43,.84):vec3(.48,.74,.98);
+            else sky=hill;
+        }
+    }
+    if(vb){
+        // Black negative space, two depths of luminous wireframe.
+        int base=size.y/5;
+        int gap=base-y;
+        int dx=abs(2*x-size.x);
+        if(gap==0||gap==4||gap==11||gap==22)sky=vec3(.36);
+        if(gap>0 && (dx*12/(12+gap))%18<2)sky=vec3(.36);
+        if(side==2 && (y&15)<9)sky=vec3(.36);
+        if(!narrow && side<5 && (y&15)==8)sky=vec3(.66);
+    }else if(light_id==0){
+        // Each machine has a distinct motif, confined to the edges.
+        if(gb && (side==1 || (!narrow && side==3 && (y&3)==0)))sky=vec3(.69);
+        if(nes && side<3)sky=side==1?vec3(.14,.46,.88):vec3(.97);
+        if(snes && side<(narrow?3:10) && ((x+y)&7)<3)sky+=vec3(.08,.049,.025);
+    }
+    return sky;
+}
+vec3 consoleBackdrop(){
+    ivec2 size=ivec2(round(1./fwidth(uv)));
+    ivec2 cell=ivec2(gl_FragCoord.xy);
+    vec3 c=pixelSky(cell,size);
+    if(layout_info.y<-.1)return c;
+    // Align floor highlights and contact patches to actual shoe positions.
+    int level=int(round(layout_info.y*float(size.y)))+max(2,size.y/16);
+    int dy=level-cell.y;
+    if(dy>=0 && style!=11){
+        bool dark=light_id==3;
+        bool tile=((cell.x/8+dy/4)&1)==0;
+        if(style==10)c=vec3(dy==0?.36:dy==1?.94:.69);
+        else if(dark)c=dy==0?vec3(.396,.653,.954):vec3(.095,.106,.192);
+        else if(dy==0)c=vec3(.99);
+        else if(dy==1)c=vec3(.218,.395,.713);
+        else if(style==8)c=vec3(.526,.816,.978);
+        else c=tile?vec3(.354,.603,.889):vec3(.465,.725,.95);
+    }
+    for(int i=0;i<5;i++){
+        if(contacts[i].z==0.)break;
+        vec2 d=(uv-contacts[i].xy)*vec2(size);
+        vec2 axes=max(vec2(2.,1.),float(size.y)*layout_info.z*vec2(.14,.026)*contacts[i].z);
+        vec2 q=d/axes;
+        if(dot(q,q)<1.)c=style==11?vec3(0.):vec3(.083,.138,.239);
+    }
+    return c;
+}
 void main(){
+    if(style>=8 && image_aspect<=0.){
+        color=vec4(consoleBackdrop(),1.);
+        return;
+    }
     float aspect=layout_info.x;
     vec2 p=(uv-.5)*vec2(aspect,1.);
     bool cel=style==1;
@@ -57,7 +183,7 @@ void main(){
     }else if(light_id==0){
         bg=mix(vec3(.60,.752,.913),vec3(.845,.926,.986),smoothstep(.0,.85,uv.y));
         bg+=vec3(.117,.067,.009)*ellipse(p-vec2(-.21,.21),vec2(.55,.35));
-        if(detail>0){
+        if(detail>0 && !retro){
             vec2 tile=vec2(p.x-.54*p.y,p.y+.13*p.x)/(1.+.38*p.y);
             vec2 pane=abs(fract(tile*vec2(3.75,4.35)+.22)-.5);
             float joint=max(pane.x,pane.y);

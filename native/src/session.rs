@@ -297,6 +297,7 @@ impl Session {
                 "ink_width",
                 "region",
                 "display_mode",
+                "retro_scale",
             ] {
                 if !opts[field].is_null() {
                     obj.entry(field).or_insert_with(|| opts[field].clone());
@@ -348,6 +349,13 @@ mod tests {
         assert_eq!(step(&mut s, "pref.vibrance", "-30")["scene"]["vibrance"], 0);
         let nes = step(&mut s, "pref.style", "nes");
         assert!(nes.to_string().contains("pref.region"));
+        assert!(nes.to_string().contains("pref.retro_scale"));
+        assert_eq!(nes["scene"]["retro_scale"], 1);
+        assert_eq!(
+            step(&mut s, "pref.retro_scale", "5")["scene"]["retro_scale"],
+            2
+        );
+        step(&mut s, "pref.retro_scale", "0");
         assert!(!nes.to_string().contains("pref.ink_width"));
         assert_eq!(step(&mut s, "pref.region", "1")["scene"]["region"], 1);
         assert!(step(&mut s, "pref.style", "wiiu")
@@ -358,6 +366,8 @@ mod tests {
         step(&mut s, "go", "settings");
         let page = step(&mut s, "pref.tab", "visual");
         assert_eq!(page["scene"]["display_mode"], 1);
+        assert_eq!(page["scene"]["retro_scale"], 0);
+        assert!(!page.to_string().contains("pref.retro_scale"));
         assert_eq!(page["scene"]["style"], "wiiu");
         let page = step(&mut s, "pref.reset_visual", "");
         for (key, n) in [
@@ -365,6 +375,7 @@ mod tests {
             ("vibrance", 65),
             ("region", 0),
             ("display_mode", 0),
+            ("retro_scale", 1),
         ] {
             assert_eq!(page["scene"][key], n);
         }

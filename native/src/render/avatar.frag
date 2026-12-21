@@ -130,10 +130,17 @@ vec3 pixelLight(float k){
 }
 // The RDP interpolates across one triangle of the texel quad, with
 // five fractional bits. Approximate a 32x32 tile (2 KiB in RGBA16).
-// Keep the composited face chart at 256: several small features share it.
+// A composite face packs several small decals. Use a smaller mip for
+// distant faces so single-pixel mouths don't disappear between texels.
 vec4 rdpTexture(){
     vec2 size=vec2(textureSize(albedo,0));
     float side=kind==7?256.:32.;
+    if(kind==7){
+        vec2 span=fwidth(uv);
+        float footprint=max(span.x,span.y);
+        if(footprint>.0105)side=128.;
+        if(footprint>.021)side=64.;
+    }
     float lod=max(0.,ceil(log2(max(size.x,size.y)/side)));
     size=max(vec2(1.),floor(size*exp2(-lod)));
     vec2 p=uv*size-.5;
@@ -148,6 +155,13 @@ vec4 rdpTexture(){
     vec4 a=textureLod(albedo,corner/size,lod);
     vec4 b=textureLod(albedo,(corner+vec2(dir,0.))/size,lod);
     vec4 c=textureLod(albedo,(corner+vec2(0.,dir))/size,lod);
+    // Model the colour precision of a 16-bit tile before filtering.
+    // Keep the face and transparent layers premultiplied and antialiased.
+    if(kind!=7 && kind!=8){
+        a.rgb=floor(a.rgb*31.+.5)/31.;
+        b.rgb=floor(b.rgb*31.+.5)/31.;
+        c.rgb=floor(c.rgb*31.+.5)/31.;
+    }
     return a+(b-a)*w.x+(c-a)*w.y;
 }
 
@@ -259,14 +273,36 @@ void main(){
 #ifdef SATIN_ONLY
     vec4 paint=maps.x!=0?texture(albedo,uv):vec4(1.);
 #else
-    vec4 paint=maps.x!=0?(style==7?rdpTexture():texture(albedo,uv)):vec4(1.);
+    vec4 paint=vec4(1.);
+    if(maps.x!=0){
+        if(style==7)paint=rdpTexture();
+        else if(style>=8&&kind==7){
+            // Integrate four sub-pixel samples on the projected surface.
+            // A single isotropic mip bleeds thin lips into the cheeks.
+            vec2 dx=.25*dFdx(uv),dy=.25*dFdy(uv);
+            paint=.25*(texture(albedo,uv+dx+dy,-1.)+texture(albedo,uv-dx+dy,-1.)
+                      +texture(albedo,uv+dx-dy,-1.)+texture(albedo,uv-dx-dy,-1.));
+        }else paint=texture(albedo,uv);
+    }
 #endif
     // The mask's mip chain was built premultiplied. Recover straight colour
     // for the shared source-alpha blend without dark fringes on light ink.
     if(kind==7&&maps.x!=0)paint.rgb=min(paint.rgb/max(paint.a,.0039),vec3(1.));
+#ifndef SATIN_ONLY
+    if(style>=8&&kind==7&&maps.x!=0){
+        // Below a pixel, the mask mip stores coverage, not the desired ink
+        // intensity. Emphasise dark lines without outlining white highlights.
+        float dark=1.-smoothstep(.24,.76,dot(paint.rgb,vec3(.21,.72,.07)));
+        float small=smoothstep(.009,.046,max(fwidth(uv.x),fwidth(uv.y)));
+        float threshold=mix(.62,.27,small);
+        float coverage=smoothstep(.045,threshold,paint.a);
+        paint.a=mix(paint.a,coverage,dark);
+        paint.rgb*=1.-.24*dark;
+    }
+#endif
     float alpha=tint.a*paint.a;
     vec3 base=paint.rgb*tint.rgb;
-    if(quality==0||style==2){
+    if((quality==0&&style<7)||style==2){
         if(alpha<.009)discard;
         color=vec4(base,alpha);
         return;
@@ -278,12 +314,21 @@ void main(){
 #ifndef SATIN_ONLY
     if(style==7){
         if(alpha<.009)discard;
-        // Interpolated RSP lighting on skin. Simulate shared flat face
-        // normals for chunky clothes/hair via the rasterized triangle.
-        float flatLight=sat(.19+.87*dot(safe(face.z<0.?-face:face),key_dir));
-        float light=mix(vertexLight,flatLight,kind==1?.58:kind==7?0.:.87);
-        vec3 c=base*mix(vec3(.41,.44,.60),vec3(1.24,1.17,1.09),light);
-        if(kind==2)c+=vec3(.11,.085,.064)*max(0.,flatLight-.67)*2.;
+        // A single directional key plus cool ambient. Use more flat-
+        // shaded facets for outfits, Gouraud gradients on rounded skin.
+        float flatLight=sat(dot(safe(face.z<0.?-face:face),key_dir));
+        float light=mix(vertexLight,flatLight,kind==1?.40:kind==7?0.:.80);
+        vec3 ambient=vec3(.53,.53,.66);
+        vec3 sun=vec3(.71,.66,.47);
+        if(light_id==2){ambient=vec3(.55,.41,.53);sun=vec3(.78,.60,.36);}
+        if(light_id==3){ambient=vec3(.39,.42,.59);sun=vec3(.56,.59,.63);}
+        vec3 c=base*(ambient+sun*light);
+        if(kind==7){
+            // Preserve printed black strokes and glasses at a few pixels.
+            c=base*mix(.84,1.,light);
+            alpha=mix(alpha,smoothstep(.04,.77,alpha),.72);
+        }
+        if(kind==2)c+=vec3(.12,.10,.08)*light*light;
         color=vec4(c,alpha);
         return;
     }
@@ -297,7 +342,20 @@ void main(){
         if(alpha<.009)discard;
         float nl=dot(n,key_dir);
         vec3 c=base*pixelLight(nl);
-        if(kind==2) c+=vec3(.31,.24,.14)*step(.925,dot(n,safe(V+key_dir)));
+        if(kind==2||kind==3){
+            // Reserve the brightest palette entry for the hair ribbon.
+            float y=dot(c,vec3(.21,.72,.07));
+            float cap=style==9?.75:.65;
+            c*=cap/max(cap,y);
+            if(kind==2)c+=vec3(.31,.24,.14)*step(.925,dot(n,safe(V+key_dir)));
+        }
+        if(kind==7)c=base;
+        // A seam of shade where the sleeves and legs turn away.
+        if(kind==4){
+            if(n.z<.75)c*=.60;
+            // Keep warm clothes on the red OBJ ramp, away from skin.
+            if(style==8 && c.r>c.g*1.65 && c.g>c.b)c.g*=.46;
+        }
         color=vec4(c,alpha);
         return;
     }

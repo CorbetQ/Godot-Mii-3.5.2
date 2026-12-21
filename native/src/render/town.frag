@@ -18,6 +18,17 @@ float line(float d,float w,float aa){return 1.-smoothstep(w-aa,w+aa,abs(d));}
 vec3 paving(vec2 pos,float footprint,bool detail){
     float r=length(pos);
     float aa=max(footprint*.59,.002);
+    if(style>=7){
+        // A single painted band stays legible at thumbnail resolution.
+        // Skip the fine joints, diamonds and animated sea shimmer.
+        float ring=min(abs(r-2.85),abs(r-radius-.75));
+        if(style==11)return vec3(ring<.12?.35:0.);
+        if(r>radius+8.)return vec3(.11,.65,.82);
+        if(r>radius+1.35)return vec3(.34,.713,.421);
+        if(ring<.18)return style==7?vec3(.91,.557,.439):vec3(.90,.403,.278);
+        if(style==10)return vec3(.99);
+        return vec3(.942,.753,.57);
+    }
     if(r>radius+8.){
         float wave=sin(pos.y*2.+time*1.3+.52*sin(pos.x*1.74+time*.44));
         vec3 sea=mix(vec3(.12,.78,.81),vec3(.08,.57,.79),smoothstep(8.,13.,r-radius));
@@ -76,7 +87,7 @@ void main(){
     float footprint=max(fwidth(world.x),max(fwidth(world.z),fwidth(world.y)));
     vec3 c=tint;
     if(surface==1)c=paving(world.xz,footprint,detail);
-    if(surface==2){
+    if(surface==2 && style<8){
         vec2 p=world.xz+vec2(0.,radius+1.6);
         float r=length(p);
         float wave=sin(r*28.-time*4.5);
@@ -114,6 +125,10 @@ void main(){
         diffuse=.52*smoothstep(.22-width,.22+width,diffuse)
                +.41*smoothstep(.73-width,.73+width,diffuse);
         clear=smoothstep(.30,.70,clear);
+    }else if(style>=8){
+        // Two cel values reinforce silhouettes at native sprite scale.
+        diffuse=step(.51,diffuse)*.88;
+        clear=step(.5,clear);
     }else if(style==2){
         diffuse=.52;
         clear=1.;
@@ -150,5 +165,9 @@ void main(){
             }
         }
     }
+    // Reserve bright red for the lamps and inhabitants. Behind a GB
+    // sprite favour pale silhouettes so dark hair stays legible.
+    if(style==11 && surface!=1 && surface!=3)c*=.39;
+    if(style==10 && surface!=1 && light_id!=3)c=mix(c,vec3(.965),.33);
     color=vec4(c*sqrt(exposure),1.);
 }

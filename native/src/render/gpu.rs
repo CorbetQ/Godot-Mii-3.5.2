@@ -294,9 +294,14 @@ fn n64_indices(p: &crate::Part) -> Vec<u32> {
             }
             let va = &v[8 * a..];
             let vb = &v[8 * b..];
-            if glam::Vec3::from_slice(va).distance_squared(glam::Vec3::from_slice(vb))
-                <= radius * radius
-                && glam::Vec3::from_slice(&va[3..]).dot(glam::Vec3::from_slice(&vb[3..])) > 0.80
+            let delta = glam::Vec3::from_slice(va) - glam::Vec3::from_slice(vb);
+            let na = glam::Vec3::from_slice(&va[3..]);
+            let nb = glam::Vec3::from_slice(&vb[3..]);
+            if delta.length_squared() <= radius * radius
+                && na.dot(nb) > 0.80
+                // Short edges can still cut through the fitted scalp. Bound
+                // the displacement perpendicular to both tangent planes.
+                && (name != "hair" || delta.dot(na).abs().max(delta.dot(nb).abs()) < 0.003)
                 && (va[6] - vb[6]).abs() < 0.19
                 && (va[7] - vb[7]).abs() < 0.19
             {
@@ -394,6 +399,13 @@ fn n64_imported_lod_never_welds_two_disconnected_layers() {
             .iter()
             .all(|i| i / (N * N) == triangle[0] / (N * N)));
     }
+    // Retain thin ridges even though the grid edges are short enough to
+    // collapse. Every adjacent pair now differs by at least .006 in Z.
+    for vertex in p.vertices.chunks_exact_mut(8) {
+        vertex[2] +=
+            0.006 * ((vertex[0] * 20.).round() % 2.) + 0.012 * ((vertex[1] * 20.).round() % 2.);
+    }
+    assert!(n64_indices(&p).is_empty());
 }
 
 pub struct Geometry {

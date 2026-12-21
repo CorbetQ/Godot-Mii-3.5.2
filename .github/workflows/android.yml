@@ -94,7 +94,7 @@ jobs:
             cat "$apk".part-[0-9][0-9][0-9] > "$apk"
           fi
           ./android/verify-public.sh "signed/v$VERSION"
-      - name: Vérifier sur Android 11 la mise à jour depuis la 3.0.1, les QR, les 500 Mii et le son
+      - name: Vérifier sur Android 11 la mise à jour depuis la 3.0.2, les QR, les 500 Mii et le son
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |

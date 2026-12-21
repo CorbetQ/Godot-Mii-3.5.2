@@ -867,6 +867,13 @@ impl Renderer {
 
         let size = scene_size(cfg, [w, h], self.max, sun.quality, sun.style, true);
         Self::prepare(ctx, &mut self.scene, size, false);
+        let resolve = sun.style >= 7 && (size[0] < w || size[1] < h);
+        Self::prepare(
+            ctx,
+            &mut self.resolved,
+            if resolve { size } else { [0, 0] },
+            false,
+        );
         Self::prepare(ctx, &mut self.shadow, [0, 0], true);
         let target = self.scene.as_ref().map(|s| s.fbo);
         let [sw, sh] = self.scene.as_ref().map_or([w, h], |s| s.size);

@@ -45,7 +45,7 @@ pub fn extend(p: &mut Value) {
     let style = STYLES.get(num(&p["console"]) as usize).unwrap_or(&"satin");
     merge_defaults(
         p,
-        json!({"style":style,"region":0,"display_mode":0,"ink_width":100,"vibrance":65,"power_saver":true,"disk":true,"collapse":false,"light":"studio","post":true,"bloom":true,
+        json!({"style":style,"region":0,"display_mode":0,"retro_scale":1,"ink_width":100,"vibrance":65,"power_saver":true,"disk":true,"collapse":false,"light":"studio","post":true,"bloom":true,
         "ao":p["occlusion"]!=false,"shadow":true,"fxaa":p["smooth"]!=false,"vignette":true,"exposure":100}),
     );
 }
@@ -69,10 +69,10 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
         "light" if LIGHTS.contains(&arg) => p[key] = json!(arg),
         "accent" if ACCENTS.contains(&arg) => p[key] = json!(arg),
         "haptic" | "quality" | "limit" | "music_level" | "sounds_level" | "region"
-        | "display_mode" | "ink_width" | "vibrance" | "exposure" => {
+        | "display_mode" | "retro_scale" | "ink_width" | "vibrance" | "exposure" => {
             let Ok(n) = arg.parse::<i64>() else { return };
             let value = match key {
-                "haptic" | "quality" | "limit" => n.clamp(0, 2),
+                "haptic" | "quality" | "limit" | "retro_scale" => n.clamp(0, 2),
                 "region" | "display_mode" => n.clamp(0, 1),
                 "ink_width" => n.clamp(0, 200),
                 "exposure" => n.clamp(50, 150),
@@ -92,6 +92,7 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
                 ("exposure", json!(100)),
                 ("region", json!(0)),
                 ("display_mode", json!(0)),
+                ("retro_scale", json!(1)),
                 ("ink_width", json!(100)),
                 ("vibrance", json!(65)),
             ] {
@@ -200,6 +201,14 @@ pub fn screen(s: &Value) -> Value {
                 ),
             ]);
             let look = p["style"].as_str().unwrap_or("satin");
+            if matches!(look, "nes" | "snes" | "gb" | "vb" | "n64") {
+                let [x, y] = crate::render::raster(p, crate::render::style(look)).unwrap();
+                items.extend([
+                    section("Définition rétro"),
+                    pick("retro_scale",&["Mini", "Sprite", "Écran"]),
+                    note(&format!("Portrait jusqu’à {x} × {y} pixels. Mini donne les plus gros pixels. Écran affiche plus de détails.")),
+                ]);
+            }
             match look {
                 "wii" | "n64" | "nes" | "snes" => items.extend([
                     section("Format vidéo"),

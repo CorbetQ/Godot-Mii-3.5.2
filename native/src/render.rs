@@ -77,7 +77,7 @@ fn material(name: &str) -> (i32, u8) {
     }
 }
 
-fn style(s: &str) -> i32 {
+pub(crate) fn style(s: &str) -> i32 {
     match s {
         "cel" => 1,
         "flat" => 2,
@@ -96,22 +96,64 @@ fn style(s: &str) -> i32 {
 // Active area of a representative mode, in square logical pixels. For a
 // phone, inscribe the camera in that area instead of stretching its output.
 // PAL selects the taller picture only, never the Android refresh rate.
-fn raster(cfg: &Value, look: i32) -> Option<[i32; 2]> {
+pub(crate) fn raster(cfg: &Value, look: i32) -> Option<[i32; 2]> {
     let pal = cfg["region"] == 1;
     let tv = cfg["display_mode"] == 1;
+    // In a game a sprite occupies part of the frame. A full-screen Mii
+    // should not get the entire console framebuffer to itself. These are
+    // art-direction budgets. Level 2 keeps the original display limits.
+    let grid = |mini: [i32; 2], sprite: [i32; 2], display: [i32; 2]| {
+        let single = match cfg["retro_scale"].as_i64() {
+            Some(0) => mini,
+            Some(2) => return display,
+            _ => sprite,
+        };
+        // Multiple residents need room for several sprites. A constant
+        // multiplier keeps walking and zooming from changing the pixel pitch.
+        if cfg["crowd"].is_object() {
+            let factor = if look == 7 { 5 } else { 6 };
+            std::array::from_fn(|i| (single[i] * factor / 4).min(display[i]))
+        } else {
+            single
+        }
+    };
     Some(match look {
         3 | 6 if tv => [1920, 1080],
         3 => [854, 480],
         4 => [640, if pal { 528 } else { 480 }],
         5 => [400, 240],
         6 => [1280, 720],
-        7 => [320, if pal { 288 } else { 240 }],
-        8 => [256, if pal { 240 } else { 224 }],
-        9 => [256, if pal { 239 } else { 224 }],
-        10 => [160, 144],
-        11 => [384, 224],
+        7 => grid(
+            [128, if pal { 112 } else { 96 }],
+            [192, if pal { 172 } else { 144 }],
+            [320, if pal { 288 } else { 240 }],
+        ),
+        8 => grid(
+            [56, if pal { 52 } else { 48 }],
+            [80, if pal { 76 } else { 72 }],
+            [256, if pal { 240 } else { 224 }],
+        ),
+        9 => grid(
+            [80, if pal { 76 } else { 72 }],
+            [112, if pal { 104 } else { 96 }],
+            [256, if pal { 239 } else { 224 }],
+        ),
+        10 => grid([48, 40], [64, 56], [160, 144]),
+        11 => grid([88, 56], [128, 80], [384, 224]),
         _ => return None,
     })
+}
+
+// Whole square texels even on odd-sized phones. The last two partial
+// blocks share the surplus on the outer edges, never through the eyes.
+fn pixel_grid(cfg: &Value, [w, h]: [i32; 2], look: i32) -> Option<([i32; 2], i32)> {
+    if look < 7 {
+        return None;
+    }
+    let [x, y] = raster(cfg, look)?;
+    let ceil = |v: i32, divisor: i32| 1 + (v.max(1) - 1) / divisor;
+    let pitch = ceil(w, x).max(ceil(h, y));
+    Some(([ceil(w, pitch), ceil(h, pitch)], pitch))
 }
 fn scene_size(
     cfg: &Value,
@@ -121,6 +163,9 @@ fn scene_size(
     look: i32,
     crowd: bool,
 ) -> [i32; 2] {
+    if let Some((size, _)) = pixel_grid(cfg, viewport, look) {
+        return size;
+    }
     let [w, h] = viewport.map(|n| n.max(1) as f32);
     let post = quality > 0 && cfg["post"] != false;
     let scale = if let Some([x, y]) = raster(cfg, look) {
@@ -261,6 +306,7 @@ pub struct Renderer {
     feet: [Bounds; 5],
     max: i32,
     scene: Option<Target>,
+    resolved: Option<Target>,
     shadow: Option<Target>,
     backdrop: Option<(gl::Texture, f32)>,
     tiles: Option<[Option<gl::Texture>; TILES.len()]>,
@@ -310,6 +356,7 @@ impl Renderer {
             feet: [Bounds::empty(); 5],
             max,
             scene: None,
+            resolved: None,
             shadow: None,
             backdrop: None,
             tiles: None,
@@ -500,6 +547,13 @@ impl Renderer {
         let option = |name: &str| cfg[name].as_bool().unwrap_or(true);
         let size = scene_size(cfg, [w, h], self.max, quality, look, false);
         Self::prepare(ctx, &mut self.scene, size, false);
+        let resolve = look >= 7 && (size[0] < w || size[1] < h);
+        Self::prepare(
+            ctx,
+            &mut self.resolved,
+            if resolve { size } else { [0, 0] },
+            false,
+        );
         let shadows = quality == 2 && option("shadow") && matches!(look, 0 | 1 | 3 | 6);
         Self::prepare(
             ctx,
@@ -641,8 +695,15 @@ impl Renderer {
         let pixel = look >= 7;
         if let Some(scene) = &self.scene {
             let [sw, sh] = scene.size;
-            ctx.bind_framebuffer(gl::FRAMEBUFFER, None);
-            ctx.viewport(0, 0, w, h);
+            // Compute palette search, contours and dithering once per
+            // source texel. The presentation pass only copies whole cells.
+            let dst = self
+                .resolved
+                .as_ref()
+                .filter(|_| pixel && self.alternate.is_some());
+            let [rw, rh] = dst.map_or([w, h], |t| t.size);
+            ctx.bind_framebuffer(gl::FRAMEBUFFER, dst.map(|t| t.fbo));
+            ctx.viewport(0, 0, rw, rh);
             let p = self.program(2, look);
             ctx.use_program(Some(p.id));
             ctx.uniform_1_f32(p.loc("blur"), blur);
@@ -651,6 +712,21 @@ impl Renderer {
             ctx.uniform_1_i32(p.loc("depth_map"), 1);
             ctx.uniform_2_f32(p.loc("texel"), 1. / sw as f32, 1. / sh as f32);
             ctx.uniform_1_i32(p.loc("style"), look);
+            let set_grid = |pitch: i32| {
+                ctx.uniform_3_i32(
+                    p.loc("grid_step"),
+                    pitch,
+                    (sw * pitch - w).max(0) / 2,
+                    (sh * pitch - h).max(0) / 2,
+                );
+            };
+            let pitch = pixel_grid(cfg, [w, h], look).map_or(1, |(_, n)| n);
+            if pixel {
+                // A second hardware dither could vary within a cell.
+                ctx.disable(gl::DITHER);
+                ctx.uniform_1_i32(p.loc("pixel_copy"), 0);
+                set_grid(if dst.is_some() { 1 } else { pitch });
+            }
             let ink = if post && look == 1 {
                 num(cfg, "ink_width", 100., 0., 200.) * 0.01
             } else {
@@ -673,6 +749,17 @@ impl Renderer {
                 ctx.uniform_1_i32(p.loc(name), (post && !pixel && flag && option(name)) as i32);
             }
             ctx.draw_arrays(gl::TRIANGLES, 0, 3);
+            if let Some(t) = dst {
+                ctx.bind_framebuffer(gl::FRAMEBUFFER, None);
+                ctx.viewport(0, 0, w, h);
+                unit(ctx, 0, t.color);
+                ctx.uniform_1_i32(p.loc("pixel_copy"), 1);
+                set_grid(pitch);
+                ctx.draw_arrays(gl::TRIANGLES, 0, 3);
+            }
+            if pixel {
+                ctx.enable(gl::DITHER);
+            }
         }
         ctx.use_program(None);
         for i in (0..5).rev() {
@@ -699,7 +786,7 @@ impl Renderer {
         for tile in self.tiles.take().into_iter().flatten().flatten() {
             ctx.delete_texture(tile);
         }
-        for t in [self.scene.take(), self.shadow.take()]
+        for t in [self.scene.take(), self.resolved.take(), self.shadow.take()]
             .into_iter()
             .flatten()
         {
@@ -716,41 +803,89 @@ mod tests {
 
     #[test]
     fn raster_is_shared_by_the_plaza_and_portraits() {
-        for crowd in [false, true] {
-            let size = |look, region, mode| {
-                scene_size(
-                    &json!({"region":region,"display_mode":mode,"post":false}),
-                    [1200, 1200],
-                    4096,
-                    1,
-                    look,
-                    crowd,
-                )
-            };
-            for (look, ntsc, pal) in [
-                (3, 480, 480),
-                (4, 480, 528),
-                (5, 240, 240),
-                (6, 720, 720),
-                (7, 240, 288),
-                (8, 224, 240),
-                (9, 224, 239),
-                (10, 144, 144),
-                (11, 224, 224),
-            ] {
-                assert_eq!(size(look, 0, 0), [ntsc; 2]);
-                assert_eq!(size(look, 1, 0), [pal; 2]);
+        for (look, ntsc, pal) in [
+            (3, 480, 480),
+            (4, 480, 528),
+            (5, 240, 240),
+            (6, 720, 720),
+            (7, 240, 288),
+            (8, 224, 240),
+            (9, 224, 239),
+            (10, 144, 144),
+            (11, 224, 224),
+        ] {
+            for (region, lines) in [(0, ntsc), (1, pal)] {
+                let opts = json!({"region":region,"retro_scale":2});
+                assert_eq!(raster(&opts, look).unwrap()[1], lines);
             }
-            assert_eq!(size(6, 0, 1), [1080; 2]);
-            assert_eq!(size(0, 0, 0), [0; 2]);
-            assert_eq!(
-                scene_size(&json!({}), [1280, 720], 4096, 0, 10, crowd),
-                [160, 90]
-            );
-            assert_eq!(
-                scene_size(&json!({}), [720, 1280], 4096, 2, 7, crowd),
-                [135, 240]
-            );
+        }
+        let opts = json!({"display_mode":1,"post":false});
+        assert_eq!(scene_size(&opts, [1200; 2], 4096, 1, 6, false), [1080; 2]);
+        assert_eq!(scene_size(&opts, [1200; 2], 4096, 1, 0, false), [0; 2]);
+        for (look, grid, pitch) in [
+            (7, [162, 90], 4),
+            (8, [72, 40], 9),
+            (9, [108, 60], 6),
+            (10, [59, 33], 11),
+            (11, [108, 60], 6),
+        ] {
+            assert_eq!(pixel_grid(&opts, [648, 360], look), Some((grid, pitch)));
+            for crowd in [false, true] {
+                for quality in 0..=2 {
+                    assert_eq!(
+                        scene_size(&opts, [648, 360], 4096, quality, look, crowd),
+                        grid
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn plaza_allows_several_sprites_without_exceeding_the_display() {
+        for look in 7..=11 {
+            for level in 0..=2 {
+                let cfg = json!({"retro_scale":level, "crowd":{"live":true}});
+                let limits = raster(&json!({"retro_scale":2}), look).unwrap();
+                let single = raster(&json!({"retro_scale":level}), look).unwrap();
+                let many = raster(&cfg, look).unwrap();
+                for i in 0..2 {
+                    assert!(many[i] <= limits[i] && many[i] >= single[i]);
+                    assert_eq!(many[i] > single[i], level != 2);
+                }
+                let view = [601, 509];
+                let (size, _) = pixel_grid(&cfg, view, look).unwrap();
+                assert_eq!(scene_size(&cfg, view, 4096, 0, look, true), size);
+            }
+        }
+    }
+
+    #[test]
+    fn sprite_pitch_is_integral_on_odd_screens_and_respects_the_cap() {
+        for view in [
+            [1, 1],
+            [160, 160],
+            [641, 359],
+            [359, 641],
+            [719, 1481],
+            [1080, 1080],
+            [2160, 2160],
+        ] {
+            for look in 7..=11 {
+                let mut last_pitch = i32::MAX;
+                for level in 0..=2 {
+                    let opts = json!({"retro_scale":level});
+                    let (size, pitch) = pixel_grid(&opts, view, look).unwrap();
+                    let cap = raster(&opts, look).unwrap();
+                    assert!(pitch >= 1 && pitch <= last_pitch);
+                    last_pitch = pitch;
+                    for k in 0..2 {
+                        assert!(size[k] > 0 && size[k] <= cap[k]);
+                        let spill = size[k] * pitch - view[k];
+                        assert!((0..pitch).contains(&spill));
+                    }
+                }
+            }
         }
     }
 

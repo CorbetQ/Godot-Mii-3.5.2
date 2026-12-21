@@ -34,6 +34,11 @@ internal object Bridge {
 }
 
 /** EGL is driven by invalidations. Only an explicit animation schedules its next frame. */
+private fun pixelArt(style:String?)=when(style){
+    "nes","snes","n64","gb","gameboy","vb","virtualboy" -> true
+    else -> false
+}
+
 internal class Stage(context:Context, private val error:(String)->Unit, private val action:(String,String)->Unit) : GLSurfaceView(context), GLSurfaceView.Renderer {
     data class Shot(val spec:String, val time:Float)
     private data class Frame(val spec:String,val started:Long,val duration:Double,val loop:Boolean,
@@ -159,9 +164,12 @@ internal class Stage(context:Context, private val error:(String)->Unit, private 
         key=route
         scene=input
         if(cfg==null){frame=null;return}
-        val limit=when(cfg.optInt("quality",1)){0->640;1->960;else->1536}
+        // The native renderer already uses a tiny frame. Let it copy the
+        // final cells directly, without resampling in SurfaceFlinger.
+        val pixel=pixelArt(cfg.optString("style"))
+        val limit=if(pixel)Int.MAX_VALUE else when(cfg.optInt("quality",1)){0->640;1->960;else->1536}
         val fps=if(cfg.optBoolean("saving"))30 else when(cfg.optInt("limit",1)){0->30;2->120;else->60}
-        val canScale=cfg.optBoolean("adaptive",true) && (
+        val canScale=!pixel && cfg.optBoolean("adaptive",true) && (
                 cfg.optJSONObject("crowd")?.optBoolean("live")==true || cfg.optJSONObject("track")!=null)
         if(switched || cap!=limit || budget.fps!=fps || budget.adaptive!=canScale) {
             budget=FrameBudget(fps,canScale)
@@ -360,6 +368,7 @@ internal class Pictures(private val context:Context) {
             .put("light",settings?.optString("light","studio") ?: "studio")
             .put("region",settings?.optInt("region",0) ?: 0)
             .put("display_mode",settings?.optInt("display_mode",0) ?: 0)
+            .put("retro_scale",settings?.optInt("retro_scale",1) ?: 1)
             .put("post",settings?.optBoolean("post",true) != false)
             .put("fxaa",settings?.optBoolean("fxaa",true) != false)
             .put("vignette",false)
@@ -367,15 +376,22 @@ internal class Pictures(private val context:Context) {
             .put("vibrance",settings?.optInt("vibrance",65) ?: 65)
             .put("exposure",(settings?.optInt("exposure",100) ?: 100)/100.0)
             .toString()
+        val pixel=pixelArt(settings?.optString("style"))
+        fun showPortrait(bitmap:Bitmap){
+            if(pixel)target.setImageDrawable(android.graphics.drawable.BitmapDrawable(target.resources,bitmap).apply{
+                isFilterBitmap=false
+                setDither(false)
+            }) else target.setImageBitmap(bitmap)
+        }
         val bmp=cache.get(scene)
-        if(bmp!=null){target.setImageBitmap(bmp);return}
+        if(bmp!=null){showPortrait(bmp);return}
         // The views are populated before the first layout. Queue the request on
         // the worker immediately and publish the result on the main looper.
         handler.post {
             if(token!=generation)return@post
             runCatching {
                 val bitmap=portrait(scene)
-                main.post { if(token==generation)target.setImageBitmap(bitmap) }
+                main.post { if(token==generation)showPortrait(bitmap) }
             }.onFailure {android.util.Log.w("Portrait","Rendu hors écran",it)}
         }
     }

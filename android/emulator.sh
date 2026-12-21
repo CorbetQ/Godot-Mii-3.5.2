@@ -70,8 +70,8 @@ adb shell wm density 320
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 # Both APKs bear the original release certificate.
-curl --max-time 120 --fail -L --retry 3 "https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.1/MiiPlaza-3.0.1.apk" -o "$RUNNER_TEMP/prior.apk"
-echo "85e1b89bf0cf083bf02dbf35490b354ac30005411017139e2326235f2f0ea152  $RUNNER_TEMP/prior.apk" | sha256sum -c -
+curl --max-time 120 --fail -L --retry 3 "https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.2/MiiPlaza-3.0.2.apk" -o "$RUNNER_TEMP/prior.apk"
+echo "3c3a7289fbfac0a179caa52e8c10d3362bf702331e75346727ea7009ac277777  $RUNNER_TEMP/prior.apk" | sha256sum -c -
 timeout 90 adb install --no-streaming -r "$RUNNER_TEMP/prior.apk"
 mkdir -p "$RUNNER_TEMP/captures"
 measure() {

@@ -4,9 +4,11 @@ precision highp int;
 in vec2 uv;
 out vec4 color;
 uniform highp sampler2D depth_map;
-uniform sampler2D scene;
+uniform highp sampler2D scene;
+uniform bool pixel_copy;
 uniform vec2 texel;
 uniform int style;
+uniform highp ivec3 grid_step;
 uniform bool ao,bloom,vignette,fxaa;
 uniform float blur,ink_width,vibrance;
 uniform bool crowd;
@@ -93,7 +95,7 @@ vec3 nes(vec3 c,ivec2 cell,float d,bool bg){
     // out of the backdrop at the edge of a moving silhouette.
     const vec3 ink=vec3(0.,0.,0.);
     const vec3 paper=vec3(236.,238.,236.);
-    float y=luma(c)+(bg?.085:.044)*d;
+    float y=dot(c,vec3(.30,.58,.12))+(bg?.058*d:0.);
     if(bg){
         ivec2 anchor=min((cell/16)*16+8,textureSize(scene,0)-1);
         vec3 h=texelFetch(scene,anchor,0).rgb;
@@ -112,23 +114,26 @@ vec3 nes(vec3 c,ivec2 cell,float d,bool bg){
     // sets of three opaque entries for skin/hair and coloured garments.
     vec3 outc;
     float chroma=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
-    if(y<.128||chroma<.053){
-        outc=y<.31?ink:(y<.74?vec3(152,150,152):paper);
+    if(y<.145||chroma<.063||(chroma<.12&&c.b>c.r)){
+        outc=y<.21?ink:(y<.71?vec3(84,84,84):paper);
     }else if(c.b>c.r||c.g>c.r){
-        outc=c.g>c.b?vec3(40,114,0):(y<.30?vec3(8,76,196):vec3(56,180,204));
-    }else if(c.g<c.b+.022||c.r>c.g*2.7){
-        outc=y<.27?vec3(152,34,32):(y<.54?vec3(236,106,100):vec3(236,88,180));
+        outc=c.g>c.b?vec3(40,114,0):(y<.222?vec3(8,76,196):vec3(56,180,204));
+    }else if(c.b>c.g+.015||c.r>c.g*3.1){
+        outc=y<.34?vec3(152,34,32):vec3(236,106,100);
+    }else if(c.g>c.b+.43&&y>.56){
+        outc=vec3(204,210,120);
     }else{
-        outc=y<.325?vec3(60,24,0):(y<.655?vec3(212,136,32):vec3(228,196,144));
+        // $17, $27 and $37. Even dark skin keeps a visible step to ink.
+        outc=y<.34?vec3(120,60,0):(y<.765?vec3(212,136,32):vec3(228,196,144));
     }
     return outc/255.;
 }
-vec3 snes(vec3 c,float d){
-    // Mode 1 inspired 4bpp tile ramps. Fifteen opaque steps per bank,
-    // with cool shadow and warm highlight stops in BGR555 precision.
+vec3 snes(vec3 c,float d,bool bg){
+    // Mode 1 inspired 4bpp tile ramps. Use nine stops on sprites and
+    // fifteen on scenery, with cool shadows and warm BGR555 highlights.
     float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));
     int row;
-    if(hi-lo<.074)row=0;
+    if(hi-lo<.074||(hi==c.b&&hi-lo<.133))row=0;
     // The violet bounce in pixelLight should stay on the skin ramp.
     else if(abs(c.r-c.b)<.08&&c.r>c.g&&hi-lo<.25&&hi<.7)row=4;
     else if(hi==c.r){
@@ -144,9 +149,11 @@ vec3 snes(vec3 c,float d){
         vec3(31,31,31),vec3(31,27,30),vec3(31,28,25),vec3(31,31,21),
         vec3(31,30,24),vec3(28,31,18),vec3(24,31,28),vec3(29,31,31));
     vec3 mid=body[row];
-    float y=luma(c)+d*.022;
+    float y=dot(c,vec3(.27,.63,.10))+(bg?.019*d:0.);
+    if(!bg&&row==7)y=mix(y,c.b,.23);
     float pivot=luma(mid)/31.;
     float level=y<pivot?y/pivot:1.+(y-pivot)/(1.-pivot);
+    if(!bg)level=floor(level*4.+.5)/4.;
     float t=floor(clamp(level,0.,2.)*7.+.5)/7.;
     vec3 rgb=t<1.?mix(vec3(2,1,4),mid,t):mix(mid,top[row],t-1.);
     if(row==4&&t<1.)rgb.b+=3.*t*(1.-t);
@@ -154,26 +161,44 @@ vec3 snes(vec3 c,float d){
 }
 vec4 retro(ivec2 cell){
     vec4 s=texelFetch(scene,cell,0);
-    if(s.a<=0.)return vec4(0.);
-    bool bg=texelFetch(depth_map,cell,0).r>=.99999;
+    float z=texelFetch(depth_map,cell,0).r;
+    bool bg=z>=.99999;
     vec2 p=(vec2(cell)+.5)*texel;
-    // One exterior pixel. Never outline individual eyes, decals or hair.
-    bool edge=bg&&min(min(depth(p+vec2(texel.x,0.)),depth(p-vec2(texel.x,0.))),
-                      min(depth(p+vec2(0.,texel.y)),depth(p-vec2(0.,texel.y))))<.99999;
+    // Place ink on the distant side of the silhouette so single-pixel
+    // hands, eyebrows and hair tips survive. Only separate different
+    // depths inside the crowd, never trace facial decals.
+    bool edge=false;
+    vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
+    if(bg||crowd){
+        float nearZ=min(min(depth(p+dx),depth(p-dx)),min(depth(p+dy),depth(p-dy)));
+        edge=bg?nearZ<.99999:z-nearZ>.030;
+    }
+    // Keep the outside contour on cut-outs and thumbnails too.
+    if(s.a<=0.){
+        if(!edge)return vec4(0.);
+        s=vec4(0.,0.,0.,1.);
+    }
     float d=ordered(cell);
     vec3 c=straight(s);
     if(style==8)c=edge?vec3(0.):nes(c,cell,d,bg);
-    else if(style==9)c=edge?vec3(2,1,4)/31.:snes(c,d);
-    else if(style==10){
-        const vec3 ink[4]=vec3[4](vec3(11,37,27),vec3(62,99,52),vec3(147,174,59),vec3(222,240,128));
-        int id=int(clamp(floor(luma(c)*3.55+.18+.37*d),0.,3.));
-        c=ink[edge?0:id]/255.;
-    }else{
-        // A dark ground and a luminous contour preserve the red LED
-        // character even in the normally white portrait studio.
-        float y=bg?.40*(1.-luma(c)):luma(c);
-        float level=edge?2.:clamp(floor(y*3.47+.28+.43*d),0.,3.);
-        c=vec3(level/3.,0.,0.);
+    else if(style==9)c=edge?vec3(2,1,4)/31.:snes(c,d,bg);
+    else{
+        // Stipple transition bands of scenery. Avoid crawling patterns
+        // over flat skin tones. Keep dark faces a step above black ink.
+        float y=dot(c,vec3(.30,.57,.13))+d*(bg?.062:0.);
+        // Lift saturated blue cloth above the middle shade of denim.
+        if(!bg)y=max(y,c.b*.55+max(c.b-c.r,0.)*.26);
+        int id=bg?(y<.22?0:y<.51?1:y<.80?2:3):
+                  (y<.165?0:y<.39?1:y<.865?2:3);
+        if(style==10){
+            const vec3 ink[4]=vec3[4](vec3(11,37,27),vec3(62,99,52),vec3(147,174,59),vec3(222,240,128));
+            c=ink[edge?0:id]/255.;
+        }else{
+            // VB brightness registers. Keep the backdrop dimmer than
+            // the lit sprite and reverse the contour on bright ground.
+            int level=edge?(y>.52?0:3):(bg?min(id,2):id);
+            c=vec3(float(level)/3.,0.,0.);
+        }
     }
     return vec4(c*s.a,s.a);
 }
@@ -182,7 +207,9 @@ void main(){
 #ifndef SATIN_ONLY
     if(style>=7){
         ivec2 size=textureSize(scene,0);
-        ivec2 cell=clamp(ivec2(uv*vec2(size)),ivec2(0),size-1);
+        // Replicate a whole source pixel on both axes. Clip only at the rim.
+        ivec2 cell=clamp((ivec2(gl_FragCoord.xy)+grid_step.yz)/max(1,grid_step.x),ivec2(0),size-1);
+        if(pixel_copy){color=texelFetch(scene,cell,0);return;}
         color=style==7?n64(cell):retro(cell);
         return;
     }
