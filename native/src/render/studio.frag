@@ -47,12 +47,13 @@ vec3 ridge(vec3 sky,vec3 hill,float height,float edge,float strength){
 // The masks below are written bottom to top, one integer per row. No
 // texture atlas or animation clock is needed for a cached portrait.
 bool glint8(ivec2 p){
-    const int mask[8]=int[8](0,8,8,28,127,28,8,8);
-    return (mask[p.y] & (1<<p.x))!=0;
+    int row=p.y==0?0:p.y==4?127:(p.y==3||p.y==5?28:8);
+    return (row & (1<<p.x))!=0;
 }
 bool cloud16(ivec2 p){
-    const int mask[8]=int[8](0x3ffc,0x7ffe,0xffff,0x7ffe,0x1ffc,0x0ff0,0x07e0,0x03c0);
-    return (mask[p.y] & (1<<p.x))!=0;
+    int row=p.y==0?0x3ffc:p.y==1||p.y==3?0x7ffe:p.y==2?0xffff:
+            p.y==4?0x1ffc:p.y==5?0x0ff0:p.y==6?0x07e0:0x03c0;
+    return (row & (1<<p.x))!=0;
 }
 // Values sit inside the quantizer's stable ranges. Keep the 16x16 NES
 // attribute blocks consistent by tinting all the sky shades together.

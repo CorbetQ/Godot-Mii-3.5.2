@@ -52,7 +52,7 @@ jobs:
   upgrade:
     if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/migration/rust-3.0') && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,7 +94,7 @@ jobs:
             cat "$apk".part-[0-9][0-9][0-9] > "$apk"
           fi
           ./android/verify-public.sh "signed/v$VERSION"
-      - name: Vérifier sur Android 11 la mise à jour depuis la 3.0.3, les QR, les 500 Mii et le son
+      - name: Vérifier sur Android 11 la mise à jour depuis la 3.0.4, les QR, les 500 Mii et le son
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |

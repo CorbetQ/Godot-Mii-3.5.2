@@ -140,6 +140,17 @@ def retro_profiles(state,write):
             count=sum(all(abs(a-b)<=1 for a,b in zip(p,rgb))
                       for p in pixels.crop((0,0,pixels.width,pixels.height//4)).getdata())
             assert count>1500,(name,count)
+            # On SwiftShader a bad palette fetch left NES scenery black
+            # and SNES faces magenta. Check both the sky and sprite.
+            w,h=pixels.size
+            face=pixels.crop((w*2//5,h*15//100,w*3//5,h*26//100))
+            hist=face.getcolors(face.width*face.height)
+            sky=pixels.crop((w//7,h*16//100,w//3,h*27//100))
+            if key in ("nes","snes"):
+                assert sum(b>140 and b>r+15 for r,g,b in sky.getdata())>500, (key,"sky")
+                assert sum(r>150 and r>g+8 and g>b+8 for r,g,b in face.getdata())>150, (key,"skin")
+            if key in ("gb","vb"):
+                assert sum(n>=60 for n,_ in hist)==4, (key,"shades",len(hist))
             message=f"retro_playing profile=retro_{key} mode=0 voices={voices}"
             for _ in range(12):
                 log=adb("logcat","-d","--pid="+pid,"-s","PlazaAudio:D")

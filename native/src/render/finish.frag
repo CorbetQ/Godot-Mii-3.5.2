@@ -73,8 +73,12 @@ vec4 zoomBlur(vec4 center){
 // Fixed in native texel space. Resizing the viewport must not move the
 // stipple through a sprite or turn edges into a band of new colours.
 float ordered(ivec2 cell){
-    const int bayer[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
-    return (float(bayer[(cell.x&3)+4*(cell.y&3)])-7.5)/16.;
+    // Build the 4x4 ranks from the two low bits of each coordinate.
+    // Avoid dynamically indexed const arrays throughout this shader.
+    // Android 11 SwiftShader can return zero or undefined palette entries.
+    int x=cell.x,y=cell.y;
+    int v=8*((x^y)&1)+4*(y&1)+2*(((x^y)>>1)&1)+((y>>1)&1);
+    return (float(v)-7.5)/16.;
 }
 vec3 straight(vec4 s){
     return min(s.rgb/max(s.a,1./255.),vec3(1.));
@@ -85,8 +89,9 @@ vec4 n64(ivec2 cell){
     vec4 s=texelFetch(scene,cell,0);
     // RDP magic square and 16-bit framebuffer colour. Keep the full
     // coverage channel for the Android compositor.
-    const int magic[16]=int[16](0,6,1,7,4,2,5,3,3,5,2,4,7,1,6,0);
-    float d=(float(magic[(cell.x&3)+4*(cell.y&3)])+.5)*.125;
+    int x=cell.x,y=cell.y;
+    int v=4*((x^y)&1)+2*((x^(y>>1))&1)+(((x^y)>>1)&1);
+    float d=(float(v)+.5)*.125;
     return vec4(floor(straight(s)*31.+d)*(s.a/31.),s.a);
 }
 vec3 nes(vec3 c,ivec2 cell,float d,bool bg){
@@ -102,13 +107,18 @@ vec3 nes(vec3 c,ivec2 cell,float d,bool bg){
         if(texelFetch(depth_map,anchor,0).r<.99999)h=vec3(.8,.9,1.);
         int row=h.r>h.g+.10&&h.b>=h.g-.03?0:
                 h.r>h.b+.06&&h.r>h.g?1:(h.g>h.b+.025?2:3);
-        const vec3 ramps[12]=vec3[12](
-            vec3(92,0,48),vec3(236,106,100),vec3(236,180,176),
-            vec3(60,24,0),vec3(212,136,32),vec3(228,196,144),
-            vec3(0,64,0),vec3(56,204,108),vec3(180,222,120),
-            vec3(0,30,116),vec3(76,154,236),vec3(168,204,236));
-        int shade=y<.29?0:(y<.64?1:2);
-        return (y>.902?paper:ramps[3*row+shade])/255.;
+        if(y>.902)return paper/255.;
+        vec3 dark,mid,light;
+        if(row==0){
+            dark=vec3(92,0,48); mid=vec3(236,106,100); light=vec3(236,180,176);
+        }else if(row==1){
+            dark=vec3(60,24,0); mid=vec3(212,136,32); light=vec3(228,196,144);
+        }else if(row==2){
+            dark=vec3(0,64,0); mid=vec3(56,204,108); light=vec3(180,222,120);
+        }else{
+            dark=vec3(0,30,116); mid=vec3(76,154,236); light=vec3(168,204,236);
+        }
+        return (y<.29?dark:(y<.64?mid:light))/255.;
     }
     // OBJ layers. Reserve one for facial ink and glints, leaving three
     // sets of three opaque entries for skin/hair and coloured garments.
@@ -142,20 +152,22 @@ vec3 snes(vec3 c,float d,bool bg){
         else row=c.g>c.b+.31?3:4;
     }else if(hi==c.g)row=c.b<c.g*.72?5:6;
     else row=c.r>c.g+.055?1:7;
-    const vec3 body[8]=vec3[8](
-        vec3(14,15,18),vec3(24,7,24),vec3(29,6,9),vec3(30,18,3),
-        vec3(26,14,12),vec3(7,21,5),vec3(3,19,17),vec3(6,13,28));
-    const vec3 top[8]=vec3[8](
-        vec3(31,31,31),vec3(31,27,30),vec3(31,28,25),vec3(31,31,21),
-        vec3(31,30,24),vec3(28,31,18),vec3(24,31,28),vec3(29,31,31));
-    vec3 mid=body[row];
+    vec3 mid,top;
+    if(row==0){mid=vec3(14,15,18);top=vec3(31,31,31);}
+    else if(row==1){mid=vec3(24,7,24);top=vec3(31,27,30);}
+    else if(row==2){mid=vec3(29,6,9);top=vec3(31,28,25);}
+    else if(row==3){mid=vec3(30,18,3);top=vec3(31,31,21);}
+    else if(row==4){mid=vec3(26,14,12);top=vec3(31,30,24);}
+    else if(row==5){mid=vec3(7,21,5);top=vec3(28,31,18);}
+    else if(row==6){mid=vec3(3,19,17);top=vec3(24,31,28);}
+    else{mid=vec3(6,13,28);top=vec3(29,31,31);}
     float y=dot(c,vec3(.27,.63,.10))+(bg?.019*d:0.);
     if(!bg&&row==7)y=mix(y,c.b,.23);
     float pivot=luma(mid)/31.;
     float level=y<pivot?y/pivot:1.+(y-pivot)/(1.-pivot);
     if(!bg)level=floor(level*4.+.5)/4.;
     float t=floor(clamp(level,0.,2.)*7.+.5)/7.;
-    vec3 rgb=t<1.?mix(vec3(2,1,4),mid,t):mix(mid,top[row],t-1.);
+    vec3 rgb=t<1.?mix(vec3(2,1,4),mid,t):mix(mid,top,t-1.);
     if(row==4&&t<1.)rgb.b+=3.*t*(1.-t);
     return floor(rgb+.5)/31.;
 }
@@ -191,8 +203,11 @@ vec4 retro(ivec2 cell){
         int id=bg?(y<.22?0:y<.51?1:y<.80?2:3):
                   (y<.165?0:y<.39?1:y<.865?2:3);
         if(style==10){
-            const vec3 ink[4]=vec3[4](vec3(11,37,27),vec3(62,99,52),vec3(147,174,59),vec3(222,240,128));
-            c=ink[edge?0:id]/255.;
+            if(edge||id==0)c=vec3(11,37,27);
+            else if(id==1)c=vec3(62,99,52);
+            else if(id==2)c=vec3(147,174,59);
+            else c=vec3(222,240,128);
+            c/=255.;
         }else{
             // VB brightness registers. Keep the backdrop dimmer than
             // the lit sprite and reverse the contour on bright ground.
