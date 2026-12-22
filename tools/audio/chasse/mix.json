@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "tracks_db": {
+    "bass": -3.4, "kick": -2.6, "brush": -0.5, "shaker": 8.5, "rim": 0.6, "skin": 6,
+    "pad": 2.2, "keys": 3.6, "clarinet": 4.1, "violin": 6.8, "viola": 7,
+    "cello": 5.8, "ep": 2.8, "mallet": 1.2
+  },
+  "master_db": 0.0, "colour_db": 0.0,
+  "buses": {
+    "B": [{"type":"highpass","hz":36},{"type":"eq","hz":275,"db":1.5,"q":0.74},
+          {"type":"compress","db":-21,"ratio":1.6,"attack_ms":12,"release_ms":76}],
+    "P": [{"type":"highpass","hz":41},{"type":"room","pre":0.007,"decay":0.36,"mix":0.085,"lp":5300}],
+    "H": [{"type":"highpass","hz":152},{"type":"width","reflection":0.18,"amount":1.2},
+         {"type":"room","pre":0.014,"decay":0.79,"mix":0.11,"hp":242,"lp":4500}],
+    "M": [{"type":"highpass","hz":102},{"type":"eq","hz":2450,"db":-1.6,"q":0.81},
+         {"type":"compress","db":-19,"ratio":1.6,"attack_ms":11,"release_ms":120},
+         {"type":"room","pre":0.017,"decay":0.91,"mix":0.135,"hp":222,"lp":5200}]
+  }
+}

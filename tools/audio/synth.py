@@ -184,6 +184,7 @@ class Rack:
                 p.get("sample_release", p["amp"][3]),
                 cents,
                 p.get("zone"),
+                p.get("roots", {}).get(str(n + int(trans))),
             )
             if np.any(bend):
                 position = np.r_[0, np.cumsum(2 ** (bend[:-1] / 12))]

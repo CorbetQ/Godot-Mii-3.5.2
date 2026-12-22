@@ -28,8 +28,29 @@ def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def acquire(offline=False):
+def interface_presets(catalogue):
+    """Expand ID-based variants without updating the source patches."""
+    entry = json.loads((ROOT / "chasse/patches.json").read_text())
+    if entry["inherits"] != catalogue["version"]:
+        raise ValueError("Check inherited instrument versions")
+    result = {}
+    for key, patch in entry["patches"].items():
+        if key in catalogue["patches"]:
+            raise ValueError(key)
+        result[key] = catalogue["patches"][patch["parent"]] | patch
+    return result
+
+
+def sources(interface):
+    """The extra VSCO selection is optional for existing offline projects."""
     records = json.loads((ROOT / "manifest.json").read_text())
+    if interface:
+        records.append(json.loads((ROOT / "chasse/manifest.json").read_text()))
+    return records
+
+
+def acquire(offline=False, interface=False):
+    records = sources(interface)
     RAW.mkdir(parents=True, exist_ok=True)
     BANK.mkdir(exist_ok=True)
 
@@ -195,8 +216,8 @@ def inspect(path, root, hit=False):
     )
 
 
-def catalogue():
-    records = json.loads((ROOT / "manifest.json").read_text())
+def catalogue(interface=False):
+    records = sources(interface)
     zones = []
     report = {}
     unsupported = {}
@@ -246,7 +267,7 @@ def catalogue():
             else:
                 info = "nylon", "finger", "nylon", "harmony"
             add(path, z, *info, tag)
-    for item in records[3]["downloads"]:
+    for item in (item for rec in records[3:] for item in rec["downloads"]):
         name = item["name"]
         path = RAW / name
         note = re.search(r"_([A-G]#?)(\d)_", name)
@@ -266,7 +287,10 @@ def catalogue():
             "A#",
             "B",
         ].index(pc)
-        if name.startswith("Vln"):
+        if "instrument" in item:
+            root = item["root"]
+            info = (item["instrument"], item["articulation"], item["material"], "lead")
+        elif name.startswith("Vln"):
             info = ("violin", "pizz", "string", "lead")
         elif name.startswith("sus"):
             info = ("cello", "bow", "string", "harmony")
@@ -275,7 +299,7 @@ def catalogue():
         else:
             info = ("marimba", "hit", "wood", "lead")
         vel = re.search(r"_v(\d)", name)
-        rr = re.search(r"_rr(\d)", name)
+        rr = re.search(r"_rr(\d)", name, re.I)
         z = sfz(f"<region> key={root} sample=x")[0][0]
         z.pop("sample")
         z.update(
@@ -284,7 +308,7 @@ def catalogue():
             rr=int(rr[1]) if rr else 1,
             layer=int(vel[1]) if vel else 1,
         )
-        add(path, z, *info, "VSCO2CE")
+        add(path, z, *info, "VSCO2CE-interface" if "instrument" in item else "VSCO2CE")
     for z in zones:
         if "layer" not in z:
             continue
@@ -362,9 +386,15 @@ class Sampler:
             z for z in self.zones if all(str(v).lower() in str(z[k]).lower() for k, v in criteria.items())
         ]
 
-    def choose(self, inst, n, velocity):
+    def choose(self, inst, n, velocity, preferred=None):
         group = [z for z in self.zones if z["instrument"] == inst]
         matched = [z for z in group if z["low"] <= n <= z["high"]]
+        # A patch can pick a cleaner neighbouring multisample for a short
+        # articulation. Never stretch it outside the recorded zone's range.
+        if preferred is not None:
+            matched = [z for z in matched if z["root"] == preferred]
+            if not matched:
+                raise ValueError((inst, n, preferred))
         zone = min(matched or group, key=lambda z: abs(n - z["root"]))
         group = [z for z in matched or group if z["root"] == zone["root"]]
         layers = sorted(set(tuple(z["vel"]) for z in group))
@@ -384,9 +414,9 @@ class Sampler:
             self.used.add(z["path"])
             yield z, w / sum(weights)
 
-    def play(self, inst, n, vel, duration, release=None, detune=0, edit=None):
+    def play(self, inst, n, vel, duration, release=None, detune=0, edit=None, preferred=None):
         result = []
-        for z, w in self.choose(inst, n, vel):
+        for z, w in self.choose(inst, n, vel, preferred):
             zone = z | (edit or {})
             result.append(sample(zone, n, duration, release, detune) * w)
         out = np.zeros((max(map(len, result)), 2))
@@ -398,5 +428,9 @@ class Sampler:
 if __name__ == "__main__":
     import sys
 
-    acquire("--offline" in sys.argv)
-    catalogue()
+    # Refresh the whole shared catalogue when the extra takes are already
+    # installed. A checkout with only the original library stays offline-safe.
+    optional = sources(True)[-1]["downloads"]
+    interface = "--chasse" in sys.argv or all((RAW / sample["name"]).is_file() for sample in optional)
+    acquire("--offline" in sys.argv, interface)
+    catalogue(interface)

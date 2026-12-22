@@ -212,6 +212,15 @@ impl Session {
             }
             _ => app::update(s, action, arg),
         }
+        // Back can restore a settings subpage directly from the navigation
+        // stack. Do not restart an audition when returning via another tab.
+        if s["route"] != "settings"
+            || s["settings_tab"] != "tracks"
+            || s["db"]["settings"]["music"] == false
+            || s["db"]["settings"]["music_level"] == 0
+        {
+            s["listening"] = Value::Null;
+        }
         if s["route"] == "share.backup" {
             s["can_recover"] = json!(self.root.join("plaza.before-restore.json").is_file());
             s["can_legacy"] = json!(self.root.join("plaza.before-3.json").is_file());
@@ -277,6 +286,20 @@ impl Session {
             obj.retain(|_, v| !v.is_null());
         }
         page["route"] = json!(route);
+        // Keep the owning route even when a confirmation replaces its content.
+        // Some settings use the sharing module for storage and transfers.
+        page["home_reduced"] = json!(
+            matches!(
+                route,
+                "settings"
+                    | "diag"
+                    | "share.backup"
+                    | "share.restore"
+                    | "share.inspect"
+                    | "share.update"
+                    | "help"
+            ) || route.starts_with("help.")
+        );
         page["settings"] = opts.clone();
         for key in ["dark", "accent", "contrast", "reading"] {
             page[key] = opts[key].clone();
@@ -336,6 +359,124 @@ mod tests {
     fn step(session: &mut Session, a: &str, b: &str) -> Value {
         session.step(a, b, 24 * GIB, 6 * GIB, 1)
     }
+    #[test]
+    fn home_arrangement_follows_page_owner_including_settings_utilities() {
+        let root = folder("interface-score");
+        let mut s = Session::open(&root).unwrap();
+        for (action, arg, reduced) in [
+            ("", "", false),
+            ("go", "library", false),
+            ("go", "settings", true),
+            ("pref.tab", "visual", true),
+            ("pref.style", "gb", true),
+            ("back", "", true),
+            ("pref.tab", "sound", true),
+            ("pref.music_level", "0", true),
+            ("go", "share.backup", true),
+            ("back", "", true),
+            ("go", "library", false),
+            ("go", "home", false),
+        ] {
+            let page = step(&mut s, action, arg);
+            assert_eq!(page["home_reduced"], reduced, "{action} {arg}");
+        }
+        for route in [
+            "diag",
+            "help",
+            "help.start",
+            "share.inspect",
+            "share.update",
+        ] {
+            let page = step(&mut s, "go", route);
+            assert_eq!(page["home_reduced"], true, "{route}");
+        }
+        s.state["confirm"] = json!("leave");
+        assert_eq!(step(&mut s, "", "")["home_reduced"], true);
+        s.state["confirm"] = Value::Null;
+        for (route, mode) in [("share", 1), ("share.console", 2), ("share.guide", 3)] {
+            let page = step(&mut s, "go", route);
+            assert_eq!(page["share_music"], mode, "{route}");
+            assert_eq!(page["home_reduced"], false);
+        }
+    }
+
+    #[test]
+    fn listening_room_uses_real_layers_without_changing_the_library_or_preferences() {
+        let root = folder("listening");
+        let mut s = Session::open(&root).unwrap();
+        step(&mut s, "go", "settings");
+        let sound = step(&mut s, "pref.tab", "sound");
+        assert!(sound["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|b| b["arg"] == "tracks"));
+        step(&mut s, "pref.editor_music", "false");
+        step(&mut s, "pref.share_music", "false");
+        let db = s.state["db"].clone();
+        let page = step(&mut s, "pref.tab", "tracks");
+        let buttons = page["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|item| item["items"].as_array())
+            .flatten()
+            .collect::<Vec<_>>();
+        assert_eq!(buttons.len(), 14);
+        for (i, button) in buttons.iter().enumerate() {
+            let page = step(
+                &mut s,
+                button["action"].as_str().unwrap(),
+                button["arg"].as_str().unwrap(),
+            );
+            let expected = match i {
+                0 | 1 => json!({"home_reduced":i == 1}),
+                2..=4 => json!({"share_music":i - 1}),
+                _ => json!({"editor_layer":i - 4}),
+            };
+            assert_eq!(page["music_preview"], expected);
+            assert_eq!(step(&mut s, "", "")["music_preview"], expected);
+        }
+        assert_eq!(s.state["db"], db);
+        assert!(step(&mut s, "pref.listen", "")["music_preview"].is_null());
+        for invalid in ["editor.0", "editor.10", "home.3", "share.4", "foo"] {
+            assert!(step(&mut s, "pref.listen", invalid)["music_preview"].is_null());
+        }
+        step(&mut s, "pref.listen", "editor.2");
+        assert!(step(&mut s, "go", "library")["music_preview"].is_null());
+        assert!(step(&mut s, "back", "")["music_preview"].is_null());
+        step(&mut s, "pref.listen", "share.3");
+        let sound = step(&mut s, "back", "");
+        assert_eq!(sound["id"], "settings.sound");
+        assert!(sound["music_preview"].is_null());
+        assert!(step(&mut s, "pref.tab", "tracks")["music_preview"].is_null());
+    }
+
+    #[test]
+    fn soundtrack_search_and_explicit_unmute() {
+        let root = folder("listen-muted");
+        let mut s = Session::open(&root).unwrap();
+        step(&mut s, "go", "settings");
+        step(&mut s, "pref.music_level", "0");
+        step(&mut s, "go", "tools");
+        let result = step(&mut s, "tools.search", "chassé-croisé");
+        assert!(result.to_string().contains("Musiques de Mii Plaza"));
+        assert_eq!(
+            step(&mut s, "tools.pref", "tracks")["id"],
+            "settings.tracks"
+        );
+        assert!(step(&mut s, "pref.listen", "home.1")["music_preview"].is_null());
+        assert_eq!(
+            step(&mut s, "pref.music", "true")["settings"]["music_level"],
+            80
+        );
+        assert_eq!(
+            step(&mut s, "pref.listen", "home.1")["music_preview"]["home_reduced"],
+            false
+        );
+        assert!(step(&mut s, "pref.music", "false")["music_preview"].is_null());
+    }
+
     #[test]
     fn graphics_controls_survive_navigation_and_restore_defaults() {
         let root = folder("graphic-controls");

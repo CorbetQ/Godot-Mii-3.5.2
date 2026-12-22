@@ -49,17 +49,8 @@ class Audio(
     private var songTitle: String? = null
     private var loadingPersonal = track.exists()
     private var resetDialog: AlertDialog? = null
-    private var homePool: SoundPool? = null
-    private var homeId = 0
-    private val home = HomeVoice(
-        { v ->
-            val id = homePool?.play(homeId, v, v, 1, -1, 1f) ?: 0
-            if (id > 0 && Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "plaza_loop stream=$id")
-            id
-        },
-        { id -> homePool?.stop(id) },
-        { id, v -> homePool?.setVolume(id, v, v) }
-    )
+    private var homeReduced = false
+    private var preview = false
     private var plugged = true
     private var resumed = false
     private var stream = 0
@@ -69,6 +60,7 @@ class Audio(
     private var toneId = ""
     private var toneActive = false
     private var scoreActive = false
+    private var stoppingScore = false
     private var lastPage: JSONObject? = null
     private var cue = ""
     private var closed = false
@@ -105,7 +97,7 @@ class Audio(
                 install(open(track, start.toLong()), title.ifEmpty { "Ma musique" })
             }.onFailure {
                 Log.w(TAG, "Cannot play personal.track", it)
-                install(null, message = "Musique illisible. Mélodie Plaza sera utilisée.")
+                install(null, message = "Musique illisible. Reprise de Chassé-croisé.")
             }
         }
     }
@@ -131,9 +123,9 @@ class Audio(
     }
 
     fun describeTrack(page: JSONObject) {
-        if (page.optString("title") != "Musique et sons") return
+        if (page.optString("id") != "settings.sound") return
         val items = page.optJSONArray("items") ?: return
-        val title = songTitle ?: if (loadingPersonal) "Chargement…" else "Mélodie Plaza"
+        val title = songTitle ?: if (loadingPersonal) "Chargement…" else "Chassé-croisé"
         for (i in 0 until items.length()) {
             val item = items.optJSONObject(i) ?: continue
             if (item.optString("action") == "native.music")
@@ -181,32 +173,11 @@ class Audio(
         }
         if (resetDialog?.isShowing == true) return
         resetDialog = AlertDialog.Builder(activity)
-            .setTitle("Reprendre Mélodie Plaza ?")
+            .setTitle("Reprendre Chassé-croisé ?")
             .setMessage("La copie du morceau dans Mii Plaza sera retirée. Le fichier d’origine restera sur ton téléphone.")
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Rétablir") { _, _ -> reset() }
             .show().also { PixelTheme.current(activity)?.dialog(it) }
-    }
-
-    /** The built-in loop is 568,320 bytes decoded, below SoundPool’s 1 MiB limit.
-     * Its own pool prevents UI sounds from stealing the looping voice. */
-    private fun loadHome() {
-        if (homePool != null) return
-        val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(musicAttributes).build()
-        homePool = pool
-        pool.setOnLoadCompleteListener { owner, sample, status ->
-            if (closed || owner !== homePool || sample != homeId) return@setOnLoadCompleteListener
-            home.loaded(status == 0)
-            if (status != 0) Log.w(TAG, "Built-in loop unavailable, using synthesis")
-            apply()
-        }
-        homeId = try {
-            pool.load(activity, R.raw.plaza_home, 1)
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Cannot load built-in loop, using synthesis", e)
-            0
-        }
-        if (homeId == 0) home.loaded(false)
     }
 
     private fun importTrack(arg: String) {
@@ -271,14 +242,19 @@ class Audio(
         music = level("music")
         effects = level("sounds")
         movie = page.optJSONObject("film_audio")
-        val layer = page.optInt("editor_layer")
-        val share = page.optInt("share_music")
-        mode = when {
-            share in 1..3 && prefs.optBoolean("share_music",true) -> share
-            layer in 1..9 && prefs.optBoolean("editor_music",true) -> 10 + layer
-            else -> 0
-        }
-        apply()
+        val audition = page.optJSONObject("music_preview")
+        val destination = audition ?: page
+        val reduced = destination.optBoolean("home_reduced")
+        val next = routing.scoreMode(
+            destination.optInt("share_music"), destination.optInt("editor_layer"),
+            prefs.optBoolean("share_music",true), prefs.optBoolean("editor_music",true),
+            audition != null
+        )
+        val chosen = audition != null && (!preview || mode != next || homeReduced != reduced)
+        preview = audition != null
+        homeReduced = reduced
+        mode = next
+        apply(explicit = chosen)
         if (lastPage === page) return
         lastPage = page
         effect(page.optString("cue"))
@@ -306,7 +282,7 @@ class Audio(
         if (closed) return
         val active = resumed && plugged && movie?.optInt("gain", 100) != 0
         val route = routing.select(active, music, mode != 0,
-            privateSong != null || loadingPersonal, movie != null, explicit)
+            privateSong != null || loadingPersonal, movie != null, explicit, homeReduced, preview)
         audible = route.audible
         if (route.request) plaza.audioplayback(routing.requested, route.renew)
         if (!audible || effects == 0f || movie != null) {
@@ -321,23 +297,33 @@ class Audio(
             }
         }
 
-        val defaultLevel = if (console == 0 && audible && route.source == MusicRouting.Source.HOME) music * .88f else 0f
-        if (defaultLevel > 0) loadHome()
-        val nativeLoop = home.select(defaultLevel, explicit)
         val next = when (route.source) {
             MusicRouting.Source.FILM -> FILM
             MusicRouting.Source.SCORE -> mode
-            MusicRouting.Source.HOME -> if (nativeLoop && console == 0) -1 else 0
+            MusicRouting.Source.HOME -> 0
             else -> -1
         }
         // Idle pages should never wake the adaptive mixer just to reset it.
-        if (next != -1 || scoreActive) {
+        if (route.source == MusicRouting.Source.OFF) {
+            if (scoreActive) player.hold()
+        } else if (next != -1 || scoreActive) {
             scoreActive = next != -1
-            player.set(next, music, audible, movie, filmSound, console)
+            player.set(next, music, audible, movie, filmSound, console, route.reduced)
+            // MediaPlayer lives on the UI looper. Cross the audio worker's
+            // stop barrier before starting a personal track, never block UI.
+            if (next == -1) {
+                stoppingScore = true
+                player.afterStop {
+                    ui.post {
+                        stoppingScore = false
+                        apply()
+                    }
+                }
+            }
         }
         privateSong?.let { song ->
             try {
-                if (route.source == MusicRouting.Source.PERSONAL && audible) {
+                if (route.source == MusicRouting.Source.PERSONAL && audible && !stoppingScore) {
                     song.setVolume(music*.32f, music*.32f)
                     if (!song.isPlaying) {
                         song.start()
@@ -363,8 +349,6 @@ class Audio(
         plaza.audioplayback(false)
         resetDialog?.dismiss()
         privateSong?.release()
-        homePool?.release()
-        homePool = null
         sounds.release()
         imports.shutdown()
         player.destroy()
@@ -404,6 +388,23 @@ private class Stem(
                 context.assets.openFd(path).use { src.setDataSource(it.fileDescriptor,it.startOffset,it.length) }
                 val format = src.getTrackFormat(0)
                 require(format.getInteger(MediaFormat.KEY_SAMPLE_RATE)==RATE && format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)==2)
+                if (period == HomeMix.PERIOD) {
+                    HomeDecoder(format).use { decoder ->
+                        var position = (start % period).toInt()
+                        while (running) {
+                            context.assets.open(path).use { input ->
+                                decoder.decode(input, position) { pcm, count ->
+                                    if (reserve()) {
+                                        put(pcm, count)
+                                        true
+                                    } else false
+                                }
+                            }
+                            position = 0
+                        }
+                    }
+                    return@Thread
+                }
                 src.selectTrack(0)
                 codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_VORBIS)
                 codec.configure(format,null,null,0)
@@ -429,20 +430,37 @@ private class Stem(
         }, "Vorbis-" + path.substringAfterLast('/')).start()
     }
 
+    private fun reserve():Boolean {
+        if (held || written - consumed > CAPACITY - 8192) {
+            synchronized(lock) {
+                waiting = true
+                while (running && (held || written - consumed > CAPACITY / 2)) lock.wait()
+                waiting = false
+            }
+        }
+        return running
+    }
+
+    private fun put(samples:java.nio.ShortBuffer,count:Int) {
+        check(count <= 8192)
+        var left = count
+        while (left > 0) {
+            val dest = (written % CAPACITY).toInt()
+            val n = min(left,CAPACITY-dest)
+            samples.get(ring,dest*2,n*2)
+            written += n
+            left -= n
+        }
+        if (written >= requestedFrame) notifyMixer()
+    }
+
     private fun decode(src:MediaExtractor, codec:MediaCodec, start:Int) {
         val info = MediaCodec.BufferInfo()
         var eof = false
         var position = -1
         val end = written + period - start
         while (running && written < end) {
-            if (held || written - consumed > CAPACITY - 8192) {
-                synchronized(lock) {
-                    waiting = true
-                    while (running && (held || written - consumed > CAPACITY / 2)) lock.wait()
-                    waiting = false
-                }
-                if (!running) return
-            }
+            if (!reserve()) return
             if (!eof) {
                 val index = codec.dequeueInputBuffer(1000)
                 if (index >= 0) {
@@ -466,18 +484,9 @@ private class Stem(
                 val skip = (start-position).coerceIn(0,count)
                 samples.position(skip * 2)
                 position += count
-                var left = minOf(count-skip,(end-written).toInt())
-                check(left <= 8192)
-                while (left > 0) {
-                    val dest = (written % CAPACITY).toInt()
-                    val n = min(left,CAPACITY-dest)
-                    samples.get(ring,dest*2,n*2)
-                    written += n
-                    left -= n
-                }
+                put(samples,minOf(count-skip,(end-written).toInt()))
             }
             codec.releaseOutputBuffer(index,false)
-            if (written >= requestedFrame) notifyMixer()
             if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
                 check(end-written < 4096)
                 while (written < end) {
@@ -549,11 +558,100 @@ private class Stem(
     companion object { const val CAPACITY = 2*RATE }
 }
 
+/**
+ * A visit to the built-in home score. Only HD runs two Vorbis producers.
+ * Both advance even with the solo muted. A chip bank catches up instantly
+ * at the current frame. The reverse switch keeps the outgoing chip playing
+ * until both decoders have reached the same write position.
+ */
+private class HomeLayer(private val context: Context, reduced:Boolean) {
+    private val clock = HomeMix(reduced)
+    val frame get() = clock.frame()
+    val reduced get() = clock.reduced()
+    private var chip: RetroScore? = null
+    private var hd: Array<Stem>? = null
+    private var preparing = false
+    private var changed = false
+    private val base = FloatArray(BLOCK*2)
+    private val theme = FloatArray(BLOCK*2)
+    private val pad = FloatArray(BLOCK*2)
+
+    fun select(bank:RetroScore?, reduced:Boolean) {
+        clock.target(reduced)
+        if (bank != null) {
+            close()
+            changed = changed || chip !== bank
+            chip = bank
+        } else if (hd == null) {
+            hd = arrayOf("base","theme").map {
+                Stem(context, "audio/chasse_$it.ogg", HomeMix.PERIOD, frame, null).apply { gain = 1f }
+            }.toTypedArray()
+            preparing = true
+        }
+    }
+
+    fun hold(held:Boolean) { hd?.forEach { it.hold(held) } }
+    fun close() {
+        hd?.forEach { it.close() }
+        hd = null
+    }
+
+    fun render(out:ShortArray, volume:Float, wake:()->Unit):Boolean {
+        val cursor = frame
+        val stems = hd
+        if (stems != null) {
+            // Reserve 120 ms before launch. The decoder's producer continues
+            // up to two seconds ahead, including across the loop boundary.
+            val threshold = cursor + if (preparing) 11L*BLOCK else 0
+            check(stems.none { it.failed }) { "Missing home score" }
+            val waiting = stems.firstOrNull { !it.ready(threshold) }
+            if (waiting == null) {
+                if (chip != null) changed = true
+                chip = null
+                preparing = false
+            } else if (chip != null) {
+                stems.forEach { it.advance(cursor) }
+            } else {
+                waiting.await(threshold, wake)
+                return false
+            }
+        }
+        base.fill(0f)
+        theme.fill(0f)
+        val active = chip
+        val extra = active?.part(RetroScore.HOME_PAD)
+        if (active == null) {
+            checkNotNull(stems)[0].mix(base, cursor, 1f)
+            stems[1].mix(theme, cursor, 1f)
+        } else {
+            active.part(RetroScore.HOME).mix(base, cursor, 1f, 1f)
+            active.part(RetroScore.HOME_LEAD).mix(theme, cursor, 1f, 1f)
+            if (extra != null) {
+                pad.fill(0f)
+                extra.mix(pad, cursor, 1f, 1f)
+            }
+        }
+        val l = out[out.size-2]
+        val r = out.last()
+        clock.mix(base, theme, if (extra == null) null else pad, out, volume)
+        // Different waveforms at the same phase can jump. Interpolate from
+        // the previous sample for 2 ms only when the console itself changes.
+        if (changed && cursor != 0L) for (i in 0 until 96) {
+            out[2*i] = (l + (out[2*i]-l)*(i+1)/96).toShort()
+            out[2*i+1] = (r + (out[2*i+1]-r)*(i+1)/96).toShort()
+        }
+        changed = false
+        return true
+    }
+}
+
 /** All stem volumes run off one 48 kHz AudioTrack write cursor. */
 private class Score(private val context: Context) {
     private val worker = HandlerThread("PlazaScore",Process.THREAD_PRIORITY_AUDIO).apply { start() }
     private val handler = Handler(worker.looper)
     private var output:AudioTrack? = null
+    private var home:HomeLayer? = null
+    private var reportStart = false
     private var ping:AudioTrack? = null
     private val tracks = mutableMapOf<Int,Stem>()
     private val layers = listOf("00_CORE","01_FACE","02_HAIR","03_EYES","04_NOSE",
@@ -634,34 +732,12 @@ private class Score(private val context: Context) {
 
     fun stopTone() { handler.post { ping?.release(); ping=null } }
 
-    private fun plaza() {
-        bank?.let {
-            val data = it.clip(RetroScore.HOME)
-            output = staticClip(data,true)
-            check(output!!.setLoopPoints(0,data.size/2,-1) == AudioTrack.SUCCESS)
-            return
-        }
-        val notes = intArrayOf(392,494,587,740,659,494,440,523,659,784,659,523,440,392,330,294)
-        val data = ShortArray(4*(3*15360+24960))
-        var cursor = 0
-        notes.forEachIndexed { index, f ->
-            val samples = note(f,29388)
-            for (i in samples.indices) {
-                val p = (cursor+i)%data.size
-                data[p] = (data[p]+samples[i]).toShort()
-            }
-            cursor += if (index%4 == 3) 24960 else 15360
-        }
-        output = open(data.size*2, false).apply {
-            check(write(data,0,data.size)==data.size)
-            check(setLoopPoints(0,data.size,-1) == AudioTrack.SUCCESS)
-        }
-    }
-
     private fun reset() {
         handler.removeCallbacks(pump)
         tracks.values.forEach { it.close() }
         tracks.clear()
+        home?.close()
+        home = null
         output?.release()
         output = null
         frame = 0
@@ -739,10 +815,27 @@ private class Score(private val context: Context) {
         return stem.from + t*t*(3-2*t)*(stem.target-stem.from)
     }
 
+    private val resumeHome: () -> Unit = {
+        handler.post { if (playing && mode == 0) schedule() }
+    }
+
     private val pump: Runnable = object:Runnable {
         override fun run() {
-            if (!playing || mode <= 0) return
+            if (!playing || mode < 0) return
             try {
+                if (mode == 0) {
+                    val layer = checkNotNull(home)
+                    if (!layer.render(buffer,volume,resumeHome)) return
+                    val audio = checkNotNull(output)
+                    check(audio.write(buffer,0,buffer.size)==buffer.size)
+                    if (audio.playState != AudioTrack.PLAYSTATE_PLAYING) audio.play()
+                    if (reportStart) {
+                        Log.d(TAG,"home_playing reduced=${layer.reduced} frame=${layer.frame} underruns=${audio.underrunCount}")
+                        reportStart = false
+                    }
+                    handler.post(this)
+                    return
+                }
                 if (tracks.values.any { it.failed }) error("Missing score")
                 var preparing = false
                 for ((id,s) in tracks) {
@@ -794,6 +887,10 @@ private class Score(private val context: Context) {
                 for (i in buffer.indices) buffer[i]=(mix[i]*gain).toInt().coerceIn(-32768,32767).toShort()
                 val audio = checkNotNull(output)
                 check(audio.write(buffer,0,buffer.size)==buffer.size)
+                if (reportStart && length == 0) {
+                    Log.d(TAG,"score_playing mode=$mode underruns=${audio.underrunCount}")
+                    reportStart = false
+                }
                 handler.post(this)
             } catch (e:Exception) {
                 Log.e(TAG,"Playback interrupted",e)
@@ -820,7 +917,19 @@ private class Score(private val context: Context) {
         playing = audible
     }
 
-    fun set(next:Int, level:Float, audible:Boolean, film: JSONObject?, sound: FilmSound?, console:Int) {
+    fun afterStop(done:()->Unit) { handler.post { done() } }
+
+    private fun suspendOutput() {
+        handler.removeCallbacks(pump)
+        home?.hold(true)
+        tracks.values.forEach { it.hold(true) }
+        if (playing) output?.pause()
+        playing = false
+    }
+
+    fun hold() { handler.post { suspendOutput() } }
+
+    fun set(next:Int, level:Float, audible:Boolean, film: JSONObject?, sound: FilmSound?, console:Int, reduced:Boolean) {
         handler.post {
             try {
                 if (next == FILM && film != null) {
@@ -832,34 +941,40 @@ private class Score(private val context: Context) {
                     bank(0)
                     return@post
                 }
-                if (profile != console || mode == FILM) reset()
-                profile = console
-                if ((mode >= 10) != (next >= 10) || (mode == 0) != (next == 0)) reset()
                 if (!audible) {
-                    handler.removeCallbacks(pump)
-                    tracks.values.forEach { it.hold(true) }
-                    if (playing) output?.pause()
-                    playing = false
+                    suspendOutput()
                     return@post
                 }
-                bank(console)
+                val sameHome = mode == 0 && next == 0
+                val changed = mode != next
+                val sameStyle = profile == console
+                if (sameHome && playing && sameStyle && home?.reduced == reduced && volume == level) return@post
+                if (!sameHome && (!sameStyle || mode == FILM ||
+                    (mode >= 10) != (next >= 10) || (mode == 0) != (next == 0))) reset()
+                profile = console
+                val score = bank(console)
                 volume = level
+                if (changed || !playing || sameHome) reportStart = Log.isLoggable(TAG,Log.DEBUG)
                 if (next == 0) {
-                    if (output == null) plaza()
+                    val layer = home ?: HomeLayer(context,reduced).also { home = it }
+                    layer.select(score, reduced)
                     mode = 0
-                    output?.setVolume(level * if (bank == null) .35f else .88f)
-                } else {
-                    if (mode != next) transition(next)
-                    if (output == null) output = open(BLOCK*4*9)
-                }
+                } else if (mode != next) transition(next)
+                val unprimed = output == null && next == 0
+                if (output == null) output = open(BLOCK*4*9)
                 if (!playing) {
                     playing = true
                     tracks.values.forEach { it.hold(false) }
-                    output?.play()
-                    if(bank!=null && Log.isLoggable(TAG,Log.DEBUG)){
-                        Log.d(TAG,"retro_playing profile=${context.resources.getResourceEntryName(console)} mode=$mode voices=${bank?.voices}")
-                    }
-                    if (mode != 0) schedule()
+                    home?.hold(false)
+                    if (!unprimed) output?.play()
+                    schedule()
+                } else if (changed || (sameHome && !sameStyle)) {
+                    // A fast switch can retire the stem whose decoder was
+                    // expected to wake the mixer. Recheck the new set now.
+                    schedule()
+                }
+                if(score!=null && Log.isLoggable(TAG,Log.DEBUG)) {
+                    Log.d(TAG,"retro_playing profile=${context.resources.getResourceEntryName(console)} mode=$mode voices=${score.voices}")
                 }
             } catch (e:Exception) {
                 Log.e(TAG,"Cannot start score",e)

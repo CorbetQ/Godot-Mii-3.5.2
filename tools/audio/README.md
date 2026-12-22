@@ -1,4 +1,30 @@
-# De main en main · Atelier de production
+# Bibliothèque HD de Mii Plaza
+
+[Chassé-croisé / Interface](chasse/README.md) et [ses versions rétro](retro.md) utilisent le même catalogue et le même studio. La commande de reconstruction de l’interface est `python3 -B tools/audio/chasse/rebuild.py --offline` après acquisition.
+
+## Écouter dans Mii Plaza
+
+Ouvrir **Réglages → Musique et sons → Musiques de Mii Plaza** ou rechercher le titre dans **Tous les outils**. Le lecteur utilise les pistes déjà installées. Le style graphique sélectionné s’applique aussi à la préécoute.
+
+| Thème | Versions à écouter | Pistes dans l’APK |
+|---|---|---|
+| Chassé-croisé | Accueil et Réglages | Deux pistes synchronisées dans `assets/audio` |
+| De main en main | Choix, préparation et lecture du QR | Quatre pistes dans `assets/art/hand` |
+| [A Little More Like You](../../audio/like-you/README.md) | Neuf versions de l’Atelier et du Dressing | Un accompagnement et neuf solistes dans `assets/art/like_you` |
+
+Une deuxième pression sur la version choisie, **Terminer l’écoute** ou la sortie de la page rendent la main à la musique habituelle. Le morceau personnel est mis en pause pendant l’écoute. Les interrupteurs de l’Atelier et du partage contrôlent uniquement le démarrage automatique. La préécoute respecte le volume et la coupure de la musique. Seule une action explicite sur **Activer la musique** rétablit le son.
+
+Pour contrôler les pistes d’un APK construit avec `android/build.sh`, lancer ces commandes depuis la racine avec le SDK Android, Python, NumPy et FFmpeg doté de libmp3lame.
+
+```sh
+apk="$(realpath android/build/MiiPlaza-3.0.6.apk)"
+bash android/test-apk.sh "$apk"
+python3 -B tools/audio/album.py "$apk" ../Musiques.mp3
+```
+
+Le montage de 74 secondes parcourt les 14 versions en HD au volume musical maximal. Il est calculé hors ligne à partir de l’APK. Le fichier `Musiques.json` fournit les repères, les empreintes des 16 pistes et les mesures après décodage. Le scénario `android/test-music.py` est réservé à l’émulateur jetable de test. Il vérifie la reprise d’une piste personnelle après l’écoute du partage et de l’Atelier, puis le retour à Chassé-croisé.
+
+## De main en main · Atelier de production
 
 La [partition](score.json) et les [presets](presets.json) sont les deux entrées du rendu. Le téléphone charge seulement quatre Vorbis et huit sons courts. Les prises, les masters et les outils Python restent sur la machine de production.
 

@@ -18,6 +18,10 @@ for rule in ("Bold.ttf", "Regular.ttf", "OFL.txt", "materials/*.png", "hand/*.og
         dst = stage / "art" / path.relative_to(art)
         dst.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(path, dst)
+# Only the two programme streams. Masters, notes and the HD bank stay off-device.
+(stage / "audio").mkdir(exist_ok=True)
+for name in ("chasse_base.ogg", "chasse_theme.ogg"):
+    shutil.copyfile(art / "chasse" / name, stage / "audio" / name)
 icons = stage / "art/rouge"
 icons.mkdir()
 for path in (art / "rouge").glob("*.svg"):

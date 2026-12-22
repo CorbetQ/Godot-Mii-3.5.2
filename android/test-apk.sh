@@ -6,11 +6,33 @@ apk="${1:-build/outputs/apk/release/MiiPlaza-release-unsigned.apk}"
 dir=$(mktemp -d)
 trap 'find "$dir" -depth -delete' EXIT
 python3 - "$apk" "$dir" <<'PY'
-import os, re, sys, zipfile, subprocess, pathlib
+import os, re, sys, zipfile, subprocess, pathlib, hashlib
 archive, out = sys.argv[1:]
 with zipfile.ZipFile(archive) as z:
     assert not z.testzip()
     assert len({*z.namelist()})==len(z.namelist())
+    # AssetManager.openFd must be able to access each independent stream.
+    music = {f"assets/audio/chasse_{name}.ogg" for name in ("base","theme")}
+    assert {n for n in z.namelist() if n.startswith("assets/audio/")} == music
+    # AGP shortens raw resource names in release packages.
+    raw = {hashlib.sha256(z.read(p)).hexdigest() for p in z.namelist()
+           if p.startswith("res/") and p.endswith((".bin",".ogg"))}
+    assert "a77ef763cf86a1b0d811d04d4698bf1093a6f3f405445cedb11cd30c1b22fc38" not in raw
+    chips = list(pathlib.Path("src/main/res/raw").glob("retro_*.bin"))
+    assert len(chips) == 5 and all(hashlib.sha256(f.read_bytes()).hexdigest() in raw for f in chips)
+    for name in music:
+        assert z.getinfo(name).compress_type == zipfile.ZIP_STORED
+        assert z.read(name) == (pathlib.Path("../mobile/art/chasse")/pathlib.Path(name).name).read_bytes()
+    # The listening room reuses these 14 Atelier/Partage stems. The two
+    # confirmations are effects, never alternate copies of a music track.
+    atelier = "00_CORE 01_FACE 02_HAIR 03_EYES 04_NOSE 05_MOUTH 06_ACCESSORIES 07_CLOTHES 08_BODY 09_PROFILE SAVE_F SAVE_Ab"
+    songs = {f"assets/art/like_you/{part}.ogg" for part in atelier.split()}
+    songs |= {f"assets/art/hand/share_{part}.ogg" for part in ("drums","bass","ensemble","reading")}
+    assert {n for n in z.namelist() if n.startswith("assets/") and n.endswith(".ogg")} == music | songs
+    for name in songs:
+        assert z.getinfo(name).compress_type == zipfile.ZIP_STORED, name
+        assert z.read(name) == (pathlib.Path("../mobile") / name[len("assets/"):]).read_bytes(), name
+    assert not any(n.lower().endswith((".mid",".flac",".npz",".track")) for n in z.namelist())
     for name in z.namelist():
         assert not re.search(r'godot|\.pck$|\.gd(c|script)?$|\.import$|\.mp3|\.keystore|\.p12$|\.rs$|\.sfz$|^assets/.*\.zip$', name, re.I), name
         if name.startswith('assets/'):

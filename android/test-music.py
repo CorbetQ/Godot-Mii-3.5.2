@@ -75,7 +75,7 @@ def snapshot(out, step, pid):
     state = adb("shell", "dumpsys", "audio")
     players = [line for line in state.splitlines() if f"/{pid} " in line]
     markers = [line for line in logs(pid).splitlines()
-               if "personal_playing" in line or "plaza_loop stream=" in line]
+               if any(key in line for key in ("personal_playing", "home_playing reduced=", "score_playing mode="))]
     (out / f"musique-{step}.txt").write_text("\n".join(players + markers) + "\n")
     (out / f"musique-{step}.png").write_bytes(
         subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=35))
@@ -111,22 +111,33 @@ def run(out):
         pid = adb("shell", "pidof", PACKAGE)
         require(pid.isdigit(), "Processus Mii Plaza indisponible.")
         playing(pid, r"personal_playing")
-        require("plaza_loop stream=" not in logs(pid), "Deux sources musicales au démarrage.")
+        require("home_playing reduced=" not in logs(pid), "Deux sources musicales au démarrage.")
         # Test audio changes from a fully displayed home, as in the smoke test.
         subprocess.run([sys.executable, str(Path(__file__).with_name("await-portrait.py")),
                         str(out / "accueil-musique.png")], timeout=92, check=True)
         find("Réglages", tap=True)
         find("Musique et sons", tap=True)
+        # Visit the room before scrolling to the personal track further down.
+        find("Musiques de Mii Plaza", tap=True)
+        find("Préparation", tap=True)
+        playing(pid, r"score_playing mode=2 ")
+        find("Visage", tap=True)
+        playing(pid, r"score_playing mode=11 ")
+        snapshot(out, "lecteur", pid)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        playing(pid, r"score_playing mode=11 [\s\S]*personal_playing")
         find(TITLE)
         snapshot(out, "personnelle", pid)
+        require(adb("shell", f"test -f {TRACK} && echo yes") == "yes",
+                "La préécoute a supprimé la piste personnelle.")
         find("Reprendre la musique d’origine", tap=True)
         find("Rétablir", tap=True)
-        playing(pid, r"plaza_loop stream=[1-9]\d*")
-        find("Mélodie Plaza")
+        playing(pid, r"home_playing reduced=true frame=480 ")
+        find("Chassé-croisé")
         require(adb("shell", f"test ! -e {TRACK} && echo yes") == "yes",
                 "La copie de la piste personnelle existe encore.")
         snapshot(out, "origine", pid)
-        print("MUSIC_OK — MediaPlayer en lecture, rétablissement confirmé, boucle SoundPool active.")
+        print("MUSIC_OK — MediaPlayer en lecture, rétablissement confirmé, lecture du socle sur AudioTrack.")
     finally:
         adb("shell", f'if [ -f {TRACK} ] && [ "$(head -n 1 {TRACK})" = "{TITLE}" ]; then rm {TRACK}; fi')
         adb("shell", f"setprop {TAG} {shlex.quote(previous)}")

@@ -39,7 +39,8 @@ def tests():
     rows, unsupported = sfz("<group> lovel=20 hivel=62 <region> sample=a key=64 arbitrary=3")
     assert unsupported == ["arbitrary"] and rows[0]["vel"] == [20, 62] and rows[0]["root"] == 64
     s = Sampler()
-    assert len(s.zones) == 395 and len({z["path"] for z in s.zones}) == 391
+    original = [z for z in s.zones if z["source"] != "VSCO2CE-interface"]
+    assert len(original) == 395 and len({z["path"] for z in original}) == 391
     assert not any(json.loads((CACHE / "ignored.json").read_text()).values())
     for inst in {z["instrument"] for z in s.zones}:
         z = s.search(instrument=inst)[0]
@@ -91,7 +92,7 @@ def tests():
         assert np.array_equal(test, effects(test, [b | {"mix": 0}]))
     assert [a["note"] for a in events("bass", 0)[:6]] == [38, 45, 42, 35, 37, 38]
     print(
-        "SFZ / 395 zones / velocity layers / alternation / loop / 4 engines / 12 routes /",
+        f"SFZ / {len(s.zones)} zones / velocity layers / alternation / loop / 4 engines / 12 routes /",
         len(FX),
         "effects OK",
     )
@@ -114,7 +115,7 @@ def http():
     try:
         assert b"ATELIER SONORE" in fetch("/")
         bank = json.loads(fetch("/bank"))
-        assert len(bank["zones"]) == 395
+        assert bank["zones"] == Sampler().zones
 
         def render(**opts):
             b = fetch("/render", opts)
@@ -132,6 +133,48 @@ def http():
             "HTTP, solo, bypass, raw/processed/context, A/B difference LU",
             round(float(abs(meter(x) - meter(y))), 4),
         )
+        # Leave the original offline bank useful without the optional takes.
+        from studio import CC_DIR, CC_TAKES, take_path
+        interface = bank["interface"]
+        assert interface["id"] == "chasse-croise" and interface["bpm"] == 115.2
+        assert set(interface["takes"]) == {"full", "settings", "B", "P", "H", "M"}
+        assert "cc.keys" in interface["patches"] and "piano" not in interface["patches"]
+        assert bank["patches"]["cc.keys"]["parent"] == "piano"
+        assert not any(key.startswith("cc.") for key in Rack().presets)
+        test = dict(id="cc.keys", note=70, seconds=.22, match=False)
+        isolated = render(**test)
+        assert np.array_equal(isolated, render(**test))
+        assert not np.array_equal(isolated, render(**test, edit={"cutoff": 220}))
+        if any(z["source"] == "VSCO2CE-interface" for z in bank["zones"]):
+            for key in interface["patches"]:
+                assert abs(render(id=key, seconds=.16)).max() > .001, key
+        try:
+            fetch("/render", dict(mode="master", take="../zones.json"))
+            raise AssertionError("Unexpected mix name accepted")
+        except urllib.error.HTTPError as error:
+            assert error.code == 422
+        if not (CC_DIR / "Chasse-croise_Complet.wav").is_file():
+            print("Interface masters not rendered, skipping context and mix checks")
+            return
+        for key in CC_TAKES:
+            request = urllib.request.Request(url + "/render",
+                data=json.dumps(dict(mode="master", take=key)).encode(),
+                headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(request, timeout=30) as reply:
+                assert float(reply.headers["X-Peak-DBFS"]) < 0
+                assert -65 < float(reply.headers["X-LUFS"]) < 0
+                assert reply.read() == take_path(key).read_bytes()
+        for key in ("full", "settings"):
+            mixed = render(**test, context=True, mix=key, bar=48)
+            assert mixed.shape == (192000, 2)
+            # Verify the passage crosses the end of bar 48 and wraps to bar 1.
+            left = sf.read(take_path(key), start=4_700_000)[0]
+            right = sf.read(take_path(key), frames=92000)[0]
+            expected = np.concatenate([left, right])
+            expected[:len(isolated)] += isolated
+            # The isolated note and mix each have their own 12 ms release.
+            assert np.max(abs(mixed[:len(isolated)-576]-expected[:len(isolated)-576])) < 1e-6
+        print("Interface studio: solo, edits, two contexts across the loop, six masters OK")
     finally:
         server.shutdown()
         server.server_close()

@@ -1,0 +1,32 @@
+{
+  "id": "chasse-croise",
+  "name": "Chassé-croisé / Interface",
+  "version": 1,
+  "inherits": 1,
+  "patches": {
+    "cc.bass": {"parent": "bass", "name": "Basse Feutre · Place", "cutoff": 1310, "synth_gain": 0.073, "amp":[0.006,0.5,0.67,0.067,1.35], "drive":1.45},
+    "cc.kick": {"parent": "kick", "name": "Grosse Caisse · Laine", "sweep": 9.5, "sweep_s": 0.049, "cutoff": 635, "amp":[0.002,0.158,0,0.008,1.75], "routes":[["tone","noise",0.116,1],["tone","cutoff",1.14,1]]},
+    "cc.brush": {"parent": "kick", "name": "Balai de poche", "db":-16, "osc":[], "noise":0.44, "sweep":0, "filter":"bandpass", "cutoff":1860, "resonance":0.51, "tracking":0, "amp":[0.011,0.166,0.04,0.051,1.6], "tone":[0.016,0.116,0,0.06,1.2], "routes":[["tone","cutoff",0.83,1],["random","cutoff",0.16,1]],"fx":[{"type":"lowpass","hz":4700}]},
+    "cc.shaker":{"parent":"EggShaker","name":"Œuf de bois","cutoff":7100,"pan":0.22,"width":0.72},
+    "cc.rim":{"parent":"wood","name":"Bois Tactile · Cercle","cutoff":2810,"pan":-0.18,"sample":"Claves","sample_gain":1.1,"synth_gain":0.34,"modes":[[2.26,0.72,0.009],[4.12,0.62,0.005],[6.57,0.54,0.003]],"routes":[["random","pitch",0.52,1]]},
+    "cc.skin":{"parent":"Bongos","name":"Peau · Réponse","pan":0.11,"cutoff":3100},
+    "cc.pad": {"parent":"pad","name":"Nuage de feutre","engine":"analog","db":-26,"amp":[0.188,0.75,0.86,0.36,1.16],"cutoff":1070,"tracking":0.28,"unison":1,"drift":0.011,
+      "osc":[{"wave":"triangle","level":0.39,"cents":-3,"phase":-0.25},{"wave":"sine","level":0.58,"cents":0},{"wave":"triangle","level":0.39,"cents":3,"phase":-0.25}],
+      "routes":[["lfo2","cutoff",0.28,1],["lfo3","amp",0.027,1],["random","pan",0.21,1]]},
+    "cc.keys":{"parent":"piano","name":"Bouton de nacre","pan":-0.18,"db":-17,"cutoff":1670,"amp":[0.006,0.366,0.29,0.141,1.16],"tone":[0.002,0.065,0,0.087,1.4],"fx":[],
+      "ops":[
+        {"ratio":1,"env":[0.001,0.85,0.85,0.17,1.1],"level":1,"velocity":0.13,"track":-0.1,"out":0.96,"from":[0,0.385,0,0]},
+        {"ratio":2,"env":[0.001,0.063,0.05,0.095,1.2],"level":1,"velocity":0.6,"out":0},
+        {"ratio":3,"env":[0.001,0.179,0.32,0.128,1.2],"level":1,"out":0.101},
+        {"ratio":5,"env":[0.001,0.071,0.21,0.127,1.6],"level":1,"out":0.024}],
+      "routes":[["velocity","cutoff",0.48,1.3],["tone","cutoff",0.41,1]]},
+    "cc.clarinet":{"parent":"flute","name":"Bois souriant","sample":"clarinet","sample_gain":1.25,"synth_gain":0.058,"tables":["sine","square"],"breath":0.016,"morph":0.38,"cutoff":2140,"pan":0.17,"width":0.37,"db":-6,"amp":[0.025,0.43,0.77,0.097,1.12],"routes":[["lfo1","pitch",0.041,1],["tone","noise",0.012,1],["velocity","cutoff",0.36,1]]},
+    "cc.pizz":{"parent":"strings","roots":{"65":62,"67":69},"name":"Cordes de poche · Violon","pan":-0.31,"width":0.54,"cutoff":2260,"amp":[0.006,0.28,0.37,0.134,1.13]},
+    "cc.alto":{"parent":"strings","roots":{"55":52,"56":52},"name":"Cordes de poche · Alto","sample":"viola","pan":0.29,"width":0.54,"cutoff":2240,"amp":[0.005,0.29,0.38,0.134,1.16]},
+    "cc.cello":{"parent":"strings","name":"Cordes de poche · Violoncelle","sample":"cello_pizz","pan":0.13,"width":0.52,"cutoff":2050,"amp":[0.005,0.34,0.36,0.165,1.24]},
+    "cc.legato":{"parent":"bow","name":"Archet · Alto","sample":"viola_bow","pan":-0.19,"width":0.54,"cutoff":1530,"amp":[0.091,0.52,0.78,0.173,1.15]},
+    "cc.bow":{"parent":"bow","name":"Archet · Violoncelle","pan":0.11,"width":0.43,"cutoff":1460,"amp":[0.067,0.52,0.78,0.182,1.14]},
+    "cc.ep":{"parent":"piano","name":"Piano Velours · Éclats","cutoff":1520,"pan":0.21,"amp":[0.009,0.87,0.19,0.221,1.42]},
+    "cc.mallet":{"parent":"wood","name":"Galet","db":-16,"cutoff":1750,"pan":-0.24,"amp":[0.003,0.24,0.21,0.087,1.5],"modes":[[1,1,0.105],[2.86,0.11,0.039],[4.05,0.03,0.02]]}
+  }
+}

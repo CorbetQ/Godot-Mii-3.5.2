@@ -41,6 +41,89 @@ const FLAGS: &[&str] = &[
     "disk",
     "collapse",
 ];
+
+// Keep the listening room on the same layers as the real screens. Only the
+// temporary page state contains a selection, never the saved database.
+const TRACKS: &[(&str, &str, &[&str])] = &[
+    ("home", "Chassé-croisé", &["Accueil", "Réglages"]),
+    (
+        "share",
+        "De main en main",
+        &["Choix", "Préparation", "Lecture du QR"],
+    ),
+    (
+        "editor",
+        "A Little More Like You",
+        &[
+            "Visage",
+            "Cheveux",
+            "Yeux",
+            "Nez",
+            "Bouche",
+            "Accessoires",
+            "Dressing",
+            "Corps",
+            "Profil",
+        ],
+    ),
+];
+
+fn preview(id: &str) -> Option<Value> {
+    let (album, part) = id.split_once('.')?;
+    let part = part.parse::<usize>().ok()?;
+    let (_, _, tracks) = TRACKS.iter().find(|(key, _, _)| *key == album)?;
+    tracks.get(part.checked_sub(1)?)?;
+    Some(match album {
+        "home" => json!({"home_reduced":part == 2}),
+        "share" => json!({"share_music":part}),
+        "editor" => json!({"editor_layer":part}),
+        _ => return None,
+    })
+}
+
+fn music_enabled(p: &Value) -> bool {
+    p["music"] == true && num(&p["music_level"]) > 0
+}
+
+fn listening_room(s: &Value) -> Value {
+    let prefs = &s["db"]["settings"];
+    let enabled = music_enabled(prefs);
+    let active = text(&s["listening"]);
+    let mut items = vec![];
+    if !enabled {
+        items.push(primary(button("Activer la musique", "pref.music", true)));
+    } else if active.is_empty() {
+        items.push(note("Choisis une version pour l’écouter. Ta musique habituelle reprend en quittant cette page."));
+    } else {
+        items.push(primary(button("Terminer l’écoute", "pref.listen", "")));
+    }
+    if let Some(style) = arrangement(text(&prefs["style"])) {
+        items.push(note(style));
+    }
+    for &(key, title, labels) in TRACKS {
+        items.push(section(title));
+        let buttons = labels
+            .iter()
+            .enumerate()
+            .map(|(i, label)| {
+                let id = format!("{key}.{}", i + 1);
+                let selected = active == id;
+                let mut item = chosen(
+                    button(label, "pref.listen", if selected { "" } else { &id }),
+                    selected,
+                );
+                item["enabled"] = json!(enabled);
+                if selected {
+                    item["detail"] = json!("Terminer l’écoute");
+                }
+                item
+            })
+            .collect();
+        items.push(grid(2, buttons));
+    }
+    json!({"id":"settings.tracks","nav":"settings","title":"Musiques de Mii Plaza",
+           "music_preview":preview(active),"items":items})
+}
 pub fn extend(p: &mut Value) {
     let style = STYLES.get(num(&p["console"]) as usize).unwrap_or(&"satin");
     merge_defaults(
@@ -52,8 +135,18 @@ pub fn extend(p: &mut Value) {
 pub fn update(s: &mut Value, action: &str, arg: &str) {
     let key = action.trim_start_matches("pref.");
     if key == "tab" {
-        if matches!(arg, "main" | "visual" | "sound" | "interface") {
+        if matches!(arg, "main" | "visual" | "sound" | "tracks" | "interface") {
             s["settings_tab"] = json!(arg);
+        }
+        return;
+    }
+    if key == "listen" {
+        if s["route"] == "settings"
+            && s["settings_tab"] == "tracks"
+            && music_enabled(&s["db"]["settings"])
+            && (arg.is_empty() || preview(arg).is_some())
+        {
+            s["listening"] = json!(arg);
         }
         return;
     }
@@ -153,7 +246,10 @@ pub fn screen(s: &Value) -> Value {
     let mut scene = None;
     let look = p["style"].as_str().unwrap_or("satin");
     let title = match text(&s["settings_tab"]) {
+        "tracks" => return listening_room(s),
         "sound" => {
+            let mut album = icon("Musiques de Mii Plaza", "pref.tab", "tracks", "music");
+            album["detail"] = json!("Écouter les 3 thèmes et leurs 14 versions");
             items.extend([
                 section("Musique"),
                 opt("music", "Activer la musique"),
@@ -164,6 +260,7 @@ pub fn screen(s: &Value) -> Value {
                     100,
                     "pref.music_level",
                 ),
+                album,
                 opt("editor_music", "Musique adaptative de l’Atelier"),
                 opt("share_music", "Musique adaptative du partage"),
                 icon("Choisir ma musique", "native.music", "", "music"),

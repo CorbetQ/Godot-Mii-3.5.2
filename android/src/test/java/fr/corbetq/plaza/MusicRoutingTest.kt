@@ -50,36 +50,64 @@ class MusicRoutingTest {
         assertFalse(routing.requested)
     }
 
-    @Test fun delayedLoadAndRepeatedResetLeaveExactlyOneLoop() {
-        var next = 0
-        val live = mutableSetOf<Int>()
-        var gain = 0f
-        val loop = HomeVoice(
-            { level -> gain = level; (++next).also { live.add(it) } },
-            { id -> assertTrue(live.remove(id)) },
-            { id, level -> assertTrue(id in live); gain = level }
-        )
-        loop.select(.25f)
-        assertTrue(live.isEmpty())
-        loop.loaded(true)
-        loop.select(0f)
-        assertTrue(live.isEmpty())
-        loop.select(.25f, restart = true)
-        repeat(30) { loop.select(.7f) }
-        assertEquals(setOf(1), live)
-        assertEquals(.7f, gain)
-        loop.select(.7f, restart = true)
-        assertEquals(setOf(2), live)
-        loop.select(0f)
-        assertTrue(live.isEmpty())
+    @Test fun listenToEveryArrangementWithoutEnablingItsAutomaticSwitch() {
+        fun arrangement(share:Int, layer:Int, preview:Boolean) =
+            routing.scoreMode(share,layer,shareEnabled=false,editorEnabled=false,preview=preview)
+        for (share in 1..3) {
+            assertEquals(share, arrangement(share,0,true))
+            assertEquals(0, arrangement(share,0,false))
+            assertEquals(share, routing.scoreMode(share,0,true,true,false))
+        }
+        for (part in 1..9) {
+            assertEquals(10+part, arrangement(0,part,true))
+            assertEquals(0, arrangement(0,part,false))
+            assertEquals(10+part, routing.scoreMode(0,part,true,true,false))
+        }
+        assertEquals(0, arrangement(4,10,true))
+        assertEquals(0, arrangement(0,0,true))
     }
 
-    @Test fun decoderOrPlayFailureRequestsSynthesisOnlyWhenAudible() {
-        val loop = HomeVoice({ 0 }, {}, { _, _ -> })
-        loop.loaded(false)
-        assertFalse(loop.select(.8f))
-        assertTrue(loop.select(0f))
-        loop.loaded(true)
-        assertFalse(loop.select(.8f))
+    @Test fun auditionPausesPersonalMusicAndKeepsFocusAndMuteRules() {
+        fun listen(reduced:Boolean=false, score:Boolean=false, gain:Float=.8f, film:Boolean=false) =
+            routing.select(true,gain,score,true,film,explicit=true,homeReduced=reduced,preview=true)
+        assertTrue(select(custom=true).request)
+        routing.focus(true)
+        for (reduced in listOf(false,true)) {
+            val home = listen(reduced)
+            assertEquals(Source.HOME,home.source)
+            assertEquals(reduced,home.reduced)
+            assertTrue(home.audible && !home.request)
+        }
+        assertEquals(Source.SCORE,listen(score=true).source)
+        assertEquals(Source.FILM,listen(score=true,film=true).source)
+        assertEquals(Source.PERSONAL,select(custom=true).source)
+        routing.focus(false)
+        assertTrue(listen().renew)
+        assertEquals(Source.OFF,listen(gain=0f).source)
+        assertFalse(routing.requested)
+    }
+
+    @Test fun settingsOnlyChangeTheIntegratedMusic() {
+        for (inSettings in listOf(false, true)) {
+            fun route(custom:Boolean=false, score:Boolean=false, film:Boolean=false, level:Float=.8f) =
+                routing.select(true,level,score,custom,film,homeReduced=inSettings)
+            val builtIn = route()
+            assertEquals(Source.HOME,builtIn.source)
+            assertEquals(inSettings,builtIn.reduced)
+            for ((source,r) in listOf(
+                Source.PERSONAL to route(custom=true),
+                Source.SCORE to route(score=true,custom=true),
+                Source.FILM to route(film=true,custom=true,score=true),
+                Source.OFF to route(level=0f)
+            )) {
+                assertEquals(source,r.source)
+                assertFalse(r.reduced)
+            }
+        }
+        // Restoring from the native music dialog must select the reduced
+        // arrangement before the first block, even with no previous loop.
+        val restored = routing.select(true,.8f,false,false,false,true,true)
+        assertTrue(restored.reduced)
+        assertEquals(Source.HOME,restored.source)
     }
 }

@@ -205,6 +205,14 @@ const LINKS: &[(usize, &str, &str, &str, &str, &str)] = &[
     ),
     (
         4,
+        "Musiques de Mii Plaza",
+        "music",
+        "tools.pref",
+        "tracks",
+        "écouter lecteur bande originale chassé-croisé de main en main a little more like you",
+    ),
+    (
+        4,
         "Graphismes",
         "quality",
         "tools.pref",

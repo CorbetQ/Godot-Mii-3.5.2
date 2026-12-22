@@ -1,0 +1,1199 @@
+{
+  "id": "VSCO2CE-interface",
+  "author": "Versilian Studios, Sam Gossner, Simon Dalzell, Elan Hickler / Soundemote",
+  "page": "https://versilian-studios.com/vsco-community/",
+  "version": "Raw WAV 1.1.0 · 440300901dfe9275fd84e0b7763af1f8443ae62e",
+  "acquired": "2026-12-22",
+  "license": "CC0-1.0",
+  "proof": [
+    {
+      "name": "VSCO2CE-vsco-LICENSE",
+      "source_sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673",
+      "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
+    },
+    {
+      "name": "VSCO2CE-vsco-Readme.txt",
+      "source_sha256": "101ddb88eb013900cc911834ecbdfbd49497bcd913bf09417160b9677952bb38",
+      "sha256": "93b461a40f9732035c0b430b955626fc7e6f3e47ace6e39e2367ac28b01714ab",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Readme.txt"
+    },
+    {
+      "name": "VSCO2CE-vsco-README.md",
+      "source_sha256": "8fbf399338661e6c76585ad9e75eb10324f823935168e0567553293a83f200a0",
+      "sha256": "8fbf399338661e6c76585ad9e75eb10324f823935168e0567553293a83f200a0",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/README.md"
+    }
+  ],
+  "scope": "Selected recordings only. No software or images.",
+  "downloads": [
+    {
+      "name": "pizzT_A2_v1_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_A2_v1_RR1.wav",
+      "sha256": "3ef328e9c07e58797bb65831edef89b1fc946013a736826b6e380776c91b1f83",
+      "bytes": 763418,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 127229
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 57
+    },
+    {
+      "name": "pizzT_A2_v1_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_A2_v1_RR2.wav",
+      "sha256": "819d73e9b58d28c3d3888ed566fa9802b3cb6bf5cdd314931ddeafa529ba1408",
+      "bytes": 714926,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 119147
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 57
+    },
+    {
+      "name": "pizzT_A2_v2_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_A2_v2_RR1.wav",
+      "sha256": "187df4d1d5621877d32cbfb3d174dcacb85aa59caf3359d9ce398bec4f7ccf56",
+      "bytes": 748484,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 124740
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 57
+    },
+    {
+      "name": "pizzT_A2_v2_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_A2_v2_RR2.wav",
+      "sha256": "b297e7396e6b5a327a069c8eaa378a2a1c7ce4dd3da7ba3fbc5f3c66c07e16d1",
+      "bytes": 757718,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 126279
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 57
+    },
+    {
+      "name": "pizzT_B1_v1_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_B1_v1_RR1.wav",
+      "sha256": "33bbfc9664e8536e8931fba5c53ab4e06abeb6f75fc3b6186bcdb159d6000604",
+      "bytes": 890366,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 148387
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 47
+    },
+    {
+      "name": "pizzT_B1_v1_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_B1_v1_RR2.wav",
+      "sha256": "197600ab555da6f29b368b898a089f7b8d79f9a6b7388ff3fe86560ad9ca6186",
+      "bytes": 1005728,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 167614
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 47
+    },
+    {
+      "name": "pizzT_B1_v2_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_B1_v2_RR1.wav",
+      "sha256": "d5898f41739b4929530aa7d4a3f1660ee2bb6096b375c1f034eb6d26cbb10623",
+      "bytes": 1058144,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 176350
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 47
+    },
+    {
+      "name": "pizzT_B1_v2_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_B1_v2_RR2.wav",
+      "sha256": "675a55fce6f23a97281704024ed01e69cc8699fd3458fe76f22ba19b91c20348",
+      "bytes": 851390,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 141891
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 47
+    },
+    {
+      "name": "pizzT_C3_v1_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_C3_v1_RR1.wav",
+      "sha256": "63353870ad00cebe9882b96abcceae12480d37b78b62ded6228fb638871e8a81",
+      "bytes": 704396,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 117392
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 60
+    },
+    {
+      "name": "pizzT_C3_v1_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_C3_v1_RR2.wav",
+      "sha256": "87abaf14ffe66902002c378a504147861102b67af5f562bb5594835c3d647c33",
+      "bytes": 668192,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 111358
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 60
+    },
+    {
+      "name": "pizzT_C3_v2_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_C3_v2_RR1.wav",
+      "sha256": "fbc86686ef092e92e473dce4d1ff5f1e351dcc76ed2d94b0d336c1346f314e59",
+      "bytes": 762122,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 127013
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 60
+    },
+    {
+      "name": "pizzT_C3_v2_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_C3_v2_RR2.wav",
+      "sha256": "7287080f6071252812a8b88bf21c32e0985b0a584eccc4487fb282ec1211195c",
+      "bytes": 717008,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 119494
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 60
+    },
+    {
+      "name": "pizzT_D2_v1_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_D2_v1_RR1.wav",
+      "sha256": "434925e6b7d154cfa7c17e89ccc8e4a126e01a970cabee22fe09a9fb0e462bb6",
+      "bytes": 723014,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 120495
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 50
+    },
+    {
+      "name": "pizzT_D2_v2_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_D2_v2_RR1.wav",
+      "sha256": "5f80f5fd2f8f3f2cc33b8e7cdba1c5984b5a8158d6d34cd03fe48ae46b335461",
+      "bytes": 770222,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 128363
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 50
+    },
+    {
+      "name": "pizzT_D2_v2_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_D2_v2_RR2.wav",
+      "sha256": "2b25fcdf1958fabbd54f1f64b620df12af5436d074da6b5030c5f0b2dad4a250",
+      "bytes": 686930,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 114481
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 50
+    },
+    {
+      "name": "pizzT_E1_v1_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_E1_v1_RR1.wav",
+      "sha256": "9fed783345f57619ccc7ac1eff282c4e5ec6ff30b7b935ee96da204efb6b6c59",
+      "bytes": 842720,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 140446
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 40
+    },
+    {
+      "name": "pizzT_E1_v1_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_E1_v1_RR2.wav",
+      "sha256": "49103857fc6279932a03af6b09a2432be3b7f120de7a66307ad1cbd3266fa72d",
+      "bytes": 688292,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 114708
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 40
+    },
+    {
+      "name": "pizzT_E1_v2_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_E1_v2_RR1.wav",
+      "sha256": "e5dc2a92063c0d2262336239a227e686c4977b6f8aaf65a2dda13c71ffe982df",
+      "bytes": 826130,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 137681
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 40
+    },
+    {
+      "name": "pizzT_E1_v2_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_E1_v2_RR2.wav",
+      "sha256": "8ae271ce5c337de9996193e66de415dc8ae322eb86bcafdcc78bbe4ec4acf4db",
+      "bytes": 1005260,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 167536
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 40
+    },
+    {
+      "name": "pizzT_F2_v1_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_F2_v1_RR1.wav",
+      "sha256": "ff44e135372083b7c7989fc741c2ebc97bf91f11c5ba7d3c99bcf2c967f6c4e8",
+      "bytes": 662600,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 110426
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 53
+    },
+    {
+      "name": "pizzT_F2_v1_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_F2_v1_RR2.wav",
+      "sha256": "f8a1804d48d1b0dfc48ec63e8f8de07834ed1efc83fa9a25584bc295235cc196",
+      "bytes": 446198,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 74359
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 53
+    },
+    {
+      "name": "pizzT_F2_v2_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_F2_v2_RR1.wav",
+      "sha256": "eb5b95b1f7b22370ad00713db544f2eb3cae6b70a29fcaf673c54d485e73c8a3",
+      "bytes": 479312,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 79878
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 53
+    },
+    {
+      "name": "pizzT_F2_v2_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_F2_v2_RR2.wav",
+      "sha256": "2114b5d349fad4c99ae5cc12080dc0fb838490fb9f79b707446d9a5e59826859",
+      "bytes": 537716,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 89612
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 53
+    },
+    {
+      "name": "pizzT_G1_v1_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_G1_v1_RR1.wav",
+      "sha256": "4bfeddd80e7dd07d71f627d16b7458231c6b14118b8b8b3fe039ba8b73d88236",
+      "bytes": 852008,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 141994
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 43
+    },
+    {
+      "name": "pizzT_G1_v1_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_G1_v1_RR2.wav",
+      "sha256": "5adede63f128d450b1f63a5cc306a5fc8405b6cedee0de90b589df8a9830dfc6",
+      "bytes": 718130,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 119681
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 43
+    },
+    {
+      "name": "pizzT_G1_v2_RR1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_G1_v2_RR1.wav",
+      "sha256": "a12366cff3dd68c4a1622bd504161caa9ed18d23f9d03ed413936a0829188cf1",
+      "bytes": 884180,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 147356
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 43
+    },
+    {
+      "name": "pizzT_G1_v2_RR2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/pizzT/pizzT_G1_v2_RR2.wav",
+      "sha256": "0d56d33e6665fd25f7d2aa7e97cc918fe26ab81a956cfefcadd6e17a4f116193",
+      "bytes": 977798,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 162959
+      },
+      "instrument": "cello_pizz",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 43
+    },
+    {
+      "name": "ViolaEns_pizz_B2_v1_rr1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_B2_v1_rr1.wav",
+      "sha256": "3114d2e9350a71196602d4fa7887b7cb4e4d8b3a01c4ee8d43394f22272a49e2",
+      "bytes": 486998,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 81159
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 59
+    },
+    {
+      "name": "ViolaEns_pizz_B2_v1_rr2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_B2_v1_rr2.wav",
+      "sha256": "82af1a63240d194f0a9047797bc9afe666bf93c08c2e7e40ba1e23b754d3425b",
+      "bytes": 328820,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 54796
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 59
+    },
+    {
+      "name": "ViolaEns_pizz_B2_v2_rr1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_B2_v2_rr1.wav",
+      "sha256": "5d4d547b983ddef69962a6b26e7d99fdc6850335b32ecac110a2af5ca74afd47",
+      "bytes": 663686,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 110607
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 59
+    },
+    {
+      "name": "ViolaEns_pizz_B2_v2_rr2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_B2_v2_rr2.wav",
+      "sha256": "f8c6399a37dc6af9bbd72f43aa26c4abc60e3b15f1a554822dc3647e8207cda0",
+      "bytes": 569942,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 94983
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 59
+    },
+    {
+      "name": "ViolaEns_pizz_D3_v1_rr1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_D3_v1_rr1.wav",
+      "sha256": "411baec47dcad3627ec9f774e8a78c0a6c39ff8ec7a16fec9bbd4039b85ad765",
+      "bytes": 464972,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 77488
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 62
+    },
+    {
+      "name": "ViolaEns_pizz_D3_v1_rr2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_D3_v1_rr2.wav",
+      "sha256": "e1d253bec46fe74fdca4be3f5283bf13d99d56ccfd2dde98ecada5a131647e95",
+      "bytes": 197036,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 32832
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 62
+    },
+    {
+      "name": "ViolaEns_pizz_D3_v2_rr1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_D3_v2_rr1.wav",
+      "sha256": "6ca64317cb7708942ac6375a3fbb0e6152a92d6c70206bfaeea8abd7e50992ea",
+      "bytes": 728720,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 121446
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 62
+    },
+    {
+      "name": "ViolaEns_pizz_D3_v2_rr2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_D3_v2_rr2.wav",
+      "sha256": "b30faad1302ef73eb527ba9323fff37bdfa8453072abd33cf2e78c198c700c5f",
+      "bytes": 688850,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 114801
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 62
+    },
+    {
+      "name": "ViolaEns_pizz_E2_v1_rr1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_E2_v1_rr1.wav",
+      "sha256": "bd8ef240cf0c1e8db5fe1ab5dba119346127a0cdcbc6fc4299517daf3aeab01e",
+      "bytes": 120776,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 20122
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 52
+    },
+    {
+      "name": "ViolaEns_pizz_E2_v1_rr2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_E2_v1_rr2.wav",
+      "sha256": "2da89a78806c57209e709ada2821a7f0055e42d3f22dc9f6cf4b7fb24f78ff1c",
+      "bytes": 219314,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 36545
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 52
+    },
+    {
+      "name": "ViolaEns_pizz_E2_v2_rr1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_E2_v2_rr1.wav",
+      "sha256": "790ed29cf4f16ca6c5dad815db0aca303bda30d545eb2fd64f48525af821dd23",
+      "bytes": 264506,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 44077
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 52
+    },
+    {
+      "name": "ViolaEns_pizz_E2_v2_rr2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_E2_v2_rr2.wav",
+      "sha256": "e4d4815320428c2fa30c2d18fba6588a09f8ca566180f6b9f073cc7e73604247",
+      "bytes": 375290,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 62541
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 52
+    },
+    {
+      "name": "ViolaEns_pizz_F3_v1_rr1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_F3_v1_rr1.wav",
+      "sha256": "7ff4e7d2c5d311577ec4ee301248dc25464a5f971b3c31436134ebe8e8134c38",
+      "bytes": 299774,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 49955
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 65
+    },
+    {
+      "name": "ViolaEns_pizz_F3_v1_rr2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_F3_v1_rr2.wav",
+      "sha256": "d00fbddf0426cff8d2d1865d321b34af94e5e792c6492def965929710fe2bd38",
+      "bytes": 149690,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 24941
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 65
+    },
+    {
+      "name": "ViolaEns_pizz_F3_v2_rr1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_F3_v2_rr1.wav",
+      "sha256": "fe2602711f7d9773e497e0d2fbf82c33da867fc77c2e570a0d2ed09a49ab8b5f",
+      "bytes": 286154,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 47685
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 65
+    },
+    {
+      "name": "ViolaEns_pizz_F3_v2_rr2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_F3_v2_rr2.wav",
+      "sha256": "41874ac58c46f7420feb9e0e4d913e63648c73869b7f26856d9608718f346b30",
+      "bytes": 300176,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 50022
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 65
+    },
+    {
+      "name": "ViolaEns_pizz_G2_v1_rr1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_G2_v1_rr1.wav",
+      "sha256": "ca80be7af88078d7f241020bb31a4cb0da4856e9bdd7d0b9d3a61f7549024855",
+      "bytes": 239990,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 39991
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 55
+    },
+    {
+      "name": "ViolaEns_pizz_G2_v1_rr2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_G2_v1_rr2.wav",
+      "sha256": "31b601bd3217bea300d72a6f08c28019eb739f60cdc85de6d2278e2318279418",
+      "bytes": 233522,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 38913
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 55
+    },
+    {
+      "name": "ViolaEns_pizz_G2_v2_rr1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_G2_v2_rr1.wav",
+      "sha256": "bca57d39f5bd58fd9399ef3933f6a556b8ee48bb06d4b68bd361ebd6db12998a",
+      "bytes": 780344,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 130050
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 55
+    },
+    {
+      "name": "ViolaEns_pizz_G2_v2_rr2.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/pizz/ViolaEns_pizz_G2_v2_rr2.wav",
+      "sha256": "09de88b0bf743424217420d9efe49a368b8ff18d2d4a80a031820b586af9fec1",
+      "bytes": 726512,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 121078
+      },
+      "instrument": "viola",
+      "articulation": "pizz",
+      "material": "string",
+      "root": 55
+    },
+    {
+      "name": "ViolaEns_susvib_B2_v1_1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_B2_v1_1.wav",
+      "sha256": "ad96d747c5125adec8f069c49091ee3ba937efd4a5b909d3c4938f17e3c8513d",
+      "bytes": 2861510,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 476911
+      },
+      "instrument": "viola_bow",
+      "articulation": "bow",
+      "material": "string",
+      "root": 59
+    },
+    {
+      "name": "ViolaEns_susvib_B2_v2_1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_B2_v2_1.wav",
+      "sha256": "edc77038a83f47cf49296c0009fdac23cb5ade3133a2beabd0d2d1f591ccf3cb",
+      "bytes": 3268364,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 544720
+      },
+      "instrument": "viola_bow",
+      "articulation": "bow",
+      "material": "string",
+      "root": 59
+    },
+    {
+      "name": "ViolaEns_susvib_D3_v1_1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_D3_v1_1.wav",
+      "sha256": "61ab4cfc0ea90c683433a7c50b3bb4fa86a81c9d4854589562707d54ed028349",
+      "bytes": 2789648,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 464934
+      },
+      "instrument": "viola_bow",
+      "articulation": "bow",
+      "material": "string",
+      "root": 62
+    },
+    {
+      "name": "ViolaEns_susvib_D3_v2_1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_D3_v2_1.wav",
+      "sha256": "f941028c5d5e854b4391669056f0f639799f80ac7c8da3939c7788b1a394d16c",
+      "bytes": 3596756,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 599452
+      },
+      "instrument": "viola_bow",
+      "articulation": "bow",
+      "material": "string",
+      "root": 62
+    },
+    {
+      "name": "ViolaEns_susvib_E2_v1_1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_E2_v1_1.wav",
+      "sha256": "5c4c636583ce43b694583e8cbf7a14d1f3efcb0e871fe7dedff8a6b354c432bf",
+      "bytes": 2520044,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 420000
+      },
+      "instrument": "viola_bow",
+      "articulation": "bow",
+      "material": "string",
+      "root": 52
+    },
+    {
+      "name": "ViolaEns_susvib_E2_v2_1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_E2_v2_1.wav",
+      "sha256": "bb31bed6936b5c855fceb94d829e2d3a0492f9af4ad7a2cee57e783719710ceb",
+      "bytes": 3027656,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 504602
+      },
+      "instrument": "viola_bow",
+      "articulation": "bow",
+      "material": "string",
+      "root": 52
+    },
+    {
+      "name": "ViolaEns_susvib_F3_v1_1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_F3_v1_1.wav",
+      "sha256": "7a37f00ecb58fcaa5c32427a5ffb30950787b40c247409a8e18cfe0880955fd8",
+      "bytes": 2487818,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 414629
+      },
+      "instrument": "viola_bow",
+      "articulation": "bow",
+      "material": "string",
+      "root": 65
+    },
+    {
+      "name": "ViolaEns_susvib_F3_v2_1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_F3_v2_1.wav",
+      "sha256": "d281171e60b852451deecce57a6f5e9b623eea9632916336324c52c4ada6c750",
+      "bytes": 3471944,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 578650
+      },
+      "instrument": "viola_bow",
+      "articulation": "bow",
+      "material": "string",
+      "root": 65
+    },
+    {
+      "name": "ViolaEns_susvib_G2_v1_1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_G2_v1_1.wav",
+      "sha256": "557c2e033951015c30765bf18266bce0dd0412e3ca646dd1a225c32422c60662",
+      "bytes": 2001644,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 333600
+      },
+      "instrument": "viola_bow",
+      "articulation": "bow",
+      "material": "string",
+      "root": 55
+    },
+    {
+      "name": "ViolaEns_susvib_G2_v2_1.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_G2_v2_1.wav",
+      "sha256": "e3552ebd2d1ac5d089cd2424d31ea88be8d887643311cb23abf5b416838ce2ba",
+      "bytes": 3637364,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_24",
+        "channels": 2,
+        "frames": 606220
+      },
+      "instrument": "viola_bow",
+      "articulation": "bow",
+      "material": "string",
+      "root": 55
+    },
+    {
+      "name": "DCClar_susLong_A#2_v1_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_A%232_v1_rr1_sum.wav",
+      "sha256": "f4e51e4addda4e87e84b0a57b1de21cb447adff0a2c1aa5c71b5d3ef5618a93e",
+      "bytes": 1825324,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 456320
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 58
+    },
+    {
+      "name": "DCClar_susLong_A#2_v2_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_A%232_v2_rr1_sum.wav",
+      "sha256": "82be872b7915c833e06910846e3398b55591f69bfe6474c39dd4051742db2700",
+      "bytes": 1909388,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 477336
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 58
+    },
+    {
+      "name": "DCClar_susLong_A#2_v3_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_A%232_v3_rr1_sum.wav",
+      "sha256": "45db5a4eda1927cb627006145cd751d99bfd4449576730009d521191bfb8d746",
+      "bytes": 2335540,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 583874
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 58
+    },
+    {
+      "name": "DCClar_susLong_A#3_v1_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_A%233_v1_rr1_sum.wav",
+      "sha256": "c314aa26ec148ffa30afe988d7f4f178941a38ca401f487ea2633ce635e78d3f",
+      "bytes": 1599888,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 399961
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 70
+    },
+    {
+      "name": "DCClar_susLong_A#3_v2_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_A%233_v2_rr1_sum.wav",
+      "sha256": "779e2cad84f6f5103272f17cb4637a94d8e9c533a5811233595960cad61b391f",
+      "bytes": 1791140,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 447774
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 70
+    },
+    {
+      "name": "DCClar_susLong_A#3_v3_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_A%233_v3_rr1_sum.wav",
+      "sha256": "29fc72eb3b93cc297095d6cdeb54b3d819de8e4070855c565302bb0a471b0a5c",
+      "bytes": 2059160,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 514779
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 70
+    },
+    {
+      "name": "DCClar_susLong_D3_v1_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_D3_v1_rr1_sum.wav",
+      "sha256": "74ba0ec6cb0698f314b07cee2f63cd309d5fd30db262d10d1f69e6aec9cd5896",
+      "bytes": 2230948,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 557726
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 62
+    },
+    {
+      "name": "DCClar_susLong_D3_v2_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_D3_v2_rr1_sum.wav",
+      "sha256": "30e686ffc58caa48bbfae309a06f1c27c75b192fb653729ffdf8586cbd9b8405",
+      "bytes": 1876188,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 469036
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 62
+    },
+    {
+      "name": "DCClar_susLong_D3_v3_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_D3_v3_rr1_sum.wav",
+      "sha256": "bec366e903704a8d267202b16c3f170c513aef18fc6727f5bc4ec424c27efeb3",
+      "bytes": 1856124,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 464020
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 62
+    },
+    {
+      "name": "DCClar_susLong_D4_v1_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_D4_v1_rr1_sum.wav",
+      "sha256": "61ff877d4b500c2e1b6b51f693cd1ea8df05c7473c2ea458a207b1450495e430",
+      "bytes": 1987372,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 496832
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 74
+    },
+    {
+      "name": "DCClar_susLong_D4_v2_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_D4_v2_rr1_sum.wav",
+      "sha256": "4bdc53f3ef917cc9146e10cec5eb33744524e8b510c4a39c080dc5c774b3c956",
+      "bytes": 2047596,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 510625
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 74
+    },
+    {
+      "name": "DCClar_susLong_D4_v3_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_D4_v3_rr1_sum.wav",
+      "sha256": "f913c749eb6b5a1c621e13548d5c30c8f67a6007a2992a6f85deb977c2d41b1f",
+      "bytes": 2087348,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 521826
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 74
+    },
+    {
+      "name": "DCClar_susLong_F3_v1_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v1_rr1_sum.wav",
+      "sha256": "0677787afa8d1fdc99e267a1518a49dacf3f1899dc27239c1fbe93568fda2222",
+      "bytes": 1762976,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 440733
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 65
+    },
+    {
+      "name": "DCClar_susLong_F3_v2_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v2_rr1_sum.wav",
+      "sha256": "3c9a237651cd049cacdf4052ef85ff406da1d9e5d4f59439c20f45a7578ff431",
+      "bytes": 2069572,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 517382
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 65
+    },
+    {
+      "name": "DCClar_susLong_F3_v3_rr1_sum.wav",
+      "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v3_rr1_sum.wav",
+      "sha256": "6b434e88f724e46116dd71bdfe52dc82c9b1ec7cec5f512bf9719be51e646671",
+      "bytes": 1743712,
+      "native": {
+        "rate": 44100,
+        "pcm": "PCM_16",
+        "channels": 2,
+        "frames": 435917
+      },
+      "instrument": "clarinet",
+      "articulation": "sustain",
+      "material": "wood",
+      "root": 65
+    }
+  ],
+  "derived": "zones.json, audit.json, catalogue previews",
+  "renders": [
+    "chasse_theme"
+  ],
+  "recordings": 72,
+  "native_formats": [
+    "WAV PCM_16 / 44100 Hz / 2 ch",
+    "WAV PCM_24 / 44100 Hz / 2 ch"
+  ],
+  "derivatives": [
+    "zones.json",
+    "intonation.json",
+    "audit.json",
+    "Chassé-croisé / Interface",
+    "préécoutes locales"
+  ]
+}

@@ -8,7 +8,12 @@ import java.nio.ByteBuffer;
 
 /** A single console's note schedules. No Android dependency, no decoding during mix(). */
 final class RetroScore {
+    // Chassé-croisé. Settings listeners of four-voice profiles use
+    // HOME_PAD in place of HOME_LEAD on the second pulse channel.
     static final int HOME = 4;
+    static final int HOME_LEAD = 7;
+    static final int HOME_PAD = 8;
+    static final int HOME_FRAMES = 4_800_000;
     static final int SAVE_F = 5;
     static final int SAVE_AB = 6;
     static final int GAME = 20;
@@ -41,6 +46,7 @@ final class RetroScore {
         final Wave wave;
         final float left, right, decay;
         final int release;
+        final float attack;
 
         Note(DataInputStream in, Wave[] waves, int period, int voices) throws IOException {
             start = in.readInt();
@@ -51,12 +57,15 @@ final class RetroScore {
             left = in.readFloat();
             right = in.readFloat();
             decay = in.readFloat();
-            require(start >= 0 && end > start && end <= period && end - start <= 192000);
+            require(start >= 0 && end - start >= 12 && end <= period && end > start && end - start <= 192000);
             require(id < waves.length && lane < voices && step > 0 && step < 32768);
             require(left >= 0 && left <= 2 && right >= 0 && right <= 2 && decay >= 0 && decay <= 16);
             wave = waves[id];
             require(wave.looping || ((long)(end-start)*step >> 12) < wave.pcm.length - 1);
-            release = Math.min((end - start)/3, wave.looping ? 360 : 900);
+            // Non-decaying oscillator = held chord tone. No pluck transient.
+            boolean pad = wave.looping && decay == 0;
+            attack = pad ? 1f / Math.min(8000, (end-start)/6) : 1f/96f;
+            release = Math.min((end - start)/3, pad ? 4800 : wave.looping ? 360 : 900);
         }
 
         void mix(float[] out, int index, int cursor, int frames, float volume, float delta) {
@@ -74,9 +83,9 @@ final class RetroScore {
                 int sample = (phase >>> 12) & mask;
                 float alpha = (phase & 4095) * (1f/4096f);
                 float value = waveData[sample] + alpha * (waveData[sample+1] - waveData[sample]);
-                float env = Math.min(1f, Math.min(age * (1f/96f), (duration-age) * slope));
+                float env = Math.min(1f, Math.min(age * attack, (duration-age) * slope));
                 // Clocked four-bit volume for handheld and 8-bit channels.
-                if (wave.looping) {
+                if (wave.looping && decay > 0) {
                     int level = (int)(15f / (1f + decay * (age/800) * (1f/60f)) + .5f);
                     env *= level * (1f/15f);
                 }
@@ -96,7 +105,7 @@ final class RetroScore {
         Part(DataInputStream in, Wave[] waves, int voices) throws IOException {
             period = in.readInt();
             int size = in.readUnsignedShort();
-            require(period > 0 && period <= 48000*90 && size > 0 && size <= 2500);
+            require(period > 0 && period <= HOME_FRAMES && size > 0 && size <= 2500);
             notes = new Note[size];
             int[] stops = new int[voices];
             int max = 0, mask = 0;
@@ -136,28 +145,34 @@ final class RetroScore {
 
     RetroScore(InputStream src) throws IOException {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(src))) {
-            require(in.readInt() == 0x4d525031); // MRP1
+            require(in.readInt() == 0x4d525032); // MRP2
             voices = in.readUnsignedByte();
             int count = in.readUnsignedByte();
             Wave[] waves = new Wave[in.readUnsignedByte()];
-            require(voices >= 4 && voices <= 12 && count == 21 && waves.length <= 32);
+            require(voices >= 4 && voices <= 12 && count == (voices == 4 ? 23 : 22) && waves.length <= 32);
             for (int i = 0; i < waves.length; i++) waves[i] = new Wave(in);
             for (int i = 0; i < count; i++) {
                 int id = in.readUnsignedByte();
-                require((id <= 6 || (id >= 10 && id <= 23)) && parts[id] == null);
+                require((id <= HOME_LEAD || (id == HOME_PAD && voices == 4) || (id >= 10 && id <= 23)) && parts[id] == null);
                 parts[id] = new Part(in, waves, voices);
-                int period = id <= 2 ? 2880000 : id == 3 ? 3840000 : id == HOME ? 284160 :
+                int period = id <= 2 ? 2880000 : id == 3 ? 3840000 :
+                        id == HOME || id == HOME_LEAD || id == HOME_PAD ? HOME_FRAMES :
                         id <= SAVE_AB ? 133440 : id < GAME ? 4189091 : 12000;
                 require(parts[id].period == period);
             }
+            int bed = parts[HOME].lanes, solo = parts[HOME_LEAD].lanes;
+            require((bed & solo) == 0);
+            if (voices == 4) require(parts[HOME_PAD].lanes == solo && Integer.bitCount(solo) == 1);
             require(in.read() == -1);
         }
     }
 
     Part part(int id) { return parts[id]; }
 
-    /** Short sounds are uploaded once to a static AudioTrack. The home loop sleeps on playback. */
+    /** Only short cues can be uploaded to a static AudioTrack. */
     short[] clip(int id) {
+        if (id != SAVE_F && id != SAVE_AB && (id < GAME || id >= GAME + 4))
+            throw new IllegalArgumentException("Only a cue can be cached in PCM");
         Part part = parts[id];
         short[] pcm = new short[part.period * 2];
         float[] scratch = new float[BLOCK * 2];

@@ -242,6 +242,7 @@ fn back(s: &mut Value) {
     }
     match text(&s["route"]) {
         "home" => s["effect"] = json!({"action":"native.exit","arg":""}),
+        "settings" if s["settings_tab"] == "tracks" => s["settings_tab"] = json!("sound"),
         "settings" if s["settings_tab"] != "main" => s["settings_tab"] = json!("main"),
         "dressing" if s["origin"] == "editor" => navigate(s, "editor"),
         "editor" if s["origin"] == "dressing" => navigate(s, "dressing"),

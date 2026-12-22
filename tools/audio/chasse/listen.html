@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chassé-croisé • Mii Plaza</title>
+<style>
+*{box-sizing:border-box}body{font-family:ui-rounded,system-ui,sans-serif;background:#f2ecdc;color:#212e36;margin:0;padding:24px 15px;min-height:100svh;display:grid;place-items:center}
+main{width:min(100%,660px);background:#fffaf0;border:1px solid #e8dfcb;box-shadow:0 12px 30px #65532611;border-radius:26px;overflow:hidden}
+header,section{padding:clamp(20px,4vw,36px)}header{color:#fff7dd;background:#b83238;position:relative;overflow:hidden;padding-bottom:30px}
+#art{width:39%;position:absolute;right:-2%;bottom:-1%;opacity:.96}h1{font-size:clamp(42px,8.5vw,69px);margin:23px 0 17px;line-height:.95;letter-spacing:-.05em;position:relative}
+small{font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;position:relative} header span {font-weight:550;position:relative;font-size:14px}
+button,input{cursor:pointer;touch-action:manipulation;font:inherit;accent-color:#b83238}button{color:inherit;background:transparent;border:0;font-weight:700;min-height:46px;padding:8px 10px;font-size:15px}
+button:focus-visible,input:focus-visible{outline:3px solid #ba5722;outline-offset:3px}button:hover{background:#e8e1cb}button:disabled{opacity:.6}
+.flex{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#screen{background:#eae5d8;border-radius:17px;padding:4px;display:grid;grid-template-columns:repeat(3,1fr)}
+#screen button{border-radius:13px;font-size:clamp(12px,2.9vw,16px);padding:4px}
+#screen [aria-pressed=true]{background:#1b5551;color:white;box-shadow:0 2px 6px #18464621}
+#desc{color:#445257;min-height:2.9em;font-size:15px;line-height:1.43;margin:13px 0 9px}
+#measure{color:#1b6661}#chord{font-size:23px;font-weight:750;color:#ad3139;letter-spacing:-.03em}#part{font-size:clamp(16px,4vw,22px);font-weight:730;letter-spacing:-.03em}
+#timeline{position:relative;margin:14px 0 8px}#timeline svg{display:block;width:100%;height:53px;stroke-width:2.7;fill:none;stroke-linecap:round}input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:.001}#timeline:focus-within{outline:2px solid #ad3139;border-radius:5px}
+#play{background:#b83238;color:white;border-radius:14px;font-size:16px;min-width:100px}#play:hover{background:#96232b}#wrap{color:#1b5551;border-radius:12px;font-size:13px}
+#time{font-size:14px;font-variant-numeric:tabular-nums}
+footer{padding:15px;border-top:1px solid #e8dfcb;text-align:center;color:#596160;font-size:12px}
+@media (max-width:400px){.flex{gap:4px} #play{min-width:82px}#time,#wrap{font-size:12px}#wrap{padding:5px}#desc{font-size:14px}#art{width:42%;bottom:16%}}
+</style>
+<main>
+<header>
+<svg id="art" viewBox="0 0 250 235" aria-hidden="true">
+<g transform="rotate(-16 125 110)"><circle cx="158" cy="127" r="112" fill="#822b31"/>
+<g fill="none" stroke="#e36856" stroke-width="1.5"><circle cx="158" cy="127" r="84"/><circle cx="158" cy="127" r="91"/><circle cx="158" cy="127" r="98"/></g>
+<circle cx="158" cy="127" r="60" fill="#f3ba4a"/><circle cx="158" cy="127" r="8" fill="#822b31"/>
+<path d="M42 138V69l75-8v63" stroke="#fff9dc" stroke-width="11" fill="none"/>
+<g fill="#fff9dc"><ellipse cx="22" cy="139" rx="26" ry="17"/><ellipse cx="97" cy="126" rx="26" ry="17"/></g>
+<path d="M139 60l4 15 13 4-13 5-4 14-4-14-14-5 14-4Z" fill="#fff9dc"/></g></svg>
+<small>Mii Plaza &nbsp; / &nbsp; Interface</small>
+<h1>Chassé-<br>croisé</h1>
+<span>Mi♭ majeur &nbsp; · &nbsp; 115,2 BPM</span></header>
+<section>
+<div id="screen" role="group" aria-label="Écran simulé">
+<button aria-pressed="true">Accueil</button><button aria-pressed="false">Bibliothèque</button><button aria-pressed="false">Réglages</button>
+</div>
+<p id="desc" role="status">Lance la lecture, puis change d’écran pour faire entrer ou sortir les solistes.</p>
+<div class="flex"><div><small id="measure"></small><div id="part"></div></div><div id="chord"></div></div>
+<div id="timeline">
+<svg viewBox="0 0 800 64" aria-hidden="true" preserveAspectRatio="none"><defs><g id="wave">@wave@</g><clipPath id="progress"><rect id="crop" width="0" height="64"/></clipPath></defs>
+<use href="#wave" stroke="#c8caba"/><use href="#wave" stroke="#1b6661" clip-path="url(#progress)"/><path id="cursor" stroke="#b83238" stroke-width="4" d="M1 0v64"/></svg>
+<input type="range" min="0" max="99.99" step=".01" aria-label="Position de lecture en secondes" value="0">
+</div>
+<div class="flex"><button id="play">▶︎ Écouter</button><span id="time">0:00 / 1:40</span><button id="wrap">↻ Raccord</button></div>
+</section>
+<footer>Simulation Web Audio hors ligne &nbsp; · &nbsp; Flux Vorbis de l’APK</footer>
+</main>
+<script>
+const $=q=>document.querySelector(q), chords=@chords@, sections=@sections@;
+const byId=id=>document.getElementById(id);
+const play=byId('play'),slider=$('input'),desc=byId('desc'),screens=[...document.querySelectorAll('#screen button')];
+const enc=['@base@','@theme@'];
+let ctx,tracks,gain,origin,offset=0,live=false,reduced=false,player=[],ramp=null,drag=false;
+function position(){return live?(offset+Math.max(0,ctx.currentTime-origin))%100:offset}
+function fmt(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function draw(t){
+ const bar=Math.floor(t*.48);
+ byId('measure').textContent='Mesure '+String(bar+1).padStart(2,'0')+' / 48';
+ byId('part').textContent=sections[Math.floor(bar/8)];
+ byId('chord').textContent=chords.filter(c=>c[0]<=t).at(-1)[1].replace(/b/g,'♭');
+ byId('crop').setAttribute('width',8*t); byId('cursor').setAttribute('transform','translate('+8*t+' 0)');
+ byId('time').textContent=fmt(t)+' / 1:40';if(!drag)slider.value=t;
+}
+function stop(){if(!live)return;offset=position();live=false;player.forEach(s=>s.stop());gain.disconnect();player=[];ramp=null;play.textContent='▶︎ Écouter'}
+function start(){
+ gain=ctx.createGain();gain.gain.value=reduced?0:1;gain.connect(ctx.destination);
+ origin=ctx.currentTime+.03;
+ player=tracks.map((buf,i)=>{const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.loopEnd=100;
+ src.connect(i?gain:ctx.destination);src.start(origin,offset);return src});
+ live=true;play.textContent='Ⅱ Pause';
+}
+function info(){desc.textContent=reduced?'Basse, percussions et accords tenus. La mélodie continue en silence.':'Orchestre complet. Le clavier et la clarinette se passent la mélodie.'}
+async function toggle(){
+ if(live){stop();return}
+ play.disabled=true;
+ try{
+  ctx??=new AudioContext({sampleRate:48000});await ctx.resume();
+  if(!tracks){
+   desc.textContent='Préparation des deux pistes…';
+   tracks=await Promise.all(enc.map(s=>ctx.decodeAudioData(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer)));
+   if(tracks.some(t=>t.numberOfChannels!==2||t.length<4800000)){tracks=null;throw Error('durée')}
+  }
+  info();start()
+ }catch(e){desc.textContent='Le décodage Vorbis a échoué. Utilise Chrome ou écoute la démo MP3.';console.error(e)}
+ finally{play.disabled=false}
+}
+function select(i){
+ screens.forEach((s,j)=>s.setAttribute('aria-pressed',j===i));
+ let old=reduced;reduced=i===2;info();if(!live||old===reduced)return;
+ const now=ctx.currentTime;
+ const g=gain.gain,from=ramp?level(now):g.value, to=reduced?0:1;
+ const step=12500/48000, pos=position(), delay=from===0&&!reduced?(step-pos%step)%step:0;
+ const t0=now+delay, d=(reduced?2:3)*step;
+ g.cancelScheduledValues(now);g.setValueAtTime(from,now);g.setValueAtTime(from,t0);
+ ramp={from,to,t0,d};for(let k=1;k<=80;k++){const t=t0+d*k/80;g.linearRampToValueAtTime(level(t),t)}
+}
+function level(t){const {from,to,t0,d}=ramp;let x=Math.min(1,Math.max(0,(t-t0)/d));return from+(to-from)*x*x*(3-2*x)}
+screens.forEach((b,i)=>b.onclick=()=>select(i));play.onclick=toggle;
+slider.oninput=()=>{drag=true;draw(+slider.value)};
+slider.onchange=()=>{const resume=live;drag=false;stop();offset=+slider.value;if(resume)start();draw(offset)};
+byId('wrap').onclick=()=>{stop();offset=95;draw(offset);toggle()};
+draw(0);setInterval(()=>{if(live&&!drag)draw(position())},70);
+</script></html>

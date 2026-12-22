@@ -49,7 +49,9 @@ def estimate(x, rate, root):
 
 def calibrate(z, x, rate):
     """Adjust a zone once, leaving archival data and unrelated mappings intact."""
-    inst = z["instrument"]
+    # Similar attack classes share windows, not sample data or tuning.
+    inst = {"viola": "violin", "cello_pizz": "violin", "viola_bow": "cello",
+            "clarinet": "cello"}.get(z["instrument"], z["instrument"])
     if inst not in ("nylon", "bass", "violin", "cello", "EggShaker", "HandClap"):
         return None
     start = z["start"]

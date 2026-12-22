@@ -68,7 +68,8 @@ pub(super) fn screen(s: &Value) -> Value {
                 section("Stockage"),
                 note("Énergie et stockage affiche une estimation fondée sur la taille des données et la mémoire disponible. Une réserve laisse de la place aux autres applications. La corbeille conserve ses fichiers pour que tu puisses restaurer les Mii."),
                 section("Musique et confort"),
-                note("Ouvre Musique et sons pour régler les volumes séparément ou choisir une piste locale. Interface et accessibilité propose le mode sombre, le contraste, le texte agrandi et les vibrations."),
+                note("Dans Musique et sons, touche Musiques de Mii Plaza pour écouter les thèmes de l’accueil, de l’Atelier et du partage. Touche à nouveau la version choisie ou reviens en arrière pour reprendre ta musique habituelle."),
+                note("Tu peux régler séparément la musique et les effets ou choisir une piste locale. Interface et accessibilité propose le mode sombre, le contraste, le texte agrandi et les vibrations."),
                 go("Énergie et stockage","diag","quality"),go("Réglages","settings","settings")
             ]);
             "Énergie et confort"

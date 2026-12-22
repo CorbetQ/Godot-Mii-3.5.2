@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>De main en main · Instruments</title>
+<title>Mii Plaza · Atelier sonore</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:24px;color:#202538;background:#f5f4ed;font:15px system-ui}
 header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -21,21 +21,38 @@ details{padding:13px 0;border-bottom:1px solid #e6e5ec}summary{cursor:pointer;fo
 #meta{font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.6}
 #search{width:100%}textarea{width:100%;min-height:180px;border:1px solid #dedde4;padding:8px;font-size:13px}
 h2{font-size:20px;margin-top:8px}p{color:#5d6478;line-height:1.5}#status{font-size:13px}#fx .row{margin-top:8px}
+#masters{margin-bottom:14px}#masters p{font-size:14px;margin:7px 0 0}
+#bar{width:78px}#project{font-weight:600;margin:0 0 12px}
+#masterControls{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#meter{font-variant-numeric:tabular-nums;color:#8f1432;font-weight:650}
 @media(max-width:860px){main{grid-template-columns:1fr}body{padding:10px}}
 </style>
-<header><div><small>MII PLAZA　 /　 ATELIER SONORE</small><h1>De main en main</h1></div>
+<header><div><small>MII PLAZA　 /　 ATELIER SONORE</small><h1 id="theme">De main en main</h1>
+<select id="project" aria-label="Projet"><option value="share">De main en main / Partage</option></select></div>
 <div class="row"><button id="save">Sauver</button><button id="copy">Dupliquer</button><button id="reset">Réinitialiser</button><button id="json">Preset JSON</button></div></header>
 <nav><audio controls id="listen"></audio><button id="play" class="hot">Jouer</button><a id="download" hidden download="plaza.wav">WAV ↓</a>
 <label><input id="solo" type="checkbox" checked> Solo</label><label><input id="bypass" type="checkbox"> Sans effets</label>
 <label><input id="match" type="checkbox" checked> Niveau égal</label><span id="status" role="status">Prêt</span></nav>
+<section id="masters" hidden>
+<small>CHASSÉ-CROISÉ　 /　 ORCHESTRATIONS ET PISTES</small>
+<p id="masterControls">
+<select id="take" aria-label="Mix ou famille"></select>
+<button id="master">Écouter 100 s</button>
+<output id="meter" aria-live="polite"></output></p>
+<p>Les masters et les familles conservent leurs niveaux et leurs effets. Change de piste puis relance l’écoute pour comparer au même endroit.</p>
+</section>
 <main><section>
 <div class="row"><select id="instrument" aria-label="Instrument"></select><button id="a">A</button><button id="b">B</button><button id="clone">A → B</button></div>
 <div id="keys"></div>
 <div class="row"><label>Octave <input id="oct" type="number" min="1" max="5" value="4"></label>
 <label>Vélocité <input id="vel" type="number" value="84" min="1" max="127"></label>
-<label>Tempo <input id="tempo" type="number" min="40" max="240" value="128"></label>
+<label>Tempo <input id="tempo" type="number" min="40" max="240" step=".1" value="128"></label>
 <label>Durée <input id="gate" type="number" min=".05" max="3" value=".72" step=".05"> s</label></div>
-<p>Touches A Z E R T Y U I pour jouer. Décoche Solo pour ajouter la basse et les percussions du thème.</p>
+<p id="tips">Touches A Z E R T Y U I pour jouer. Décoche Solo pour ajouter la basse et les percussions du thème.</p>
+<div id="chorus" hidden><div class="row"><label>Mix de référence <select id="mix"><option value="full">Complet</option><option value="settings">Réglages</option></select></label>
+<label>Mesure <input type="number" id="bar" min="1" max="48" value="1"></label>
+<button id="try">Jouer en contexte</button></div>
+<p>La note d’essai se superpose à quatre secondes du mix sélectionné. Les réglages du clavier ne modifient pas les masters.</p></div>
 <div id="panel"></div>
 <details><summary>Chaîne d’effets</summary><div id="fx"></div><p class="row"><select id="effect" aria-label="Effet"></select><button id="add">Ajouter</button><button id="hall">Hall Lecture</button></p></details>
 <details><summary>Matrice et paramètres complets</summary><p>Chaque route contient la source, la destination, la profondeur signée et la courbe. Jusqu’à 48 routes.</p><textarea id="editor" spellcheck="false"></textarea><button id="apply">Appliquer le JSON</button></details>
@@ -44,30 +61,38 @@ h2{font-size:20px;margin-top:8px}p{color:#5d6478;line-height:1.5}#status{font-si
 <input type="search" id="search" placeholder="Instrument, articulation, matière, registre, usage…" aria-label="Filtrer les prises">
 <select size="12" id="list" aria-label="Prises"></select>
 <div class="row"><button id="raw">Brut</button><button id="zone">Traité</button><button id="context" class="hot">En contexte</button></div>
-<p id="meta"></p><p>Le mode brut garde la résolution et le niveau d’origine. Le mode traité utilise la note racine, la durée et la vélocité du clavier. Le contexte ajoute la section rythmique.</p></section></main>
+<p id="meta"></p><p>Le mode brut garde la résolution et le niveau d’origine. Le mode traité utilise la note racine, la durée et la vélocité du clavier. Le contexte utilise l’accompagnement du projet choisi.</p></section></main>
 <script type="module">
 const $=id=>document.getElementById(id),copy=structuredClone,db=await (await fetch('/bank')).json()
 const shelf=JSON.parse(localStorage.getItem('plaza1')||'{}'),all={...db.patches,...shelf}
 const entry=(parent,text,value)=>parent.add(new Option(text,value))
 const field=(tag,parent,text='')=>{let e=document.createElement(tag);parent.append(e);e.textContent=text;return e}
-let id='piano',slot=0,ab,note=62,seq=0,url
-for(let [k,obj] of Object.entries(all))entry($('instrument'),obj.name,k)
+let id='piano',slot=0,ab,note=62,seq=0,url,isMaster=false
+const cc=db.interface,isCC=()=>$('project').value===cc.id
+entry($('project'),cc.name,cc.id)
+for(let [key,label] of Object.entries(cc.takes))entry($('take'),label,key)
+
 for(let type of db.effects)entry($('effect'),type,type)
 function requestId(){return all[id].base||id}
 async function render(mode='patch',context=!$('solo').checked){
  let my=++seq
  $('status').textContent='Rendu…'
  try{
- let config={id:requestId(),note,mode,seconds:+$('gate').value,bpm:+$('tempo').value,velocity:+$('vel').value,context,
+ const master=mode==='master', take=$('take').value, cursor=master&&isMaster?$('listen').currentTime:0
+ let config=master?{mode,take}:{id:requestId(),note,mode,project:$('project').value,mix:$('mix').value,bar:+$('bar').value,seconds:+$('gate').value,bpm:+$('tempo').value,velocity:+$('vel').value,context,
  zone:+$('list').value,bypass:$('bypass').checked,match:$('match').checked,edit:ab[slot]}
  let r=await fetch('/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)})
- if(!r.ok)throw Error('Réglages invalides')
+ if(!r.ok)throw Error(r.status===404?'Rendu absent. Reconstruis les masters du projet.':'Réglages invalides')
  let blob=await r.blob()
  if(my!==seq)return
  if(url)URL.revokeObjectURL(url)
  url=URL.createObjectURL(blob)
  $('download').hidden=false;$('download').href=url;$('listen').src=url
- $('status').textContent=mode==='patch'?'Note '+note+' · '+('AB'[slot]):'Prise '+(config.zone+1)
+ $('download').download=master?'Chasse-croise_'+take+'.wav':'plaza.wav'
+ isMaster=master
+ $('meter').textContent=master?r.headers.get('X-LUFS')+' LUFS · '+r.headers.get('X-Peak-DBFS')+' dBFS crête':''
+ if(master&&cursor>0&&cursor<100)$('listen').currentTime=cursor
+ $('status').textContent=master?cc.takes[take]:mode==='patch'?'Note '+note+' · '+('AB'[slot]):'Prise '+(config.zone+1)
  await $('listen').play()
  }catch(e){if(my===seq)$('status').textContent=e.message}
 }
@@ -89,7 +114,8 @@ const current=()=>ab[slot],edit=()=>{$('editor').value=JSON.stringify(current(),
 function slider(box,obj,k,label,spec=db.schema[k]){
  const [unit,min,max,base]=spec
  let l=field('label',box),caption=field('span',l),bar=field('input',l)
- bar.type='range';bar.min=min;bar.max=max;bar.step=['Hz','voices','semitones'].includes(unit)?1:.0001;bar.value=obj[k]??base
+ bar.type='range';bar.min=min;bar.max=max;bar.step=['voices','semitones'].includes(unit)||unit==='Hz'&&max>100?1:.0001;
+ bar.title='De '+min+' à '+max+' '+unit+' · origine '+base;bar.value=obj[k]??base
  const refresh=()=>caption.textContent=label+' · '+Number(bar.value)+' '+unit
  bar.oninput=()=>{obj[k]=+bar.value;refresh();edit()};refresh()
 }
@@ -101,7 +127,25 @@ function draw(){
  $('panel').replaceChildren();$('fx').replaceChildren()
  let p=current()
  for(let [name,keys] of [['Voix et accord','db semi fine pan width unison spread poly glide'],['Filtre et timbre','cutoff drive resonance tracking morph breath damping pluck']]){
- let box=family(name);for(let k of keys.split(' '))if(k in p)slider(box,p,k,k)
+ let active=keys.split(' ').filter(k=>k in p)
+ if(isCC())active=active.filter(k=>!['glide','poly'].includes(k)
+   &&(p.engine!=='sample'||!['unison','spread'].includes(k))
+   &&(p.engine==='wave'||!['morph','breath'].includes(k)))
+ let box=family(name);for(let k of active)slider(box,p,k,k)
+ }
+ if(isCC()){
+ let extra={sample_gain:'Prise',synth_gain:'Synthèse',noise:'Bruit',drift:'Dérive',sweep:'Descente',sweep_s:'Durée du glissé'}
+ let controls=Object.keys(extra).filter(k=>k in p)
+ if(controls.length){
+  let box=family('Sources et geste')
+  for(let key of controls)slider(box,p,key,extra[key])
+ }
+ p.modes?.forEach((m,index)=>{
+  let box=family('Résonance '+(index+1))
+  slider(box,m,0,'Rapport',['×',.1,16,m[0]])
+  slider(box,m,1,'Niveau',['×',0,2,m[1]])
+  slider(box,m,2,'Déclin',['s',.002,2,m[2]])
+ })
  }
  for(let [k,n] of [['amp','Amplitude'],['tone','Filtre'],['pitch','Hauteur']]){
  let box=family(n+' · ADSR')
@@ -119,7 +163,13 @@ function draw(){
  })
  edit()
 }
-function choose(k){id=k;$('instrument').value=id;ab=[copy(all[k]),copy(all[k])];slot=0;draw()}
+function choose(k){
+ if(isCC()){
+  const notes={bass:39,kick:34,brush:38,shaker:55,rim:83,skin:52,pad:55,keys:70,clarinet:68,pizz:65,alto:55,cello:48,legato:60,bow:53,ep:63,mallet:67}
+  note=notes[(all[k].base||k).split('.')[1]]??62
+  $('oct').value=Math.floor(note/12)-1
+ }
+ id=k;$('instrument').value=id;ab=[copy(all[k]),copy(all[k])];slot=0;draw()}
 $('instrument').onchange=e=>choose(e.target.value)
 $('play').onclick=()=>render()
 for(let i of [0,1])$('ab'[i]).onclick=()=>{slot=i;draw();render()}
@@ -148,5 +198,23 @@ function filter(){
 }
 $('search').oninput=filter;$('list').onchange=describe;$('raw').onclick=()=>render('raw',false)
 $('zone').onclick=()=>render('zone',false);$('context').onclick=()=>render('zone',true)
-choose(id);filter()
+const originalTips=$('tips').textContent
+function project(){
+ ++seq
+ $('listen').pause();$('listen').removeAttribute('src');$('listen').load()
+ if(url)URL.revokeObjectURL(url)
+ url=undefined;isMaster=false;$('meter').textContent='';$('download').hidden=true
+ $('status').textContent='Prêt';$('theme').textContent=isCC()?cc.name:'De main en main'
+ $('masters').hidden=$('chorus').hidden=!isCC()
+ $('tips').textContent=isCC()?'Touches A Z E R T Y U I pour jouer. Décoche Solo pour garder le contexte du clavier.':originalTips
+ $('tempo').value=isCC()?cc.bpm:128
+ let list=$('instrument');list.replaceChildren()
+ for(let [k,obj] of Object.entries(all))if(cc.patches.includes(obj.base||k)===isCC())entry(list,obj.name,k)
+ $('oct').value=4;note=62
+ choose(isCC()?'cc.keys':'piano')
+}
+$('project').onchange=project
+$('try').onclick=()=>render('patch',true)
+$('master').onclick=()=>render('master',false)
+project();filter()
 </script></html>

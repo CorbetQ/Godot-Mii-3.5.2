@@ -90,7 +90,7 @@ class MainActivity : Activity() {
         super.onCreate(state)
         WindowCompat.setDecorFitsSystemWindows(window,false)
         plaza=Plaza(this,::dispatch)
-        audio=Audio(this,plaza) { last?.takeIf { it.optString("title") == "Musique et sons" }?.let(::present) }
+        audio=Audio(this,plaza) { last?.takeIf { it.optString("id") == "settings.sound" }?.let(::present) }
         pictures=Pictures(this)
         clip=ClipExport(this,pictures)
         audio.filmSound = clip.sound

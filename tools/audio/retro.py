@@ -4,6 +4,7 @@ Run from anywhere with Python, NumPy and SciPy. No external recording needed.
 The phone only schedules the compiled notes and interpolates short samples.
 """
 from pathlib import Path
+import argparse
 from collections import defaultdict
 import io
 import json
@@ -17,10 +18,21 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'audio/like-you'))
 import score
 import instruments
-import render_home
 
 RATE = 48000
-SHARE = json.loads((ROOT / "tools/audio/score.json").read_text())["tracks"]
+CHASSE = ROOT / "tools/audio/chasse/score.json"
+RAW = ROOT / "android/src/main/res/raw"
+HOME, LEAD, PAD = 4, 7, 8
+HOME_PARTS = {HOME, LEAD, PAD}
+HOME_PERIOD = 4_800_000
+# Calibrated against the output of the Java mixer. B, P, H, M in order.
+HOME_MIX = {
+    "nes":  (.22, .82, .061, .397),
+    "gb":   (.21, .85, .058, .410),
+    "vb":   (.20, .83, .056, .280),
+    "snes": (.26, .79, .041, .173),
+    "n64":  (.24, .69, .035, .159),
+}
 # noise / drum, bass, top line, harmonic or answering voices, optional pad
 BUDGET = {
     "nes":  (1, 1, 1, 1, 0),  # no DPCM
@@ -127,9 +139,29 @@ class Bank:
         self.waves = {}
         self.pcm = style in ("snes", "n64")
 
-    def instrument(self, kind, pitch):
+    def instrument(self, kind, pitch, soften=False):
         bass = kind == "bass"
         osc = not self.pcm and kind not in DRUMS
+        if kind == "pad":
+            # One gently filtered held waveform per lane, with no keyboard
+            # attack, hidden counterline or echo from a previous chord.
+            key = "pad"
+            hz = 440 * 2**((pitch-69)/12)
+            if not self.pcm:
+                hz = clock(self.style, hz, False)
+            if key not in self.waves:
+                if self.pcm:
+                    phase = np.arange(128)*np.pi/64
+                    y = np.sin(phase)+(.20 if self.style=="snes" else .13)*np.sin(2*phase)
+                    y += .055*np.sin(3*phase)
+                elif self.style=="vb":
+                    y = table(self.style, 0)
+                else:
+                    # Use a soft 50%-duty pulse (Game Boy and NES).
+                    y = table(self.style, 1)
+                    y = np.fft.irfft(np.fft.rfft(y)*np.exp(-(np.arange(65)/3.)**2))
+                self.wave(key,y,True)
+            return (*self.waves[key],round(4096*128*hz/RATE),True)
         if osc:
             if bass:
                 key = 0
@@ -141,8 +173,15 @@ class Bank:
                 key = 2 if kind in ("pizz", "pluck", "xylo", "brass", "bubble", "funk") else 1
             pitch_hz = clock(self.style, 440 * 2**((pitch-69)/12), bass)
             step = 128*pitch_hz/RATE
+            index = key
+            if soften and self.style in ("nes","gb"):
+                key = ("rounded",index)
             if key not in self.waves:
-                self.wave(key, table(self.style, key), True)
+                y = table(self.style, index)
+                if key != index:
+                    # Soften upper pulse harmonics on exposed solo notes.
+                    y = np.fft.irfft(np.fft.rfft(y)*np.exp(-(np.arange(65)/5.2)**2))
+                self.wave(key, y, True)
         else:
             key = kind
             hz = 24000 if self.style != "snes" else 16000
@@ -157,17 +196,53 @@ class Bank:
         values = np.rint(32000*y).astype(">i2")
         self.waves[key] = (len(self.waves), values, loop)
 
+    def inherit(self, path):
+        """Keep ALL non-home PCM, timing and gains from the installed bank.
+
+        This allows an offline home-only build without running any generator
+        for the Workshop, the game, saving or Sharing.
+        """
+        src = io.BytesIO(path.read_bytes())
+        def read(fmt):
+            return struct.unpack(">"+fmt, src.read(struct.calcsize(">"+fmt)))
+        magic, width, parts, nw = read("4sBBB")
+        if magic not in (b"MRP1", b"MRP2") or width != sum(self.widths):
+            raise ValueError(f"{path}: wrong console bank")
+        waves = []
+        for i in range(nw):
+            length, loop = read("I?")
+            waves.append((np.frombuffer(src.read(2*length), ">i2"), loop))
+        for _ in range(parts):
+            part, period, count = read("BIH")
+            events = []
+            for j in range(count):
+                begin,end,step,idx,lane,left,right,decay = read("IIIBBfff")
+                if part not in HOME_PARTS:
+                    if ('old',idx) not in self.waves:
+                        self.waves['old',idx] = len(self.waves), *waves[idx]
+                    events.append((begin,end,step,self.waves['old',idx][0],lane,left,right,decay))
+            if part not in HOME_PARTS:
+                self.parts[part] = period, events
+        if src.read() or set(self.parts) - HOME_PARTS != {0,1,2,3,5,6,*range(10,24)}:
+            raise ValueError(f"{path}: incomplete or trailing data")
+
     def write(self, file):
         data = io.BytesIO()
         def write(fmt,*args):
             data.write(struct.pack(">"+fmt,*args))
-        write("4sBBB", b'MRP1', sum(self.widths), len(self.parts), len(self.waves))
-        for _, values, loop in self.waves.values():
-            write("I?", len(values), loop)
-            data.write(values.tobytes())
+        # Deduplicate the shared samples, independently of generator order.
+        waves = [(loop, values.tobytes()) for _,values,loop in self.waves.values()]
+        unique = sorted(set(waves))
+        ids = [unique.index(key) for key in waves]
+        assert len(unique) <= 32
+        write("4sBBB", b'MRP2', sum(self.widths), len(self.parts), len(unique))
+        for loop, payload in unique:
+            write("I?", len(payload)//2, loop)
+            data.write(payload)
         for part, (period,events) in sorted(self.parts.items()):
+            assert 0 < len(events) <= 2500
             write("BIH",part,period,len(events))
-            for event in sorted(events):
+            for event in sorted((*e[:3], ids[e[3]], *e[4:]) for e in events):
                 write("IIIBBfff",*event)
         file.write_bytes(data.getvalue())
         print(file.name, len(data.getvalue()), "bytes,", sum(len(v[1]) for v in self.parts.values()), "notes")
@@ -200,7 +275,8 @@ class Part:
         weight = dict(kick=1.2, snare=1.6, hat=2.2, bongo=1,stick=1)
         if name == "snare" and not self.bank.pcm:
             volume *= .73
-        self.note(0,lane,at,name,0,.4,volume*weight[name],pan,
+        duration = 12000 if self.part == HOME else .4
+        self.note(0,lane,at,name,0,duration,volume*weight[name],pan,
                   dict(kick=5,snare=4,hat=1,bongo=2,stick=3)[name])
 
     def play(self, at, kind, n, d, v, pan=0, slide=0, echo=False):
@@ -225,18 +301,17 @@ class Part:
 
     def chord(self, at, notes, length, amp, kind="keys", pan=-.2):
         width = self.bank.widths[3]
-        unit = RATE * .32 if self.part == 4 else 1
         if width == 1:
             # Give a single pulse the chord by alternating its chord tones.
             # A shorter reversed ripple in the DMG accompaniment.
-            gap = min(unit*(.15 if self.bank.style == "gb" else .21),length/len(notes))
+            gap = min(.15 if self.bank.style == "gb" else .21,length/len(notes))
             if self.bank.style == "gb":
                 notes = notes[::-1]
             for i,n in enumerate(notes):
                 self.note(3,0,at+i*gap,kind,n,gap*.92,amp,pan)
         else:
             for i,n in enumerate(notes):
-                self.note(3,i,at+i*.018*unit,kind,n,length,amp*.82,pan+.17*i)
+                self.note(3,i,at+i*.018,kind,n,length,amp*.82,pan+.17*i)
 
     def print_fx(self, _):
         return None
@@ -254,7 +329,18 @@ class Part:
                     ordered.append(item)
             stop = self.period
             for start,_,end,kind,pitch,amp,pan in reversed(ordered):
-                wave, samples, loop, step, osc = bank.instrument(kind,pitch)
+                wave, samples, loop, step, osc = bank.instrument(kind,pitch, self.part == LEAD)
+                if self.part in HOME_PARTS and kind not in DRUMS:
+                    # Check the final fixed-point read step as well as the
+                    # oscillator reload. Ignore intentional timbral vibrato.
+                    if loop:
+                        actual = step * RATE / (4096 * 128)
+                    else:
+                        rate = 16000 if bank.style == "snes" else 24000
+                        actual = step * RATE / (4096 * rate) * 440 * 2**((ROOTS[kind]-69)/12)
+                    cents = 1200 * math.log2(actual / (440 * 2**((pitch-69)/12)))
+                    if abs(cents) > 8:
+                        raise ValueError(f"{bank.style} {kind} {pitch}: {cents:+.2f} cents")
                 end = min(end,stop,start+((len(samples)-1)*4096//step if not loop else self.period))
                 if end-start < RATE*.012:
                     continue
@@ -266,18 +352,17 @@ class Part:
                 if bank.style=="vb":
                     pan=round(pan*15)/15
                 decay = 0.
-                if osc:
+                if osc and kind != "pad":
                     decay = {"bass":1.2, "whistle":2, "brass":3, "cello":3,
                              "marimba":7, "pluck":8, "xylo":10, "bubble":8}.get(kind,5)
                     amp *= .62 if kind!="bass" else .83
                 elif kind in DRUMS and not bank.pcm:
                     amp *= .55
-                else:
+                elif not osc:
                     amp *= 1.1
                 gain = amp * ({"nes":.71,"gb":.71,"vb":.79,"snes":.77,"n64":.79}[bank.style])
                 if self.part==3: gain*=.71
                 if bank.pcm and self.part in (0,1,2): gain *= .81
-                if self.part==4: gain *= 1.08 if bank.style=="n64" else 1.32
                 if self.part>=10 and not bank.pcm: gain *= 1.11
                 events.append((start,end,step,wave,lane,gain*(1-pan),gain*(1+pan),decay))
         bank.parts[self.part] = self.period, events
@@ -319,10 +404,11 @@ def workshop(b):
 
 
 def sharing(b):
+    share = json.loads((ROOT / "tools/audio/score.json").read_text())["tracks"]
     for part in range(4):
         slow = part==3
         p = Part(b,part,60/(96 if slow else 128),3840000 if slow else 2880000)
-        for group, notes in SHARE.items():
+        for group, notes in share.items():
             if not slow and part!=({"drums":0,"bass":1}.get(group,2)):
                 continue
             if slow and group=="drums":
@@ -357,35 +443,116 @@ def sharing(b):
         p.finish()
 
 
-def plaza(b):
-    p=Part(b,4,1/RATE,render_home.FRAMES)
-    cursor=0
-    for i,hz in enumerate(render_home.NOTES):
-        midi=round(69+12*math.log2(hz/440))
-        duration=render_home.STEPS[i%4]
-        lead={"snes": ("bell","marimba"), "n64": ("pluck","keys"),
-              "vb": ("whistle","bubble")}.get(b.style,("marimba","pizz"))
-        p.note(2,0,cursor,lead[int(i>=8)],midi,duration*.92,.17,.15 if i<8 else -.15)
-        if b.style=="n64":
-            p.note(2,1,cursor+180,"whistle",midi,duration*.92,.075,-.12)
-        if b.style in ("vb","snes") and i%4==3:
-            p.note(4 if b.style=="snes" else 3, 0, cursor+RATE*.22,"bubble",midi,RATE*.18,.082,.34)
-        if i%4==0:
-            p.note(1,0,cursor,"bass",[43,36,45,38][i//4],RATE*.56,.18)
-        if i%4==1:
-            p.chord(cursor,[ [59,62],[55,60],[57,60],[54,57] ][i//4],RATE*.28,.076)
-        cursor+=duration
-    p.finish()
+def chasing(b, master):
+    """Fold one frame-based score onto 4, 6, 8 or 12 physical lanes."""
+    if (master["frames"],master["rate"],master["beat"]) != (HOME_PERIOD,RATE,25000):
+        raise ValueError("Chassé-croisé clock")
+    narrow = b.style in ("nes","gb")
+    bed = Part(b,HOME,1/RATE,HOME_PERIOD)
+    melody = Part(b,LEAD,1/RATE,HOME_PERIOD)
+    spare = Part(b,PAD,1/RATE,HOME_PERIOD) if narrow else None
+    tracks = master["tracks"]
+    bass,drums,pads,lead = HOME_MIX[b.style]
+
+    for e in tracks["bass"]:
+        pitch = e["note"]
+        # The 11-bit VSU divider bottoms out at 76.29 Hz. Fold D2 and
+        # lower into the neighbouring octave instead of clipping the timer
+        # (which would retune Bb1, B1, C2, Db2 and D2 to the same pitch).
+        if b.style == "vb" and pitch < 39:
+            pitch += 12
+        bed.note(1,0,e["start"],"bass",pitch,e["duration"],
+                 bass*e["velocity"]/88)
+    for name,key,level in (("kick","kick",.18), ("shaker","hat",.041),
+                           ("brush","snare",.09), ("rim","stick",.071),
+                           ("skin","bongo",.115)):
+        for e in tracks[name]:
+            bed.hit(e["start"],key,drums*level*e["velocity"]/72)
+
+    # Guide tones (third & seventh or their harmonic substitutes) never
+    # arpeggiate. On four-voice chips pulse 2 changes role in Settings.
+    for chord in master["chords"]:
+        tones = list(chord["guide"])
+        if b.style == "snes":
+            # Add the extension first, preferring the upper colour tone.
+            tones.append(next(n for n in reversed(chord["pad"]) if n not in tones))
+        elif b.style == "n64":
+            tones = chord["pad"]
+        end = chord["start"] + chord["duration"]
+        for i,pitch in enumerate(tones):
+            part,section,channel = (spare,2,0) if narrow and i==1 else (bed,3,i)
+            note = next(e for e in tracks["pad"] if e["note"] == pitch
+                        and chord["start"] <= e["start"] < end)
+            part.note(section,channel,note["start"],"pad",pitch,end-note["start"],
+                      pads*note["velocity"]/63,(-.22,.22,-.09,.09)[i])
+
+    # The lead is monophonic even on PCM devices, so answering families
+    # remain distinct. Additional lanes retain score-written countermelodies.
+    support = {"nes": [], "gb": [], "snes": [(4,0)], "vb": [(3,2)],
+               "n64": [(2,1),(4,0),(4,1)]}[b.style]
+    occupied = [0]*len(support)
+    for start,_,name,e in sorted(
+            ((e["start"],-e["velocity"],name,e)
+             for name in master["families"]["M"] for e in tracks[name]),
+            key=lambda row: row[:3]):
+        primary = e["lead"]
+        if primary:
+            section,lane = 2,0
+        else:
+            lane = next((i for i,free in enumerate(occupied) if free <= start),None)
+            if lane is None:
+                continue
+            occupied[lane] = start + e["duration"]
+            section,lane = support[lane]
+        kind,weight,pan = {
+            "keys":("keys",1.,-.16),
+            "clarinet":("whistle",.85,.19),
+            "violin":("pizz",1.17,-.18),
+            "viola":("pizz",1.14,.2),
+            "cello":("cello",1.08,.12),
+            "ep":("keys",.92,-.17),
+            "mallet":("marimba",1.07,.23),
+        }[name]
+        if e["art"] == "bow":
+            kind,weight = "whistle",.73
+        elif b.style == "nes" and name == "keys":
+            kind = "pluck"
+        elif b.style == "n64" and name == "ep":
+            kind = "pluck"
+        gain = lead*weight*(e["velocity"]/82)*(1. if primary else .62)
+        melody.note(section,lane,start,kind,e["note"],e["duration"],gain,pan)
+    bed.finish()
+    melody.finish()
+    if spare:
+        spare.finish()
+
+
+def game(b):
     for i,n in enumerate((60,64,67,72)):
         p=Part(b,20+i,1,RATE//4)
         p.note(2,0,0,"marimba",n,.25,.19)
         p.finish()
 
 
-if __name__=="__main__":
+def rebuild(home_only=False, out=RAW):
+    master = json.loads(CHASSE.read_text())
+    out.mkdir(exist_ok=True,parents=True)
     for style in BUDGET:
         bank = Bank(style)
-        plaza(bank)
-        workshop(bank)
-        sharing(bank)
-        bank.write(ROOT / "android/src/main/res/raw" / ("retro_"+style+".bin"))
+        name = "retro_"+style+".bin"
+        chasing(bank,master)
+        if home_only:
+            bank.inherit(RAW / name)
+        else:
+            game(bank)
+            workshop(bank)
+            sharing(bank)
+        bank.write(out / name)
+
+
+if __name__=="__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--home-only", action="store_true", help="keep every other bank part intact")
+    cli.add_argument("--out", type=Path, default=RAW)
+    args = cli.parse_args()
+    rebuild(args.home_only,args.out)
