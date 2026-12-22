@@ -1,0 +1,36 @@
+name: Captures rétro sur l’APK publié
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retro.yml']
+permissions:
+  contents: read
+jobs:
+  captures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            android
+            .github
+          persist-credentials: false
+      - name: Tester les cinq profils de la version stable sur Android 11
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_TOOLS_VERSION: 35.0.0
+        run: |
+          version=$(jq -er .version .github/android-release.json)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release download "v$version" --dir "$RUNNER_TEMP/public" -p '*.apk' -p SHA256SUMS
+          bash android/verify-public.sh "$RUNNER_TEMP/public"
+          export SIGNED_APK="$RUNNER_TEMP/public/MiiPlaza-$version.apk"
+          bash android/emulator.sh --retro
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: retro-android
+          path: ${{ runner.temp }}/captures
+          retention-days: 7

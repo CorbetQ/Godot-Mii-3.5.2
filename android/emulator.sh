@@ -69,6 +69,11 @@ timeout 30 adb wait-for-device
 adb shell wm density 320
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
+if [[ "${1:-}" == --retro ]]; then
+    timeout 90 adb install --no-streaming -r "$SIGNED_APK"
+    /usr/bin/python3 android/smoke.py "$RUNNER_TEMP/captures" --retro
+    exit 0
+fi
 # Both APKs bear the original release certificate.
 curl --max-time 120 --fail -L --retry 3 "https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.3/MiiPlaza-3.0.3.apk" -o "$RUNNER_TEMP/prior.apk"
 echo "6def85fd9fa213a508034c9197b98bc513a5b031a594a88e9321543bc6146bc4  $RUNNER_TEMP/prior.apk" | sha256sum -c -
