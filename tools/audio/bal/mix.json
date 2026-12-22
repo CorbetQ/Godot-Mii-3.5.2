@@ -1,0 +1,15 @@
+{
+  "thresholds": [0, 1, 6, 16, 31, 51, 101, 251],
+  "labels": ["P0","P1","P2","P3","P4","P5","P6A","P6B","P7A","P7B"],
+  "target_lufs": [-22.8,-22.2,-21.6,-21.3,-21,-20.8,-20.6,-20.6,-20.5,-20.5],
+  "room_s": 0.94,
+  "desk": {
+    "whistle":   {"db":0.1,  "pan":-0.09, "send":0.235, "release_ms":76},
+    "tuba":      {"db":-0.9, "pan": 0.00, "send":0.05, "release_ms":94},
+    "accordion": {"db":-3.1, "pan": 0.19, "send":0.165, "release_ms":64},
+    "clarinet":  {"db":-1.6, "pan": 0.24, "send":0.19, "release_ms":85},
+    "bassoon":   {"db": 0.1, "pan":-0.26, "send":0.15, "release_ms":89},
+    "brass":     {"db":-3.5, "pan":-0.19, "send":0.20, "release_ms":84},
+    "bell":      {"db":-5.8, "pan": 0.32, "send":0.22, "release_ms":215}
+  }
+}

@@ -41,6 +41,21 @@ def interface_presets(catalogue):
     return result
 
 
+def dance_presets():
+    """Local multisamples have their own namespace, independent of SFZ indexing."""
+    from bal.voices import CATALOG
+    if CATALOG["version"] != 1 or CATALOG["rate"] != RATE:
+        raise ValueError("Check Place HD patch format")
+    mix = json.loads((ROOT / "bal/mix.json").read_text())
+    desk = mix["desk"]
+    return {
+        "bal." + key: patch | {
+            "engine": "bal", "pan": desk[key]["pan"], "db": desk[key]["db"],
+            "fx": [{"type": "room", "mix": desk[key]["send"], "decay": mix["room_s"], "pre": .012}],
+        } for key, patch in CATALOG["patches"].items()
+    }
+
+
 def sources(interface):
     """The extra VSCO selection is optional for existing offline projects."""
     records = json.loads((ROOT / "manifest.json").read_text())

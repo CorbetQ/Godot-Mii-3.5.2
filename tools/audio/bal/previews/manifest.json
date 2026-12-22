@@ -1,0 +1,92 @@
+{
+  "id": "plaza.le_bal_des_voisins",
+  "version": 1,
+  "origin": "Synthèse originale pour Mii Plaza. Aucun enregistrement externe.",
+  "license": "Aucune licence audio tierce. Aucune licence distincte accordée ici.",
+  "seed": 475017,
+  "articulations": [
+    "short",
+    "long",
+    "accent"
+  ],
+  "soft_layer": {
+    "instruments": [
+      "clarinet",
+      "brass"
+    ],
+    "max_velocity": 72,
+    "edit": {
+      "brightness": 0.74,
+      "drive": 0.24
+    }
+  },
+  "source_sha256": {
+    "voices.py": "49c79869b1fd02f9b6cd0246ff931f3c117ab824c63e7c9f436c98716affab29",
+    "presets.json": "fce8681cc9d9a71e84d761d7070c62382cef5758af620577fd273a0457f880d3",
+    "auditions.py": "3f03e2d81899b076e36704ab1a7fd6f0c4cea54c3115d35de8400eebad3a8183"
+  },
+  "preview": {
+    "format": "FLAC PCM_24",
+    "hz": 48000,
+    "channels": 1,
+    "frames": 156000
+  },
+  "instruments": [
+    {
+      "id": "bal.whistle",
+      "name": "Sifflet de porcelaine",
+      "method": "Sinus et triangle doux, souffle filtré, vibrato retardé",
+      "key": 72,
+      "file": "whistle.flac",
+      "sha256": "e5384e513e3b4274ff421cea731e5ad35920f3a22580d4b218c0c187bc149175"
+    },
+    {
+      "id": "bal.tuba",
+      "name": "Tuba à ressort",
+      "method": "Pavillon à deux résonances, battement des lèvres et saturation",
+      "key": 41,
+      "file": "tuba.flac",
+      "sha256": "1c516bbf7dd369aff51bd27f678988f564cd49c5fb4fef55cd976ea84dc5a5ee"
+    },
+    {
+      "id": "bal.accordion",
+      "name": "Accordéon de poche",
+      "method": "Deux anches inégales, soufflet et bruit de touche filtré",
+      "key": 65,
+      "file": "accordion.flac",
+      "sha256": "1f6c17b47683f92f92307edc044a19434d3cfbd9916c941cc5ececc8d50b4ada"
+    },
+    {
+      "id": "bal.clarinet",
+      "name": "Clarinette ronde",
+      "method": "Tuyau fermé, partiels impairs dominants et fuite des évents",
+      "key": 67,
+      "file": "clarinet.flac",
+      "sha256": "bc7ecaca13a92b9c4982f1f8f6047035be4228af7cb305b076df64e98a7800f1"
+    },
+    {
+      "id": "bal.bassoon",
+      "name": "Basson bavard",
+      "method": "Anche double à formant mobile et résonance de tube",
+      "key": 53,
+      "file": "bassoon.flac",
+      "sha256": "071fc2b9f168d3dc5c3f6d4fccfb38880390c42114007fc34bab85739e0da2a3"
+    },
+    {
+      "id": "bal.brass",
+      "name": "Cuivres de quartier",
+      "method": "Partiels de pavillon, inflexion des lèvres et attaque liée ou marquée",
+      "key": 65,
+      "file": "brass.flac",
+      "sha256": "d208b0345c4f9f9fe7aae475d8bff9c9addfa7a18a680ce7ae1038df5cfd1a68"
+    },
+    {
+      "id": "bal.bell",
+      "name": "Grelot de verre",
+      "method": "FM à deux opérateurs, partiel inharmonique et amortissement rapide",
+      "key": 81,
+      "file": "bell.flac",
+      "sha256": "adbffdda4362b585842fa2cc07e42bbd33d86161bf6dcd0e8dcc92e6dff606c4"
+    }
+  ]
+}

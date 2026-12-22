@@ -191,13 +191,18 @@ def crowded_square(retro_only=False):
     def write(blob):
         # Use the existing inode, owner, mode and SELinux label.
         sp.run(["adb","shell","-T","cat > "+path],input=blob,check=True,timeout=45)
+    tag="log.tag.PlazaAudio"
+    previous=adb("shell","getprop",tag)
     try:
         if retro_only:
             retro_profiles(json.loads(original),write)
             return
         assert state["settings"]["power_saver"] is False
+        adb("shell","setprop",tag,"D")
+        state["settings"].update(music=True,music_level=70,crowd_limit=500)
         write(json.dumps(state,ensure_ascii=False).encode())
         start()
+        pid=adb("shell","pidof",package)
         tap(shot("accueil-500"),"Ma Plaza")
         shot("arrivees")
         time.sleep(30)
@@ -212,8 +217,20 @@ def crowded_square(retro_only=False):
         assert any(n.get("content-desc") == "Loupe" for n in reset.iter())
         adb("shell","input","keyevent","KEYCODE_BACK")
         shot("apres-place")
+        # The mixer reports its cursor after a real AudioTrack write on entry,
+        # Loupe and Back. A single initial block and advancing positions prove
+        # the camera did not restart the piece or retrigger a lower tier.
+        log=adb("logcat","-d","--pid="+pid,"-s","PlazaAudio:D")
+        (out/"place-audio.txt").write_text(log)
+        snapshots=re.findall(r"plaza_playing population=(\d+) tier=(\d+) requested=(\d+) frame=(\d+)",log)
+        assert len(snapshots)>=3 and all(s[:3]==("500","7","7") for s in snapshots),log[-900:]
+        frames=[int(s[3]) for s in snapshots]
+        assert frames[0]==480 and all(a<b for a,b in zip(frames,frames[1:])),frames
+        assert "home_playing" in log.rsplit("plaza_playing",1)[1],log[-900:]
+        print("Bal des voisins P7, curseurs",frames)
         retro_profiles(json.loads(original),write)
     finally:
+        adb("shell","setprop",tag,previous or "I")
         adb("shell","am","force-stop",package)
         write(original)
 

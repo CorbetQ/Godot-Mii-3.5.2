@@ -1,0 +1,35 @@
+{
+  "id": "plaza.le_bal_des_voisins",
+  "name": "Le Bal des voisins / Place HD",
+  "version": 1,
+  "seed": 475017,
+  "rate": 48000,
+  "soft_layer": {
+    "instruments": ["clarinet", "brass"],
+    "max_velocity": 72,
+    "edit": {"brightness": 0.74, "drive": 0.24}
+  },
+  "schema": {
+    "attack_ms": ["ms", 2, 60, 13],
+    "breath": ["×", 0, 0.06, 0.01],
+    "bend_ct": ["cents", -60, 30, -12],
+    "vibrato_ct": ["cents", 0, 18, 6],
+    "vibrato_hz": ["Hz", 2, 9, 4.8],
+    "brightness": ["×", 0.15, 2, 1],
+    "cutoff_hz": ["Hz", 300, 9000, 4200],
+    "drive": ["×", 0.05, 2, 0.6],
+    "resonance": ["×", 0, 2, 1],
+    "reeds_ct": ["cents", 0, 12, 6],
+    "decay_ms": ["ms", 60, 650, 200],
+    "fm": ["×", 0, 1.6, 0.46]
+  },
+  "patches": {
+    "whistle": {"name":"Sifflet de porcelaine","key":72,"attack_ms":13,"breath":0.019,"bend_ct":-23,"vibrato_ct":8,"vibrato_hz":5.05,"brightness":0.91,"cutoff_hz":4200,"drive":0.19},
+    "tuba": {"name":"Tuba à ressort","key":41,"attack_ms":24,"breath":0.026,"bend_ct":-44,"vibrato_ct":2.4,"vibrato_hz":4.3,"brightness":1.1,"cutoff_hz":1700,"drive":0.78,"resonance":0.85},
+    "accordion": {"name":"Accordéon de poche","key":65,"attack_ms":18,"breath":0.015,"bend_ct":-4,"vibrato_ct":1.6,"vibrato_hz":4.25,"brightness":1.1,"cutoff_hz":3950,"drive":0.47,"reeds_ct":7.4},
+    "clarinet": {"name":"Clarinette ronde","key":67,"attack_ms":19,"breath":0.013,"bend_ct":-11,"vibrato_ct":4,"vibrato_hz":4.95,"brightness":0.94,"cutoff_hz":4000,"drive":0.29},
+    "bassoon": {"name":"Basson bavard","key":53,"attack_ms":23,"breath":0.023,"bend_ct":-19,"vibrato_ct":5.6,"vibrato_hz":4.65,"brightness":1,"cutoff_hz":2980,"drive":0.45,"resonance":1.05},
+    "brass": {"name":"Cuivres de quartier","key":65,"attack_ms":26,"breath":0.013,"bend_ct":-29,"vibrato_ct":4.1,"vibrato_hz":4.75,"brightness":0.995,"cutoff_hz":3120,"drive":0.63,"resonance":1.04},
+    "bell": {"name":"Grelot de verre","key":81,"attack_ms":5,"brightness":0.92,"cutoff_hz":4700,"drive":0.16,"decay_ms":164,"fm":0.39}
+  }
+}

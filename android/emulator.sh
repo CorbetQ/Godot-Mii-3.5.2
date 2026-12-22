@@ -75,8 +75,8 @@ if [[ "${1:-}" == --retro ]]; then
     exit 0
 fi
 # Both APKs bear the original release certificate.
-curl --max-time 120 --fail -L --retry 3 "https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.5/MiiPlaza-3.0.5.apk" -o "$RUNNER_TEMP/prior.apk"
-echo "a1fb8e71e99aba597022c09392eb52616926122ccd502d2d84642315ed09892d  $RUNNER_TEMP/prior.apk" | sha256sum -c -
+curl --max-time 120 --fail -L --retry 3 "https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.6/MiiPlaza-3.0.6.apk" -o "$RUNNER_TEMP/prior.apk"
+echo "fabf28b03db3dc4bc12829495005232a91ef3cc56fdbbd798ddc659b62ed62d0  $RUNNER_TEMP/prior.apk" | sha256sum -c -
 timeout 90 adb install --no-streaming -r "$RUNNER_TEMP/prior.apk"
 mkdir -p "$RUNNER_TEMP/captures"
 measure() {

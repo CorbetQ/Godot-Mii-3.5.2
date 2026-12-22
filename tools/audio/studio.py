@@ -6,9 +6,12 @@ from functools import lru_cache
 import numpy as np
 import soundfile as sf
 from render import PRESETS, OUT, MOBILE, CACHE, ROOT, RATE as R, gain, meter, Rack, effects
-from bank import sample, interface_presets
+from bank import sample, interface_presets, dance_presets
+from bal.voices import CATALOG as DANCE, sample as wind, soft_layer
+from dsp import stereo
 
-ZONES = json.loads((CACHE / "zones.json").read_text())
+# Place HD can be auditioned without any downloaded or indexed sound bank.
+ZONES = json.loads((CACHE / "zones.json").read_text()) if (CACHE / "zones.json").is_file() else []
 FX = "lowpass highpass bandpass notch eq saturation compress transient chorus phaser flanger tremolo vibrato autopan delay pingpong room plate hall width duck limit".split()
 
 
@@ -26,6 +29,20 @@ CC_TAKES = {
     "H": ("H · Nappe", "H-Nappe"),
     "M": ("M · Couleur", "M-Couleur"),
 }
+BAL_ID = DANCE["id"]
+BAL_PATCHES = dance_presets()
+BAL_TAKES = {
+    "P0": "P0 · La place attend", "P1": "P1 · Le premier voisin",
+    "P2": "P2 · Le petit bal", "P3": "P3 · La conversation",
+    "P4": "P4 · La fanfare arrive", "P5": "P5 · Toute la place",
+    "P6A": "P6 · Les solistes A", "P6B": "P6 · Les solistes B",
+    "P7A": "P7 · La fête des voisins A", "P7B": "P7 · La fête des voisins B",
+}
+BAL_FILES = {
+    "/bal": ("text/html; charset=utf-8", ROOT / "bal/index.html"),
+    "/bal.js": ("text/javascript; charset=utf-8", ROOT / "bal/bal.js"),
+    "/bal.bin": ("application/octet-stream", ROOT.parents[1] / "android/src/main/res/raw/neighbors.bin"),
+}
 SCHEMA = PRESETS["schema"] | {
     "sample_gain": ["×", 0, 3, 1],
     "synth_gain": ["×", 0, 2, 1],
@@ -41,14 +58,18 @@ for patch in CC_PATCHES.values():
 
 def catalogue():
     return PRESETS | dict(
-        patches=PRESETS["patches"] | CC_PATCHES, schema=SCHEMA, zones=ZONES, effects=FX,
+        patches=PRESETS["patches"] | CC_PATCHES | BAL_PATCHES, schema=SCHEMA, zones=ZONES, effects=FX,
         interface=dict(id=CC_ID, name=CC["name"], version=CC["version"],
                        patches=list(CC_PATCHES), bpm=115.2,
                        takes={key: label for key, (label, _) in CC_TAKES.items()}),
+        dance=dict(id=BAL_ID, name=DANCE["name"], version=DANCE["version"],
+                   patches=list(BAL_PATCHES), schema=DANCE["schema"], bpm=120, takes=BAL_TAKES),
     )
 
 
 def take_path(key):
+    if key in BAL_TAKES:
+        return CACHE / BAL_ID / (key + ".flac")
     if key not in CC_TAKES:
         raise ValueError("Mix inconnu")
     return CC_DIR / (CC_TAKES[key][1] + ".wav")
@@ -58,18 +79,19 @@ def take_path(key):
 def levels(key, modified):
     # Recalculate measures after a new bounce, retaining only two numbers.
     x, rate = sf.read(take_path(key), dtype="float32", always_2d=True)
-    if rate != R or x.shape != (4_800_000, 2):
+    if rate != R or x.shape != (4_608_000 if key in BAL_TAKES else 4_800_000, 2):
         raise ValueError("Master invalide")
     return float(meter(x)), 20 * np.log10(max(float(np.max(abs(x))), 1e-10))
 
 
 def passage(key, bar):
-    if key not in ("full", "settings") or not 1 <= bar <= 48:
+    if key not in ("full", "settings", *BAL_TAKES) or not 1 <= bar <= 48:
         raise ValueError("Contexte invalide")
+    measure = 96_000 if key in BAL_TAKES else 100_000
     with sf.SoundFile(take_path(key)) as src:
-        if src.samplerate != R or src.channels != 2 or len(src) != 4_800_000:
+        if src.samplerate != R or src.channels != 2 or len(src) != 48 * measure:
             raise ValueError("Master invalide")
-        src.seek((bar - 1) * 100_000)
+        src.seek((bar - 1) * measure)
         start = src.read(4 * R, dtype="float32")
         if len(start) == 4 * R:
             return start
@@ -99,7 +121,9 @@ def preview(req):
     duration = float(np.clip(req.get("seconds", 0.72), 0.04, 3))
     velocity = int(np.clip(req.get("velocity", 82), 1, 127))
     interface = req.get("project") == CC_ID or req.get("id") in CC_PATCHES
-    bpm = float(np.clip(req.get("bpm", 115.2 if interface else 128), 40, 240))
+    dance = req.get("project") == BAL_ID or req.get("id") in BAL_PATCHES
+    default_bpm = 120 if dance else 115.2 if interface else 128
+    bpm = float(np.clip(req.get("bpm", default_bpm), 40, 240))
     if mode in ("raw", "zone"):
         index = int(req["zone"])
         if not 0 <= index < len(ZONES):
@@ -110,14 +134,17 @@ def preview(req):
             return wave(*sf.read(path), sf.info(path).subtype)
         x = sample(z, z["root"], duration) * velocity / 100
     else:
-        rack = Rack()
-        rack.presets.update(CC_PATCHES)
         patch = req["id"]
-        p = rack.presets[patch] | req.get("edit", {})
+        if patch in BAL_PATCHES:
+            p = BAL_PATCHES[patch] | req.get("edit", {})
+        else:
+            rack = Rack()
+            rack.presets.update(CC_PATCHES)
+            p = rack.presets[patch] | req.get("edit", {})
         if "path" in (p.get("zone") or {}):
             raise ValueError("Fichier fourni par la banque uniquement")
         for key, (_, a, b, _) in SCHEMA.items():
-            if key in p:
+            if key in p and not (patch in BAL_PATCHES and key in DANCE["schema"]):
                 p[key] = float(np.clip(p[key], a, b))
         if patch in CC_PATCHES:
             # Expose modal frequencies, weights and damping with bounds.
@@ -135,7 +162,18 @@ def preview(req):
             if "decay" in fx:
                 fx["decay"] = float(np.clip(fx["decay"], 0.08, 8))
         # Leave room for returns after key-up.
-        x = rack.voice(patch, note, duration, velocity, bpm, edit=p, bypass=True)
+        if patch in BAL_PATCHES:
+            name = patch.removeprefix("bal.")
+            if mode == "solo":
+                return wave(*sf.read(ROOT / "bal/previews" / (name + ".flac")))
+            art = req.get("art", "long")
+            mono = wind(name, note, art, p, soft=soft_layer(name, velocity))
+            release = .16 if name == "bell" else .082
+            n = round(min(duration + release, len(mono) / R) * R)
+            gate = np.minimum(1, (n - np.arange(n)) / (R * release))**2
+            x = stereo(mono[:n] * gate * gain(p["db"]) * velocity / 100, p["pan"])
+        else:
+            x = rack.voice(patch, note, duration, velocity, bpm, edit=p, bypass=True)
         x = np.pad(x, ((0, 3 * R), (0, 0)))
         if not req.get("bypass"):
             x = effects(x, p["fx"], bpm)
@@ -145,8 +183,8 @@ def preview(req):
     if req.get("match", True):
         x *= gain(-26 - float(meter(x)))
     if req.get("context"):
-        back = (passage(req.get("mix", "full"), int(req.get("bar", 1)))
-                if interface else backing().copy())
+        back = (passage(req.get("mix", "P3" if dance else "full"), int(req.get("bar", 1)))
+                if interface or dance else backing().copy())
         back[: len(x)] += x
         x = back
     if not np.isfinite(x).all():
@@ -168,6 +206,11 @@ class Desk(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if self.path in BAL_FILES:
+            mime, path = BAL_FILES[self.path]
+            if not path.is_file():
+                return self.send_error(404)
+            return self.output(mime, path.read_bytes())
         if self.path == "/":
             return self.output("text/html; charset=utf-8", (ROOT / "studio.html").read_bytes())
         if self.path == "/bank":
@@ -188,7 +231,8 @@ class Desk(BaseHTTPRequestHandler):
                 key = req["take"]
                 path = take_path(key)
                 lu, peak = levels(key, path.stat().st_mtime_ns)
-                return self.output("audio/wav", path.read_bytes(), {
+                data = wave(*sf.read(path, dtype="float32")) if key in BAL_TAKES else path.read_bytes()
+                return self.output("audio/wav", data, {
                     "X-LUFS": f"{lu:.2f}", "X-Peak-DBFS": f"{peak:.2f}"})
             data = preview(req)
         except FileNotFoundError:

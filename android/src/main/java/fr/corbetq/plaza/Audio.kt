@@ -22,6 +22,7 @@ private const val SLOW = 3840000
 private const val EDIT = 4189091
 private const val BLOCK = 480
 private const val FILM = -2
+private const val PLAZA = 4 // distinct from sharing (1–3) and editor (11–19)
 private const val TAG = "PlazaAudio"
 
 /** Android owns playback and private files. Rust only sends semantic destinations and cues. */
@@ -241,6 +242,8 @@ class Audio(
         }
         music = level("music")
         effects = level("sounds")
+        val crowd = page.optJSONObject("scene")?.optJSONObject("crowd")
+        routing.place(page.optString("route"), crowd?.optInt("population", -1))
         movie = page.optJSONObject("film_audio")
         val audition = page.optJSONObject("music_preview")
         val destination = audition ?: page
@@ -282,7 +285,8 @@ class Audio(
         if (closed) return
         val active = resumed && plugged && movie?.optInt("gain", 100) != 0
         val route = routing.select(active, music, mode != 0,
-            privateSong != null || loadingPersonal, movie != null, explicit, homeReduced, preview)
+            privateSong != null || loadingPersonal, movie != null, explicit, homeReduced, preview,
+            retro = console != 0)
         audible = route.audible
         if (route.request) plaza.audioplayback(routing.requested, route.renew)
         if (!audible || effects == 0f || movie != null) {
@@ -300,15 +304,17 @@ class Audio(
         val next = when (route.source) {
             MusicRouting.Source.FILM -> FILM
             MusicRouting.Source.SCORE -> mode
+            MusicRouting.Source.PLAZA -> PLAZA
             MusicRouting.Source.HOME -> 0
             else -> -1
         }
         // Idle pages should never wake the adaptive mixer just to reset it.
         if (route.source == MusicRouting.Source.OFF) {
-            if (scoreActive) player.hold()
+            if (scoreActive) player.hold(routing.population != null)
         } else if (next != -1 || scoreActive) {
             scoreActive = next != -1
-            player.set(next, music, audible, movie, filmSound, console, route.reduced)
+            player.set(next, music, audible, movie, filmSound, console, route.reduced,
+                routing.population ?: -1)
             // MediaPlayer lives on the UI looper. Cross the audio worker's
             // stop barrier before starting a personal track, never block UI.
             if (next == -1) {
@@ -651,6 +657,8 @@ private class Score(private val context: Context) {
     private val handler = Handler(worker.looper)
     private var output:AudioTrack? = null
     private var home:HomeLayer? = null
+    private var dance:PlazaDance? = null
+    private var population = -1
     private var reportStart = false
     private var ping:AudioTrack? = null
     private val tracks = mutableMapOf<Int,Stem>()
@@ -738,8 +746,11 @@ private class Score(private val context: Context) {
         tracks.clear()
         home?.close()
         home = null
+        dance = null
+        population = -1
         output?.release()
         output = null
+        cancelRelease()
         frame = 0
         slow = 0
         playing = false
@@ -823,14 +834,20 @@ private class Score(private val context: Context) {
         override fun run() {
             if (!playing || mode < 0) return
             try {
-                if (mode == 0) {
-                    val layer = checkNotNull(home)
-                    if (!layer.render(buffer,volume,resumeHome)) return
+                if (mode == 0 || mode == PLAZA) {
+                    val bal = dance
+                    if (bal != null) bal.render(buffer,volume)
+                    else if (!checkNotNull(home).render(buffer,volume,resumeHome)) return
                     val audio = checkNotNull(output)
                     check(audio.write(buffer,0,buffer.size)==buffer.size)
                     if (audio.playState != AudioTrack.PLAYSTATE_PLAYING) audio.play()
                     if (reportStart) {
-                        Log.d(TAG,"home_playing reduced=${layer.reduced} frame=${layer.frame} underruns=${audio.underrunCount}")
+                        if (bal != null) {
+                            Log.d(TAG,"plaza_playing population=$population tier=${bal.tier()} requested=${bal.requested()} frame=${bal.frame()} voices=${bal.voices()} underruns=${audio.underrunCount}")
+                        } else {
+                            val layer = checkNotNull(home)
+                            Log.d(TAG,"home_playing reduced=${layer.reduced} frame=${layer.frame} underruns=${audio.underrunCount}")
+                        }
                         reportStart = false
                     }
                     handler.post(this)
@@ -919,37 +936,93 @@ private class Score(private val context: Context) {
 
     fun afterStop(done:()->Unit) { handler.post { done() } }
 
-    private fun suspendOutput() {
+    // At a change of key, let the current stream ring out briefly. Keep one
+    // destination, not a queue of visits. A reversal restores the same clock.
+    private var destination: (() -> Unit)? = null
+    private var attenuation = 0
+    private val release = object : Runnable {
+        override fun run() {
+            val start = destination
+            if (start != null && attenuation == 6) {
+                start()
+                return
+            }
+            attenuation = if (start != null) attenuation+1 else max(0,attenuation-1)
+            output?.setVolume(1f - attenuation/6f)
+            if (attenuation > 0) handler.postDelayed(this, 10L)
+        }
+    }
+
+    private fun cancelRelease() {
+        handler.removeCallbacks(release)
+        destination = null
+        if (attenuation > 0) output?.setVolume(1f)
+        attenuation = 0
+    }
+
+    private fun submit(next: Int, audible: Boolean, start: () -> Unit) {
+        handler.post {
+            if (audible && playing && mode >= 0 && next >= 0 &&
+                (mode == PLAZA) != (next == PLAZA) &&
+                output?.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                if (destination == null && attenuation == 0) {
+                    handler.removeCallbacks(release)
+                    handler.post(release)
+                }
+                destination = start
+            } else {
+                destination = null
+                start()
+            }
+        }
+    }
+
+    private fun suspendOutput(stillOnPlaza: Boolean) {
+        if (mode == PLAZA && !stillOnPlaza) {
+            // A visit may end while muted. Discard its pending tier so that
+            // the next district opens at its own population immediately.
+            reset()
+            return
+        }
         handler.removeCallbacks(pump)
         home?.hold(true)
         tracks.values.forEach { it.hold(true) }
         if (playing) output?.pause()
+        cancelRelease()
         playing = false
     }
 
-    fun hold() { handler.post { suspendOutput() } }
+    fun hold(stillOnPlaza: Boolean) { handler.post { suspendOutput(stillOnPlaza) } }
 
-    fun set(next:Int, level:Float, audible:Boolean, film: JSONObject?, sound: FilmSound?, console:Int, reduced:Boolean) {
-        handler.post {
+    fun set(next:Int, level:Float, audible:Boolean, film: JSONObject?, sound: FilmSound?,
+            console:Int, reduced:Boolean, residents:Int) {
+        submit(next,audible) {
             try {
                 if (next == FILM && film != null) {
                     monitor(film, sound, audible)
-                    return@post
+                    return@submit
                 }
                 if (next == -1) {
                     reset()
                     bank(0)
-                    return@post
+                    return@submit
                 }
                 if (!audible) {
-                    suspendOutput()
-                    return@post
+                    suspendOutput(next == PLAZA)
+                    return@submit
                 }
                 val sameHome = mode == 0 && next == 0
                 val changed = mode != next
                 val sameStyle = profile == console
-                if (sameHome && playing && sameStyle && home?.reduced == reduced && volume == level) return@post
+                if (sameHome && playing && sameStyle && home?.reduced == reduced && volume == level) return@submit
+                if (mode == PLAZA && !changed && playing && population == residents && volume == level) {
+                    // A debug-only transport snapshot on a view change (e.g.
+                    // Loupe). No per-frame polling and no playback command.
+                    reportStart = Log.isLoggable(TAG,Log.DEBUG)
+                    return@submit
+                }
                 if (!sameHome && (!sameStyle || mode == FILM ||
+                    (mode == PLAZA) != (next == PLAZA) ||
                     (mode >= 10) != (next >= 10) || (mode == 0) != (next == 0))) reset()
                 profile = console
                 val score = bank(console)
@@ -959,8 +1032,20 @@ private class Score(private val context: Context) {
                     val layer = home ?: HomeLayer(context,reduced).also { home = it }
                     layer.select(score, reduced)
                     mode = 0
+                } else if (next == PLAZA) {
+                    val bal = dance
+                    if (bal == null) {
+                        dance = context.resources.openRawResource(R.raw.neighbors).use {
+                            PlazaDance(it, residents)
+                        }
+                    } else if (population != residents) {
+                        bal.setPopulation(residents)
+                        reportStart = Log.isLoggable(TAG,Log.DEBUG)
+                    }
+                    population = residents
+                    mode = PLAZA
                 } else if (mode != next) transition(next)
-                val unprimed = output == null && next == 0
+                val unprimed = output == null && (next == 0 || next == PLAZA)
                 if (output == null) output = open(BLOCK*4*9)
                 if (!playing) {
                     playing = true

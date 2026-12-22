@@ -553,6 +553,9 @@ fn plaza(s: &Value, today: i32, hour: u64, scene: &mut Value, items: &mut Vec<Va
             avatars.push((id, &people(s)[id]));
         }
     }
+    // This is the district's distinct roster, including any invited visitor.
+    // Demo stand-ins and GL's progressive entrance are presentation only.
+    let population = avatars.len();
     let demo;
     if avatars.is_empty() {
         demo = (0..5).map(app::data::starter).collect::<Vec<_>>();
@@ -568,7 +571,8 @@ fn plaza(s: &Value, today: i32, hour: u64, scene: &mut Value, items: &mut Vec<Va
     let lens = zoom > 1.001 || life["tour"] == true || life["fountain"] == true || focus.is_some();
     scene["height"] = json!(if life["expanded"] == true { 1200 } else { 282 });
     scene["crowd"] = json!({
-        "cache":cache,"count":avatars.len(),"selected":host,"focus":focus,"duo":duo,
+        "cache":cache,"count":avatars.len(),"population":population,
+        "selected":host,"focus":focus,"duo":duo,
         "gesture":life["gesture"],"pan":life["pan"],"zoom":zoom,"motion":live,
         "live":live,"blur":options["blur"]!=false,"weather":sky,"arrive":live && !lens,
         "follow":live && life["follow"]==true,"tour":live && life["tour"]==true,
@@ -1263,6 +1267,60 @@ mod tests {
         app::select(&mut s, 0);
         s["route"] = json!("life");
         s
+    }
+
+    #[test]
+    fn plaza_population_excludes_demos_trash_and_other_districts() {
+        let mut s = duo_state();
+        s["db"]["people"] = json!([{"name":"Absent","trash":true}]);
+        let empty = screen(&s);
+        assert_eq!(empty["scene"]["crowd"]["population"], 0);
+        assert_eq!(empty["scene"]["crowd"]["count"], 5);
+        // Distinct residents can have identical names.
+        s["db"]["people"] = json!(vec![json!({"name":"Alex"}); 506]);
+        app::select(&mut s, 0);
+        update(&mut s, "limit", "500");
+        assert_eq!(screen(&s)["scene"]["crowd"]["population"], 500);
+        update(&mut s, "zone", "1");
+        assert_eq!(screen(&s)["scene"]["crowd"]["population"], 6);
+        update(&mut s, "focus", "500");
+        assert_eq!(screen(&s)["scene"]["crowd"]["population"], 6);
+        update(&mut s, "focus", "0");
+        assert_eq!(screen(&s)["scene"]["crowd"]["population"], 7);
+        update(&mut s, "reset", "");
+        for resident in s["db"]["people"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .skip(15)
+        {
+            resident["trash"] = json!(true);
+        }
+        assert_eq!(screen(&s)["scene"]["crowd"]["population"], 15);
+        s["db"]["people"][15]["trash"] = json!(false);
+        assert_eq!(screen(&s)["scene"]["crowd"]["population"], 16);
+    }
+
+    #[test]
+    fn plaza_music_only_follows_the_foreground_roster() {
+        let mut s = duo_state();
+        for (key, arg) in [
+            ("focus", "0"),
+            ("follow", ""),
+            ("zoom", "2.1"),
+            ("pan", "0.25,-0.5"),
+            ("pause", ""),
+            ("map", ""),
+        ] {
+            update(&mut s, key, arg);
+            assert_eq!(screen(&s)["scene"]["crowd"]["population"], 2);
+        }
+        for tab in ["1", "2", "3", "4"] {
+            update(&mut s, "tab", tab);
+            assert!(screen(&s)["scene"].get("crowd").is_none());
+        }
+        update(&mut s, "tab", "0");
+        assert_eq!(screen(&s)["scene"]["crowd"]["population"], 2);
     }
 
     #[test]

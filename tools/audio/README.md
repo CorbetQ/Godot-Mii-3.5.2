@@ -1,5 +1,7 @@
 # Bibliothèque HD de Mii Plaza
 
+[Le Bal des voisins / Place HD](bal/README.md) se joue dans **Ma Plaza → Place** avec le fond HD intégré. Il propose huit paliers, dix orchestrations et [un simulateur de population](bal/README.md#simulateur).
+
 [Chassé-croisé / Interface](chasse/README.md) et [ses versions rétro](retro.md) utilisent le même catalogue et le même studio. La commande de reconstruction de l’interface est `python3 -B tools/audio/chasse/rebuild.py --offline` après acquisition.
 
 ## Écouter dans Mii Plaza
@@ -17,7 +19,7 @@ Une deuxième pression sur la version choisie, **Terminer l’écoute** ou la so
 Pour contrôler les pistes d’un APK construit avec `android/build.sh`, lancer ces commandes depuis la racine avec le SDK Android, Python, NumPy et FFmpeg doté de libmp3lame.
 
 ```sh
-apk="$(realpath android/build/MiiPlaza-3.0.6.apk)"
+apk="$(realpath android/build/MiiPlaza-3.0.7.apk)"
 bash android/test-apk.sh "$apk"
 python3 -B tools/audio/album.py "$apk" ../Musiques.mp3
 ```

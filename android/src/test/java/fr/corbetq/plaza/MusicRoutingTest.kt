@@ -11,6 +11,61 @@ class MusicRoutingTest {
         level: Float = .8f, adaptive: Boolean = false, film: Boolean = false
     ) = routing.select(active,level,adaptive,custom,film,explicit)
 
+    @Test fun onlyTheActivePlazaOwnsTheDance() {
+        routing.place("home", 500)
+        assertEquals(Source.HOME, select().source)
+        routing.focus(true)
+        routing.place("life", null)
+        assertEquals(Source.HOME, select().source)
+        routing.place("life", -1)
+        assertEquals(Source.OFF, select().source)
+        routing.place("life", 316)
+        assertEquals(Source.PLAZA, select().source)
+        routing.focus(true)
+        routing.place("life", -1)
+        assertEquals(316, routing.population)
+        for (residents in listOf(316, 700, 500, 15, 16, 0, 1)) {
+            routing.place("life", residents)
+            val r = select()
+            assertEquals(Source.PLAZA, r.source)
+            assertEquals(residents, routing.population)
+            assertTrue(r.audible && !r.request && !r.reduced)
+        }
+        routing.place("life", null)
+        assertNull(routing.population)
+        assertEquals(Source.HOME, select().source)
+        routing.place("life", -1)
+        assertEquals(Source.OFF, select().source)
+    }
+
+    @Test fun danceRespectsPriorityRetroAndInterruptedPlayback() {
+        routing.place("life", 0)
+        assertEquals(Source.PLAZA, select().source)
+        routing.focus(true)
+        assertEquals(Source.PERSONAL, select(custom = true).source)
+        assertEquals(Source.SCORE, select(adaptive = true).source)
+        assertEquals(Source.FILM, select(film = true).source)
+        fun other(preview:Boolean=false, retro:Boolean=false, settings:Boolean=false) =
+            routing.select(true,.7f,false,false,false,preview=preview,retro=retro,homeReduced=settings)
+        assertEquals(Source.HOME, other(preview = true).source)
+        assertEquals(Source.HOME, other(retro = true).source)
+        assertTrue(other(settings = true).reduced)
+        assertFalse(select(active = false).audible)
+        routing.focus(true)
+        assertFalse(select().audible)
+        routing.focus(true)
+        assertTrue(select().audible)
+        routing.focus(false)
+        assertFalse(select().audible)
+        assertEquals(Source.OFF, select(level = 0f).source)
+        routing.place("life", 16)
+        assertEquals(Source.PLAZA, select().source)
+        assertEquals(16, routing.population)
+        routing.place("settings", null)
+        assertNull(routing.population)
+        assertEquals(Source.HOME, select().source)
+    }
+
     @Test fun personalThenResetRecoversLostFocusWithoutOverridingMute() {
         assertTrue(select(custom = true).request)
         routing.focus(true)

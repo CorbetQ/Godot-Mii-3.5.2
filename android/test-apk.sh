@@ -18,6 +18,8 @@ with zipfile.ZipFile(archive) as z:
     raw = {hashlib.sha256(z.read(p)).hexdigest() for p in z.namelist()
            if p.startswith("res/") and p.endswith((".bin",".ogg"))}
     assert "a77ef763cf86a1b0d811d04d4698bf1093a6f3f405445cedb11cd30c1b22fc38" not in raw
+    bal = pathlib.Path("src/main/res/raw/neighbors.bin").read_bytes()
+    assert bal[:4] == b"BAL1" and hashlib.sha256(bal).hexdigest() in raw
     chips = list(pathlib.Path("src/main/res/raw").glob("retro_*.bin"))
     assert len(chips) == 5 and all(hashlib.sha256(f.read_bytes()).hexdigest() in raw for f in chips)
     for name in music:
