@@ -440,6 +440,8 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
                 try {
                     a.startActivityForResult(Intent(a,FaceActivity::class.java)
                         .putExtra("accent",cameraAccent).putExtra("console",cameraStyle)
+                        .putExtra("palette",PixelTheme.current(a)?.style)
+                        .putExtra("night",PixelTheme.current(a)?.night==true)
                         .putExtra("camera",type=="selfie"),807)
                 } catch (_:Exception) {
                     send("face_error","Ouverture impossible. Réessaie depuis Face2Mii.")
@@ -450,7 +452,12 @@ class Plaza(host: Activity, private val event: (String, String) -> Unit) {
         mode = type
         runOnUiThread { safe {
             if (type=="camera" || type=="nearby") {
-                IntentIntegrator(a).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+                val reader=IntentIntegrator(a)
+                PixelTheme.current(a)?.let {
+                    reader.setCaptureActivity(PixelScanner::class.java)
+                        .addExtra("palette",it.style).addExtra("night",it.night)
+                }
+                reader.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
                     .setPrompt("Place le QR dans le cadre").setBeepEnabled(false)
                     .setOrientationLocked(false).initiateScan()
             } else {

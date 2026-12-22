@@ -34,11 +34,12 @@ class Ui(
     private val fonts = activity.assets
     private val bold = Typeface.createFromAsset(fonts, "art/Bold.ttf")
     private val regular = Typeface.createFromAsset(fonts, "art/Regular.ttf")
-    private val monoBold = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+    internal var pixels: PixelTheme? = null
+        private set
     private var skin: ConsoleSkin? = null
     private val actionInk get() = skin?.onPrimary ?: Color.WHITE
-    private val boldFace get() = if (skin?.pixel == true) monoBold else bold
-    private val bodyFace get() = if (skin?.pixel == true) Typeface.MONOSPACE else regular
+    private val boldFace get() = pixels?.let { PixelType.face(activity,it.style,true) } ?: bold
+    private val bodyFace get() = pixels?.let { PixelType.face(activity,it.style,false) } ?: regular
     private val symbols = mutableMapOf<String, Bitmap?>()
     private val config get() = activity.resources.configuration
     private val wide get() = config.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -61,7 +62,10 @@ class Ui(
         dark = page.optBoolean("dark")
         reading = page.optBoolean("reading")
         contrast = page.optBoolean("contrast")
-        skin = ConsoleSkin.find(page.optJSONObject("settings")?.optString("style").orEmpty(), dark)
+        val style = page.optJSONObject("settings")?.optString("style").orEmpty()
+        if (style != pixels?.style || dark != pixels?.night) pixels=PixelTheme.from(activity,style,dark)
+        skin = ConsoleSkin.find(style, dark)
+        scroll.overScrollMode=if(pixels==null)View.OVER_SCROLL_IF_CONTENT_SCROLLS else View.OVER_SCROLL_NEVER
         skin?.let {
             accent = if (contrast) it.ink else it.accent
             blush = it.selected
@@ -120,8 +124,12 @@ class Ui(
         scroll.addView(list, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
     }
 
-    private fun shape(color: Int, radius: Int, stroke: Int? = null, line: Int = 1) =
-        GradientDrawable().apply {
+    private fun shape(color: Int, radius: Int, stroke: Int? = null, line: Int = 1):Drawable =
+        pixels?.panel(color,when {
+            line>1 -> PixelTheme.Part.ACTIVE
+            stroke==null && radius>0 -> PixelTheme.Part.CHIP
+            else -> PixelTheme.Part.TILE
+        },stroke ?: edge) ?: GradientDrawable().apply {
             val palette = skin
             cornerRadius = dp(minOf(radius, palette?.radius ?: radius)).toFloat()
             if (palette?.gloss == true && color == card && stroke != null) {
@@ -132,7 +140,7 @@ class Ui(
             if (stroke != null) setStroke(dp(if (palette?.pixel == true) maxOf(line, 2) else line), stroke)
         }
 
-    private fun berry(radius: Int): GradientDrawable {
+    private fun berry(radius: Int): Drawable {
         val palette = skin
         if (palette != null && !palette.gloss) {
             return shape(raspberry, radius, if (palette.pixel) ink else null)
@@ -151,7 +159,7 @@ class Ui(
 
     private fun ripple(view: View, surface: Drawable, light: Boolean = false) {
         val shade = if (light) 0x40ffffff else (accent and 0xffffff) or 0x24000000
-        view.background = RippleDrawable(ColorStateList.valueOf(shade), surface, null)
+        view.background = if(pixels!=null) surface else RippleDrawable(ColorStateList.valueOf(shade), surface, null)
         view.isFocusable = true
     }
 
@@ -161,7 +169,7 @@ class Ui(
             textSize = if (reading) sp * 1.16f else sp.toFloat()
             setTextColor(color)
             typeface = if (heavy) boldFace else bodyFace
-            if (skin?.pixel == true) letterSpacing = -.025f
+            pixels?.let { PixelType.apply(this,it.style,heavy) }
             includeFontPadding = false
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
@@ -174,27 +182,34 @@ class Ui(
     }
 
     private fun icon(name: String, px: Int, color: Int) = ImageView(activity).apply {
-        val bitmap = symbols.getOrPut(name) {
-            runCatching { fonts.open("art/rouge/$name.png").use { BitmapFactory.decodeStream(it) } }.getOrNull()
+        val sprite=pixels?.let { PixelIcons.drawable(it.style,name,color,dp(px)) }
+        if(sprite!=null){
+            scaleType=ImageView.ScaleType.FIT_XY
+            setImageDrawable(sprite)
+        }else{
+            val bitmap = symbols.getOrPut(name) {
+                runCatching { fonts.open("art/rouge/$name.png").use { BitmapFactory.decodeStream(it) } }.getOrNull()
+            }
+            setImageBitmap(bitmap)
+            setColorFilter(color, PorterDuff.Mode.SRC_IN)
         }
-        if (skin?.pixel == true && bitmap != null) {
-            val tile = symbols.getOrPut("pixel:$name") { Bitmap.createScaledBitmap(bitmap, 16, 16, true) }
-            setImageDrawable(BitmapDrawable(activity.resources, tile).apply { isFilterBitmap = false })
-        } else setImageBitmap(bitmap)
-        setColorFilter(color, PorterDuff.Mode.SRC_IN)
         layoutParams = size(dp(px), dp(px))
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
     private fun chipIcon(name: String, side: Int, fill: Int = blush, tint: Int = accent) =
         icon(name, side, tint).apply {
-            background = shape(fill, side / 2)
-            inset(side / 5, side / 5)
+            if(pixels!=null)inset(1,1)
+            else {
+                background = shape(fill, side / 2)
+                inset(side / 5, side / 5)
+            }
         }
 
     // Optical stroke weights match the filled 48-unit monochrome icon set.
     private fun mark(check: Boolean, color: Int, back: Boolean = false): View =
-        object : View(activity) {
+        if(pixels!=null)icon(if(check)"check" else if(back)"back" else "next",20,color)
+        else object : View(activity) {
             private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.color = color
                 style = Paint.Style.STROKE
@@ -232,8 +247,8 @@ class Ui(
         header.removeAllViews()
         // The title bar is the console's primary surface. Clear it when
         // returning to Satin so reused views never retain a previous skin.
-        header.background = if (skin != null) berry(0) else null
-        header.inset(margin, if (wide) 4 else 7)
+        header.background = pixels?.panel(raspberry,PixelTheme.Part.BANNER) ?: if (skin != null) berry(0) else null
+        header.inset(margin, if (wide) 4 else if(pixels!=null) 9 else 7)
         val back = page.optBoolean("back", true)
         val home = pageId == "home"
         if (back) {
@@ -244,8 +259,10 @@ class Ui(
             header.addView(control, size(dp(48), dp(48)))
         } else {
             header.addView(icon("brand", 44, actionInk).apply {
-                background = berry(15)
-                inset(6, 6)
+                if(pixels==null) {
+                    background = berry(15)
+                    inset(6, 6)
+                }
             })
         }
         val copy = column()
@@ -279,7 +296,8 @@ class Ui(
             grip.gravity=Gravity.CENTER
             val handle = row()
             handle.gravity=Gravity.CENTER
-            handle.addView(View(activity).apply { background=shape(accent,3) },size(dp(34),dp(4)))
+            if(pixels!=null)handle.addView(icon(if(expanded)"down" else "up",20,accent))
+            else handle.addView(View(activity).apply { background=shape(accent,3) },size(dp(34),dp(4)))
             handle.addView(label(if(expanded) "Replier" else "Navigation",13,ink),size(WRAP_CONTENT).apply{marginStart=dp(12)})
             grip.addView(handle,size(dp(166),dp(42)))
             grip.minimumHeight=dp(48)
@@ -292,9 +310,10 @@ class Ui(
         footer.removeAllViews()
         footer.visibility = if (active.isEmpty() || (collapsible && !expanded)) View.GONE else View.VISIBLE
         if (active.isEmpty()) return
-        footer.setBackgroundColor(card)
+        footer.background=pixels?.panel(card,PixelTheme.Part.RAIL) ?: ColorDrawable(card)
         footer.elevation = if (skin?.pixel == true) 0f else dp(5).toFloat()
         footer.inset(4, if (wide) 3 else 5)
+        if(pixels!=null)footer.setPadding(dp(3),dp(8),dp(3),dp(4))
         val entries = listOf(
             Triple("home", "home", "Accueil"), Triple("library", "library", "Bibliothèque"),
             Triple("new", "plus", "Créer"), Triple("share", "share", "Partage"),
@@ -309,7 +328,7 @@ class Ui(
             item.minimumHeight = dp(if (wide) 48 else 58)
             item.isSelected = current
             ripple(item, shape(if (current) blush else Color.TRANSPARENT, 18,
-                if (current && skin != null) accent else null))
+                if (current && skin != null) accent else null, if(current && pixels!=null)2 else 1))
             val icon = icon(symbol, if (key == "new") 30 else 24,
                 if (key == "new") if (dark || skin != null) accent else raspberry else tone)
             item.addView(icon)
@@ -364,7 +383,11 @@ class Ui(
         panel.background = shape(blush, 26)
         // Mask the SurfaceView corners even on platforms where the compositor
         // does not support clipToOutline on a separate GL surface.
-        panel.addView(object : View(activity) {
+        val theme=pixels
+        if(theme!=null) {
+            panel.addView(View(activity).apply { background=theme.panel(0,PixelTheme.Part.VIEW) },
+                FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }else panel.addView(object : View(activity) {
             private val path = Path()
             private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = paper }
             override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -379,18 +402,18 @@ class Ui(
         val caption = studioCaption(spec)
         if (caption.isNotBlank()) {
             val vertical = if (spec.optBoolean("caption_top")) Gravity.TOP else Gravity.BOTTOM
-            val text = label(caption, if (spec.optBoolean("caption_large")) 22 else 17, Color.WHITE)
+            val text = label(caption, if (spec.optBoolean("caption_large")) 22 else 17, if(theme!=null) ink else Color.WHITE)
             text.gravity = Gravity.CENTER
             text.inset(14, 7)
             text.limit(2)
-            text.background = shape(0x99000000.toInt(), 14)
+            text.background = if(theme!=null)shape(card,14,edge) else shape(0x99000000.toInt(), 14)
             panel.addView(text, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, vertical or Gravity.CENTER_HORIZONTAL).apply {
                 setMargins(dp(12), dp(12), dp(12), dp(12))
             })
         }
         if (hero != null) {
             val edit = button(hero, Mode.HERO)
-            edit.elevation = dp(4).toFloat()
+            edit.elevation = if(theme==null) dp(4).toFloat() else 0f
             frame.addView(edit, FrameLayout.LayoutParams(WRAP_CONTENT, dp(48), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
                 setMargins(dp(14), 0, dp(14), dp(4))
             })
@@ -469,6 +492,12 @@ class Ui(
             item.addView(mark(false, textColor, previous), size(dp(21), dp(21)))
             return item
         }
+        if(pixels!=null && caption in listOf("↶","↷","−","+","←","→","↑","↓") && symbol.isEmpty() && detail.isEmpty() && !avatar) {
+            val name=when(caption){"←"->"back";"→"->"next";"↑"->"up";"↓"->"down";else->caption}
+            item.gravity=Gravity.CENTER
+            item.addView(icon(name,22,textColor))
+            return item
+        }
         val graphic = when {
             avatar -> portrait(data, if (vertical) 0 else 48)
             symbol.isEmpty() -> null
@@ -521,11 +550,15 @@ class Ui(
         tile.isSelected = chosen
         tile.click(data.optString("label", data.optString("color"))) { emit(data) }
         if (pixel) {
-            ripple(tile, shape(color, 0))
+            // This colour belongs to the design, independent of the UI theme.
+            ripple(tile, ColorDrawable(color))
             return tile
         }
         val dot = FrameLayout(activity)
-        ripple(dot, shape(color, 24, if (chosen) accent else edge, if (chosen) 3 else 1))
+        val border=if(chosen) accent else edge
+        val paint=if(pixels==null)shape(color,24,border,if(chosen)3 else 1)
+            else GradientDrawable().apply{setColor(color);setStroke(dp(if(chosen)3 else 1),border)}
+        ripple(dot,paint)
         dot.isFocusable = false
         dot.isDuplicateParentStateEnabled = true
         val tint = if (Color.alpha(color) == 0 || Color.luminance(color) > 0.38) Color.BLACK else Color.WHITE
@@ -616,6 +649,7 @@ class Ui(
         slider.thumbTintList = ColorStateList.valueOf(accent)
         slider.progressTintList = ColorStateList.valueOf(accent)
         slider.progressBackgroundTintList = ColorStateList.valueOf(edge)
+        pixels?.progress(slider)
         // A state commit can rebuild the controls. Keep the gesture on the
         // original thumb, and commit its final value only when released.
         slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -647,6 +681,11 @@ class Ui(
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
         control.trackTintList = ColorStateList(states, intArrayOf(accent, muted))
         control.thumbTintList = ColorStateList.valueOf(card)
+        pixels?.let {
+            if(reading)control.textSize=18f
+            PixelType.apply(control,it.style,true)
+            it.toggle(control)
+        }
         ripple(control, shape(card, 18, edge))
         control.setOnCheckedChangeListener { _, checked -> emit(data, checked.toString()) }
         return control
@@ -678,6 +717,7 @@ class Ui(
             val field = EditText(activity)
             field.typeface = bodyFace
             field.textSize = 18f
+            pixels?.let { PixelType.apply(field,it.style,false) }
             field.contentDescription = title
             field.setTextColor(ink)
             field.setSingleLine()
@@ -730,12 +770,12 @@ class Ui(
             val instruction = if (large) "Fermer le code QR" else "Agrandir le code QR"
             return LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                background = shape(Color.WHITE, if (large) 0 else 20)
+                background = if(pixels!=null)shape(card,0,edge) else shape(Color.WHITE, if (large) 0 else 20)
                 if (Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
                 inset(8, 8)
                 addView(QrView(activity, modules, dp(360)),
                     if (large) size(MATCH_PARENT, 0, 1f) else size())
-                addView(label(instruction, 15, Color.rgb(23, 35, 50)).apply {
+                addView(label(instruction, 15, if(pixels!=null) ink else Color.rgb(23, 35, 50)).apply {
                     gravity = Gravity.CENTER
                     minHeight = dp(44)
                 }, size())
@@ -799,7 +839,7 @@ class Ui(
         view.setImageDrawable(BitmapDrawable(activity.resources, bitmap).apply { isFilterBitmap = false })
         view.adjustViewBounds = true
         view.maxHeight = dp(360)
-        view.background = shape(Color.WHITE, 20, edge)
+        view.background = shape(if(pixels==null) Color.WHITE else card, 20, edge)
         view.inset(14, 14)
         view.contentDescription = data.optString("label")
         return view
@@ -808,6 +848,11 @@ class Ui(
     private fun build(data: JSONObject): View? = when (data.optString("type")) {
         "section" -> label(data.optString("label"), 20).apply {
             if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+            pixels?.let { theme ->
+                textSize=if(reading)21f else 18f
+                setCompoundDrawablesWithIntrinsicBounds(theme.panel(accent,PixelTheme.Part.POINTER),null,null,null)
+                compoundDrawablePadding=dp(6)
+            }
         }
         "text" -> label(data.optString("label"), 15, muted, false).apply {
             setLineSpacing(dp(2).toFloat(), 1f)
@@ -840,7 +885,7 @@ class Ui(
         }
         pageId = nextId
         theme(page)
-        base.setBackgroundColor(paper)
+        base.background=pixels?.backdrop ?: ColorDrawable(paper)
         top(page)
         scene(page)
         if(!same) expanded=false
@@ -860,9 +905,14 @@ class Ui(
                 if (list.childCount > 0) topMargin = dp(if (entry.optString("type") == "section") 17 else 9)
             })
         }
+        if (pixels!=null) {
+            list.animate().cancel()
+            list.alpha=1f
+            list.translationY=0f
+        }
         if (!same) {
             if (Build.VERSION.SDK_INT >= 28) header.accessibilityPaneTitle = page.optString("title")
-            if (page.optJSONObject("settings")?.optBoolean("motion",true) != false) {
+            if (pixels==null && page.optJSONObject("settings")?.optBoolean("motion",true) != false) {
                 list.alpha = 0f
                 list.translationY = dp(5).toFloat()
                 list.animate().alpha(1f).translationY(0f).setDuration(150).start()

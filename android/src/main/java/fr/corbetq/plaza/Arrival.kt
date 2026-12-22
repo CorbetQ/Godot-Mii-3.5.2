@@ -15,6 +15,7 @@ import kotlin.math.*
 internal class Arrival(private val actor: View) : View(actor.context) {
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val rect = RectF()
+    private var palette: ConsoleSkin?=null
     private val colors = intArrayOf(0xffffb721.toInt(),0xffef3d56.toInt(),0xff09c7c1.toInt(),0xff9375ff.toInt())
     private var clock: ValueAnimator? = null
     private var photo: Bitmap? = null
@@ -30,6 +31,8 @@ internal class Arrival(private val actor: View) : View(actor.context) {
     }
 
     fun show(page: JSONObject) {
+        palette = ConsoleSkin.find(page.optJSONObject("settings")?.optString("style").orEmpty(),page.optBoolean("dark"))?.takeIf{it.pixel}
+        ink.isAntiAlias=palette==null
         val event = page.remove("arrival") as? JSONObject
         val next = page.optString("route")
         if (next != route) clear()
@@ -127,14 +130,15 @@ internal class Arrival(private val actor: View) : View(actor.context) {
         if (side > 1f) {
             val r = side*.5f
             rect.set(-r,-r,r,r)
-            ink.color = 0xff31476c.toInt()
-            canvas.drawRoundRect(-r,-r,r,r+side*.07f,side*.1f,side*.1f,ink)
-            ink.color = if (qr) 0xff172d49.toInt() else Color.WHITE
-            canvas.drawRoundRect(rect,side*.1f,side*.1f,ink)
+            val corner=if(palette==null)side*.1f else 0f
+            ink.color = palette?.edge ?: 0xff31476c.toInt()
+            canvas.drawRoundRect(-r,-r,r,r+side*.07f,corner,corner,ink)
+            ink.color = palette?.card ?: if (qr) 0xff172d49.toInt() else Color.WHITE
+            canvas.drawRoundRect(rect,corner,corner,ink)
             rect.inset(side*.07f,side*.07f)
             photo?.let { canvas.drawBitmap(it,null,rect,ink) }
             if (qr) {
-                ink.color = 0xff00c8b3.toInt()
+                ink.color = palette?.accent ?: 0xff00c8b3.toInt()
                 val y = rect.top+rect.height()*smooth(0f,.37f)
                 canvas.drawRect(rect.left,y-3,rect.right,y+3,ink)
             }
@@ -143,13 +147,13 @@ internal class Arrival(private val actor: View) : View(actor.context) {
         val burst = if (qr) progress(.78f,1.24f) else progress(1.46f,2.03f)
         if (burst <= 0f || burst >= 1f) return
         if (failed) {
-            ink.color = 0xff45baf3.toInt()
+            ink.color = palette?.accent ?: 0xff45baf3.toInt()
             canvas.drawCircle(size*.28f,size*(burst*.31f-.12f),size*.03f*sin(burst*PI.toFloat()),ink)
         } else for (i in 0..21) {
             val a = i * 2.4f
             val radius = size*(.22f+burst*(.18f+.04f*(i%5)))
             val b = size*.019f*sin(burst*PI.toFloat())
-            ink.color = colors[i%colors.size]
+            ink.color = palette?.let{ if(i%2==0)it.accent else it.primary } ?: colors[i%colors.size]
             canvas.save()
             canvas.translate(radius*cos(a),radius*sin(a)+size*.15f*burst*burst)
             canvas.rotate(220*burst+i*34f)

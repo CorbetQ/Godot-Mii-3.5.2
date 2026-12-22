@@ -84,6 +84,7 @@ internal class ConsoleFrame private constructor(
             .setNeutralButton("Image entière", null)
             .setOnDismissListener { dialog = null }
             .show()
+        PixelTheme.current(context)?.dialog(popup)
         popup.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
             editor.area.set(0f, 0f, 1f, 1f)
             editor.invalidate()

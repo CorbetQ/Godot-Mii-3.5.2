@@ -128,6 +128,17 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
     }
     dirty(s)
 }
+fn arrangement(style: &str) -> Option<&'static str> {
+    Some(match style {
+        "nes" => "NES · 4 voix. Deux ondes carrées, basse triangulaire et percussions de bruit.",
+        "snes" => "SNES · 8 voix. Instruments échantillonnés et écho court.",
+        "gb" => "Game Boy · 4 voix. Deux ondes carrées, basse sur 4 bits et bruit.",
+        "vb" => "Virtual Boy · 6 voix. Cinq ondes sur 6 bits et une piste de bruit.",
+        "n64" => "Nintendo 64 · Arrangement à 12 voix, avec des instruments échantillonnés et un mixage stéréo.",
+        _ => return None,
+    })
+}
+
 pub fn screen(s: &Value) -> Value {
     let p = &s["db"]["settings"];
     let opt = |k: &str, label: &str| toggle(label, p[k] == true, &format!("pref.{k}"));
@@ -140,6 +151,7 @@ pub fn screen(s: &Value) -> Value {
     };
     let mut items = Vec::new();
     let mut scene = None;
+    let look = p["style"].as_str().unwrap_or("satin");
     let title = match text(&s["settings_tab"]) {
         "sound" => {
             items.extend([
@@ -166,6 +178,9 @@ pub fn screen(s: &Value) -> Value {
                     "pref.sounds_level",
                 ),
             ]);
+            if let Some(sound) = arrangement(look) {
+                items.insert(1, note(&format!("{sound} Le style modifie les musiques intégrées. Les fichiers personnels restent inchangés.")));
+            }
             "Musique et sons"
         }
         "interface" => {
@@ -200,10 +215,10 @@ pub fn screen(s: &Value) -> Value {
                         .collect(),
                 ),
             ]);
-            let look = p["style"].as_str().unwrap_or("satin");
-            if matches!(look, "nes" | "snes" | "gb" | "vb" | "n64") {
+            if let Some(sound) = arrangement(look) {
                 let [x, y] = crate::render::raster(p, crate::render::style(look)).unwrap();
                 items.extend([
+                    note(sound),
                     section("Définition rétro"),
                     pick("retro_scale",&["Mini", "Sprite", "Écran"]),
                     note(&format!("Portrait jusqu’à {x} × {y} pixels. Mini donne les plus gros pixels. Écran affiche plus de détails.")),

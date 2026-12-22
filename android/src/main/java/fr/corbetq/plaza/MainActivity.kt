@@ -22,6 +22,7 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     private lateinit var plaza:Plaza
     private lateinit var ui:Ui
+    internal val pixels:PixelTheme? get()=if(::ui.isInitialized) ui.pixels else null
     private lateinit var stage:Stage
     private lateinit var pictures:Pictures
     private lateinit var audio:Audio
@@ -221,14 +222,16 @@ class MainActivity : Activity() {
         previous=route
         val newOrientation=if(opts?.optBoolean("rotate")==true)ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         if(requestedOrientation!=newOrientation)requestedOrientation=newOrientation
-        WindowCompat.getInsetsController(window,ui.root).apply{
-            isAppearanceLightStatusBars=!page.optBoolean("dark")
-            isAppearanceLightNavigationBars=!page.optBoolean("dark")
-        }
         pictures.invalidate()
         audio.describeTrack(page)
         pictures.diskEnabled=opts?.optBoolean("disk",true)!=false
         ui.show(page)
+        val lightSurface=pixels?.let { android.graphics.Color.luminance(it.palette.paper) > .3f }
+            ?: !page.optBoolean("dark")
+        WindowCompat.getInsetsController(window,ui.root).apply{
+            isAppearanceLightStatusBars=lightSurface
+            isAppearanceLightNavigationBars=lightSurface
+        }
         showScene(page)
         audio.show(page)
         schedule(page)

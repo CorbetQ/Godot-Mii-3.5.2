@@ -48,6 +48,7 @@ internal class ClipExport(private val activity: Activity, private val pictures: 
             .setNegativeButton("Annuler") { _, _ -> cancel() }
             .setOnCancelListener { cancel() }
             .show()
+        PixelTheme.current(activity)?.dialog(modal)
         dialog = modal
         pictures.export {
             var output: File? = null

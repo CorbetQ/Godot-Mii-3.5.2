@@ -31,10 +31,11 @@ class FaceActivity : ComponentActivity() {
     private val worker=Executors.newSingleThreadExecutor()
     private val engine by lazy { Face2Mii(applicationContext) }
     private val main by lazy { ContextCompat.getMainExecutor(this) }
-    private val accentColor by lazy { intent.getIntExtra("accent",Color.rgb(228,24,53)) }
+    private val pixels by lazy { PixelTheme.from(this,intent.getStringExtra("palette").orEmpty(),intent.getBooleanExtra("night",false)) }
+    private val accentColor by lazy { pixels?.palette?.primary ?: intent.getIntExtra("accent",Color.rgb(228,24,53)) }
     private val console by lazy { intent.getIntExtra("console",0) }
-    private val navy by lazy { when(console) { 8 -> Color.BLACK; 9 -> Color.rgb(36,37,38); else -> Color.rgb(23,26,34) } }
-    private val mint by lazy { if(console==8) Color.RED else Color.rgb(64,245,206) }
+    private val navy by lazy { pixels?.palette?.paper ?: when(console) { 8 -> Color.BLACK; 9 -> Color.rgb(36,37,38); else -> Color.rgb(23,26,34) } }
+    private val mint by lazy { pixels?.palette?.accent ?: if(console==8) Color.RED else Color.rgb(64,245,206) }
     private lateinit var preview:PreviewView
     private lateinit var frame:PortraitView
     private lateinit var hint:TextView
@@ -81,7 +82,8 @@ class FaceActivity : ComponentActivity() {
         text=textValue
         textSize=sp
         gravity=Gravity.CENTER
-        setTextColor(if(console==8) Color.RED else Color.WHITE)
+        setTextColor(pixels?.palette?.ink ?: if(console==8) Color.RED else Color.WHITE)
+        pixels?.let { PixelType.apply(this,it.style,false) }
     }
     private fun button(title:String,accent:Boolean=false,action:()->Unit)=Button(this).apply {
         this.text=title
@@ -94,6 +96,14 @@ class FaceActivity : ComponentActivity() {
         background=GradientDrawable().apply {
             cornerRadius=dp(when(console) { 1,2,3,8 -> 2; 4,9 -> 6; else -> 16 }).toFloat()
             setColor(if(accent) accentColor else androidx.core.graphics.ColorUtils.blendARGB(navy,accentColor,.42f))
+        }
+        pixels?.let {
+            PixelType.apply(this,it.style,true)
+            isAllCaps=false
+            setTextColor(if(accent)it.palette.onPrimary else it.palette.ink)
+            background=it.panel(if(accent)it.palette.primary else it.palette.card)
+            stateListAnimator=null
+            minHeight=dp(48)
         }
         setOnClickListener { if(!busy) action() }
     }
@@ -111,10 +121,28 @@ class FaceActivity : ComponentActivity() {
             insets
         }
         val header=FrameLayout(this).apply { setBackgroundColor(accentColor) }
-        header.addView(label("Face2Mii",21f).apply { setTypeface(null,Typeface.BOLD) })
+        pixels?.let { theme ->
+            val light=Color.luminance(navy)>.3f
+            WindowCompat.getInsetsController(window,root).apply {
+                isAppearanceLightStatusBars=light
+                isAppearanceLightNavigationBars=light
+            }
+            header.background=theme.panel(accentColor,PixelTheme.Part.BANNER)
+        }
+        header.addView(label("Face2Mii",21f).apply {
+            setTypeface(null,Typeface.BOLD)
+            pixels?.let { PixelType.apply(this,it.style,true); setTextColor(it.palette.onPrimary) }
+        })
         val back=button("‹",true){ finish() }.apply {
             contentDescription="Retour"
             textSize=31f
+            pixels?.let {
+                text=""
+                val pad=dp(14)
+                setPadding(pad,pad,pad,pad)
+                background=android.graphics.drawable.InsetDrawable(
+                    PixelIcons.drawable(it.style,"back",it.palette.onPrimary,dp(22)),pad)
+            }
             setOnClickListener { finish() }
         }
         header.addView(back,FrameLayout.LayoutParams(dp(54),dp(54),Gravity.START or Gravity.CENTER_VERTICAL))
@@ -347,6 +375,7 @@ class FaceActivity : ComponentActivity() {
         var selected:FaceBox?=null
         private val paint=Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         private val target=RectF()
+        private val guide=pixels?.panel(0,PixelTheme.Part.VIEW)
         fun clear() { photo=null; boxes=emptyList(); selected=null; invalidate() }
         override fun onDraw(canvas:Canvas) {
             val src=photo
@@ -356,6 +385,12 @@ class FaceActivity : ComponentActivity() {
                 paint.style=Paint.Style.STROKE
                 paint.strokeWidth=dp(2).toFloat()
                 paint.color=Color.argb(195,255,255,255)
+                guide?.let {
+                    val r=radius.roundToInt()
+                    it.setBounds(width/2-r,height/2-5*r/4,width/2+r,height/2+5*r/4)
+                    it.draw(canvas)
+                    return
+                }
                 canvas.drawOval(width/2f-radius,height/2f-radius*1.25f,width/2f+radius,height/2f+radius*1.25f,paint)
                 return
             }
@@ -372,6 +407,13 @@ class FaceActivity : ComponentActivity() {
                 val cy=y+face.y*scale
                 val radius=face.side*scale*0.61f
                 val rect=RectF(cx-radius,cy-radius,cx+radius,cy+radius)
+                if(pixels!=null) {
+                    paint.isAntiAlias=false
+                    paint.strokeWidth=dp(if(face==selected)5 else 2).toFloat()
+                    paint.color=if(face==selected) mint else pixels!!.palette.card
+                    canvas.drawRect(rect,paint)
+                    continue
+                }
                 paint.color=Color.argb(145,0,0,0)
                 paint.strokeWidth=dp(5).toFloat()
                 canvas.drawRoundRect(rect,dp(14).toFloat(),dp(14).toFloat(),paint)

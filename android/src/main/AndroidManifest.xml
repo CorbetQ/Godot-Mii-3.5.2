@@ -6,6 +6,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
     <application android:label="Mii Plaza" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:icon="@drawable/icon" android:allowBackup="false">
+        <activity android:name=".PixelScanner" android:screenOrientation="portrait" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar"/>
         <activity android:name=".FaceActivity" android:screenOrientation="portrait" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|keyboard|navigation|density|screenLayout|uiMode" android:theme="@android:style/Theme.Material.NoActionBar"/>
         <activity android:name=".MainActivity" android:screenOrientation="portrait" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|keyboard|navigation|density|screenLayout|uiMode" android:windowSoftInputMode="adjustResize">
             <intent-filter>

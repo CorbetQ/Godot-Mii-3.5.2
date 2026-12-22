@@ -41,6 +41,7 @@ class Audio(
     private var music = 0f
     private var effects = 0f
     private var mode = 0
+    private var console = 0
     private val routing = MusicRouting()
     private var audible = false
     internal var filmSound: FilmSound? = null
@@ -80,7 +81,11 @@ class Audio(
         if (name in listOf("adjust","channel","back") && lastSound in listOf("success","failure") && now-lastTime < 500) return@Runnable
         val id = clips[name] ?: return@Runnable
         if (stream != 0) sounds.stop(stream)
-        stream = sounds.play(id, effects, effects, 1, 0, 1f)
+        if (console != 0 && name.startsWith("SAVE")) {
+            toneActive = true
+            stream = 0
+            player.tone(if (name=="SAVE_Ab") RetroScore.SAVE_AB else RetroScore.SAVE_F, effects, console)
+        } else stream = sounds.play(id, effects, effects, 1, 0, 1f)
         lastTime = now
         lastSound = name
     }
@@ -180,7 +185,7 @@ class Audio(
             .setMessage("La copie du morceau dans Mii Plaza sera retirée. Le fichier d’origine restera sur ton téléphone.")
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Rétablir") { _, _ -> reset() }
-            .show()
+            .show().also { PixelTheme.current(activity)?.dialog(it) }
     }
 
     /** The built-in loop is 568,320 bytes decoded, below SoundPool’s 1 MiB limit.
@@ -255,6 +260,14 @@ class Audio(
         val prefs = page.optJSONObject("settings") ?: return
         fun level(key:String) = if (prefs.optBoolean(key,true))
             prefs.optInt(key+"_level",80).coerceIn(0,100) / 100f else 0f
+        console = when (prefs.optString("style")) {
+            "nes" -> R.raw.retro_nes
+            "snes" -> R.raw.retro_snes
+            "n64" -> R.raw.retro_n64
+            "gb", "gameboy" -> R.raw.retro_gb
+            "vb", "virtualboy" -> R.raw.retro_vb
+            else -> 0
+        }
         music = level("music")
         effects = level("sounds")
         movie = page.optJSONObject("film_audio")
@@ -273,7 +286,7 @@ class Audio(
         val key = page.optString("tone_id",note.toString())
         if (note in 0..3 && key != toneId && audible && effects > 0 && movie == null) {
             toneActive = true
-            player.tone(note, effects)
+            player.tone(RetroScore.GAME+note, effects, console)
         }
         toneId = key
     }
@@ -308,19 +321,19 @@ class Audio(
             }
         }
 
-        val defaultLevel = if (audible && route.source == MusicRouting.Source.HOME) music * .88f else 0f
+        val defaultLevel = if (console == 0 && audible && route.source == MusicRouting.Source.HOME) music * .88f else 0f
         if (defaultLevel > 0) loadHome()
         val nativeLoop = home.select(defaultLevel, explicit)
         val next = when (route.source) {
             MusicRouting.Source.FILM -> FILM
             MusicRouting.Source.SCORE -> mode
-            MusicRouting.Source.HOME -> if (nativeLoop) -1 else 0
+            MusicRouting.Source.HOME -> if (nativeLoop && console == 0) -1 else 0
             else -> -1
         }
         // Idle pages should never wake the adaptive mixer just to reset it.
         if (next != -1 || scoreActive) {
             scoreActive = next != -1
-            player.set(next, music, audible, movie, filmSound)
+            player.set(next, music, audible, movie, filmSound, console)
         }
         privateSong?.let { song ->
             try {
@@ -363,8 +376,12 @@ class Audio(
  * A two-second PCM window per active stem, decoded on demand. A stem uses
  * 384 kB regardless of song length. Readers never seek or wait on the UI.
  */
-private class Stem(context: Context, private val path: String, private val period: Int, start: Long) {
-    private val ring = ShortArray(2 * CAPACITY)
+private class Stem(
+    context: Context, private val path: String, private val period: Int, start: Long,
+    private val notes: RetroScore.Part?
+) {
+    // Chip parts seek directly into an event list, including mid-note. No ring or Vorbis worker.
+    private val ring = ShortArray(if (notes == null) 2 * CAPACITY else 0)
     private val lock = Object()
     @Volatile private var running = true
     @Volatile private var held = false
@@ -380,7 +397,7 @@ private class Stem(context: Context, private val path: String, private val perio
     var target = 0f
 
     init {
-        Thread({
+        if (notes == null) Thread({
             val src = MediaExtractor()
             var codec: MediaCodec? = null
             try {
@@ -489,7 +506,7 @@ private class Stem(context: Context, private val path: String, private val perio
         wake = null
         lock.notifyAll()
     }
-    fun ready(frame:Long) = written >= frame + BLOCK
+    fun ready(frame:Long) = notes != null || written >= frame + BLOCK
     fun await(frame:Long, resume:()->Unit) = synchronized(lock) {
         wake = resume
         requestedFrame = frame + BLOCK
@@ -501,6 +518,11 @@ private class Stem(context: Context, private val path: String, private val perio
         requestedFrame = Long.MAX_VALUE
     }
     fun mix(out:FloatArray, frame:Long, next:Float) {
+        if (notes != null) {
+            if (gain != 0f || next != 0f) notes.mix(out,frame,gain,next)
+            gain = next
+            return
+        }
         if (gain != 0f || next != 0f) {
             var pos = (frame % CAPACITY).toInt()*2
             val step = (next-gain)/BLOCK
@@ -538,6 +560,23 @@ private class Score(private val context: Context) {
         "05_MOUTH","06_ACCESSORIES","07_CLOTHES","08_BODY","09_PROFILE")
     private val hand = listOf("share_drums","share_bass","share_ensemble","share_reading")
     private var mode = -1
+    private var profile = 0
+    private var bank: RetroScore? = null
+    private var bankId = 0
+
+    /** All reads run on the audio worker. A damaged score falls back to native music. */
+    private fun bank(id:Int):RetroScore? {
+        if (bankId != id) {
+            bankId = id
+            bank = if (id == 0) null else try {
+                RetroScore(context.resources.openRawResource(id))
+            } catch (e:Exception) {
+                Log.w(TAG,"Cannot load retro score $id",e)
+                null
+            }
+        }
+        return bank
+    }
     private var monitorId: Int? = null
     private var volume = 0f
     private var frame = 0L
@@ -552,14 +591,14 @@ private class Score(private val context: Context) {
     @Volatile var editorBar = 1
         private set
 
-    private fun open(count:Int, stereo:Boolean = true, rate:Int = RATE): AudioTrack {
+    private fun open(count:Int, stereo:Boolean = true, rate:Int = RATE, streaming:Boolean = stereo): AudioTrack {
         val layout = if (stereo) AudioFormat.CHANNEL_OUT_STEREO else AudioFormat.CHANNEL_OUT_MONO
-        val size = if (stereo) maxOf(count,AudioTrack.getMinBufferSize(RATE,layout,AudioFormat.ENCODING_PCM_16BIT)) else count
+        val size = if (streaming) maxOf(count,AudioTrack.getMinBufferSize(RATE,layout,AudioFormat.ENCODING_PCM_16BIT)) else count
         return AudioTrack.Builder().setAudioAttributes(musicAttributes)
             .setAudioFormat(AudioFormat.Builder().setChannelMask(layout).setSampleRate(rate)
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
             .setBufferSizeInBytes(size)
-            .setTransferMode(if (stereo) AudioTrack.MODE_STREAM else AudioTrack.MODE_STATIC).build()
+            .setTransferMode(if (streaming) AudioTrack.MODE_STREAM else AudioTrack.MODE_STATIC).build()
     }
 
     private fun note(f:Int,duration:Int):ShortArray = ShortArray(duration) { i ->
@@ -568,16 +607,27 @@ private class Score(private val context: Context) {
         (5000 * env * (sin(t)+0.23*sin(2*t))).toInt().toShort()
     }
 
-    fun tone(index:Int,level:Float) {
+    private fun staticClip(samples:ShortArray, stereo:Boolean):AudioTrack {
+        val audio = open(samples.size*2, stereo, streaming=false)
+        try {
+            check(audio.write(samples,0,samples.size)==samples.size)
+            return audio
+        } catch(e:Exception) {
+            audio.release()
+            throw e
+        }
+    }
+
+    fun tone(id:Int,level:Float,console:Int) {
         handler.post {
             try {
                 ping?.release()
-                val data = note(intArrayOf(262,330,392,523)[index],RATE/4)
-                ping = open(data.size*2, false).apply {
-                    write(data,0,data.size)
-                    setVolume(level)
-                    play()
-                }
+                ping = null
+                val score = bank(console)
+                val data = score?.clip(id) ?: note(intArrayOf(262,330,392,523).getOrElse(id-RetroScore.GAME){392},RATE/4)
+                ping = staticClip(data,score != null)
+                ping?.setVolume(level)
+                ping?.play()
             } catch(e:Exception) { Log.w(TAG,"Game cue",e) }
         }
     }
@@ -585,6 +635,12 @@ private class Score(private val context: Context) {
     fun stopTone() { handler.post { ping?.release(); ping=null } }
 
     private fun plaza() {
+        bank?.let {
+            val data = it.clip(RetroScore.HOME)
+            output = staticClip(data,true)
+            check(output!!.setLoopPoints(0,data.size/2,-1) == AudioTrack.SUCCESS)
+            return
+        }
         val notes = intArrayOf(392,494,587,740,659,494,440,523,659,784,659,523,440,392,330,294)
         val data = ShortArray(4*(3*15360+24960))
         var cursor = 0
@@ -618,10 +674,11 @@ private class Score(private val context: Context) {
 
     private fun add(id:Int, gain:Float) {
         val item = tracks.getOrPut(id) {
+            val notes = bank?.part(id)
             when {
-                id == 3 -> Stem(context,"art/hand/share_reading.ogg",SLOW,slow)
-                id >= 10 -> Stem(context,"art/like_you/${layers[id-10]}.ogg",EDIT,frame)
-                else -> Stem(context,"art/hand/${hand[id]}.ogg",FAST,frame)
+                id == 3 -> Stem(context,"art/hand/share_reading.ogg",SLOW,slow,notes)
+                id >= 10 -> Stem(context,"art/like_you/${layers[id-10]}.ogg",EDIT,frame,notes)
+                else -> Stem(context,"art/hand/${hand[id]}.ogg",FAST,frame,notes)
             }
         }
         item.target = gain
@@ -763,15 +820,20 @@ private class Score(private val context: Context) {
         playing = audible
     }
 
-    fun set(next:Int, level:Float, audible:Boolean, film: JSONObject?, sound: FilmSound?) {
+    fun set(next:Int, level:Float, audible:Boolean, film: JSONObject?, sound: FilmSound?, console:Int) {
         handler.post {
             try {
                 if (next == FILM && film != null) {
                     monitor(film, sound, audible)
                     return@post
                 }
-                if (next == -1) { reset(); return@post }
-                if (mode == FILM) reset()
+                if (next == -1) {
+                    reset()
+                    bank(0)
+                    return@post
+                }
+                if (profile != console || mode == FILM) reset()
+                profile = console
                 if ((mode >= 10) != (next >= 10) || (mode == 0) != (next == 0)) reset()
                 if (!audible) {
                     handler.removeCallbacks(pump)
@@ -780,11 +842,12 @@ private class Score(private val context: Context) {
                     playing = false
                     return@post
                 }
+                bank(console)
                 volume = level
                 if (next == 0) {
                     if (output == null) plaza()
                     mode = 0
-                    output?.setVolume(level*.35f)
+                    output?.setVolume(level * if (bank == null) .35f else .88f)
                 } else {
                     if (mode != next) transition(next)
                     if (output == null) output = open(BLOCK*4*9)
@@ -793,6 +856,9 @@ private class Score(private val context: Context) {
                     playing = true
                     tracks.values.forEach { it.hold(false) }
                     output?.play()
+                    if(bank!=null && Log.isLoggable(TAG,Log.DEBUG)){
+                        Log.d(TAG,"retro_playing profile=${context.resources.getResourceEntryName(console)} mode=$mode voices=${bank?.voices}")
+                    }
                     if (mode != 0) schedule()
                 }
             } catch (e:Exception) {

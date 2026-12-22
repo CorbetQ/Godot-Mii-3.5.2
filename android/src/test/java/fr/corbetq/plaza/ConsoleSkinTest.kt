@@ -34,4 +34,22 @@ class ConsoleSkinTest {
             }
         }
     }
+
+    @Test fun retroSurfacesUseTheSameStepsAsThePortraits() {
+        val greens = setOf(0x0b251b,0x3e6334,0x93ae3b,0xdef080)
+        val reds = setOf(0,0x550000,0xaa0000,0xff0000)
+        val five = (0..31).map{(it*255+15)/31}.toSet()
+        for (name in listOf("nes","snes","gb","vb","n64")) for (dark in listOf(false,true)) {
+            val p = requireNotNull(ConsoleSkin.find(name,dark))
+            assertTrue(p.pixel)
+            for(c in listOf(p.paper,p.ink,p.card,p.muted,p.edge,p.selected,p.accent,p.primary,p.onPrimary)) {
+                assertEquals(255,c ushr 24)
+                when(name) {
+                    "gb" -> assertTrue((c and 0xffffff) in greens)
+                    "vb" -> assertTrue((c and 0xffffff) in reds)
+                    "n64","snes" -> for(shift in 0..16 step 8) assertTrue((c ushr shift and 255) in five)
+                }
+            }
+        }
+    }
 }
