@@ -10,7 +10,7 @@ uniform vec2 texel;
 uniform int style;
 uniform highp ivec3 grid_step;
 uniform bool ao,bloom,vignette,fxaa;
-uniform float blur,ink_width,vibrance;
+uniform float floor_y,blur,ink_width,vibrance;
 uniform bool crowd;
 const vec3 weights=vec3(.2126,.7152,.0722);
 float luma(vec3 x){return dot(x,weights);}
@@ -220,7 +220,7 @@ vec4 retro(ivec2 cell){
 #endif
 void main(){
 #ifndef SATIN_ONLY
-    if(style>=7){
+    if(style>=7&&style<=11){
         ivec2 size=textureSize(scene,0);
         // Replicate a whole source pixel on both axes. Clip only at the rim.
         ivec2 cell=clamp((ivec2(gl_FragCoord.xy)+grid_step.yz)/max(1,grid_step.x),ivec2(0),size-1);
@@ -234,13 +234,32 @@ void main(){
     if(moving)center=zoomBlur(center);
     vec3 c=center.rgb;
     if(fxaa&&!moving)c=smoothEdge(c);
+    if(style==12&&!crowd&&uv.y<floor_y&&depth(uv)>.99999){
+        float dist=floor_y-uv.y;
+        vec2 mirror=vec2(uv.x,floor_y+dist);
+        vec2 radius=texel+vec2(.23*texel.x/texel.y,.13)*dist;
+        vec2 arm=vec2(.32,0.);
+        vec3 reflection=vec3(0.);
+        // Only pixels occupied by the model are reflected. Broaden with distance.
+        for(int i=0;i<9;++i){
+            vec2 p=mirror+radius*arm;
+            float visible=1.-step(.99999,depth(p));
+            reflection+=(sample_rgb(p)-c)*visible;
+            arm=mat2(-.813,.745,-.745,-.813)*arm;
+        }
+        c+=reflection*(.31/9.)*exp(-dist*13.);
+    }
     if(ao&&!moving){
         float z=depth(uv);
         if(z<.99999){
             vec2 r=texel*clamp(.013/texel.y,4.,20.);
             float occlusion=horizon(z,r*vec2(.46,.0))+horizon(z,r*vec2(.0,.46))
                           +horizon(z,r*vec2(.71,.71))+horizon(z,r*vec2(-.71,.71));
-            c*=1.-.046*occlusion;
+            if(style==12&&!crowd){
+                float fine=horizon(z,r*vec2(.15,.13))+horizon(z,r*vec2(-.13,.15));
+                float broad=horizon(z,r*vec2(1.48,0.))+horizon(z,r*vec2(0.,1.48));
+                c*=1.-vec3(.95,1.,1.05)*(.05*occlusion+.041*fine+.023*broad);
+            }else c*=1.-.046*occlusion;
         }
     }
     if(bloom&&!moving){
@@ -256,7 +275,7 @@ void main(){
             glow+=tap*tap*smoothstep(.77,1.,energy)*(inner?.17:.08);
             r=mat2(.7071,.7071,-.7071,.7071)*r;
         }
-        c+=.21*glow*(center.a-c)*smoothstep(.18,.62,luma(c));
+        c+=(style==12?.32:.21)*glow*(center.a-c)*smoothstep(.18,.62,luma(c));
     }
     if(vibrance>0. && center.a>.0039)c=vivid(clamp(c/center.a,0.,1.))*center.a;
 #ifndef SATIN_ONLY

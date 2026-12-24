@@ -269,6 +269,135 @@ vec3 illustration(vec3 base, vec3 n){
     return rgb*sqrt(exposure);
 }
 #endif
+#ifndef SATIN_ONLY
+// Rectangular studio emitters. Intersect the reflected viewing ray with the
+// local plane of each softbox, broadening its edges by the roughness cone.
+float panel(vec3 ray, vec3 centre, vec2 extent, float spread) {
+    vec3 n=safe(centre), u=safe(cross(n,vec3(0.,1.,0.)));
+    float plane=dot(n,ray);
+    vec3 q=world+ray*(dot(centre-world,n)/max(.001,plane))-centre;
+    vec2 p=vec2(dot(q,u),dot(q,cross(u,n)));
+    vec2 d=abs(p)-extent;
+    float blur=.013+2.6*spread*spread;
+    float edge=length(max(d,vec2(0.)))+min(max(d.x,d.y),0.);
+    float lit=1.-smoothstep(-blur,blur,edge);
+    float mullion=smoothstep(.012,.026+blur*.36,abs(p.x));
+    return lit*smoothstep(.02,.24,plane)*mix(mullion,1.,smoothstep(.15,.55,spread));
+}
+float studioShadow(vec3 n){
+    if(!shadows || any(lessThan(shadow_coord,vec3(.012))) || any(greaterThan(shadow_coord,vec3(.988))))return 1.;
+    vec2 inverseSize=1./vec2(textureSize(shadow_map,0));
+    float bias=(.69+2.25*(1.-sat(dot(n,key_dir))))*inverseSize.x;
+    vec3 p=shadow_coord-vec3(0.,0.,bias);
+    float vis=texture(shadow_map,p)*2.;
+    vec2 axis=vec2(.274,.963);
+    for(int j=0;j<12;j++){
+        float radius=sqrt((float(j)+.5)/12.)*(kind==1?7.2:4.7);
+        vis+=texture(shadow_map,p+vec3(axis*radius*inverseSize,0.));
+        axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
+    }
+    return vis/14.;
+}
+// Linear light with a neutral toe and an extended highlight roll-off.
+vec3 film(vec3 light){
+    vec3 c=max(light*exposure,vec3(0.));
+    float peak=max(max(c.r,c.g),c.b);
+    float over=max(peak-.67,0.);
+    float mapped=min(peak,.67)+.33*(1.-exp(-3.03*over));
+    c*=mapped/max(peak,1.e-6);
+    c=mix(c,vec3(mapped),.32*(1.-exp(-over*.91)));
+    return pow(c,vec3(.454545));
+}
+vec4 photograph(vec3 base, vec3 n, float rough, float metal, float occ, float alpha,
+                vec3 sun, vec3 sky, vec3 floorLight, vec3 edgeLight, float micro){
+    vec3 light=safe(key_dir);
+    vec3 v=V;
+    vec3 second=safe(vec3(-light.x*1.35,.49,-.65));
+    float face=sat(n.z), edge=sq(1.-face);
+    float nl=dot(n,light), kick=sat(dot(n,second));
+    bool skin=kind==1, locks=kind==2||kind==3, cloth=kind==4;
+    float transmission=skin?.42:locks?.16:.11;
+    float diff=sat((nl+transmission)/(1.+transmission));
+    float shadow=quality==2?studioShadow(n):1.;
+    float direct=mix(skin?.23:.12,1.,shadow);
+    vec3 a=unpackColor(base);
+    float pale=smoothstep(.45,.94,max(max(base.r,base.g),base.b));
+    float side=sat(n.x*(light.x<0.?1.:-1.));
+    // Sky dome, broad fill card and irradiance from the warm floor.
+    vec3 indirect=mix(floorLight*.203,sky*.30,sat(n.y*.58+.5));
+    indirect+=vec3(.027,.025,.033)+.075*sky*side*face;
+    vec3 key=sun*diff*direct*1.14;
+    if(light_id==0){
+        key*=vec3(1.05,1.,.945);
+        edgeLight=vec3(.65,.94,1.39);
+    }
+    if(kind==7){
+        // Ink and brows retain their printed colour; no mirror over the pupil.
+        vec3 pigment=a*(indirect+.23+sun*.63*mix(.55,1.,direct)*(.68+.32*diff));
+        return vec4(film(pigment),alpha);
+    }
+    vec3 reflection=reflect(-v,n);
+    float silk=cloth&&surface_id!=4?.26:1.;
+    vec3 spec=vec3(0.);
+    vec3 ambient=indirect;
+    if(skin){
+        // Wavelength-dependent wrap: red light travels farther below the skin.
+        vec3 through=vec3(.45,.15,.082)*sq(sat(.69-.52*nl))*(.6+.4*face);
+        through+=vec3(.24,.082,.032)*(1.-shadow)*diff;
+        ambient+=through+vec3(.074,.042,.030)*face;
+        vec2 cheek=(vec2(abs(uv.x-.5),uv.y)-vec2(.155,.54))*vec2(10.3,14.);
+        float blush=exp2(-dot(cheek,cheek))*smoothstep(1.22,1.54,local.y);
+        a*=1.+vec3(.13,-.23,-.15)*blush;
+        rough=clamp(rough*.86,.43,.70);
+    }
+    vec3 rgb=a*(ambient+key)*(1.-.77*metal);
+    if(locks){
+        // Two shifted anisotropic lobes follow the comb. Frequencies are
+        // evaluated in object space so a camera turn does not move the grain.
+        vec3 axis=safe(model[1].xyz+.23*model[0].xyz*sin(local.x*4.+.55));
+        vec3 T=safe(axis-n*dot(axis,n));
+        vec3 H=safe(light+v);
+        float fibre=local.x*188.+local.y*39.+local.z*52.;
+        float line=sin(fibre+.87*sin(fibre*.33)+4.*local.y)*exp2(-.65*sq(fwidth(fibre)));
+        float d=dot(T,H)+.074+.014*line+.026*micro;
+        float core=exp2(-sq(d/.119)), halo=exp2(-sq((d+.20)/.28));
+        float energy=sq(sat(dot(n,H)))*smoothstep(-.21,.39,nl)*direct;
+        vec3 dye=mix(vec3(.92,.69,.52),base,.46);
+        float amount=(kind==3?.34:1.)*(1.-.66*pale);
+        spec+=sun*energy*amount*(core*(.116*dye+.039)+halo*.105*dye)*(1.+.42*micro+.13*line);
+        rgb*=1.+.15*micro+.027*line;
+        rgb+=.025*a*sky*sat(n.y);
+        spec+=edgeLight*.083*sq(kick);
+    }else{
+        vec3 f0=mix(vec3(skin?.019:.043),a,metal);
+        spec=specular(n,light,f0,rough)*sun*direct*silk;
+        spec+=specular(n,safe(vec3(.84,.34,.65)),f0,rough)*sky*.28*silk;
+        if(cloth){
+            float velvet=sq(1.-face)*(.48+.52*diff);
+            spec+=velvet*(.105*sky+.34*base)*rough;
+        }
+        if(quality==2){
+            float pane=panel(reflection,light*2.7,vec2(.68,1.07),rough);
+            float card=panel(reflection,vec3(2.35,.55,.69),vec2(.33,1.42),rough);
+            vec3 env=mix(.26*floorLight,sky,smoothstep(-.36,.63,reflection.y));
+            vec3 fresnel=mix(f0,vec3(1.),pow(1.-face,5.));
+            float strength=skin?.33:silk;
+            spec+=strength*fresnel*(.32*env+(pane*sun*2.85+card*sky*1.75)*direct)*sq(1.-rough);
+            if(kind==8){
+                // Even a flat spectacle lens has a weak convex outer surface.
+                vec3 lensRay=safe(reflection+vec3(1.15*world.xy,0.));
+                float glint=panel(lensRay,vec3(-.84,.77,2.54),vec2(.32,1.),.14);
+                spec+=sky*(.096+.43*glint+.2*edge);
+                alpha=min(1.,alpha+.115*glint);
+            }
+        }
+    }
+    vec3 rim=edgeLight*(.14*sq(kick)*base+(.32*edge+.064)*kick);
+    if(skin)rim+=vec3(.45,.135,.043)*sq(kick);
+    if(light_id==2)rim+=vec3(.48,.15,.046)*edge*sat(-n.x);
+    return vec4(film((rgb+spec+rim)*occ),alpha);
+}
+#endif
 void main(){
 #ifdef SATIN_ONLY
     vec4 paint=maps.x!=0?texture(albedo,uv):vec4(1.);
@@ -276,7 +405,7 @@ void main(){
     vec4 paint=vec4(1.);
     if(maps.x!=0){
         if(style==7)paint=rdpTexture();
-        else if(style>=8&&kind==7){
+        else if(style>=8&&style<=11&&kind==7){
             // Integrate four sub-pixel samples on the projected surface.
             // A single isotropic mip bleeds thin lips into the cheeks.
             vec2 dx=.25*dFdx(uv),dy=.25*dFdy(uv);
@@ -289,7 +418,7 @@ void main(){
     // for the shared source-alpha blend without dark fringes on light ink.
     if(kind==7&&maps.x!=0)paint.rgb=min(paint.rgb/max(paint.a,.0039),vec3(1.));
 #ifndef SATIN_ONLY
-    if(style>=8&&kind==7&&maps.x!=0){
+    if(style>=8&&style<=11&&kind==7&&maps.x!=0){
         // Below a pixel, the mask mip stores coverage, not the desired ink
         // intensity. Emphasise dark lines without outlining white highlights.
         float dark=1.-smoothstep(.24,.76,dot(paint.rgb,vec3(.21,.72,.07)));
@@ -302,7 +431,7 @@ void main(){
 #endif
     float alpha=tint.a*paint.a;
     vec3 base=paint.rgb*tint.rgb;
-    if((quality==0&&style<7)||style==2){
+    if((quality==0&&(style<7||style==12))||style==2){
         if(alpha<.009)discard;
         color=vec4(base,alpha);
         return;
@@ -338,7 +467,7 @@ void main(){
         color=vec4(c,alpha);
         return;
     }
-    if(style>=8){
+    if(style>=8&&style<=11){
         if(alpha<.009)discard;
         float nl=dot(n,key_dir);
         vec3 c=base*pixelLight(nl);
@@ -390,6 +519,12 @@ void main(){
     }else if(light_id==3){
         direct=vec3(.59,.78,1.22); sky=vec3(.32,.44,.89); bounce=vec3(.69,.40,.65); rim=vec3(.41,.78,1.76);
     }
+#ifndef SATIN_ONLY
+    if(style==12){
+        color=photograph(base,n,rough,metal,occ,alpha,direct,sky,bounce,rim,micro);
+        return;
+    }
+#endif
     if(kind==7){
         // Ink is printed on the face. Avoid white specular lobes on black eyes.
         vec3 ink=base*mix(vec3(.90),vec3(1.),sat(nl+.38))*mix(.89,1.,lit);

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <RuntimeIdentifier>win-arm64</RuntimeIdentifier>
+    <PlatformTarget>ARM64</PlatformTarget>
+    <AssemblyName>MiiPlaza</AssemblyName>
+    <RootNamespace>MiiPlaza</RootNamespace>
+    <ApplicationIcon>MiiPlaza.ico</ApplicationIcon>
+    <Product>Mii Plaza</Product>
+    <Version>3.0.8</Version>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishTrimmed>false</PublishTrimmed>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Angle.Windows.Natives" Version="2.1.27548.20260419" />
+    <None Update="ANGLE-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+    <None Update="ZXing-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

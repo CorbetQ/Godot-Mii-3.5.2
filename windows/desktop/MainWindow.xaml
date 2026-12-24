@@ -1,0 +1,122 @@
+<Window x:Class="MiiPlaza.MainWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Mii Plaza" Width="1190" Height="816" MinWidth="580" MinHeight="480"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI Variable Text, Segoe UI"
+        FontSize="15" Background="{DynamicResource Paper}" Foreground="{DynamicResource Ink}"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" Language="fr">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource Card}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Edge}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Padding" Value="13,9"/>
+      <Setter Property="MinHeight" Value="44"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border Background="{TemplateBinding Background}" CornerRadius="13"
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                      Padding="{TemplateBinding Padding}">
+                <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+              </Border>
+              <Border Name="highlight" CornerRadius="13" BorderThickness="2" IsHitTestVisible="False"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="highlight" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="highlight" Property="Background" Value="#0F7391A8"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="highlight" Property="Background" Value="#24051936"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="highlight" Property="BorderBrush" Value="{DynamicResource Ink}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".53"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition/>
+    </Grid.ColumnDefinitions>
+    <Border x:Name="Rail" Width="208" Background="{DynamicResource Card}"
+            BorderThickness="0,0,1,0" BorderBrush="{DynamicResource Edge}">
+      <DockPanel Margin="10,21,10,14">
+        <StackPanel x:Name="Logo" Orientation="Horizontal" Margin="4,0,0,22" DockPanel.Dock="Top"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <StackPanel x:Name="MenuItems"/>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Column="1" Margin="20,14,20,19">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition/>
+      </Grid.RowDefinitions>
+      <DockPanel Margin="2,0,2,15">
+        <Button x:Name="GoBack" Width="44" Height="44" Margin="0,0,14,0" ToolTip="Retour (Échap)"
+                AutomationProperties.Name="Retour" Padding="0" HorizontalContentAlignment="Center"
+                FontFamily="Segoe MDL2 Assets" FontSize="16" Content="&#xE72B;"/>
+        <StackPanel x:Name="Shortcuts" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+        <StackPanel VerticalAlignment="Center" MinHeight="46" Margin="0,0,10,0">
+          <TextBlock x:Name="Heading" FontWeight="Bold" FontSize="26" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="Description" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+        </StackPanel>
+      </DockPanel>
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition x:Name="ImageColumn"/>
+          <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition x:Name="ImageRow"/>
+          <RowDefinition/>
+        </Grid.RowDefinitions>
+        <Grid x:Name="SceneBox" Grid.RowSpan="2">
+          <Grid.RowDefinitions>
+            <RowDefinition/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <Grid x:Name="Stage" Background="{DynamicResource Tint}" ClipToBounds="True">
+            <Image x:Name="Preview" Stretch="Fill" Cursor="Hand"
+                   AutomationProperties.Name="Aperçu 3D"/>
+            <Border x:Name="Caption" CornerRadius="11" Background="#B0182331" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="14" Padding="12,7" IsHitTestVisible="False">
+              <TextBlock x:Name="CaptionText" TextWrapping="Wrap" TextAlignment="Center"
+                         FontWeight="Bold" Foreground="White"/>
+            </Border>
+          </Grid>
+          <StackPanel x:Name="Hero" Grid.Row="1"/>
+        </Grid>
+        <Grid x:Name="Controls" Grid.Column="1" Grid.RowSpan="2">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+          </Grid.RowDefinitions>
+          <StackPanel x:Name="Pinned" Margin="0,0,7,0"/>
+          <ScrollViewer Grid.Row="1" x:Name="Feed" Focusable="False"
+                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="Items" Margin="0,0,7,2"/>
+          </ScrollViewer>
+        </Grid>
+      </Grid>
+    </Grid>
+    <Border Grid.ColumnSpan="2" x:Name="Notice" Background="#F11C2737" Padding="18,12" CornerRadius="16"
+            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" Visibility="Collapsed"
+            IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite">
+      <TextBlock x:Name="NoticeText" Foreground="White" TextWrapping="Wrap" FontSize="15"/>
+    </Border>
+  </Grid>
+</Window>

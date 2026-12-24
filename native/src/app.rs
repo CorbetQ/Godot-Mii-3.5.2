@@ -493,6 +493,7 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
             book::update(s, action, arg)
         }
         _ if s["route"] == "tools" && action.starts_with("tools.") => tools::update(s, action, arg),
+        "pref.style" => settings::update(s, action, arg),
         _ if editing(s) => editor::update(s, action, arg),
         _ if action.starts_with("pref.") => settings::update(s, action, arg),
         _ => {}

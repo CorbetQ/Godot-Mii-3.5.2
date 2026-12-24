@@ -79,6 +79,7 @@ fn material(name: &str) -> (i32, u8) {
 
 pub(crate) fn style(s: &str) -> i32 {
     match s {
+        "rtx" => 12,
         "cel" => 1,
         "flat" => 2,
         "wiiu" | "wii_u" => 3,
@@ -177,7 +178,17 @@ fn scene_size(
     } else {
         1.
     };
-    let budget = if crowd { 1_200_000. } else { 3_400_000. };
+    let budget = if look == 12 && quality == 2 {
+        if crowd {
+            2_500_000.
+        } else {
+            6_000_000.
+        }
+    } else if crowd {
+        1_200_000.
+    } else {
+        3_400_000.
+    };
     let cap = (budget / (w * h)).sqrt().min(max as f32 / w.max(h));
     [w, h].map(|n| ((n * scale.min(cap)).round() as i32).max(1))
 }
@@ -547,18 +558,23 @@ impl Renderer {
         let option = |name: &str| cfg[name].as_bool().unwrap_or(true);
         let size = scene_size(cfg, [w, h], self.max, quality, look, false);
         Self::prepare(ctx, &mut self.scene, size, false);
-        let resolve = look >= 7 && (size[0] < w || size[1] < h);
+        let resolve = (7..=11).contains(&look) && (size[0] < w || size[1] < h);
         Self::prepare(
             ctx,
             &mut self.resolved,
             if resolve { size } else { [0, 0] },
             false,
         );
-        let shadows = quality == 2 && option("shadow") && matches!(look, 0 | 1 | 3 | 6);
+        let shadows = quality == 2 && option("shadow") && matches!(look, 0 | 1 | 3 | 6 | 12);
+        let resolution = if look == 12 && self.max >= 2048 && w.max(h) > 500 {
+            2048
+        } else {
+            1024
+        };
         Self::prepare(
             ctx,
             &mut self.shadow,
-            if shadows { [1024, 1024] } else { [0, 0] },
+            if shadows { [resolution; 2] } else { [0, 0] },
             true,
         );
         ctx.disable(gl::CULL_FACE);
@@ -570,7 +586,7 @@ impl Renderer {
         ctx.clear_depth_f32(1.);
         if let Some(target) = &self.shadow {
             ctx.bind_framebuffer(gl::FRAMEBUFFER, Some(target.fbo));
-            ctx.viewport(0, 0, 1024, 1024);
+            ctx.viewport(0, 0, resolution, resolution);
             ctx.clear(gl::DEPTH_BUFFER_BIT);
             let p = &self.pipelines[3];
             ctx.use_program(Some(p.id));
@@ -647,7 +663,9 @@ impl Renderer {
         ctx.uniform_1_i32(p.loc("surface_id"), -1);
         for s in &self.surfaces {
             let tile = s.tile.filter(|&i| {
-                quality == 2 && look == 0 && self.tiles.is_some_and(|tiles| tiles[i].is_some())
+                quality == 2
+                    && matches!(look, 0 | 12)
+                    && self.tiles.is_some_and(|tiles| tiles[i].is_some())
             });
             if tile != selected {
                 selected = tile;
@@ -685,14 +703,29 @@ impl Renderer {
         ctx.depth_mask(true);
         ctx.disable(gl::DEPTH_TEST);
         ctx.disable(gl::BLEND);
-        self.finish(cfg, w, h, quality, look, 0.);
+        let plane =
+            if image.is_none() && cfg["transparent"] != true && quality == 2 && option("post") {
+                camera.ground
+            } else {
+                -2.
+            };
+        self.finish(cfg, w, h, quality, look, 0., plane);
     }
 
-    unsafe fn finish(&self, cfg: &Value, w: i32, h: i32, quality: i32, look: i32, blur: f32) {
+    unsafe fn finish(
+        &self,
+        cfg: &Value,
+        w: i32,
+        h: i32,
+        quality: i32,
+        look: i32,
+        blur: f32,
+        ground: f32,
+    ) {
         let ctx = &self.ctx;
         let option = |name: &str| cfg[name].as_bool().unwrap_or(true);
         let post = option("post") && quality > 0;
-        let pixel = look >= 7;
+        let pixel = (7..=11).contains(&look);
         if let Some(scene) = &self.scene {
             let [sw, sh] = scene.size;
             // Compute palette search, contours and dithering once per
@@ -707,6 +740,7 @@ impl Renderer {
             let p = self.program(2, look);
             ctx.use_program(Some(p.id));
             ctx.uniform_1_f32(p.loc("blur"), blur);
+            ctx.uniform_1_f32(p.loc("floor_y"), ground);
             unit(ctx, 0, scene.color);
             unit(ctx, 1, Some(scene.depth));
             ctx.uniform_1_i32(p.loc("depth_map"), 1);
@@ -733,7 +767,7 @@ impl Renderer {
                 0.
             };
             ctx.uniform_1_f32(p.loc("ink_width"), ink);
-            let vivid = if post && look <= 1 {
+            let vivid = if post && (look <= 1 || look == 12) {
                 num(cfg, "vibrance", 65., 0., 100.) * 0.01
             } else {
                 0.
@@ -741,10 +775,10 @@ impl Renderer {
             ctx.uniform_1_f32(p.loc("vibrance"), vivid);
             ctx.uniform_1_i32(p.loc("crowd"), cfg["crowd"].is_object() as i32);
             for (name, flag) in [
-                ("ao", quality == 2 && look == 0),
-                ("bloom", quality == 2 && look == 0),
-                ("vignette", look <= 1),
-                ("fxaa", look <= 2 || look == 3 || look == 6),
+                ("ao", quality == 2 && matches!(look, 0 | 12)),
+                ("bloom", quality == 2 && matches!(look, 0 | 12)),
+                ("vignette", look <= 1 || look == 12),
+                ("fxaa", look <= 2 || look == 3 || look == 6 || look == 12),
             ] {
                 ctx.uniform_1_i32(p.loc(name), (post && !pixel && flag && option(name)) as i32);
             }

@@ -2,6 +2,7 @@
 //! From native/: cargo run --example capture -- --out /tmp/portraits
 //! Use --assets /tmp/unpacked-apk/assets to exercise exactly the shipped files,
 //! or --scene file.json for a single scene descriptor from the Android bridge.
+//! --rtx captures five lit portraits. Use --rtx --crowd for the five plaza views.
 //! --matrix exercises styles, lighting, guests, animation, quality and caches.
 //! --crowd exercises the plaza, 500 residents, camera and two-person gestures.
 //! --crowd-unique profiles the initial upload and reuse of 500 distinct looks.
@@ -100,7 +101,8 @@ fn matrix() -> Vec<(String, Value)> {
     let subject = app::initial("")["avatar"].clone();
     let mut list = Vec::new();
     for style in [
-        "satin", "cel", "flat", "wiiu", "wii", "3ds", "switch", "n64", "nes", "snes", "gb", "vb",
+        "satin", "rtx", "cel", "flat", "wiiu", "wii", "3ds", "switch", "n64", "nes", "snes", "gb",
+        "vb",
     ] {
         list.push((
             format!("style-{style}"),
@@ -149,12 +151,21 @@ fn matrix() -> Vec<(String, Value)> {
     ));
     list
 }
-fn crowd() -> Vec<(String, Value)> {
+fn crowd(rtx: bool) -> Vec<(String, Value)> {
     // The smoke test reuses eight outfits to check deduplication. Use --scene
     // with an arbitrary roster to profile a full library with unique assets.
     let mut list = Vec::new();
     for (name, count, light, tier, weather, setup) in [
         ("village", 5, "day", 2, 4, json!({})),
+        ("rain", 5, "night", 2, 2, json!({"fountain":true})),
+        (
+            "duo",
+            5,
+            "night",
+            2,
+            2,
+            json!({"focus":0,"duo":2,"gesture":3}),
+        ),
         ("fountain", 5, "sunset", 2, 1, json!({"fountain":true})),
         (
             "chat",
@@ -169,15 +180,29 @@ fn crowd() -> Vec<(String, Value)> {
         ("focus", 500, "sunset", 2, 1, json!({"focus":27})),
         ("low", 500, "night", 0, 2, json!({})),
     ] {
+        let special = matches!(name, "rain" | "duo");
+        if rtx && !special && !matches!(name, "fountain" | "village" | "500") || !rtx && special {
+            continue;
+        }
         let people = (0..count).map(app::data::starter).collect::<Vec<_>>();
         let mut c = json!({"people":people,"cache":9000+count,"live":true,"motion":false,"weather":weather});
         c.as_object_mut()
             .unwrap()
             .extend(setup.as_object().unwrap().clone());
-        list.push((
-            format!("crowd-{name}"),
-            json!({"quality":tier,"light":light,"crowd":c}),
-        ));
+        if rtx {
+            list.push((
+                format!("rtx-{name}"),
+                json!({"quality":2,"style":"rtx","light":light,"crowd":c}),
+            ));
+        } else {
+            list.push((
+                format!("crowd-{name}"),
+                json!({"quality":tier,"light":light,"crowd":c}),
+            ));
+        }
+    }
+    if rtx {
+        return list;
     }
     // Return to the regular portrait with every GL cache in a valid state.
     list.push((
@@ -220,8 +245,13 @@ fn main() -> Result<(), String> {
     let mut verify = false;
     let mut expanded = false;
     let mut plaza = false;
+    let mut rtx = false;
     let mut stress = false;
     while let Some(k) = args.next() {
+        if k == "--rtx" {
+            rtx = true;
+            continue;
+        }
         if k == "--crowd-unique" {
             stress = true;
             continue;
@@ -275,7 +305,8 @@ fn main() -> Result<(), String> {
         list.extend(matrix());
     }
     if plaza {
-        list.extend(crowd());
+        list.extend(crowd(false));
+        list.extend(crowd(true));
     }
     if stress {
         let people = (0..500)
@@ -309,6 +340,19 @@ fn main() -> Result<(), String> {
         } else {
             list.push((stem.into(), cfg));
         }
+    }
+    if rtx && plaza {
+        list = crowd(true);
+    } else if rtx {
+        let subject = app::initial("")["avatar"].clone();
+        list = ["studio", "sunset", "day", "night"].into_iter().enumerate().map(|(i,l)| {
+            let a = if i==0 { subject.clone() } else { app::fresh([0,2,7,0][i]) };
+            (format!("rtx-{l}"), json!({"avatar":a,"view":"head","quality":2,"style":"rtx","yaw":([0,19,-21,14][i]),"light":l}))
+        }).collect();
+        list.push((
+            "rtx-body".into(),
+            json!({"avatar":subject,"view":"body","quality":2,"style":"rtx","yaw":-17}),
+        ));
     }
     let load = |name: &str| fs::read(assets.join(name)).ok();
     unsafe {
@@ -345,7 +389,7 @@ fn main() -> Result<(), String> {
                         "{name}: bad resident count"
                     );
                     match name.as_str() {
-                        "crowd-500" | "crowd-low" => {
+                        "crowd-500" | "crowd-low" | "rtx-500" => {
                             assert_eq!(people, 500);
                             assert_eq!(slots, 8);
                         }
@@ -356,7 +400,7 @@ fn main() -> Result<(), String> {
                                 assert_eq!(passes, 1);
                             }
                         }
-                        "crowd-chat" => assert_eq!(people, 2),
+                        "crowd-chat" | "rtx-duo" => assert_eq!(people, 2),
                         "crowd-focus" => assert!(kept > 0 && people < 500),
                         _ => {}
                     }
@@ -398,6 +442,15 @@ fn main() -> Result<(), String> {
                 assert!(frame.pixels().any(|p| p != &first), "{name}: uniform frame");
                 if expanded && name == "style-satin" {
                     reference = Some(frame.clone());
+                }
+                if expanded && name == "style-rtx" {
+                    let before = reference.as_ref().unwrap();
+                    let changed = frame
+                        .pixels()
+                        .zip(before.pixels())
+                        .filter(|(p, q)| p[0].abs_diff(q[0]) > 8)
+                        .count();
+                    assert!(changed > frame.len() / 80, "RTX too close to Satin");
                 }
                 if expanded && name == "reloaded" && reference.as_ref() != Some(&frame) {
                     return Err("Cache reload changed the render".into());

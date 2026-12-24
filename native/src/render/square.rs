@@ -14,6 +14,10 @@ mod town;
 const CACHE_LIMIT: usize = 12;
 const TEXTURE_LIMIT: usize = 22 * 1024 * 1024;
 
+// World to light clip transform paired with its depth texture. None selects
+// the inexpensive projected silhouettes (or no shadows when disabled).
+type Cast = Option<(gl::Texture, Mat4)>;
+
 #[derive(Clone, Copy)]
 struct Sun {
     key: i32,
@@ -26,14 +30,17 @@ struct Sun {
 impl Sun {
     fn new(cfg: &Value) -> Self {
         let (key, light) = lighting(cfg);
+        let quality = num(cfg, "quality", 1., 0., 2.) as i32;
+        let look = style(cfg["style"].as_str().unwrap_or(""));
+        // Eco deliberately reuses the inexpensive Satin pipeline.
+        let style = if quality == 0 && look == 12 { 0 } else { look };
         Self {
             key,
-            shadows: cfg["shadow"] != false
-                && matches!(style(cfg["style"].as_str().unwrap_or("")), 0 | 1 | 3 | 6),
+            shadows: cfg["shadow"] != false && matches!(style, 0 | 1 | 3 | 6 | 12),
             light,
             exposure: num(cfg, "exposure", 1., 0.4, 2.2),
-            quality: num(cfg, "quality", 1., 0., 2.) as i32,
-            style: style(cfg["style"].as_str().unwrap_or("")),
+            quality,
+            style,
         }
     }
     fn tint(self) -> [f32; 3] {
@@ -357,6 +364,7 @@ impl Doll {
         clip: Mat4,
         model: Mat4,
         action: [f32; 4],
+        shadow: Cast,
         tiles: &Option<[Option<gl::Texture>; TILES.len()]>,
     ) {
         ctx.use_program(Some(p.id));
@@ -375,8 +383,11 @@ impl Doll {
         {
             ctx.uniform_1_i32(p.loc(name), i as i32);
         }
-        unit(ctx, 3, None);
-        ctx.uniform_1_i32(p.loc("shadows"), 0);
+        unit(ctx, 3, shadow.map(|s| s.0));
+        ctx.uniform_1_i32(p.loc("shadows"), shadow.is_some() as i32);
+        if let Some((_, light_view)) = shadow {
+            ctx.uniform_matrix_4_f32_slice(p.loc("light_view"), false, &light_view.to_cols_array());
+        }
         let mut blend = false;
         for (s, limb, _) in &self.pieces {
             if !blend && s.order > 0 {
@@ -391,7 +402,9 @@ impl Doll {
                 blend = true;
             }
             let tile = s.tile.filter(|&i| {
-                sun.quality == 2 && sun.style == 0 && tiles.is_some_and(|t| t[i].is_some())
+                sun.quality == 2
+                    && matches!(sun.style, 0 | 12)
+                    && tiles.is_some_and(|t| t[i].is_some())
             });
             unit(ctx, 4, tile.and_then(|i| tiles.as_ref()?[i]));
             ctx.uniform_1_i32(p.loc("surface_id"), tile.map_or(-1, |i| i as i32));
@@ -433,6 +446,8 @@ pub(super) struct Square {
     batch: Batch,
     doll: Pipeline,
     satin_only: bool,
+    rtx: bool,
+    caster: Option<Pipeline>,
     sprite: Pipeline,
     weather: Pipeline,
     models: HashMap<usize, Doll>,
@@ -442,7 +457,9 @@ pub(super) struct Square {
     instances: Vec<[f32; 16]>,
 }
 impl Square {
-    unsafe fn new(ctx: &gl::Context, world: &World, satin_only: bool) -> Result<Self, String> {
+    unsafe fn new(ctx: &gl::Context, world: &World, style: i32) -> Result<Self, String> {
+        let satin_only = style == 0;
+        let rtx = style == 12;
         let source = include_str!("avatar.frag");
         let satin = satin_only.then(|| satin_source(source));
         let doll = Pipeline::new(
@@ -479,7 +496,7 @@ impl Square {
                 return Err(e);
             }
         };
-        let town = match town::Town::new(ctx, world.radius) {
+        let town = match town::Town::new(ctx, world.radius, rtx) {
             Ok(t) => t,
             Err(e) => {
                 sheet.release(ctx);
@@ -488,13 +505,26 @@ impl Square {
                 return Err(e);
             }
         };
+        let caster = if rtx {
+            Pipeline::new(
+                ctx,
+                include_str!("citizen.vert"),
+                include_str!("shadow.frag"),
+            )
+            .map_err(|e| eprintln!("Plaza: {e}; using projected silhouettes"))
+            .ok()
+        } else {
+            None
+        };
         Ok(Self {
+            caster,
             sheet,
             sheet_look: (-1, false),
             cache: Default::default(),
             town,
             doll,
             satin_only,
+            rtx,
             sprite,
             weather,
             batch,
@@ -509,6 +539,9 @@ impl Square {
         self.town.release(ctx);
         self.batch.release(ctx);
         self.sheet.release(ctx);
+        if let Some(caster) = self.caster {
+            ctx.delete_program(caster.id);
+        }
         for id in [self.doll.id, self.sprite.id, self.weather.id] {
             ctx.delete_program(id)
         }
@@ -601,7 +634,64 @@ fn animation(a: &Actor) -> (f32, f32, [f32; 4]) {
     (lift, lean, arms)
 }
 
+fn placement(basis: Mat4, pos: Vec3, yaw: f32, lift: f32, lean: f32) -> Mat4 {
+    basis
+        * Mat4::from_translation(pos + Vec3::Y * lift)
+        * Mat4::from_rotation_y(yaw)
+        * Mat4::from_rotation_z(lean)
+}
+
 impl Square {
+    /// Fit a second depth map tightly around the active 3D residents. The
+    /// population-wide pass stays instanced. Only the near budget (at most
+    /// nine) needs the skinning shader and full-mesh self shadowing.
+    unsafe fn cast(
+        &self,
+        ctx: &gl::Context,
+        list: &[Visible],
+        sun: Sun,
+        target: &mut Option<Target>,
+    ) -> Cast {
+        let near = || {
+            list.iter()
+                .filter(|m| m.near && self.sheet.ready[m.cell] && self.models.contains_key(&m.cell))
+        };
+        let active =
+            self.caster.is_some() && sun.shadows && sun.quality == 2 && near().next().is_some();
+        let size = if active { [1024; 2] } else { [0; 2] };
+        Renderer::prepare(ctx, target, size, true);
+        let depth = target.as_ref()?;
+        let p = self.caster.as_ref()?;
+        let mut bounds = Bounds::empty();
+        for m in near() {
+            bounds.extend(m.actor.position);
+        }
+        let center = bounds.centre() + Vec3::Y * 1.25;
+        let r = (bounds.hi - bounds.lo).length() * 0.5 + 2.45;
+        let lamp = Mat4::orthographic_rh_gl(-r, r, -r, r, -r, r)
+            * Mat4::look_at_rh(center + sun.light, center, Vec3::Y);
+        ctx.bind_framebuffer(gl::FRAMEBUFFER, Some(depth.fbo));
+        ctx.viewport(0, 0, size[0], size[1]);
+        ctx.clear(gl::DEPTH_BUFFER_BIT);
+        ctx.use_program(Some(p.id));
+        ctx.uniform_matrix_4_f32_slice(p.loc("clip"), false, &lamp.to_cols_array());
+        for m in near() {
+            let doll = &self.models[&m.cell];
+            let (lift, lean, arms) = animation(m.actor);
+            let model = placement(Mat4::IDENTITY, m.actor.position, m.actor.yaw, lift, lean);
+            ctx.uniform_matrix_4_f32_slice(p.loc("model"), false, &model.to_cols_array());
+            ctx.uniform_3_f32_slice(p.loc("joints"), &doll.joints);
+            ctx.uniform_4_f32_slice(p.loc("action"), &arms);
+            for (s, limb, _) in doll.pieces.iter().take_while(|(s, _, _)| s.order == 0) {
+                ctx.uniform_1_i32(p.loc("limb"), *limb);
+                ctx.bind_vertex_array(Some(s.mesh.vao));
+                ctx.draw_elements(gl::TRIANGLES, s.mesh.count, gl::UNSIGNED_INT, 0);
+            }
+        }
+        ctx.bind_vertex_array(None);
+        Some((depth.depth, lamp))
+    }
+
     /// Bake only visible slots, nearest first. All subsequent frames use the
     /// existing GPU atlas while camera/object transforms continue to change.
     unsafe fn warm(
@@ -655,7 +745,7 @@ impl Square {
                     style: lighting.style,
                     exposure: 1.,
                 };
-                doll.draw(ctx, &self.doll, sun, clip, angle, [0.; 4], &None);
+                doll.draw(ctx, &self.doll, sun, clip, angle, [0.; 4], None, &None);
                 self.sheet.commit(ctx, cell);
             }
             if m.near {
@@ -697,6 +787,8 @@ impl Square {
         sun: Sun,
         tiles: &Option<[Option<gl::Texture>; TILES.len()]>,
         h: i32,
+        weather: i32,
+        cast: Cast,
     ) {
         let p = &self.sprite;
         ctx.use_program(Some(p.id));
@@ -708,7 +800,7 @@ impl Square {
             p.loc("grid"),
             1. / self.sheet.cols as f32,
             1. / self.sheet.rows as f32,
-            0.,
+            world.radius,
             world.pitch,
         );
         self.instances.clear();
@@ -761,6 +853,39 @@ impl Square {
             gl::ONE_MINUS_SRC_ALPHA,
         );
         ctx.depth_mask(false);
+        // The same atlas and instance buffer project the silhouettes onto
+        // y=0. Cost is constant in draw calls, even with 500 residents.
+        ctx.uniform_1_i32(p.loc("rtx"), self.rtx as i32);
+        if self.rtx {
+            let wet = weather == 2;
+            let density = if sun.key == 3 {
+                0.18
+            } else if wet {
+                0.15
+            } else {
+                0.35
+            };
+            ctx.uniform_4_f32(
+                p.loc("projection"),
+                -sun.light.x / sun.light.y,
+                -sun.light.z / sun.light.y,
+                density,
+                if wet { 0.37 } else { 0.095 },
+            );
+            if sun.quality == 2 && weather != 3 && h as f32 / world.height > 15. {
+                ctx.uniform_1_i32(p.loc("pass_id"), 4);
+                ctx.draw_arrays_instanced(gl::TRIANGLE_STRIP, 0, 4, self.instances.len() as i32);
+            }
+            let silhouettes = if cast.is_some() {
+                far
+            } else {
+                self.instances.len()
+            };
+            if sun.shadows && silhouettes != 0 {
+                ctx.uniform_1_i32(p.loc("pass_id"), 3);
+                ctx.draw_arrays_instanced(gl::TRIANGLE_STRIP, 0, 4, silhouettes as i32);
+            }
+        }
         ctx.uniform_1_i32(p.loc("pass_id"), 0);
         ctx.draw_arrays_instanced(gl::TRIANGLE_STRIP, 0, 4, self.instances.len() as i32);
         ctx.disable(gl::BLEND);
@@ -771,12 +896,15 @@ impl Square {
         }
         let rotation = Mat4::from_rotation_x(world.pitch);
         let clip = vp * rotation.transpose();
+        let shadow = cast.map(|(texture, lamp)| (texture, lamp * rotation.transpose()));
+        let mut sun = sun;
+        if self.rtx {
+            // Doll normals are in camera space. Rotate the key with them.
+            sun.light = rotation.transform_vector3(sun.light);
+        }
         for (cell, data, arms) in near {
-            let mat = rotation
-                * Mat4::from_translation(Vec3::from_slice(&data) + Vec3::Y * data[6])
-                * Mat4::from_rotation_y(data[3])
-                * Mat4::from_rotation_z(data[7]);
-            self.models[&cell].draw(ctx, &self.doll, sun, clip, mat, arms, tiles);
+            let mat = placement(rotation, Vec3::from_slice(&data), data[3], data[6], data[7]);
+            self.models[&cell].draw(ctx, &self.doll, sun, clip, mat, arms, shadow, tiles);
         }
         if !gestures.is_empty() {
             ctx.use_program(Some(p.id));
@@ -828,13 +956,11 @@ impl Renderer {
         }
         let sun = Sun::new(cfg);
         self.prepare_style(sun.style);
-        if self
-            .plaza
-            .as_ref()
-            .is_none_or(|a| a.key != world.cache || (a.satin_only && sun.style != 0))
-        {
+        if self.plaza.as_ref().is_none_or(|a| {
+            a.key != world.cache || (a.satin_only && sun.style != 0) || a.rtx != (sun.style == 12)
+        }) {
             self.leave_crowd();
-            match Square::new(&self.ctx, world, sun.style == 0) {
+            match Square::new(&self.ctx, world, sun.style) {
                 Ok(a) => self.plaza = Some(a),
                 Err(e) => {
                     eprintln!("Plaza: {e}");
@@ -842,7 +968,7 @@ impl Renderer {
                 }
             }
         }
-        if sun.quality == 2 && sun.style == 0 {
+        if sun.quality == 2 && matches!(sun.style, 0 | 12) {
             self.materials(read)
         }
         let plaza = self.plaza.as_mut().unwrap();
@@ -867,14 +993,14 @@ impl Renderer {
 
         let size = scene_size(cfg, [w, h], self.max, sun.quality, sun.style, true);
         Self::prepare(ctx, &mut self.scene, size, false);
-        let resolve = sun.style >= 7 && (size[0] < w || size[1] < h);
+        let resolve = matches!(sun.style, 7..=11) && (size[0] < w || size[1] < h);
         Self::prepare(
             ctx,
             &mut self.resolved,
             if resolve { size } else { [0, 0] },
             false,
         );
-        Self::prepare(ctx, &mut self.shadow, [0, 0], true);
+        let cast = plaza.cast(ctx, &list, sun, &mut self.shadow);
         let target = self.scene.as_ref().map(|s| s.fbo);
         let [sw, sh] = self.scene.as_ref().map_or([w, h], |s| s.size);
         let weather = num(&cfg["crowd"], "weather", 1., 0., 5.) as i32;
@@ -883,10 +1009,20 @@ impl Renderer {
         } else {
             elapsed
         };
-        plaza
-            .town
-            .draw(ctx, sun, vp, target, sw, sh, clock, weather, world.radius);
-        plaza.draw_people(ctx, &list, vp, world, sun, &self.tiles, h);
+        plaza.town.draw(
+            ctx,
+            sun,
+            vp,
+            target,
+            sw,
+            sh,
+            clock,
+            weather,
+            world.radius,
+            world.pitch,
+            cast,
+        );
+        plaza.draw_people(ctx, &list, vp, world, sun, &self.tiles, h, weather, cast);
         ctx.disable(gl::DEPTH_TEST);
         if weather >= 2 {
             let p = &plaza.weather;
@@ -909,7 +1045,7 @@ impl Renderer {
             );
             ctx.disable(gl::BLEND);
         }
-        self.finish(cfg, w, h, sun.quality, sun.style, world.blur);
+        self.finish(cfg, w, h, sun.quality, sun.style, world.blur, -2.);
     }
 }
 
@@ -917,6 +1053,18 @@ impl Renderer {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn rtx_plaza_respects_eco_and_shadow_override() {
+        let config =
+            |quality, shadow| Sun::new(&json!({"quality":quality,"style":"rtx","shadow":shadow}));
+        assert_eq!(config(0, true).style, 0);
+        for quality in [1, 2] {
+            let sun = config(quality, true);
+            assert_eq!(sun.style, 12);
+            assert!(sun.shadows);
+            assert!(!config(quality, false).shadows);
+        }
+    }
     #[test]
     fn small_atlas_shares_appearances_but_not_wardrobes() {
         let a = json!({"face":2,"outfit":{"top":"eeeeee"}});

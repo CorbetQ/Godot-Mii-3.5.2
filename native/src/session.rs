@@ -27,8 +27,12 @@ fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut f = File::create(&tmp)?;
     f.write_all(bytes)?;
     f.sync_all()?;
+    drop(f);
     fs::rename(tmp, path)?;
-    File::open(path.parent().unwrap())?.sync_all()
+    // Windows disallows opening a directory through File::open.
+    #[cfg(unix)]
+    File::open(path.parent().unwrap())?.sync_all()?;
+    Ok(())
 }
 fn as_create(id: &str) -> bool {
     matches!(id, "photo" | "animation" | "life" | "games" | "create") || id.starts_with("create.")
@@ -542,6 +546,32 @@ mod tests {
         assert_eq!(step(&mut s, "share.recover", "")["route"], "share.restore");
         assert_eq!(step(&mut s, "share.restore", "")["settings"]["quality"], 2);
         fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn rtx_survives_the_editor_and_restart_and_honors_quality() {
+        let root = folder("rtx");
+        let mut s = Session::open(&root).unwrap();
+        step(&mut s, "go", "new");
+        let avatar = step(&mut s, "template", "4")["scene"]["avatar"].clone();
+        assert!(avatar.is_object());
+        let page = step(&mut s, "pref.style", "rtx");
+        assert_eq!(page["route"], "editor");
+        assert_eq!(page["scene"]["avatar"], avatar);
+        assert_eq!(page["scene"]["style"], "rtx");
+        assert_eq!(page["scene"]["quality"], 2);
+        let mut s = Session::open(&root).unwrap();
+        let plaza = step(&mut s, "go", "life");
+        assert!(plaza["scene"]["crowd"].is_object());
+        assert_eq!(plaza["scene"]["style"], "rtx");
+        step(&mut s, "go", "settings");
+        step(&mut s, "pref.quality", "0");
+        assert_eq!(step(&mut s, "go", "life")["scene"]["quality"], 0);
+        step(&mut s, "go", "home");
+        assert_eq!(
+            step(&mut s, "pref.reset_visual", "")["scene"]["style"],
+            "satin"
+        );
+        fs::remove_dir_all(&root).unwrap();
     }
     #[test]
     fn install_edit_restart_then_trash() {

@@ -70,6 +70,33 @@ fn posture_tall_thin_and_layered() {
 }
 
 #[test]
+fn rtx_retains_seams_artwork_and_group_budget() {
+    let avatar = json!({"height":127,"weight":0,"pose":2,
+        "outfit":{"art":"1".repeat(144),"ink1":"e9ab3a"}});
+    let mut parts: Vec<Part> = (0..5).flat_map(|_| build(&avatar, &|_| None)).collect();
+    let count = |v: &[Part]| v.iter().map(|p| p.indices.len() / 3).sum::<usize>();
+    let original = count(&parts);
+    let stamp = parts.iter().position(|p| p.color == rgb(0xe9ab3a)).unwrap();
+    let pixels = parts[stamp].vertices.clone();
+    refine_rtx(&mut parts);
+    validate(&parts);
+    assert!((1..=64_000).contains(&(count(&parts) - original)));
+    assert!(pixels == parts[stamp].vertices);
+    let jersey = parts
+        .iter()
+        .find(|p| p.name == "shirt" && p.vertices.len() == ((TOP.len() - 1) * 3 + 1) * 49 * 8)
+        .unwrap();
+    for row in jersey.vertices.chunks_exact(49 * 8) {
+        let last = &row[48 * 8..];
+        assert_eq!(&row[..6], &last[..6]);
+        assert_eq!((row[6], last[6]), (0., 1.));
+        for v in row.chunks_exact(8) {
+            assert!(Vec3::from_slice(&v[3..]).is_normalized());
+        }
+    }
+}
+
+#[test]
 fn malformed_geometry_is_rejected() {
     let bytes = [1, 3, u32::MAX, 0]
         .into_iter()
@@ -185,6 +212,24 @@ fn packed_portrait_and_island_glb() {
             assert!(doc["meshes"][i]["primitives"][0]["attributes"]["TANGENT"].is_number());
         }
     }
+    island.as_object_mut().unwrap().remove("hide_eyeshadow");
+    let mut polished = build(&island, &read);
+    let unchanged = island_parts;
+    refine_rtx(&mut polished);
+    validate(&polished);
+    assert_eq!(polished.len(), unchanged.len());
+    let mut enhanced = false;
+    for (before, after) in unchanged.iter().zip(&polished) {
+        assert_eq!(before.name, after.name);
+        match before.name.as_str() {
+            "mask" | "noseline" | "frame" | "lens" => {
+                assert!(before.vertices == after.vertices && before.indices == after.indices);
+            }
+            "hair" if after.indices.len() > before.indices.len() => enhanced = true,
+            _ => {}
+        }
+    }
+    assert!(enhanced);
     if generated {
         std::fs::remove_dir_all(&root).unwrap();
     }

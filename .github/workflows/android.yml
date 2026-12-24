@@ -17,6 +17,9 @@ permissions:
   contents: read
 
 jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -94,7 +97,7 @@ jobs:
             cat "$apk".part-[0-9][0-9][0-9] > "$apk"
           fi
           ./android/verify-public.sh "signed/v$VERSION"
-      - name: Vérifier sur Android 11 la mise à jour depuis la 3.0.6, les QR, les 500 Mii et le son
+      - name: Vérifier sur Android 11 la mise à jour depuis la 3.0.7, les QR, les 500 Mii et le son
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
@@ -110,7 +113,7 @@ jobs:
           retention-days: 2
 
   publish:
-    needs: [android, upgrade]
+    needs: [android, upgrade, windows]
     if: github.repository == 'CorbetQ/Godot-Mii-3.5.2' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
     concurrency: android-stable
     permissions:
@@ -157,7 +160,21 @@ jobs:
             cat "$apk".part-[0-9][0-9][0-9] > "$apk"
           fi
           ./android/verify-public.sh "signed/v$VERSION"
-      - name: Publier la version stable et ses deux pièces jointes
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-arm64
+          path: desktop
+      - name: Contrôler la même version Windows et son empreinte
+        working-directory: desktop
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          zip="MiiPlaza-$VERSION-Windows-ARM64.zip"
+          tr -d '\r' < "$zip.sha256" > checksums
+          sha256sum "$zip" | diff - checksums
+          mv checksums "$zip.sha256"
+          unzip -tq "$zip"
+      - name: Publier les éditions stables Android et Windows ARM64
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.meta.outputs.version }}
@@ -170,7 +187,8 @@ jobs:
           fi
           test "$(printf '%s\n' "$tag" "$latest" | sort -V | tail -1)" = "$tag"
           title="Mii Plaza $VERSION · $(head -1 "docs/releases/$VERSION.md" | sed 's/^#* //')"
-          files=("signed/$tag/MiiPlaza-$VERSION.apk" "signed/$tag/SHA256SUMS")
+          files=("signed/$tag/MiiPlaza-$VERSION.apk" "signed/$tag/SHA256SUMS"
+                 "desktop/MiiPlaza-$VERSION-Windows-ARM64.zip" "desktop/MiiPlaza-$VERSION-Windows-ARM64.zip.sha256")
           # A draft can be prepared before the APK is signed. Only reuse
           # an empty draft, never replace an existing release or its assets.
           if draft=$(gh release view "$tag" --json isDraft,assets --repo "$GITHUB_REPOSITORY"); then

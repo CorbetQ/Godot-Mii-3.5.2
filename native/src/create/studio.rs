@@ -1,8 +1,9 @@
 use super::*;
 
 const LIGHTS: [&str; 4] = ["studio", "day", "sunset", "night"];
-const LOOKS: [&str; 13] = [
+const LOOKS: [&str; 14] = [
     "", "satin", "cel", "flat", "wiiu", "3ds", "wii", "switch", "n64", "snes", "nes", "gb", "vb",
+    "rtx",
 ];
 const EFFECTS: [(&str, &str); 5] = [
     ("post", "Post-traitement"),
@@ -171,6 +172,10 @@ pub(super) fn screen(s: &Value) -> Value {
     }
     if look > 0 {
         scene["style"] = json!(LOOKS[look]);
+        if LOOKS[look] == "rtx" {
+            // Local to the studio. The platform battery limiter still takes priority.
+            scene["quality"] = json!(2);
+        }
     }
     for (key, _) in EFFECTS {
         if p[key].is_boolean() {
@@ -305,6 +310,7 @@ pub(super) fn screen(s: &Value) -> Value {
                     "NES",
                     "Game Boy",
                     "Virtual Boy",
+                    "RTX",
                 ],
                 look,
             ));
@@ -485,6 +491,19 @@ pub(super) fn update(s: &mut Value, key: &str, arg: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn studio_rtx_override_never_overwrites_the_global_style() {
+        let mut s = super::super::tests::roster(1);
+        s["route"] = json!("photo");
+        let before = s["db"]["settings"].clone();
+        update(&mut s, "look", "13");
+        let preview = screen(&s);
+        assert_eq!(preview["scene"]["style"], "rtx");
+        assert_eq!(preview["scene"]["quality"], 2);
+        update(&mut s, "reset", "");
+        assert!(screen(&s)["scene"]["style"].is_null());
+        assert_eq!(before, s["db"]["settings"]);
+    }
     #[test]
     fn guest_can_be_directed_paused_and_frozen_without_touching_the_library() {
         let mut s = super::super::tests::roster(3);

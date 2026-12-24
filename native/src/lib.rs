@@ -21,6 +21,8 @@ pub struct Part {
 mod android;
 pub mod app;
 pub mod create;
+#[cfg(target_os = "windows")]
+mod desktop;
 pub mod crowd;
 pub mod model;
 pub mod render;

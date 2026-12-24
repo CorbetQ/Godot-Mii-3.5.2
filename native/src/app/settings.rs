@@ -1,8 +1,8 @@
 use super::{ui::*, *};
-const STYLES: [&str; 12] = [
-    "satin", "nes", "snes", "gb", "n64", "wii", "3ds", "wiiu", "vb", "switch", "cel", "flat",
+const STYLES: [&str; 13] = [
+    "satin", "nes", "snes", "gb", "n64", "wii", "3ds", "wiiu", "vb", "switch", "cel", "flat", "rtx",
 ];
-const LABELS: [&str; 12] = [
+const LABELS: [&str; 13] = [
     "Satin",
     "NES",
     "SNES",
@@ -15,6 +15,7 @@ const LABELS: [&str; 12] = [
     "Switch",
     "Cel-shading",
     "Aplats",
+    "RTX",
 ];
 const LIGHTS: [&str; 4] = ["studio", "day", "sunset", "night"];
 const ACCENTS: [&str; 7] = [
@@ -154,6 +155,9 @@ pub fn update(s: &mut Value, action: &str, arg: &str) {
     match key {
         "style" if STYLES.contains(&arg) => {
             p["style"] = json!(arg);
+            if arg == "rtx" {
+                p["quality"] = json!(2);
+            }
             p["console"] = json!(STYLES[..10].iter().position(|v| *v == arg).unwrap_or(0));
         }
         "photo_size" if matches!(arg, "1080" | "2160") => {
@@ -312,6 +316,9 @@ pub fn screen(s: &Value) -> Value {
                         .collect(),
                 ),
             ]);
+            if look == "rtx" {
+                items.push(note("RTX · En qualité Élevé, les reliefs, les reflets et les ombres sont plus détaillés. Le mode Éco réduit les effets. Ce style fonctionne sans carte NVIDIA."));
+            }
             if let Some(sound) = arrangement(look) {
                 let [x, y] = crate::render::raster(p, crate::render::style(look)).unwrap();
                 items.extend([
@@ -350,10 +357,10 @@ pub fn screen(s: &Value) -> Value {
                     "pref.exposure",
                 ),
             ]);
-            if matches!(look, "satin" | "cel" | "wiiu" | "switch") {
+            if matches!(look, "rtx" | "satin" | "cel" | "wiiu" | "switch") {
                 items.push(opt("shadow", "Ombres"));
             }
-            if matches!(look, "satin" | "cel" | "wiiu" | "switch" | "flat") {
+            if matches!(look, "rtx" | "satin" | "cel" | "wiiu" | "switch" | "flat") {
                 items.push(opt("post", "Post-traitement"));
                 if p["post"] == true {
                     if look == "cel" {
@@ -365,7 +372,7 @@ pub fn screen(s: &Value) -> Value {
                             "pref.ink_width",
                         ));
                     }
-                    if matches!(look, "satin" | "cel") {
+                    if matches!(look, "rtx" | "satin" | "cel") {
                         items.push(slider(
                             "Éclat des couleurs",
                             num(&p["vibrance"]),
@@ -374,14 +381,14 @@ pub fn screen(s: &Value) -> Value {
                             "pref.vibrance",
                         ));
                     }
-                    if look == "satin" {
+                    if matches!(look, "satin" | "rtx") {
                         items.extend([
                             opt("bloom", "Halo lumineux"),
                             opt("ao", "Occlusion ambiante"),
                         ]);
                     }
                     items.push(opt("fxaa", "Lissage des contours"));
-                    if matches!(look, "satin" | "cel") {
+                    if matches!(look, "rtx" | "satin" | "cel") {
                         items.push(opt("vignette", "Vignettage"));
                     }
                 }

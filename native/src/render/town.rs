@@ -12,23 +12,44 @@ const BRASS: u32 = 0xf5b858;
 const STONE: u32 = 0xffe6bc;
 const IRON: u32 = 0x28455a;
 const FLOWERS: [u32; 6] = [0xe5435c, 0xffcb43, 0xf2889e, 0x68dccc, 0xffffff, 0x865ed3];
-struct Builder(Part);
+struct Builder {
+    part: Part,
+    rtx: bool,
+}
 impl Builder {
-    fn new() -> Self {
-        Self(Part {
-            name: "town".into(),
-            vertices: Vec::new(),
-            indices: Vec::new(),
-            color: [1.; 4],
-            roughness: 1.,
-            metallic: 0.,
-            albedo: None,
-            normal: None,
-            orm: None,
-        })
+    fn new(rtx: bool) -> Self {
+        Self {
+            part: Part {
+                name: "town".into(),
+                vertices: Vec::new(),
+                indices: Vec::new(),
+                color: [1.; 4],
+                roughness: 1.,
+                metallic: 0.,
+                albedo: None,
+                normal: None,
+                orm: None,
+            },
+            rtx,
+        }
     }
     fn vertex(&mut self, v: Vec3, n: Vec3, c: u32) {
-        self.0.vertices.extend([
+        // Material tags share the high byte of the existing packed colour.
+        let c = if self.rtx {
+            let material = match c {
+                0xde8751 | 0xce713f => 7,
+                0x965839 => 8,
+                0x3baa74 | 0x52bb6d | 0x52b998 | 0x8dc849 | 0x329e68 | 0x4ea156 | 0x53b36a
+                | 0x339d67 => 9,
+                IRON => 10,
+                0x44baba => 11,
+                _ => 0,
+            };
+            c | material << 24
+        } else {
+            c
+        };
+        self.part.vertices.extend([
             v.x,
             v.y,
             v.z,
@@ -40,12 +61,12 @@ impl Builder {
         ]);
     }
     fn quad(&mut self, o: Vec3, a: Vec3, b: Vec3, c: u32) {
-        let s = (self.0.vertices.len() / 8) as u32;
+        let s = (self.part.vertices.len() / 8) as u32;
         let n = a.cross(b).normalize_or_zero();
         for p in [o - a - b, o + a - b, o + a + b, o - a + b] {
             self.vertex(p, n, c)
         }
-        self.0.indices.extend([s, s + 1, s + 2, s, s + 2, s + 3]);
+        self.part.indices.extend([s, s + 1, s + 2, s, s + 2, s + 3]);
     }
     fn block(&mut self, o: Vec3, size: Vec3, c: u32) {
         let mut a = Vec3::X * size.x * 0.5;
@@ -58,7 +79,7 @@ impl Builder {
         }
     }
     fn band(&mut self, count: u32, rows: u32, point: impl Fn(f32, f32) -> (Vec3, Vec3), c: u32) {
-        let start = (self.0.vertices.len() / 8) as u32;
+        let start = (self.part.vertices.len() / 8) as u32;
         for j in 0..=rows {
             let y = j as f32 / rows as f32;
             for i in 0..count {
@@ -68,7 +89,7 @@ impl Builder {
                 if j < rows {
                     let a = start + j * count + i;
                     let b = start + j * count + ((i + 1) % count);
-                    self.0
+                    self.part
                         .indices
                         .extend([a, b, a + count, a + count, b, b + count]);
                 }
@@ -76,6 +97,7 @@ impl Builder {
         }
     }
     fn cone(&mut self, o: Vec3, bottom: f32, top: f32, height: f32, n: u32, c: u32) {
+        let n = if self.rtx { n * 2 } else { n };
         self.band(
             n,
             1,
@@ -90,12 +112,12 @@ impl Builder {
             c,
         );
         if top > 0. {
-            let a = (self.0.vertices.len() / 8) as u32;
+            let a = (self.part.vertices.len() / 8) as u32;
             for i in 0..n {
                 let t = i as f32 * TAU / n as f32;
                 self.vertex(o + vec3(t.sin() * top, height, t.cos() * top), Vec3::Y, c);
                 if i >= 2 {
-                    self.0.indices.extend([a, a + i - 1, a + i]);
+                    self.part.indices.extend([a, a + i - 1, a + i]);
                 }
             }
         }
@@ -126,12 +148,12 @@ impl Builder {
         );
     }
 
-    fn square(radius: f32) -> Part {
-        let mut m = Self::new();
+    fn square(radius: f32, rtx: bool) -> Part {
+        let mut m = Self::new(rtx);
         let span = radius * 3. + 30.;
         m.quad(Vec3::ZERO, Vec3::Z * span, Vec3::X * span, PAVING);
         m.scenery(radius);
-        m.0
+        m.part
     }
     fn fountain(&mut self, o: Vec3) {
         const TILE: u32 = 0x44baba;
@@ -178,6 +200,20 @@ impl Builder {
                     );
                 }
                 self.orb(stream(1.), vec3(0.12, 0.075, 0.11), 6, FOAM);
+                if self.rtx {
+                    // The high byte indexes three independent spray phases.
+                    let across = vec3(dir.z, 0., -dir.x);
+                    for j in 0..3 {
+                        let drop = stream(1.) + across * ((j as f32 - 1.) * 0.095)
+                            - dir * (0.10 * j as f32);
+                        self.orb(
+                            drop,
+                            vec3(0.023, 0.036, 0.023),
+                            6,
+                            ((12 + (j + i) % 3) << 24) | 0xb9f9ff,
+                        );
+                    }
+                }
             }
             if i % 4 == 0 {
                 let plume = |s: f32| {
@@ -203,6 +239,22 @@ impl Builder {
             }
             self.block(o + vec3(side, 0.7, -0.23), vec3(0.077, 0.62, 0.078), IRON);
             self.block(o + vec3(side, 0.42, 0.), vec3(0.11, 0.08, 0.65), IRON);
+            if self.rtx {
+                for j in 0..3 {
+                    self.orb(
+                        o + vec3(side, 0.64 + 0.16 * j as f32, -0.144),
+                        vec3(0.022, 0.022, 0.009),
+                        6,
+                        BRASS,
+                    );
+                }
+                self.orb(
+                    o + vec3(side, 0.72, 0.19),
+                    vec3(0.070, 0.058, 0.062),
+                    8,
+                    BRASS,
+                );
+            }
             self.line(
                 o + vec3(side, 0.72, -0.23),
                 o + vec3(side, 0.72, 0.19),
@@ -267,7 +319,20 @@ impl Builder {
         ] {
             let branch = o + vec3(x, y, z) * size;
             self.line(o + Vec3::Y * size * 1.34, branch, 0.077, 0x965839);
-            self.orb(branch, vec3(1., 1.09, 1.) * size * scale, 8, c);
+            self.orb(
+                branch,
+                vec3(1., 1.09, 1.) * size * scale,
+                if self.rtx { 12 } else { 8 },
+                c,
+            );
+            if self.rtx {
+                // Smaller crowns soften silhouettes without adding draw calls.
+                for j in 0..5 {
+                    let a = TAU * j as f32 / 5. + index as f32 + y;
+                    let tuft = branch + vec3(a.sin(), a.cos(), 0.55) * scale * size * 0.78;
+                    self.orb(tuft, vec3(0.39, 0.42, 0.43) * scale * size, 8, c);
+                }
+            }
         }
     }
     fn pot(&mut self, o: Vec3, index: usize) {
@@ -281,12 +346,17 @@ impl Builder {
                 0.62 + 0.067 * (i % 2) as f32,
                 t.cos() * 0.22,
             );
-            self.orb(
-                p,
-                Vec3::splat(0.113),
-                6,
-                FLOWERS[(index + i) % FLOWERS.len()],
-            );
+            let flower = FLOWERS[(index + i) % FLOWERS.len()];
+            if self.rtx && o.x.abs() < 5. {
+                for j in 0..5 {
+                    let a = TAU * j as f32 / 5. + t;
+                    let petal = vec3(a.sin(), a.cos(), 0.) * 0.065;
+                    self.orb(p + petal, vec3(0.064, 0.062, 0.038), 6, flower);
+                }
+                self.orb(p + Vec3::Z * 0.040, Vec3::splat(0.052), 6, 0xffd05c);
+            } else {
+                self.orb(p, Vec3::splat(0.113), 6, flower);
+            }
         }
     }
     fn bunting(&mut self, l: Vec3, r: Vec3) {
@@ -298,11 +368,11 @@ impl Builder {
             self.line(a, b, 0.013, IRON);
             let p = (a + b) * 0.5 - Vec3::Y * 0.315;
             let c = FLOWERS[i % FLOWERS.len()];
-            let start = (self.0.vertices.len() / 8) as u32;
+            let start = (self.part.vertices.len() / 8) as u32;
             for x in [a.lerp(b, 0.13), p, a.lerp(b, 0.87)] {
                 self.vertex(x, Vec3::Z, c)
             }
-            self.0.indices.extend([start, start + 1, start + 2]);
+            self.part.indices.extend([start, start + 1, start + 2]);
         }
     }
     fn shop(&mut self, o: Vec3, i: usize) {
@@ -334,6 +404,38 @@ impl Builder {
                     vec3(0.92, height + 0.18, 0.09),
                     STONE,
                 );
+                if self.rtx && x == 0. && y < 2. {
+                    for side in [-1., 1.] {
+                        let base = o + vec3(side * 0.111, 1.01, 0.19);
+                        self.line(base - Vec3::Y * 0.135, base + Vec3::Y * 0.135, 0.021, BRASS);
+                        for y in [-0.11, 0.11] {
+                            self.line(base + Vec3::Y * y, base + vec3(0., y, -0.070), 0.027, BRASS);
+                        }
+                    }
+                }
+                if self.rtx && y > 2. {
+                    for side in [-1., 1.] {
+                        self.block(
+                            o + vec3(x + side * 0.50, y, 0.092),
+                            vec3(0.095, 1.08, 0.10),
+                            roof,
+                        );
+                    }
+                    // Window flower boxes, filled beyond the edge of the sill.
+                    let box_pos = o + vec3(x, y - 0.46, 0.253);
+                    self.block(box_pos, vec3(0.87, 0.16, 0.23), 0xc46642);
+                    self.block(box_pos + Vec3::Y * 0.077, vec3(0.90, 0.04, 0.25), STONE);
+                    for j in 0..5 {
+                        let sprig = box_pos + vec3((j as f32 - 2.) * 0.16, 0.16, 0.03);
+                        self.orb(sprig, vec3(0.121, 0.11, 0.14), 6, 0x339d67);
+                        self.orb(
+                            sprig + vec3(0., 0.056, 0.112),
+                            Vec3::splat(0.059),
+                            6,
+                            FLOWERS[(i + j) % 6],
+                        );
+                    }
+                }
                 let glass = if y > 2. && i.is_multiple_of(2) {
                     LAMP
                 } else {
@@ -383,6 +485,9 @@ impl Builder {
                 c,
             );
             self.block(o + vec3(pos, 1.93, 0.819), vec3(0.278, 0.2, 0.03), c);
+            if self.rtx {
+                self.orb(o + vec3(pos, 1.836, 0.819), vec3(0.139, 0.095, 0.015), 8, c);
+            }
         }
     }
     fn scenery(&mut self, r: f32) {
@@ -444,17 +549,27 @@ pub(super) struct Town {
     mesh: Geometry,
     depth: Option<Target>,
     baked: i32,
+    mirror: Option<Target>,
+    reflected: Option<(Mat4, i32, i32, bool)>,
 }
 impl Town {
-    pub(super) unsafe fn new(ctx: &gl::Context, radius: f32) -> Result<Self, String> {
-        let pipeline = Pipeline::new(ctx, include_str!("town.vert"), include_str!("town.frag"))?;
+    pub(super) unsafe fn new(ctx: &gl::Context, radius: f32, rtx: bool) -> Result<Self, String> {
+        // Keep the larger material program out of the other themes entirely.
+        let fragment = include_str!("town.frag");
+        let enhanced =
+            rtx.then(|| fragment.replacen("#version 300 es", "#version 300 es\n#define RTX", 1));
+        let pipeline = Pipeline::new(
+            ctx,
+            include_str!("town.vert"),
+            enhanced.as_deref().unwrap_or(fragment),
+        )?;
         let shadow = Pipeline::new(
             ctx,
             include_str!("shadow.vert"),
             include_str!("shadow.frag"),
         )
         .inspect_err(|_| ctx.delete_program(pipeline.id))?;
-        let mesh = Geometry::new(ctx, &Builder::square(radius), 0).inspect_err(|_| {
+        let mesh = Geometry::new(ctx, &Builder::square(radius, rtx), 0).inspect_err(|_| {
             ctx.delete_program(pipeline.id);
             ctx.delete_program(shadow.id)
         })?;
@@ -464,6 +579,8 @@ impl Town {
             mesh,
             depth: None,
             baked: -1,
+            mirror: None,
+            reflected: None,
         })
     }
     pub(super) unsafe fn release(self, ctx: &gl::Context) {
@@ -472,6 +589,9 @@ impl Town {
         ctx.delete_program(self.shadow.id);
         if let Some(depth) = self.depth {
             depth.release(ctx)
+        }
+        if let Some(mirror) = self.mirror {
+            mirror.release(ctx)
         }
     }
     #[allow(clippy::too_many_arguments)]
@@ -486,12 +606,17 @@ impl Town {
         clock: f32,
         weather: i32,
         radius: f32,
+        pitch: f32,
+        cast: Cast,
     ) {
         let extent = radius + 10.;
         let lamp =
             Mat4::orthographic_rh_gl(-extent, extent, -extent, extent, -extent * 2., extent * 2.)
                 * Mat4::look_at_rh(sun.light, Vec3::ZERO, Vec3::Y);
-        let side = if sun.shadows && sun.style < 7 && sun.style != 2 {
+        let rtx = sun.style == 12;
+        let side = if sun.shadows && rtx {
+            [0, 768, 1536][sun.quality as usize]
+        } else if sun.shadows && sun.style < 7 && sun.style != 2 {
             [0, 512, 1024][sun.quality as usize]
         } else {
             0
@@ -499,6 +624,20 @@ impl Town {
         if self.depth.as_ref().map_or(0, |t| t.size[0]) != side {
             Renderer::prepare(ctx, &mut self.depth, [side, side], true);
             self.baked = -1;
+        }
+        if rtx {
+            // Half-resolution planar reflection capped at 768². Reproject only
+            // when the camera or lighting changes. Moving residents are drawn
+            // separately from the live atlas.
+            let size = if sun.quality == 2 && weather != 3 {
+                [(sw / 2).clamp(1, 768), (sh / 2).clamp(1, 768)]
+            } else {
+                [0, 0]
+            };
+            if self.mirror.as_ref().map(|t| t.size) != Some(size) {
+                Renderer::prepare(ctx, &mut self.mirror, size, false);
+                self.reflected = None;
+            }
         }
         ctx.bind_vertex_array(Some(self.mesh.vao));
         if let Some(depth) = &self.depth {
@@ -541,7 +680,69 @@ impl Town {
         unit(ctx, 3, self.depth.as_ref().map(|t| t.depth));
         ctx.uniform_1_i32(p.loc("shadow_map"), 3);
         ctx.uniform_1_i32(p.loc("shadows"), self.depth.is_some() as i32);
+        if rtx {
+            ctx.uniform_3_f32(p.loc("eye"), 0., pitch.sin(), pitch.cos());
+            ctx.uniform_2_f32(p.loc("pixel"), 1. / sw as f32, 1. / sh as f32);
+            ctx.uniform_1_i32(p.loc("cast_map"), 1);
+            ctx.uniform_1_i32(p.loc("has_cast"), cast.is_some() as i32);
+            unit(ctx, 1, cast.map(|s| s.0));
+            if let Some((_, light_view)) = cast {
+                ctx.uniform_matrix_4_f32_slice(
+                    p.loc("light_view"),
+                    false,
+                    &light_view.to_cols_array(),
+                );
+            }
+            ctx.uniform_1_i32(p.loc("mirror_map"), 2);
+            ctx.uniform_1_i32(p.loc("has_mirror"), self.mirror.is_some() as i32);
+            if let Some(mirror) = &self.mirror {
+                let key = (vp, sun.key, weather, self.depth.is_some());
+                if self.reflected != Some(key) {
+                    unit(ctx, 2, None);
+                    ctx.bind_framebuffer(gl::FRAMEBUFFER, Some(mirror.fbo));
+                    ctx.viewport(0, 0, mirror.size[0], mirror.size[1]);
+                    ctx.clear_color(0., 0., 0., 0.);
+                    ctx.clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
+                    ctx.uniform_1_i32(p.loc("mirrored"), 1);
+                    let reflected = vp * Mat4::from_scale(vec3(1., -1., 1.));
+                    ctx.uniform_matrix_4_f32_slice(p.loc("vp"), false, &reflected.to_cols_array());
+                    ctx.draw_elements(gl::TRIANGLES, self.mesh.count - 6, gl::UNSIGNED_INT, 24);
+                    ctx.uniform_1_i32(p.loc("mirrored"), 0);
+                    ctx.uniform_matrix_4_f32_slice(p.loc("vp"), false, &vp.to_cols_array());
+                    ctx.bind_framebuffer(gl::FRAMEBUFFER, target);
+                    ctx.viewport(0, 0, sw, sh);
+                    self.reflected = Some(key);
+                }
+                unit(ctx, 2, mirror.color);
+            }
+        }
         ctx.draw_elements(gl::TRIANGLES, self.mesh.count, gl::UNSIGNED_INT, 0);
+        if rtx {
+            unit(ctx, 1, None);
+            unit(ctx, 2, None);
+        }
         ctx.bind_vertex_array(None);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reflected_mesh_excludes_ground_and_keeps_materials_separate() {
+        for rtx in [false, true] {
+            let town = Builder::square(3.6, rtx);
+            let mut tags = std::collections::BTreeSet::new();
+            for (i, &vertex) in town.indices.iter().enumerate() {
+                let tag = town.vertices[vertex as usize * 8 + 7] as u32 >> 8;
+                assert_eq!(tag == PAVING >> 24, i < 6);
+                tags.insert(tag);
+            }
+            assert_eq!(tags.contains(&7), rtx); // timber
+            assert_eq!(tags.contains(&9), rtx); // foliage
+            assert_eq!(tags.contains(&12), rtx); // spray
+            assert!(tags.contains(&(WATER >> 24)));
+        }
     }
 }

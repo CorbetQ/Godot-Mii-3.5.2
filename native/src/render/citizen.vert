@@ -8,7 +8,7 @@ out float vertexLight;
 uniform vec3 key_dir;
 uniform highp int style,kind;
 out vec3 world,nrm,local,shadow_coord;
-uniform mat4 model,clip;
+uniform mat4 model,clip,light_view;
 uniform vec4 action; // leg swing, arm swing, left and right arm raise
 uniform vec3 joints; // hip height, shoulder height, shoulder width
 uniform int limb;
@@ -64,5 +64,5 @@ void main(){
         }
         vertexLight=floor(diffuse*255.+.5)/255.;
     }
-    shadow_coord=vec3(0.);
+    shadow_coord=style==12?(light_view*p).xyz*.5+.5:vec3(0.);
 }

@@ -6,7 +6,9 @@ layout(location=3) in vec4 region; // projected origin and world size
 uniform mat4 vp;
 uniform vec4 grid; // inverse columns, inverse rows, unused, pitch
 uniform int pass_id;
+uniform vec4 projection;
 out vec2 uv, atlas_uv;
+out vec2 ground;
 flat out vec3 detail;
 void main(){
     uv=vec2(gl_VertexID%2,gl_VertexID/2);
@@ -24,6 +26,14 @@ void main(){
         vec2 pos=region.xy+uv*region.zw;
         p.x+=pos.x*(1.-.077*abs(sin(pivot.w)))+tilt*(pos.y-.39);
         p+=up*(pos.y*mix(1.,cos(grid.w),.63)+lift);
+        atlas_uv=(facing.xy+uv)*grid.xy;
+    }else if(pass_id>=3){
+        vec2 pos=region.xy+uv*region.zw;
+        p.x+=pos.x*(1.-.077*abs(sin(pivot.w)))+facing.w*(pos.y-.39);
+        p.y=.013;
+        vec2 ray=pass_id==3 ? projection.xy : vec2(0.,cos(grid.w)/max(.15,sin(grid.w)));
+        p.xz+=ray*(pos.y+facing.z);
+        ground=p.xz;
         atlas_uv=(facing.xy+uv)*grid.xy;
     }else{
         p+=up*(2.70+facing.z+state.z*.06+(uv.y-.5)*.51);

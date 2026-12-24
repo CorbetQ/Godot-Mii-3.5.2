@@ -1,0 +1,98 @@
+name: Windows ARM64 — Mii Plaza
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libcairo2
+          python3 -m pip install cairosvg==2.8.2
+          python3 native/stage.py windows/build/stage
+          python3 native/books.py windows/build/stage
+          python3 windows/audio.py windows/build/stage
+          test "$(find windows/build/stage -iname '*.mp3' | wc -l)" = 14
+          test -z "$(find windows/build/stage -iname 'default*mp3*')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-resources
+          path: windows/build/stage
+          if-no-files-found: error
+          retention-days: 1
+
+  desktop:
+    needs: assets
+    runs-on: windows-11-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            windows
+            native
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Compiler le moteur ARM64
+        shell: pwsh
+        run: |
+          if (!(Get-Command rustup -ErrorAction SilentlyContinue)) {
+            Invoke-WebRequest https://win.rustup.rs/aarch64 -OutFile "$env:RUNNER_TEMP\rustup-init.exe"
+            & "$env:RUNNER_TEMP\rustup-init.exe" -y --profile minimal --default-toolchain none
+            $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+          }
+          $tool = '1.91.1-aarch64-pc-windows-msvc'
+          rustup toolchain install $tool --profile minimal
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup run $tool cargo build --locked --release --lib --manifest-path native/Cargo.toml --target aarch64-pc-windows-msvc
+      - name: Publier le client portable avec le runtime .NET
+        run: |
+          dotnet publish windows/desktop/MiiPlaza.csproj -c Release -r win-arm64 --self-contained true -o windows/build/portable
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item native/target/aarch64-pc-windows-msvc/release/plaza.dll windows/build/portable
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-resources
+          path: windows/build/portable/assets
+      - name: Exécuter Mii Plaza sur Windows ARM64
+        timeout-minutes: 6
+        run: |
+          cd windows/build
+          $p = Start-Process -FilePath .\portable\MiiPlaza.exe -ArgumentList '--self-test', 'evidence' -WorkingDirectory (Get-Location) -PassThru -Wait
+          if (Test-Path evidence/failure.txt) { Get-Content evidence/failure.txt }
+          if ($p.ExitCode -ne 0 -or !(Test-Path evidence/success.txt)) { throw "Échec de Mii Plaza, code $($p.ExitCode)" }
+          Get-Content evidence/renderer.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-tests
+          path: windows/build/evidence
+          retention-days: 7
+      - name: Archiver la version autonome et calculer son empreinte
+        run: |
+          $v = ([xml](Get-Content windows/desktop/MiiPlaza.csproj -Raw)).Project.PropertyGroup.Version
+          cd windows/build
+          $zip = "MiiPlaza-$v-Windows-ARM64.zip"
+          foreach ($item in "MiiPlaza.exe","plaza.dll","av_libglesv2.dll","coreclr.dll","assets","ZXing-LICENSE.txt","ANGLE-LICENSE.txt") {
+            if (!(Test-Path "portable/$item")) { throw "Manque $item" }
+          }
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path portable).Path, (Join-Path $PWD $zip))
+          $digest = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$digest  $zip" | Set-Content "$zip.sha256" -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-arm64
+          path: windows/build/*.zip*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

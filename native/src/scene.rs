@@ -6,6 +6,7 @@ pub struct Scene {
     renderer: Renderer,
     crowd: Option<crate::crowd::Crowd>,
     current: Value,
+    refined: bool,
     cache: model::Cache,
     backdrop: Value,
 }
@@ -20,6 +21,7 @@ impl Scene {
             renderer: Renderer::new(gl)?,
             crowd: None,
             current: Value::Null,
+            refined: false,
             cache: Default::default(),
             backdrop: Value::Null,
         })
@@ -50,12 +52,22 @@ impl Scene {
         if cfg["track"].is_object() {
             create::pose(&mut avatar, &cfg["track"], elapsed);
         }
-        let parts = if self.current != avatar || self.current.is_null() {
+        // Keep the expensive mesh in the single-avatar cache. The crowd, small
+        // tiles, live pose tracks and battery saver retain the base topology.
+        let refine = cfg["style"] == "rtx"
+            && cfg["quality"].as_f64().unwrap_or(2.) >= 2.
+            && !cfg["track"].is_object()
+            && w.min(h) >= 180;
+        let parts = if self.current != avatar || self.current.is_null() || self.refined != refine {
             let cached = |path: &str| self.cache.file(path, read);
             let mut parts = model::build_cached(&avatar, &cached, Some(&self.cache));
             if avatar["guests"].is_array() {
                 create::group(&mut parts, &avatar, &cached, &self.cache);
             }
+            if refine {
+                model::refine_rtx(&mut parts);
+            }
+            self.refined = refine;
             self.current = avatar;
             Some(parts)
         } else {
@@ -88,7 +100,7 @@ impl Scene {
         }
         let camera = create::camera(cfg, elapsed);
         if cfg["quality"].as_f64().unwrap_or(2.0) >= 2.0
-            && cfg["style"].as_str().unwrap_or("satin") == "satin"
+            && matches!(cfg["style"].as_str().unwrap_or("satin"), "satin" | "rtx")
         {
             self.renderer.materials(read);
         }

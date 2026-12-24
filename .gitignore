@@ -11,3 +11,7 @@
 /mobile/art/default.mp3
 /mobile/art/default.mp3.import
 /native/target/
+
+/windows/build/
+/windows/desktop/bin/
+/windows/desktop/obj/

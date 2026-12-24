@@ -19,7 +19,7 @@ Une deuxième pression sur la version choisie, **Terminer l’écoute** ou la so
 Pour contrôler les pistes d’un APK construit avec `android/build.sh`, lancer ces commandes depuis la racine avec le SDK Android, Python, NumPy et FFmpeg doté de libmp3lame.
 
 ```sh
-apk="$(realpath android/build/MiiPlaza-3.0.7.apk)"
+apk="$(realpath android/build/MiiPlaza-3.0.8.apk)"
 bash android/test-apk.sh "$apk"
 python3 -B tools/audio/album.py "$apk" ../Musiques.mp3
 ```

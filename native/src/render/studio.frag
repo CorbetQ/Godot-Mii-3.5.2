@@ -166,21 +166,88 @@ vec3 consoleBackdrop(){
     }
     return c;
 }
+// A soft lens focused on the face. The two defocused planes are evaluated
+// analytically, leaving user photographs and transparent exports untouched.
+vec3 studioLens(vec2 p,bool full){
+    bool evening=light_id==2, night=light_id==3;
+    float y=p.y+.5;
+    float vanishing=layout_info.y>-.4 ? layout_info.y+.23 : .28;
+    float horizon=y-vanishing;
+    vec3 sky=night ? vec3(.026,.043,.118) : evening ? vec3(.42,.28,.49) :
+             light_id==1 ? vec3(.07,.53,.88) : vec3(.32,.54,.73);
+    vec3 haze=night ? vec3(.266,.287,.468) : evening ? vec3(1.,.699,.451) :
+              light_id==1 ? vec3(.96,.961,.826) : vec3(.98,.94,.845);
+    vec3 c=mix(haze,sky,smoothstep(-.06,.87,horizon));
+    vec2 beam=p-vec2(-.37,.29);
+    vec3 sun=night?vec3(.55,.65,1.):vec3(1.,.83,.56);
+    c+=sun*ellipse(beam,vec2(.34,.36))*(night?.13:.49);
+    if(detail==0)return c;
+    if(light_id==0){
+        // Splayed mullions and ceiling lights of a glass-roofed portrait studio.
+        vec2 q=vec2(p.x-.18*p.y,p.y+.13*p.x);
+        vec2 grid=abs(fract(q*vec2(4.1,3.8)+vec2(.13,.41))-.5);
+        float frame=min(grid.x,grid.y);
+        float pane=smoothstep(.002,.17,frame);
+        c=mix(c,vec3(.33,.51,.625),.42*(1.-pane));
+        c+=vec3(.16,.145,.12)*pane;
+        c+=vec3(.205,.172,.088)*ellipse(beam,vec2(.42,.45));
+    }else{
+        // Staggered skyline beyond the portrait plane.
+        for(int i=0;i<2;++i){
+            float k=float(i);
+            float x=p.x*(9.+k*3.)+.37*k;
+            float roof=0.;
+            for(int j=-1;j<2;j++){
+                float b=floor(x)+float(j);
+                float h=.25*hash(vec2(b,1.+k))-.078*k;
+                roof+=(1.-smoothstep(.33,.67,abs(x-b-.5)))*(1.-smoothstep(h-.028,h+.028,horizon));
+            }
+            vec3 far=night?vec3(.035,.055,.132):evening?vec3(.391,.193,.272):vec3(.121,.469,.443);
+            c=mix(c,far,roof*(.43+.19*k));
+        }
+    }
+    if(full){
+        for(int i=0; i<3; ++i){
+            float layer=float(i);
+            vec2 grid=vec2(p.x,horizon)*(14.-layer*3.6)+layer*2.39;
+            vec2 id=floor(grid);
+            float seed=hash(id+layer*.37);
+            vec2 local=fract(grid)-.5-(vec2(seed,hash(id+4.))-.5)*.37;
+            float radius=.058+.14*hash(id-1.6);
+            float bokeh=disc(local,radius,.045)*.72+.28*disc(local,radius*.98,.155);
+            float strip=1.-smoothstep(.09,.28,abs(horizon-.064));
+            vec3 hue=mix(vec3(.39,.75,1.),vec3(1.,.631,.263),step(.35,seed));
+            if(light_id==0)hue=mix(hue,vec3(1.,.93,.78),.63);
+            c+=strip*hue*bokeh*(night?.88:evening?.61:.325)*smoothstep(.31,.76,hash(id.yx-5.));
+        }
+    }
+    if(layout_info.y>-.4){
+        vec3 floorTint=night?vec3(.094,.128,.249):evening?vec3(.581,.38,.422):vec3(.657,.769,.817);
+        float falloff=smoothstep(-.17,.23,horizon);
+        vec3 floorColor=mix(floorTint,haze,.28+.37*falloff);
+        floorColor+=sun*ellipse(p-vec2(-.35,vanishing-.68),vec2(.27,.29))*(night?.109:.185);
+        c=mix(floorColor,c,smoothstep(-.038,.052,horizon));
+    }
+    return c;
+}
+
 void main(){
-    if(style>=8 && image_aspect<=0.){
+    if(style>=8&&style<=11 && image_aspect<=0.){
         color=vec4(consoleBackdrop(),1.);
         return;
     }
     float aspect=layout_info.x;
     vec2 p=(uv-.5)*vec2(aspect,1.);
     bool cel=style==1;
-    bool full=detail==2 && style!=2 && style<7;
-    bool retro=style>=7;
+    bool full=detail==2 && style!=2 && (style<7||style==12);
+    bool retro=style>=7&&style<=11;
     float edge=max(fwidth(p.y)*.65,cel||retro?.0016:.005);
     vec3 bg;
     if(image_aspect>0.){
         vec2 cover=min(vec2(1.),vec2(aspect/image_aspect,image_aspect/aspect));
         bg=texture(image_map,(uv-.5)*vec2(1.,-1.)*cover+.5).rgb;
+    }else if(style==12){
+        bg=studioLens(p,full);
     }else if(light_id==0){
         bg=mix(vec3(.60,.752,.913),vec3(.845,.926,.986),smoothstep(.0,.85,uv.y));
         bg+=vec3(.117,.067,.009)*ellipse(p-vec2(-.21,.21),vec2(.55,.35));
@@ -266,7 +333,7 @@ void main(){
     // the floor. Anchor to projected feet even when zoom or pitch changes.
     if(layout_info.y>-.4){
         vec2 q=vec2(p.x,uv.y-layout_info.y)/max(layout_info.z,.04);
-        if(image_aspect<=0.){
+        if(image_aspect<=0.&&style!=12){
             float fade=1.-smoothstep(.01,.13,q.y);
             bg=mix(bg,light_id==3?vec3(.16,.18,.33):vec3(1.),.14*fade);
             bg+=.08*ellipse(q,vec2(.43,.090));

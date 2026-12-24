@@ -1,12 +1,16 @@
-# Mii Plaza pour Android
+# Mii Plaza pour Android et Windows ARM64
 
 Crée des Mii en 3D, organise tes collections et échange des portraits entre amis. L’application fonctionne en français, hors connexion et sans compte. Projet indépendant et non affilié à Nintendo.
 
-**[Télécharger Mii Plaza 3.0.7](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.7/MiiPlaza-3.0.7.apk)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
+**[Télécharger Mii Plaza 3.0.8 pour Android](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.8/MiiPlaza-3.0.8.apk)** · Android 8 ou plus récent · ARM64, ARMv7 et x86-64 · OpenGL ES 3
 
-[Publication GitHub](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v3.0.7) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.7/SHA256SUMS) · [Notes de version](docs/releases/3.0.7.md) · [Musiques et outils audio](tools/audio/README.md)
+**[Télécharger Mii Plaza 3.0.8 pour Windows ARM64](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.8/MiiPlaza-3.0.8-Windows-ARM64.zip)** · Windows 11 sur processeur ARM64 · [Installation et fonctionnalités](windows/README.md) · [SHA-256 du ZIP](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.8/MiiPlaza-3.0.8-Windows-ARM64.zip.sha256)
+
+[Publication GitHub](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/tag/v3.0.8) · [Empreinte SHA-256](https://github.com/CorbetQ/Godot-Mii-3.5.2/releases/download/v3.0.8/SHA256SUMS) · [Notes de version](docs/releases/3.0.8.md) · [Musiques et outils audio](tools/audio/README.md)
 
 ## Découvrir la version 3
+
+Dans la **3.0.8**, ouvre **Réglages → Graphismes → Style visuel → RTX**. Le nouveau profil affine les visages et les tenues, adoucit les ombres et fait apparaître les reflets des voisins sur les dalles mouillées. Il utilise le moteur OpenGL ES de Mii Plaza et fonctionne sans matériel NVIDIA. Le mode Éco reste disponible.
 
 Le moteur 3D et la logique des écrans passent en Rust. Les commandes utilisent les vues Android. L’aperçu reste en place quand tu changes un trait. En paysage, les réglages s’installent à côté du personnage. **Réglages → Graphismes** donne accès aux qualités Éco, Normal et Élevé et aux ambiances de lumière. L’image se redessine sur demande. Les animations déclenchent leur propre lecture.
 
@@ -32,7 +36,7 @@ La collection Île, les anciens portraits, les tenues, Face2Mii et les trois mus
 
 **Fais une sauvegarde dans Réglages → Sauvegardes avant de mettre à jour.** Conserve tes photos, tes exports et ta musique séparément. La version 3 reprend le paquet Android et la clé des versions 2.1.3 à 2.1.11 et de la 3.0.0 ainsi que des versions antérieures à la 2.1.0. Installe l’APK par-dessus cette application puis vérifie la bibliothèque. N’efface pas ses données.
 
-Les versions **2.1.0 à 2.1.2** utilisent un autre identifiant. Exporte la sauvegarde JSON dans Téléchargements depuis l’ancienne application. Installe la 3.0.7 et ouvre-la depuis le bouton Android de fin d’installation. Dans **Réglages → Sauvegardes → Restaurer un fichier**, sélectionne le JSON et vérifie les compteurs avant de remplacer la bibliothèque. Conserve l’ancienne installation jusqu’à vérification.
+Les versions **2.1.0 à 2.1.2** utilisent un autre identifiant. Exporte la sauvegarde JSON dans Téléchargements depuis l’ancienne application. Installe la 3.0.8 et ouvre-la depuis le bouton Android de fin d’installation. Dans **Réglages → Sauvegardes → Restaurer un fichier**, sélectionne le JSON et vérifie les compteurs avant de remplacer la bibliothèque. Conserve l’ancienne installation jusqu’à vérification.
 
 ## Développement
 
